@@ -45,7 +45,7 @@ export const nlEducation: EducationTranslations = {
       subtitle: "BSc Computer Science and Engineering",
       startDate: "sep 2018",
       endDate: "jun 2021",
-      text: "Vakken in algoritmen, software engineering, machine learning, computernetwerken, databases en wiskunde.\nStudentlid van de opleidingscommissie.",
+      text: "Vakken in algoritmen, software engineering, machine learning, computernetwerken, databases en wiskunde.\nData track: big data processing, data mining en computational intelligence. Keuzevakken: human-computer interaction, collaborative AI en algebra en cryptografie.\nStudentlid van de opleidingscommissie.",
       skills: [],
     },
   ],
