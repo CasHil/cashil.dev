@@ -9,7 +9,7 @@ import "./App.css";
 
 function AppContent() {
   return (
-    <div className="relative min-h-[100dvh] bg-canvas text-text-primary antialiased selection:bg-accent selection:text-ink-fixed transition-colors pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
+    <div className="relative min-h-[100dvh] bg-canvas text-text-primary antialiased selection:bg-accent selection:text-ink-fixed transition-colors overflow-x-clip pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
       <BrowserRouter>
         <a
           href="#main-content"

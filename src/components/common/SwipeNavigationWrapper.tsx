@@ -5,7 +5,8 @@ interface SwipeNavigationWrapperProps {
   children: ReactNode;
 }
 
-const ROUTES = ["/", "/work-experience", "/education", "/cv"];
+/** The pages in navigation order. */
+export const ROUTES = ["/", "/work-experience", "/education", "/cv"];
 
 export default function SwipeNavigationWrapper({ children }: SwipeNavigationWrapperProps) {
   const navigate = useNavigate();
