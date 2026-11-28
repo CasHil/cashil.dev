@@ -94,7 +94,6 @@ export interface EducationTranslations {
 
 export interface ContactTranslations {
   heading: string;
-  body: string;
   emailBtn: string;
   cvBtn: string;
 }

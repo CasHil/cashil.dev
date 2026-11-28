@@ -22,7 +22,7 @@ content:
   hero-facts-max-words: 14
   story-max-paragraphs: 5
   story-max-words: 120
-  timeline-max-rows: 5
+  timeline-max-rows: 6
   timeline-row-max-words: 12
   page-intro-max-words: 24
   role-max-bullets: 3
@@ -72,7 +72,7 @@ If removing something loses no information, remove it.
 - Every text has a word limit, listed above. When copy does not fit, cut the copy. Do not raise the limit.
 - A role has at most three bullets. An action row has one filled button.
 - Nothing opens. No menus, dropdowns, drawers or tabs.
-- No gradients, blur, glow or texture. One thing moves: on phones the sunflower pill in the navigation slides to the page you pick. Everything else changes colour or opacity only.
+- No gradients, blur, glow or texture. One thing moves: the sunflower pill in the navigation slides to the page you pick. Everything else changes colour or opacity only.
 - Three colours carry the site: cream, indigo and sunflower. Nothing else is added for decoration.
 
 ### 3. Mark what matters
@@ -89,7 +89,7 @@ Someone who reads only the marked words should still get the story.
 
 The copy is Casper talking, not a résumé and not a brand.
 
-- First person, short sentences, one thing per sentence.
+- First person, written as prose that flows. Join sentences that belong together, and do not start every sentence with "I". A row of short, clipped sentences reads as staccato.
 - Tell the story in the order that makes someone curious: the school that emailed him, the classroom before that, Tikkie now, and what he is curious about next (agentic engineering and the quality of its output).
 - Character comes from what happened, told plainly. Do not add observations or lessons he did not write himself.
 - Plain words. If a sentence could appear on anyone's site, cut it.
@@ -102,7 +102,7 @@ The copy is Casper talking, not a résumé and not a brand.
 
 - **Cream** `#FBF7EC`: the page.
 - **Indigo** `#1F1D52`: text, the two panels, the phone navigation bar.
-- **Sunflower** `#F2B705`: the button, the current page in the navigation, markers, link underlines, bullets, the ring around the photo.
+- **Sunflower** `#F2B705`: the filled button, the current page in the navigation, markers, link underlines, bullets, the ring around the photo.
 - **Body** `#383664` and **muted** `#5F5D84`: paragraphs and dates. Both pass WCAG AA on cream.
 - **Rule** `#E6DEC9`: hairlines.
 - In dark mode the page is a darker indigo `#12112B`, the panels are a step lighter, and text is cream.
@@ -121,20 +121,20 @@ The CSS variables live in `src/index.css` as RGB channels so Tailwind opacity mo
 - Panels: 32px corners on phones, 40px from 640px.
 - Buttons and navigation items: full pills.
 - The CV sheet: 24px corners, a border and a shadow. It is the one card.
-- The photo: a rounded square, tilted three degrees, with a sunflower ring. It is the only tilted thing.
+- The photo: a rounded square, tilted three degrees, with a sunflower ring. The frame tilts and the photo inside stays level, so it stays sharp. It is the only tilted thing.
 - Lists are divided by 1px hairlines.
 
 ## Components
 
 - **Header:** his name, the navigation, the other language by name and one theme icon.
-- **Navigation:** four links. The current page is a sunflower pill. On phones it is a fixed indigo bar on a cream strip at the bottom of the screen, and the pill slides between items in 300ms (not at all with reduced motion). From 768px it sits in the sticky header.
-- **Hero panel:** indigo, with the headline, the facts line, the button, the CV link and the photo.
-- **Page panel:** the work and education pages open with an indigo panel that holds the title, one line and two links.
-- **Contact panel:** the same indigo panel at the end of every page except the CV. Email, CV, LinkedIn, GitHub.
-- **CV page:** the title, two download links and the sheet. Nothing else.
-- **Button:** sunflower with indigo text. It only appears on an indigo panel, and it is always "Email me".
-- **Links:** bold, with a 2px sunflower underline.
-- **The short version:** five rows on the home page, a period and a line each.
+- **Navigation:** four links. The four items are equally wide and the current page is a sunflower pill, which slides between items in 300ms (not at all with reduced motion). On phones it is a fixed indigo bar on a cream strip at the bottom of the screen. From 768px it sits in the sticky header on a quiet track.
+- **Hero panel:** indigo, with the headline, the facts line, the two buttons and the photo.
+- **Page panel:** the work and education pages open with an indigo panel that holds the title, one line and the two buttons.
+- **Contact panel:** the same indigo panel at the end of every page except the CV. The email address, the two buttons, and LinkedIn and GitHub as icons.
+- **CV page:** the title, the two download buttons and the sheet. Nothing else.
+- **Buttons:** every action row has the same pair. The primary is filled: sunflower with indigo text on a panel ("Email me"), indigo on the cream CV page ("Download PDF"). The secondary is the same pill with a 1px outline and no fill. A call to action is never a text link.
+- **Links:** bold, with a 2px sunflower underline. For links inside the page, not for calls to action.
+- **The short version:** six rows on the home page, newest first, a period and a line each.
 - **Timeline:** roles or degrees separated by hairlines.
 
 ## Things the site does not do

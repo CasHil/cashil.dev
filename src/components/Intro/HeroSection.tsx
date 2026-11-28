@@ -1,14 +1,14 @@
 import { useLanguage } from "../../context/LanguageContext";
 import Marked from "../common/Marked";
-import { EMAIL, cvPdf, panelLink, primaryButton } from "../common/links";
+import { EMAIL, cvPdf, primaryButton, secondaryButton } from "../common/links";
 
 export default function HeroSection() {
   const { t, language } = useLanguage();
   const pdf = cvPdf(language);
 
   return (
-    <section aria-labelledby="hero-title" className="space-y-12 sm:space-y-16">
-      <div className="bg-ink rounded-[2rem] sm:rounded-[2.5rem] px-6 py-10 sm:p-12 lg:p-16 grid gap-8 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+    <section aria-labelledby="hero-title" className="space-y-10 sm:space-y-12">
+      <div className="bg-ink rounded-[2rem] sm:rounded-[2.5rem] px-6 py-8 sm:p-10 lg:p-12 grid gap-6 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
         <div>
           <h1
             id="hero-title"
@@ -17,31 +17,30 @@ export default function HeroSection() {
             <Marked text={t.intro.heroTitle} />
           </h1>
 
-          <p className="mt-6 text-lg sm:text-xl leading-snug text-on-ink/80 max-w-[36ch]">
+          <p className="mt-5 text-lg sm:text-xl leading-snug text-on-ink/80 max-w-[36ch]">
             {t.intro.heroFacts}
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div className="mt-7 flex flex-wrap items-center gap-2 sm:gap-3">
             <a href={`mailto:${EMAIL}`} className={primaryButton}>
               {t.intro.emailCta}
             </a>
-            <a
-              href={pdf.url}
-              download={pdf.fileName}
-              className={`${panelLink} inline-flex items-center min-h-[44px]`}
-            >
+            <a href={pdf.url} download={pdf.fileName} className={secondaryButton}>
               {t.intro.cvCta}
             </a>
           </div>
         </div>
 
-        <img
-          src="/images/profile.webp"
-          alt="Casper Hildebrand"
-          width={224}
-          height={224}
-          className="order-first lg:order-none h-24 w-24 sm:h-32 sm:w-32 lg:h-56 lg:w-56 rounded-[28%] object-cover rotate-3 ring-4 ring-accent"
-        />
+        {/* The frame tilts, the photo inside it stays level, so it is not resampled. */}
+        <div className="order-first lg:order-none h-24 w-24 sm:h-32 sm:w-32 lg:h-44 lg:w-44 rounded-[28%] overflow-hidden rotate-3 ring-4 ring-accent">
+          <img
+            src="/images/profile.jpg"
+            alt="Casper Hildebrand"
+            width={400}
+            height={400}
+            className="h-full w-full object-cover -rotate-3 scale-[1.06]"
+          />
+        </div>
       </div>
 
       <div className="space-y-5 text-text-secondary max-w-[58ch]">

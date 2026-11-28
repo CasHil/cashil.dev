@@ -2,12 +2,12 @@ import { Link } from "react-router-dom";
 import { useLanguage } from "../../context/LanguageContext";
 import { textLink } from "../common/links";
 
-/** The same story as above, as five rows for someone who only has ten seconds. */
+/** The same story as above, as six rows for someone who only has ten seconds. */
 export default function WorkHighlights() {
   const { t } = useLanguage();
 
   return (
-    <section aria-labelledby="work-heading" className="space-y-6">
+    <section aria-labelledby="work-heading" className="space-y-4">
       <h2
         id="work-heading"
         className="font-display text-3xl sm:text-4xl font-extrabold text-text-primary"
