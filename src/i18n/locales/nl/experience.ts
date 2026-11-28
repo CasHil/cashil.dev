@@ -12,7 +12,7 @@ export const nlExperience: WorkExperienceTranslations = {
       startDate: "mrt 2026",
       endDate: "nu",
       current: true,
-      text: "Ik bouw Tikkie Zakelijk, waarmee bedrijven betaalverzoeken versturen en hun geld ontvangen.\nIk train collega's in het **werken met AI**.",
+      text: "Ik bouw aan Tikkie Zakelijk, waarmee bedrijven betaalverzoeken versturen en hun geld ontvangen.\nIk train collega's in het **werken met AI**.",
       skills: ["TypeScript", "React", "Node.js", "AWS"],
     },
     {
@@ -37,7 +37,7 @@ export const nlExperience: WorkExperienceTranslations = {
       startDate: "sep 2021",
       endDate: "jun 2022",
       text: "Ik ontwikkelde applicaties voor twee Nederlandse onderwijsfondsen: het Vervangingsfonds en het Participatiefonds.\nIk bouwde een webtool die beoordeelt hoe duurzaam een gebouw is volgens de Nederlandse regels.",
-      skills: ["C#", ".NET", "SQL Server", "JavaScript"],
+      skills: ["C#", ".NET", "SQL Server", "PostgreSQL", "Docker", "JavaScript"],
     },
     {
       title: "Bexter",
@@ -45,7 +45,7 @@ export const nlExperience: WorkExperienceTranslations = {
       startDate: "sep 2019",
       endDate: "mei 2021",
       text: "Ik bouwde REST-API's en achtergrondservices voor TrackOnline, dat herbruikbare transportverpakkingen door de hele keten volgt.\nIk onderhield en moderniseerde de webinterface voor klanten in JavaScript.\nIk werkte nauw samen met het marketingteam aan advertentiecampagnes.",
-      skills: ["JavaScript", "REST-API's", "SQL"],
+      skills: ["JavaScript", "REST-API's", "SQL", "Docker"],
     },
   ],
 };

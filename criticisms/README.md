@@ -127,19 +127,23 @@ Before any future subagent or developer commits copy, UI, or architectural chang
 
 ---
 
-## 4. Casper'S authentic profile and ground truth
+## 4. Casper's profile and ground truth
 
 When writing copy or presenting Casper, adhere strictly to these verified facts:
 
-- Current Primary Role: Full-Stack Software Engineer at **Tikkie Business (ABN AMRO)** via the **Harvest Young Talent Program** (2025 – Present).
-- Core Technical Focus: Agentic software engineering, cloud backend APIs (AWS Lambda, DynamoDB, EventBridge), code quality, automated test verification, and TypeScript.
-- Previous Startup Experience: Co-Founder & Lead Engineer at **Bitsized** (2023 – 2025), building in-browser sandboxed Python execution for Dutch secondary education using Web Workers and AST analysis.
-- Earlier Engineering: Software Engineering Consultant at **Netcompany** (2024), full-stack intern at **Muziekweb** (2020), and software engineering intern at **Bexter** (2019).
-- Academic Background (Double Master's from TU Delft):
-  * **MSc Computer Science** (2021 – 2024): Master's thesis on online student course navigation, published in the TU Delft Education Repository.
-  * **MSc Science Education & Communication** (2021 – 2024): Certified Computer Science teacher; taught ~200 students across 10 high school cohorts, designed official PTA examination curricula, and served on the TU Delft Board of Studies.
-  * **BSc Computer Science & Engineering** (2017 – 2021): TU Delft.
-- Authentic Outside Passions: Electric Bass Guitar and Chess.
+The site copy in `src/i18n/locales/` is the source. This list is a summary of it, confirmed by Casper in November 2026. If the two disagree, the copy wins and this list is fixed.
+
+- Now: software engineer at **Tikkie Business (ABN AMRO)** since March 2026, through the Harvest talent programme, which he joined in February 2026. About Tikkie the site says only that he builds Tikkie Business and trains colleagues in working with AI.
+- Availability: not looking for a job, open to a conversation.
+- July 2025 to February 2026: travelled and got engaged in Japan. The home story says so in one sentence; nothing more about these months goes on the site.
+- Computer science teacher at **CSG De Lage Waard**, February to July 2025, 200 students.
+- Co-founder of **Bitsized**, January 2023 to February 2025: a web platform where secondary-school students wrote and ran code in the browser. Vue.js on Meteor.
+- **Netcompany**, September 2021 to June 2022, two days a week. His titles were software analyst and software consultant; the work was mostly development, with some client meetings. PostgreSQL and Docker.
+- **Bexter**, September 2019 to May 2021, two days a week, software developer. Docker.
+- **Muziekweb**, 2020: an internship that was the Software Project course at the end of the second year of his bachelor's. Real, and not on the site.
+- Education, all at TU Delft: BSc Computer Science and Engineering (2018 to 2021), MSc Computer Science and MSc Science Education and Communication (both 2021 to January 2025), with an exchange semester at KTH. The thesis is "Debugging the Divide" (2024).
+- Skills he confirmed: Python during his studies; PostgreSQL at Tikkie and Netcompany; Docker at Bexter, Netcompany and Tikkie; GitHub Actions at Tikkie. He never worked with Express.
+- Outside work: bass guitar and chess.
 
 ---
 

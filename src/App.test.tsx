@@ -19,14 +19,112 @@ test("switches language with one button named after the other language", () => {
   expect(screen.getAllByText(/Overview/i).length).toBeGreaterThan(0);
 });
 
-test("toggles theme between light and dark", () => {
+test("toggles theme between light and dark, and remembers the choice", () => {
+  localStorage.setItem("lang", "en");
+  localStorage.setItem("theme", "light");
   render(<App />);
-  const themeToggle = screen.getByRole("button", { name: /switch to (light|dark) theme/i });
-  fireEvent.click(themeToggle);
-  expect(document.documentElement.style.colorScheme).toMatch(/light|dark/);
+  expect(document.documentElement.classList.contains("dark")).toBe(false);
+
+  fireEvent.click(screen.getByRole("button", { name: /switch to dark theme/i }));
+  expect(document.documentElement.classList.contains("dark")).toBe(true);
+  expect(localStorage.getItem("theme")).toBe("dark");
+
+  fireEvent.click(screen.getByRole("button", { name: /switch to light theme/i }));
+  expect(document.documentElement.classList.contains("dark")).toBe(false);
+  expect(localStorage.getItem("theme")).toBe("light");
+});
+
+test("every page has its own browser title, in the language of the page", () => {
+  const routes = ["/", "/work-experience", "/education", "/cv"];
+  // jsdom starts with an empty head; index.html has these two.
+  document.head.innerHTML =
+    '<meta name="description" content="" /><link rel="canonical" href="https://cashil.dev/" />';
+  const canonical = () => document.head.querySelector('link[rel="canonical"]')?.getAttribute("href");
+  const description = () =>
+    // The page keeps "ABN AMRO" on one line with a no-break space.
+    document.head
+      .querySelector('meta[name="description"]')
+      ?.getAttribute("content")
+      ?.replace(/ /g, " ");
+  for (const language of ["en", "nl"] as const) {
+    localStorage.setItem("lang", language);
+    const meta = translations[language].meta;
+    const titles = [meta.home, meta.work, meta.education, meta.cv];
+    routes.forEach((route, at) => {
+      window.history.pushState({}, "", route);
+      const { unmount } = render(<App />);
+      expect(document.title).toBe(titles[at]);
+      expect(canonical()).toBe(`https://cashil.dev${route}`);
+      expect(description()).toBe(meta.description);
+      unmount();
+    });
+  }
+  const en = translations.en.meta;
+  expect(new Set([en.home, en.work, en.education, en.cv]).size).toBe(4);
+  localStorage.setItem("lang", "en");
+  window.history.pushState({}, "", "/");
+});
+
+test("a path that does not exist says so and offers the way back", () => {
+  localStorage.setItem("lang", "en");
+  window.history.pushState({}, "", "/nothing-here");
+  const { unmount } = render(<App />);
+
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/page not found/i);
+  expect(screen.getByRole("link", { name: /to the overview/i })).toHaveAttribute("href", "/");
+  expect(document.title).toBe(translations.en.meta.notFoundTitle);
+  expect(document.head.querySelector('meta[name="robots"]')?.getAttribute("content")).toBe("noindex");
+  expect(document.head.querySelector('link[rel="canonical"]')).toBeNull();
+
+  unmount();
+  window.history.pushState({}, "", "/");
+  render(<App />);
+  expect(document.head.querySelector('meta[name="robots"]')).toBeNull();
+  expect(document.head.querySelector('link[rel="canonical"]')?.getAttribute("href")).toBe(
+    "https://cashil.dev/"
+  );
+});
+
+test("the title of every page is the same size", () => {
+  const sizes = new Set<string>();
+  for (const route of ["/", "/work-experience", "/education", "/cv"]) {
+    window.history.pushState({}, "", route);
+    const { unmount } = render(<App />);
+    const title = screen.getByRole("heading", { level: 1 });
+    sizes.add((title.className.match(/(?:^|\s)(?:sm:)?text-\S+/g) ?? []).map((c) => c.trim()).sort().join(" "));
+    unmount();
+  }
+  expect(sizes.size).toBe(1);
+  window.history.pushState({}, "", "/");
+});
+
+test("the contact block says whether he is looking for work", () => {
+  localStorage.setItem("lang", "en");
+  window.history.pushState({}, "", "/");
+  render(<App />);
+  expect(screen.getByText(/not looking for a new job/i)).toBeInTheDocument();
+});
+
+test("the education page leads with the degree, like the CV", () => {
+  localStorage.setItem("lang", "en");
+  window.history.pushState({}, "", "/education");
+  render(<App />);
+  expect(screen.getByRole("heading", { level: 2, name: "MSc Computer Science" })).toBeInTheDocument();
+  expect(screen.queryByRole("heading", { name: "Delft University of Technology" })).toBeNull();
+  window.history.pushState({}, "", "/");
+});
+
+test("the skip link and the navigation are named in Dutch on the Dutch site", () => {
+  localStorage.setItem("lang", "nl");
+  const { unmount } = render(<App />);
+  expect(screen.getByRole("link", { name: translations.nl.nav.skip })).toBeInTheDocument();
+  expect(screen.getByRole("navigation", { name: translations.nl.nav.main })).toBeInTheDocument();
+  unmount();
+  localStorage.setItem("lang", "en");
 });
 
 test("renders skip link targeting main content", () => {
+  localStorage.setItem("lang", "en");
   render(<App />);
   const skipLink = screen.getByRole("link", { name: /skip to main content/i });
   expect(skipLink).toBeInTheDocument();

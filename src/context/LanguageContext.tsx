@@ -4,7 +4,6 @@ import { Language, TranslationDictionary, translations } from "../i18n/translati
 interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
-  toggleLanguage: () => void;
   t: TranslationDictionary;
 }
 
@@ -54,14 +53,10 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     setLanguageState(lang);
   };
 
-  const toggleLanguage = () => {
-    setLanguageState((prev) => (prev === "en" ? "nl" : "en"));
-  };
-
   const t = typesetTranslations[language];
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, toggleLanguage, t }}>
+    <LanguageContext.Provider value={{ language, setLanguage, t }}>
       {children}
     </LanguageContext.Provider>
   );

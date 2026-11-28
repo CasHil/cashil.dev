@@ -15,7 +15,7 @@ colors:
   canvas-dark: "#12112B"
 typography:
   display: { fontFamily: Bricolage Grotesque, fontWeight: 800 }
-  body: { fontFamily: Figtree, fontSize: 18px to 20px, lineHeight: 1.6 }
+  body: { fontFamily: Figtree, fontSize: 18px, lineHeight: 1.6 }
   min-font-size: 12px
 content:
   hero-headline-max-words: 15
@@ -47,7 +47,7 @@ The site nods to Tikkie, where he works, without wearing its uniform.
 | --- | --- |
 | Museo Sans Rounded, weight 900 | Bricolage Grotesque, weight 800. Friendly and heavy, with its own quirks |
 | Deep indigo with teal buttons | A deeper indigo with sunflower, which was already Casper's colour |
-| Sections with big, soft, tilted corners | Two indigo panels with 40px corners, and a photo tilted three degrees |
+| Sections with big, soft, tilted corners | Indigo panels with 40px corners, and a photo tilted three degrees |
 | Pill buttons | Pill buttons and a pill navigation |
 | "Ping! Geld binnen." | Short sentences that say one thing, in his voice |
 
@@ -72,7 +72,7 @@ If removing something loses no information, remove it.
 - Every text has a word limit, listed above. When copy does not fit, cut the copy. Do not raise the limit.
 - A role has at most three bullets. An action row has one filled button.
 - Nothing opens. No menus, dropdowns, drawers or tabs.
-- No gradients, blur, glow or texture. Two things move, and they move together: the sunflower pill in the navigation, and the row of pages. The four pages lie side by side in navigation order, like the tabs of an app. Going to a page on the right slides the row to the left, and the pill travels the same way in the same time. On a phone a swipe drags the row one to one, so the next page is on screen from the first pixel and the pill sits between the two items. Letting go past a third of the way, or with a flick, finishes the move; anything less glides back. Nothing ever has to finish first: a finger that lands while the row is still sliding stops it on the spot and can send it either way, and a click on another item turns the row around from where it is. A page you swipe away from and straight back to is where you left it; once the row rests, the other pages start at the top again. At the first and last page the row only gives a little. Both the pill and the row move with transforms alone, so nothing repaints while they move. Everything else changes colour or opacity only.
+- No gradients, blur, glow or texture. Two things move, and they move together: the sunflower pill in the navigation, and the row of pages. The four pages lie side by side in navigation order, like the tabs of an app. Going to a page on the right slides the row to the left, and the pill travels the same way in the same time. On a phone a swipe drags the row one to one, so the next page is on screen from the first pixel and the pill sits between the two items. Letting go past 30% of the way, or with a flick, finishes the move; anything less glides back. Nothing ever has to finish first: a finger that lands while the row is still sliding stops it on the spot and can send it either way, and a click on another item turns the row around from where it is. A page you swipe away from and straight back to is where you left it; once the row rests, the other pages start at the top again. At the first and last page the row only gives a little. Both the pill and the row move with transforms alone, so nothing repaints while they move. Everything else changes colour or opacity only.
 - Three colours carry the site: cream, indigo and sunflower. Nothing else is added for decoration.
 
 ### 3. Mark what matters
@@ -82,7 +82,8 @@ Someone who reads only the marked words should still get the story.
 - On cream, the marker is a sunflower highlight behind the words. On an indigo panel, the marked words turn sunflower.
 - At most one marker per paragraph or bullet, and at most eight words long.
 - Mark a fact: an employer, a product, a number, a finding. Never an adjective.
-- The hero headline may carry one marker. Section headings and the facts line never do.
+- On a panel only the hero headline carries a marker. Section headings, the facts line, the line under a page title and the contact block never do.
+- In the dark theme the whole page is indigo, so every marker there is sunflower text.
 - Write a marker in the copy as `**words**`. The `Marked` component renders it. The PDF and the web CV sheet show the same text without it.
 
 ## Voice
@@ -97,45 +98,53 @@ The copy is Casper talking, not a résumé and not a brand.
 - Stay professional. No nicknames for people ("pubers") and no jokes at anyone's expense.
 - Do not explain what a recruiter can see. No "one page, in English or Dutch".
 - About Tikkie, say only that he builds Tikkie Business and trains colleagues in working with AI.
+- His title is "software engineer" everywhere. The second master's is "teaching it" in English and "de lerarenopleiding informatica" in Dutch; only the degree's own row uses the official name.
+- He is not looking for a job, and the contact block says so in one sentence, without naming his employer.
 
 ## Colour
 
 - **Cream** `#FBF7EC`: the page.
-- **Indigo** `#1F1D52`: text, the two panels, the phone navigation bar.
+- **Indigo** `#1F1D52`: text, the panels, the phone navigation bar.
 - **Sunflower** `#F2B705`: the filled button, the current page in the navigation, markers, link underlines, bullets, the ring around the photo.
+- **Track** `#F3EDDD`: the strip the navigation sits on from 768px.
 - **Body** `#383664` and **muted** `#5F5D84`: paragraphs and dates. Both pass WCAG AA on cream.
 - **Rule** `#E6DEC9`: hairlines.
 - In dark mode the page is a darker indigo `#12112B`, the panels are a step lighter, and text is cream.
 
-The CSS variables live in `src/index.css` as RGB channels so Tailwind opacity modifiers work.
+The CSS variables live in `src/index.css` as RGB channels so Tailwind opacity modifiers work. Tailwind's own palettes are switched off in `tailwind.config.js`: a colour that is not listed here does not exist.
 
 ## Type
 
-- Headings: Bricolage Grotesque at weight 800, sentence case. The hero is 36px on phones and 60px on desktop. Section headings stay at 36px so they do not compete with it.
-- Everything else: Figtree. Body copy is 18px on phones and 20px on larger screens.
+- Headings: Bricolage Grotesque at weight 800, sentence case. The title of every page is 36px on phones and 60px from 640px, the home headline included. Section headings are 30px on phones and 36px from 640px so they do not compete with it, and a role, a degree and the thesis are 20px on phones and 24px from 640px.
+- Everything else: Figtree. Body copy is 18px: bullets, the thesis and the story. The story alone grows to 20px from 640px. Dates and the line under a role are 16px.
 - Nothing under 12px. Monospace is for code only, and the site shows no code.
 - Numbers in dates use tabular figures.
 
 ## Shape
 
-- Panels: 32px corners on phones, 40px from 640px.
+- Panels: 32px corners on phones, 40px from 640px. One padding for all of them: 24px by 32px on phones, 40px from 640px, 48px from 1024px.
+- The sections of a page are 40px apart on phones and 48px from 640px, on every page.
 - Buttons and navigation items: full pills.
 - The CV sheet: 24px corners, a border and a shadow. It is the one card.
 - The photo: a rounded square, tilted three degrees, with a sunflower ring. The frame tilts and the photo inside stays level, so it stays sharp. It is the only tilted thing.
-- Lists are divided by 1px hairlines.
+- Lists are divided by 1px hairlines, with one above the first row and one under the last.
+
+These shapes are constants in `src/components/common/links.ts` (`panel`, `pageStack`, `pageTitle`, `panelLead`, `actionRow`, the two buttons). Use them; do not retype the classes.
 
 ## Components
 
 - **Header:** his name, the navigation, the other language by name and one theme icon.
-- **Navigation:** four links. The four items are equally wide and the current page is a sunflower pill, which slides between items in 560ms (not at all with reduced motion). The pill is a window one item wide onto a sunflower copy of the bar, so each letter turns indigo exactly where the pill covers it. Nothing animates on first load. On phones it is a fixed indigo bar on a cream strip at the bottom of the screen. From 768px it sits in the sticky header on a quiet track.
+- **Navigation:** four links. The four items are equally wide and the current page is a sunflower pill, which slides between items in 220 to 560ms, depending on how far it has to go (not at all with reduced motion). The row of pages takes the same time on the same curve; both are set in `pager.ts`. The pill is a window one item wide onto a sunflower copy of the bar, so each letter turns indigo exactly where the pill covers it. Nothing animates on first load. On phones it is a fixed indigo bar on a cream strip at the bottom of the screen. From 768px it sits in the sticky header on a quiet track.
 - **Hero panel:** indigo, with the headline, the facts line, the two buttons and the photo.
-- **Page panel:** the work and education pages open with an indigo panel that holds the title, one line and the two buttons.
-- **Contact panel:** the same indigo panel at the end of every page except the CV. The email address, the two buttons, and LinkedIn and GitHub as icons.
-- **CV page:** the title, the two download buttons and the sheet. Nothing else.
-- **Buttons:** every action row has the same pair. The primary is filled: sunflower with indigo text on a panel ("Email me"), indigo on the cream CV page ("Download PDF"). The secondary is the same pill with a 1px outline and no fill. A call to action is never a text link.
-- **Links:** bold, with a 2px sunflower underline. For links inside the page, not for calls to action.
+- **Page panel:** the work, education and CV pages open with the same indigo panel. From 1024px the title is on the left and the line with the two buttons on the right, so the panel is filled from edge to edge.
+- **Contact panel:** the same indigo panel at the end of every page except the CV. One sentence on whether he is looking for work, the email address, the two buttons, and LinkedIn and GitHub as icons.
+- **CV page:** the panel with the title and the two download buttons, then the sheet. Nothing else. On paper only the sheet prints. The other pages print as indigo text on white, in either theme, without the site around them or the buttons.
+- **Not found:** a path outside the navigation gets the page panel with one line and a button to the overview, then the contact panel.
+- **Buttons:** every action row has the same pair, and buttons only ever sit on a panel. The primary is filled: sunflower with indigo text. The secondary is the same pill with a 1px outline and no fill. A call to action is never a text link.
+- **Links:** semibold, with a 2px sunflower underline. For links inside the page, not for calls to action.
 - **The short version:** six rows on the home page, newest first, a period and a line each.
-- **Timeline:** roles or degrees separated by hairlines.
+- **Timeline:** roles or degrees separated by hairlines. A role leads with the employer; a degree leads with the degree and has the university under it, as on the CV. The thesis follows the degrees as one more row.
+- **Browser title:** every page has its own, in the language of the page, from `meta.ts`.
 
 ## Things the site does not do
 

@@ -4,6 +4,10 @@ import Intro from "../Intro/Intro";
 import Education from "../Education/Education";
 import WorkExperience from "../WorkExperience/WorkExperience";
 import Cv from "../Cv/Cv";
+import NotFound from "../NotFound/NotFound";
+import { useLanguage } from "../../context/LanguageContext";
+import { setHead } from "../common/head";
+import { SITE_URL } from "../common/links";
 import { ROUTES, reset, routeIndex, setNavigate, sync } from "../common/pager";
 
 // In navigation order, like ROUTES.
@@ -17,6 +21,17 @@ export default function Body() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const index = routeIndex(pathname);
+  const { t } = useLanguage();
+
+  // Every page has its own title and address, in the language of the page.
+  useEffect(() => {
+    const titles = [t.meta.home, t.meta.work, t.meta.education, t.meta.cv];
+    setHead({
+      title: index < 0 ? t.meta.notFoundTitle : titles[index],
+      description: t.meta.description,
+      url: index < 0 ? null : `${SITE_URL}${ROUTES[index]}`,
+    });
+  }, [index, t]);
 
   // The other pages join the document at the visitor's first sign of life,
   // well before a tap or swipe can land, or as soon as the path changes. A
@@ -52,6 +67,7 @@ export default function Body() {
       tabIndex={-1}
       className="pager relative min-h-[100dvh] print:min-h-0 pb-8 md:pb-10 -mx-4 px-4 sm:-mx-8 sm:px-8 lg:-mx-12 lg:px-12 focus:outline-none"
     >
+      {index < 0 && <NotFound />}
       <div data-pager-track className="relative">
         {PAGES.map((page, at) =>
           all || at === index ? (

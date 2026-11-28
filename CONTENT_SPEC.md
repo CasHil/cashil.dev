@@ -8,7 +8,7 @@ The reader is a tech recruiter or hiring manager who gives the site under a minu
 - State a fact once. The home page tells the story. The work page lists the roles. The CV page is the one-page document.
 - No claim without a source: his CV, his thesis record, or his own notes. No computed years of experience.
 - Headings use sentence case in both languages.
-- Every page ends with the contact block: email, CV download, LinkedIn.
+- Every page except the CV ends with the contact block: whether he is looking for work, email, CV download, LinkedIn and GitHub.
 - English and Dutch stay in step. Run `pnpm run lint:prose` after any copy change.
 - Every text has a word limit and at most one marker. The limits are in `DESIGN.md` and a test enforces them.
 
@@ -16,26 +16,26 @@ The reader is a tech recruiter or hiring manager who gives the site under a minu
 
 Question: who is this, and is he worth a call?
 
-1. Headline: his role and the one thing that sets him apart. Currently "Software engineer at Tikkie, trained as a computer science teacher."
-2. His photo beside one line of facts a recruiter filters on: stack, city, languages.
+1. Headline: what he builds now and the one thing that sets him apart, the 200 students he taught.
+2. His photo beside one line of facts a recruiter filters on: role, city, stack, languages.
 3. Two actions: email him, download the CV.
-4. The story in at most four short paragraphs and 120 words: what he does now, how he ended up teaching, what teaching still changes, one line about life outside work.
-5. Selected work: Tikkie Business and Bitsized, one paragraph each, with the stack on one line. No bullets here.
+4. The story in at most five short paragraphs and 120 words: the school that emailed him, Bitsized before that, the months between teaching and Tikkie, what he is curious about, one line about life outside work.
+5. The short version: six rows, newest first, a period and a line each.
 
 ## Work experience (`/work-experience`)
 
 Question: what did he do, where, and when?
 
-Email and CV links under the title, then one reverse-chronological list. Each role has the employer, the title, the dates, at most three bullets, and the stack where it applies. Teaching is a role in this list, at its real dates. Part-time roles say so.
+The page panel with the title, one line and the two buttons, then one reverse-chronological list. Each role has the employer, the title, the dates, at most three bullets, and the stack where it applies. Teaching is a role in this list, at its real dates. Part-time roles say so.
 
 ## Education (`/education`)
 
 Question: what did he study, and is the thesis real?
 
-Email and CV links under the title, then the four programmes with one line each. Then the thesis, told once: exact title, what he measured, what he found, and the link to the TU Delft repository record.
+The page panel, then the four programmes, each led by the degree with the university under it. Then the thesis, told once: exact title, what he measured, what he found, and the link to the TU Delft repository record.
 
 ## CV (`/cv`)
 
 Question: can I have this as a file?
 
-Download and open buttons, a link to the PDF in the other language, and a web version with the same roles and degrees. `pnpm run build:cv` generates `cv/*.tex` from the site copy and compiles the PDFs. They must stay on one page.
+The page panel with the download button and the PDF in the other language, and a web version with the same roles and degrees. `pnpm run build:cv` generates `cv/*.tex` from the site copy and compiles the PDFs. They must stay on one page.

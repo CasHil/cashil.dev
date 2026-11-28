@@ -20,14 +20,12 @@
     "build:cv": "node scripts/generate-cv-tex.mjs && powershell -ExecutionPolicy Bypass -File scripts/build-cv.ps1",
     "audit:ux": "npx -y impeccable detect dist",
     "screenshot": "node scripts/screenshot.mjs",
-    "test:perf": "node scripts/measure-menu-fps.mjs",
     "check": "node scripts/lint-copy.js && node scripts/lint-prose.mjs && tsc && vitest run",
     "deploy": "wrangler pages deploy dist --project-name casperhildebrand"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.7",
     "@types/node": "^26.6.5",
     "@types/react": "^18.3.23",
     "@types/react-dom": "^18.3.7",
@@ -36,7 +34,6 @@
     "jsdom": "^29.1.1",
     "playwright": "^1.64.1",
     "postcss": "^8.5.29",
-    "sharp": "^0.35.5",
     "tailwindcss": "^3.4.19",
     "typescript": "^5.0.0",
     "vite": "^8.3.4",
