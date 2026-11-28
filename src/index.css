@@ -100,7 +100,9 @@
 
   /* The two things that move, on one curve and one duration. See DESIGN.md. */
   :root {
-    --move: 420ms cubic-bezier(0.32, 0.72, 0, 1);
+    --move: 560ms cubic-bezier(0.32, 0.72, 0, 1);
+    /* How far a page travels as it leaves or arrives. */
+    --travel: clamp(2.5rem, 9vw, 5rem);
   }
 
   .nav-pill {
@@ -108,15 +110,55 @@
     will-change: clip-path;
   }
 
+  /* --page-step is 1 when heading right in the navigation, -1 when heading
+     left. The leaving page moves away from that side, the new one comes from it. */
   .page-in {
     animation: page-in var(--move) backwards;
+  }
+
+  .page-out {
+    animation: page-out var(--move) forwards;
   }
 
   @keyframes page-in {
     from {
       opacity: 0;
-      transform: translate3d(var(--page-from, 0), 0, 0);
+      transform: translate3d(calc(var(--page-step) * var(--travel)), 0, 0);
     }
+    20% {
+      opacity: 0;
+    }
+  }
+
+  /* Starts where a swipe left the page, and is gone before the new page is readable. */
+  @keyframes page-out {
+    from {
+      opacity: var(--out-opacity, 1);
+      transform: translate3d(var(--out-x, 0px), 0, 0);
+    }
+    35% {
+      opacity: 0;
+    }
+    to {
+      opacity: 0;
+      transform: translate3d(calc(var(--out-x, 0px) - var(--page-step) * var(--travel)), 0, 0);
+    }
+  }
+
+  /* During a swipe the page and the pill follow the finger, with no easing in
+     between. When the finger lets go too early they glide back. */
+  .swiping .page,
+  .settling .page {
+    transform: translate3d(var(--drag-x, 0px), 0, 0);
+    opacity: var(--drag-fade, 1);
+  }
+
+  .settling .page {
+    transition: transform 360ms cubic-bezier(0.32, 0.72, 0, 1), opacity 360ms ease-out;
+  }
+
+  .swiping .nav-pill {
+    transition: none;
   }
 
   body {
