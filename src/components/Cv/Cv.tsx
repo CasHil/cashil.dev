@@ -1,7 +1,7 @@
 import { useLanguage } from "../../context/LanguageContext";
 import FormattedBullet from "../common/FormattedBullet";
 import ProfileLinks from "../common/ProfileLinks";
-import { EMAIL, cvPdf, textLink } from "../common/links";
+import { EMAIL, cvPdf, primaryButtonOnPage, secondaryButtonOnPage } from "../common/links";
 
 const sectionHeading =
   "font-display text-lg font-extrabold text-text-primary border-b border-border-subtle pb-1.5";
@@ -15,24 +15,20 @@ export default function Cv() {
   const otherPdf = cvPdf(language === "nl" ? "en" : "nl");
 
   return (
-    <div className="space-y-10 sm:space-y-12">
-      <div className="space-y-6 pt-4 sm:pt-8">
+    <div className="space-y-8 sm:space-y-10">
+      <div className="pt-2 sm:pt-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
         <h1 className="font-display text-5xl sm:text-6xl font-extrabold text-text-primary">
           {t.cv.title}
         </h1>
 
-        <div className="flex flex-wrap items-center gap-x-6">
-          <a
-            href={pdf.url}
-            download={pdf.fileName}
-            className={`${textLink} text-[15px] inline-flex items-center min-h-[44px]`}
-          >
+        <div className="flex flex-wrap items-center gap-3">
+          <a href={pdf.url} download={pdf.fileName} className={primaryButtonOnPage}>
             {t.cv.downloadPdf}
           </a>
           <a
             href={otherPdf.url}
             download={otherPdf.fileName}
-            className={`${textLink} text-[15px] inline-flex items-center min-h-[44px]`}
+            className={secondaryButtonOnPage}
           >
             {t.cv.otherLanguagePdf}
           </a>
