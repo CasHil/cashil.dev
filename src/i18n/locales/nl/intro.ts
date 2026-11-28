@@ -6,9 +6,9 @@ export const nlIntro: IntroTranslations = {
   story: [
     "De dag na mijn afstuderen mailde een middelbare school me: de leerlingen hadden **al maanden geen informaticadocent**. Ik zei ja en gaf er tot de zomer les.",
     "Onderwijs was niet nieuw voor me: tijdens mijn master richtte ik **Bitsized** mee op, waar leerlingen in de browser code schreven en draaiden.",
-    "Na de zomer van 2025 reisde ik en verloofde ik me in Japan. Sinds maart 2026 bouw ik aan **Tikkie Zakelijk**.",
+    "Na de zomer van 2025 ging ik op reis. Sinds maart 2026 bouw ik aan **Tikkie Zakelijk**.",
     "Wat me vooral bezighoudt, is **agentic engineering**: hoe coding agents mijn werk en dat van mijn team en bedrijf veranderen. Ik bouw met Claude Code, train collega's in het werken met AI en let op de kwaliteit van wat agents opleveren.",
-    "Naast mijn werk speel ik basgitaar en schaak.",
+    "Naast mijn werk speel ik basgitaar en schaak, en ik reis graag.",
   ],
   workHeading: "In het kort",
   timeline: [
