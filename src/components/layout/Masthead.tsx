@@ -71,7 +71,8 @@ export default function Masthead() {
               style={{
                 clipPath:
                   activeIndex >= 0
-                    ? `inset(0 ${(navItems.length - 1 - activeIndex) * 25}% 0 ${activeIndex * 25}% round 999px)`
+                    ? // --swipe runs from -1 to 1 while a finger drags the page.
+                      `inset(0 calc(${(navItems.length - 1 - activeIndex) * 25}% - var(--swipe, 0) * 25%) 0 calc(${activeIndex * 25}% + var(--swipe, 0) * 25%) round 999px)`
                     : "inset(0 100% 0 0 round 999px)",
               }}
             >
