@@ -18,7 +18,7 @@ export const enIntro: IntroTranslations = {
     { period: "Since 2026", what: "Software engineer at Tikkie Business (ABN AMRO)" },
     { period: "2025", what: "Computer science teacher at CSG De Lage Waard" },
     { period: "2023 to 2025", what: "Co-founder of Bitsized" },
-    { period: "2021 to 2025", what: "Two master's degrees at TU Delft: computer science and teaching it" },
+    { period: "2018 to 2025", what: "Bachelor's and two master's at TU Delft: computer science and teaching it" },
     { period: "2019 to 2022", what: "Part-time developer at Bexter and Netcompany" },
   ],
   workLink: "Full work experience",

@@ -20,7 +20,7 @@ export const enExperience: WorkExperienceTranslations = {
       subtitle: "Computer science teacher",
       startDate: "Feb 2025",
       endDate: "Jul 2025",
-      text: "I taught **about 200 students**: algorithms, digital logic, computer architecture and web development.\nI supervised final-year projects and designed the programme of tests and examinations (PTA).",
+      text: "I taught **200 students**: algorithms, digital logic, computer architecture and web development.\nI supervised final-year projects and designed the programme of tests and examinations (PTA).",
       skills: [],
     },
     {
@@ -33,7 +33,7 @@ export const enExperience: WorkExperienceTranslations = {
     },
     {
       title: "Netcompany",
-      subtitle: "Software analyst and consultant, part-time (about two days a week)",
+      subtitle: "Software analyst and consultant, part-time (two days a week)",
       startDate: "Sep 2021",
       endDate: "Jun 2022",
       text: "I developed applications for two Dutch education funds, Vervangingsfonds and Participatiefonds.\nI built a web tool that assesses how sustainable a building is under Dutch regulations.",
@@ -41,11 +41,11 @@ export const enExperience: WorkExperienceTranslations = {
     },
     {
       title: "Bexter",
-      subtitle: "Software developer, part-time (about two days a week)",
+      subtitle: "Software developer, part-time (two days a week)",
       startDate: "Sep 2019",
       endDate: "May 2021",
-      text: "I built REST APIs and background services for TrackOnline, which tracks reusable transport packaging through supply chains.\nI maintained and modernised the customer web interface in TypeScript.",
-      skills: ["TypeScript", "JavaScript", "REST APIs", "SQL"],
+      text: "I built REST APIs and background services for TrackOnline, which tracks reusable transport packaging through supply chains.\nI maintained and modernised the customer web interface in JavaScript.",
+      skills: ["JavaScript", "REST APIs", "SQL"],
     },
   ],
 };

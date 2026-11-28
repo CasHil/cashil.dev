@@ -2,7 +2,7 @@ import { EducationTranslations } from "../../types";
 
 export const nlEducation: EducationTranslations = {
   title: "Opleiding",
-  intro: "Twee masters aan de **TU Delft**: informatica en de lerarenopleiding informatica.",
+  intro: "Een bachelor Computer Science and Engineering en twee masters aan de **TU Delft**: informatica en de lerarenopleiding informatica.",
   thesis: {
     title:
       "Debugging the Divide: Exploring Men's and Women's Motivations and Engagement in Computer Science MOOCs",
@@ -29,7 +29,7 @@ export const nlEducation: EducationTranslations = {
       subtitle: "MSc Science Education and Communication, richting informatica",
       startDate: "sep 2021",
       endDate: "jan 2025",
-      text: "Inclusief de **eerstegraads lesbevoegdheid** informatica.\nIk gaf als onderdeel van de opleiding les aan ongeveer 125 leerlingen op het Stanislascollege.",
+      text: "Inclusief de **eerstegraads lesbevoegdheid** informatica.\nIk gaf als onderdeel van de opleiding les aan 125 leerlingen op het Stanislascollege.",
       skills: [],
     },
     {
@@ -42,10 +42,10 @@ export const nlEducation: EducationTranslations = {
     },
     {
       title: "Technische Universiteit Delft",
-      subtitle: "BSc Technische Informatica",
+      subtitle: "BSc Computer Science and Engineering",
       startDate: "sep 2018",
-      endDate: "jul 2021",
-      text: "Studentlid van de opleidingscommissie.",
+      endDate: "jun 2021",
+      text: "Vakken in algoritmen, software engineering, machine learning, computernetwerken, databases en wiskunde.\nStudentlid van de opleidingscommissie.",
       skills: [],
     },
   ],
