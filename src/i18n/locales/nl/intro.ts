@@ -18,7 +18,7 @@ export const nlIntro: IntroTranslations = {
     { period: "Sinds 2026", what: "Software engineer bij Tikkie Zakelijk (ABN AMRO)" },
     { period: "2025", what: "Docent informatica op CSG De Lage Waard" },
     { period: "2023 tot 2025", what: "Medeoprichter van Bitsized" },
-    { period: "2021 tot 2025", what: "Twee masters aan de TU Delft: informatica en de lerarenopleiding" },
+    { period: "2018 tot 2025", what: "Bachelor en twee masters aan de TU Delft: informatica en de lerarenopleiding" },
     { period: "2019 tot 2022", what: "Parttime developer bij Bexter en Netcompany" },
   ],
   workLink: "Alle werkervaring",

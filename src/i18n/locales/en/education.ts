@@ -2,7 +2,7 @@ import { EducationTranslations } from "../../types";
 
 export const enEducation: EducationTranslations = {
   title: "Education",
-  intro: "Two master's degrees from **TU Delft**: one in computer science and one in teaching it.",
+  intro: "A bachelor's in Computer Science and Engineering and two master's degrees from **TU Delft**: computer science and teaching it.",
   thesis: {
     title:
       "Debugging the Divide: Exploring Men's and Women's Motivations and Engagement in Computer Science MOOCs",
@@ -29,7 +29,7 @@ export const enEducation: EducationTranslations = {
       subtitle: "MSc Science Education and Communication, Computer Science track",
       startDate: "Sep 2021",
       endDate: "Jan 2025",
-      text: "Includes the Dutch **first-degree (eerstegraads) teaching qualification** for computer science.\nI taught about 125 students at Stanislascollege as part of the degree.",
+      text: "Includes the Dutch **first-degree (eerstegraads) teaching qualification** for computer science.\nI taught 125 students at Stanislascollege as part of the degree.",
       skills: [],
     },
     {
@@ -44,8 +44,8 @@ export const enEducation: EducationTranslations = {
       title: "Delft University of Technology",
       subtitle: "BSc Computer Science and Engineering",
       startDate: "Sep 2018",
-      endDate: "Jul 2021",
-      text: "Student representative on the programme's Board of Studies.",
+      endDate: "Jun 2021",
+      text: "Courses in algorithms, software engineering, machine learning, computer networks, databases and mathematics.\nStudent representative on the programme's Board of Studies.",
       skills: [],
     },
   ],
