@@ -6,7 +6,7 @@ import { EMAIL, cvPdf, primaryButton, secondaryButton } from "./links";
 export default function ContactCta() {
   const { t, language } = useLanguage();
   const pdf = cvPdf(language);
-  // Two pages are in the document for a moment while one slides out.
+  // Several pages are in the document at once (see Body), so a fixed id would repeat.
   const headingId = useId();
 
   return (

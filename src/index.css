@@ -98,67 +98,71 @@
     scrollbar-gutter: stable;
   }
 
-  /* The two things that move, on one curve and one duration. See DESIGN.md. */
-  :root {
-    --move: 560ms cubic-bezier(0.32, 0.72, 0, 1);
-    /* How far a page travels as it leaves or arrives. */
-    --travel: clamp(2.5rem, 9vw, 5rem);
-  }
-
+  /* The two things that move, on one curve and one duration. See DESIGN.md.
+     Both move with transforms only, so they run on the compositor. */
   .nav-pill {
-    transition: clip-path var(--move);
-    will-change: clip-path;
+    transform: translate3d(calc((var(--at) + var(--swipe, 0)) * 100%), 0, 0);
   }
 
-  /* --page-step is 1 when heading right in the navigation, -1 when heading
-     left. The leaving page moves away from that side, the new one comes from it. */
-  .page-in {
-    animation: page-in var(--move) backwards;
+  .nav-pill-labels {
+    transform: translate3d(calc((var(--at) + var(--swipe, 0)) * -25%), 0, 0);
   }
 
-  .page-out {
-    animation: page-out var(--move) forwards;
+  .nav-pill,
+  .nav-pill-labels {
+    transition: transform var(--move-time, 560ms) cubic-bezier(0.32, 0.72, 0, 1);
+    will-change: transform;
   }
 
-  @keyframes page-in {
-    from {
-      opacity: 0;
-      transform: translate3d(calc(var(--page-step) * var(--travel)), 0, 0);
-    }
-    20% {
-      opacity: 0;
-    }
-  }
-
-  /* Starts where a swipe left the page, and is gone before the new page is readable. */
-  @keyframes page-out {
-    from {
-      opacity: var(--out-opacity, 1);
-      transform: translate3d(var(--out-x, 0px), 0, 0);
-    }
-    35% {
-      opacity: 0;
-    }
-    to {
-      opacity: 0;
-      transform: translate3d(calc(var(--out-x, 0px) - var(--page-step) * var(--travel)), 0, 0);
-    }
-  }
-
-  /* During a swipe the page and the pill follow the finger, with no easing in
-     between. When the finger lets go too early they glide back. */
-  .swiping .page,
-  .settling .page {
-    transform: translate3d(var(--drag-x, 0px), 0, 0);
-    opacity: var(--drag-fade, 1);
-  }
-
-  .settling .page {
-    transition: transform 360ms cubic-bezier(0.32, 0.72, 0, 1), opacity 360ms ease-out;
-  }
-
-  .swiping .nav-pill {
+  /* Under a finger there is no easing: the pill is where the finger is. */
+  .nav-pill[data-dragging],
+  .nav-pill[data-dragging] > .nav-pill-labels {
     transition: none;
+  }
+
+  /* The row of pages. --page-gap is the gutter between two pages: the padding
+     of <main> on both sides, so a page is fully out of sight before the next
+     one is fully in. */
+  .pager {
+    --page-gap: 2rem;
+    /* hidden is for Safari before 16, which does not know clip. */
+    overflow: hidden;
+    overflow: clip;
+  }
+
+  @media (min-width: 640px) {
+    .pager {
+      --page-gap: 4rem;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .pager {
+      --page-gap: 6rem;
+    }
+  }
+
+  /* Pages beside the current one are parked a page width away, and no taller
+     than the screen, so they never add to the length of the document. */
+  [data-page]:not([data-slot="active"]) {
+    position: absolute;
+    top: 0;
+    width: 100%;
+    max-height: 100lvh;
+    overflow: clip;
+    visibility: hidden;
+  }
+
+  [data-page][data-slot="left"] {
+    left: calc(-100% - var(--page-gap));
+  }
+
+  [data-page][data-slot="right"] {
+    left: calc(100% + var(--page-gap));
+  }
+
+  [data-page][data-beside] {
+    visibility: visible;
   }
 
   body {
