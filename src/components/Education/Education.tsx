@@ -10,14 +10,14 @@ export default function Education() {
   const thesis = t.education.thesis;
 
   return (
-    <div className="space-y-10 sm:space-y-12">
+    <div className="space-y-8 sm:space-y-10">
       <PageHeader title={t.education.title} intro={t.education.intro} />
 
       <Timeline data={t.education.items} />
 
       <section
         aria-labelledby="thesis-title"
-        className="border-t border-border-subtle pt-10 space-y-4"
+        className="border-t border-border-subtle pt-8 space-y-4"
       >
         <div className="space-y-2">
           <h2

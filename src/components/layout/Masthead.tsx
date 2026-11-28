@@ -6,8 +6,9 @@ const quiet =
   "font-semibold text-text-secondary hover:text-text-primary transition-colors rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand touch-manipulation";
 
 // One navigation, always within reach. On a phone it is a bar at the bottom of
-// the screen, where the thumb is, and the sunflower pill slides to the page you
-// pick. From 768px it sits in the header, which sticks.
+// the screen, where the thumb is. From 768px it sits in the header, which
+// sticks. At both sizes the four items are equally wide, so the sunflower pill
+// can slide to the page you pick with a transform alone.
 export default function Masthead() {
   const { t, language, setLanguage } = useLanguage();
   const { theme, toggleTheme } = useTheme();
@@ -45,13 +46,13 @@ export default function Masthead() {
         >
           <ul
             role="list"
-            className="relative grid grid-cols-4 p-1.5 rounded-full bg-ink md:flex md:items-center md:gap-1 md:p-0 md:bg-transparent"
+            className="relative grid grid-cols-4 p-1.5 rounded-full bg-ink md:w-[27rem] md:p-1 md:bg-surface-subtle"
           >
             {activeIndex >= 0 && (
               <li
                 role="presentation"
                 aria-hidden="true"
-                className="md:hidden pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 w-[calc((100%-0.75rem)/4)] rounded-full bg-accent transition-transform duration-300 ease-out"
+                className="pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 w-[calc((100%-0.75rem)/4)] md:top-1 md:bottom-1 md:left-1 md:w-[calc((100%-0.5rem)/4)] rounded-full bg-accent transition-transform duration-300 ease-out"
                 style={{ transform: `translateX(${activeIndex * 100}%)` }}
               />
             )}
@@ -61,10 +62,10 @@ export default function Masthead() {
                   to={item.to}
                   end={item.to === "/"}
                   className={({ isActive }) =>
-                    `relative flex items-center justify-center min-h-[44px] px-3 md:px-4 rounded-full text-[15px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-ink md:focus-visible:ring-brand touch-manipulation ${
+                    `relative flex items-center justify-center min-h-[44px] md:min-h-[40px] px-3 rounded-full text-[15px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-ink md:focus-visible:ring-brand touch-manipulation ${
                       isActive
-                        ? "text-ink-fixed md:bg-accent"
-                        : "text-on-ink md:text-text-secondary md:hover:text-text-primary md:hover:bg-surface-subtle"
+                        ? "text-ink-fixed"
+                        : "text-on-ink md:text-text-secondary md:hover:text-text-primary"
                     }`
                   }
                 >

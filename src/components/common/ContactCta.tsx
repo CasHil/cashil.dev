@@ -1,35 +1,31 @@
 import { useLanguage } from "../../context/LanguageContext";
 import ProfileLinks from "./ProfileLinks";
-import { EMAIL, cvPdf, panelLink, primaryButton } from "./links";
+import { EMAIL, cvPdf, primaryButton, secondaryButton } from "./links";
 
 export default function ContactCta() {
   const { t, language } = useLanguage();
   const pdf = cvPdf(language);
-  const link = `${panelLink} inline-flex items-center min-h-[44px]`;
 
   return (
     <section
       aria-labelledby="contact-heading"
-      className="bg-ink rounded-[2rem] sm:rounded-[2.5rem] px-6 py-10 sm:p-12 lg:p-16 space-y-6"
+      className="bg-ink rounded-[2rem] sm:rounded-[2.5rem] px-6 py-8 sm:px-10 sm:py-9 lg:px-12 lg:py-10 flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between lg:gap-8"
     >
-      <div className="space-y-3">
+      <div className="space-y-1.5">
         <h2
           id="contact-heading"
           className="font-display text-3xl sm:text-4xl font-extrabold text-on-ink"
         >
           {t.contact.heading}
         </h2>
-        <p className="text-lg sm:text-xl leading-snug text-on-ink/80 max-w-[44ch]">
-          {t.contact.body}
-        </p>
-        <p className="text-lg font-semibold text-on-ink select-all">{EMAIL}</p>
+        <p className="text-lg font-semibold text-on-ink/80 select-all">{EMAIL}</p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
         <a href={`mailto:${EMAIL}`} className={primaryButton}>
           {t.contact.emailBtn}
         </a>
-        <a href={pdf.url} download={pdf.fileName} className={link}>
+        <a href={pdf.url} download={pdf.fileName} className={secondaryButton}>
           {t.contact.cvBtn}
         </a>
         <ProfileLinks tone="panel" />
