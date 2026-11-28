@@ -34,7 +34,7 @@ export default function Masthead() {
   const activeIndex = routeIndex(pathname);
 
   return (
-    <header className="w-full bg-canvas md:sticky md:top-0 z-40 md:border-b md:border-border-subtle">
+    <header className="w-full bg-canvas print:hidden md:sticky md:top-0 z-40 md:border-b md:border-border-subtle">
       <div className="max-w-2xl sm:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 py-2 md:py-3 flex items-center justify-between gap-x-6">
         <Link
           to="/"
@@ -44,10 +44,10 @@ export default function Masthead() {
         </Link>
 
         <nav
-          aria-label="Main navigation"
+          aria-label={t.nav.main}
           className="fixed inset-x-0 bottom-0 z-40 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-canvas md:static md:inset-auto md:ml-auto md:p-0 md:bg-transparent"
         >
-          <div className="relative p-1.5 rounded-full bg-ink md:w-[27rem] md:p-1 md:bg-surface-subtle">
+          <div className="relative p-1.5 rounded-full bg-ink md:w-[27rem] md:p-1 md:bg-track">
             <ul role="list" className="grid grid-cols-4">
               {navItems.map((item) => (
                 <li key={item.to}>

@@ -4,18 +4,19 @@ import Body from "./components/Body/Body";
 import Footer from "./components/layout/Footer";
 import SwipeNavigationWrapper from "./components/common/SwipeNavigationWrapper";
 import { ThemeProvider } from "./context/ThemeContext";
-import { LanguageProvider } from "./context/LanguageContext";
-import "./App.css";
+import { LanguageProvider, useLanguage } from "./context/LanguageContext";
 
 function AppContent() {
+  const { t } = useLanguage();
+
   return (
-    <div className="relative min-h-[100dvh] bg-canvas text-text-primary antialiased selection:bg-accent selection:text-ink-fixed transition-colors overflow-x-clip pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0">
+    <div className="relative min-h-[100dvh] bg-canvas text-text-primary antialiased selection:bg-accent selection:text-ink-fixed overflow-x-clip pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0 print:pb-0 print:min-h-0">
       <BrowserRouter>
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 z-50 px-4 py-2 bg-zinc-950 text-white dark:bg-white dark:text-zinc-950 rounded-md font-medium text-xs focus:outline-none focus:ring-2 focus:ring-brand"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 z-50 focus:inline-flex focus:items-center focus:min-h-[44px] focus:px-5 rounded-full bg-accent text-ink-fixed font-semibold text-[15px] focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-canvas"
         >
-          Skip to main content
+          {t.nav.skip}
         </a>
 
         <Masthead />

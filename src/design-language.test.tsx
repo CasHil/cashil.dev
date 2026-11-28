@@ -75,9 +75,12 @@ describe.each(Object.entries(translations))("design language limits (%s)", (_lan
     expect(home.some((marker) => /Tikkie/.test(marker))).toBe(true);
   });
 
-  test("mark what matters: section headings and the facts line carry no marker", () => {
+  test("mark what matters: on a panel only the hero headline carries a marker", () => {
     const unmarked = [
       t.intro.heroFacts,
+      t.workExperience.intro,
+      t.education.intro,
+      t.contact.availability,
       t.intro.workHeading,
       t.workExperience.title,
       t.education.title,

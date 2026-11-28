@@ -4,7 +4,7 @@ export default function Footer() {
   const { t } = useLanguage();
 
   return (
-    <footer className="pb-4 md:pb-10 text-sm text-text-muted">
+    <footer className="pb-4 md:pb-10 text-sm text-text-muted print:hidden">
       {t.sidebar.year}
     </footer>
   );

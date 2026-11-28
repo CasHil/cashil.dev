@@ -1,32 +1,44 @@
+import { ReactNode } from "react";
 import { useLanguage } from "../../context/LanguageContext";
-import Marked from "./Marked";
-import { EMAIL, cvPdf, primaryButton, secondaryButton } from "./links";
+import { EMAIL, actionRow, cvPdf, pageTitle, panel, panelLead, primaryButton, secondaryButton } from "./links";
 
 interface PageHeaderProps {
   title: string;
-  intro: string;
+  intro?: string;
+  /** The buttons. Without this the panel offers the email and the CV. */
+  actions?: ReactNode;
+  /** Leaves the panel off paper, for the CV, where only the sheet prints. */
+  screenOnly?: boolean;
 }
 
-/** The indigo panel that opens the work and education pages. */
-export default function PageHeader({ title, intro }: PageHeaderProps) {
+/**
+ * The indigo panel that opens the work, education and CV pages. From 1024px
+ * the title is on the left and the line with the buttons on the right, so the
+ * panel is filled from edge to edge.
+ */
+export default function PageHeader({ title, intro, actions, screenOnly = false }: PageHeaderProps) {
   const { t, language } = useLanguage();
   const pdf = cvPdf(language);
 
   return (
-    <div className="bg-ink rounded-[2rem] sm:rounded-[2.5rem] px-6 py-8 sm:p-10 lg:p-12">
-      <h1 className="font-display text-5xl sm:text-6xl font-extrabold leading-[1.04] text-on-ink">
-        {title}
-      </h1>
-      <p className="mt-4 text-lg sm:text-xl leading-snug text-on-ink/80 max-w-[44ch]">
-        <Marked text={intro} />
-      </p>
-      <div className="mt-6 flex flex-wrap items-center gap-2 sm:gap-3">
-        <a href={`mailto:${EMAIL}`} className={primaryButton}>
-          {t.contact.emailBtn}
-        </a>
-        <a href={pdf.url} download={pdf.fileName} className={secondaryButton}>
-          {t.contact.cvBtn}
-        </a>
+    <div
+      className={`${panel} grid gap-5 lg:grid-cols-2 lg:gap-12 lg:items-center ${screenOnly ? "print:hidden" : ""}`}
+    >
+      <h1 className={pageTitle}>{title}</h1>
+      <div className="space-y-6 lg:justify-self-end">
+        {intro && <p className={`${panelLead} max-w-[44ch]`}>{intro}</p>}
+        <div className={actionRow}>
+          {actions ?? (
+            <>
+              <a href={`mailto:${EMAIL}`} className={primaryButton}>
+                {t.contact.emailBtn}
+              </a>
+              <a href={pdf.url} download={pdf.fileName} className={secondaryButton}>
+                {t.contact.cvBtn}
+              </a>
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

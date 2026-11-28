@@ -5,12 +5,21 @@
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#fbf7ec" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#12112b" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#fbf7ec" />
+    <script>
+      // Before the first paint, so a visitor who chose dark never sees a light flash.
+      try {
+        if (localStorage.getItem("theme") === "dark") {
+          document.documentElement.classList.add("dark");
+          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#12112b");
+        }
+        if (localStorage.getItem("lang") === "nl") document.documentElement.lang = "nl";
+      } catch (error) {}
+    </script>
     <title>Casper Hildebrand, software engineer in Amsterdam</title>
     <meta
       name="description"
-      content="Full-stack software engineer at Tikkie Business (ABN AMRO), trained as a computer science teacher. TypeScript, React, Node.js and AWS. Work experience, education and CV."
+      content="Software engineer at Tikkie Business (ABN AMRO), trained as a computer science teacher. TypeScript, React, Node.js and AWS."
     />
     <link rel="canonical" href="https://cashil.dev/" />
     <meta property="og:type" content="profile" />
@@ -18,7 +27,7 @@
     <meta property="og:title" content="Casper Hildebrand, software engineer in Amsterdam" />
     <meta
       property="og:description"
-      content="Full-stack software engineer at Tikkie Business (ABN AMRO), trained as a computer science teacher. TypeScript, React, Node.js and AWS."
+      content="Software engineer at Tikkie Business (ABN AMRO), trained as a computer science teacher. TypeScript, React, Node.js and AWS."
     />
     <meta property="og:url" content="https://cashil.dev/" />
     <meta property="og:image" content="https://cashil.dev/images/profile.jpg" />
@@ -32,7 +41,7 @@
         "@context": "https://schema.org",
         "@type": "Person",
         "name": "Casper Hildebrand",
-        "jobTitle": "Software Engineer",
+        "jobTitle": "Software engineer",
         "url": "https://cashil.dev/",
         "image": "https://cashil.dev/images/profile.jpg",
         "email": "mailto:casperhildebrand@gmail.com",

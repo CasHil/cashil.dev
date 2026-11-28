@@ -6,5 +6,7 @@ export const nlNav: NavTranslations = {
   education: "Opleiding",
   cv: "CV",
   toDark: "Donkere modus aanzetten",
+  skip: "Ga naar de inhoud",
+  main: "Hoofdnavigatie",
   toLight: "Lichte modus aanzetten",
 };

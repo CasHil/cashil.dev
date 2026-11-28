@@ -1,7 +1,8 @@
 import { useLanguage } from "../../context/LanguageContext";
 import FormattedBullet from "../common/FormattedBullet";
 import ProfileLinks from "../common/ProfileLinks";
-import { EMAIL, cvPdf, primaryButtonOnPage, secondaryButtonOnPage } from "../common/links";
+import PageHeader from "../common/PageHeader";
+import { EMAIL, cvPdf, pageStack, primaryButton, secondaryButton } from "../common/links";
 
 const sectionHeading =
   "font-display text-lg font-extrabold text-text-primary border-b border-border-subtle pb-1.5";
@@ -15,25 +16,21 @@ export default function Cv() {
   const otherPdf = cvPdf(language === "nl" ? "en" : "nl");
 
   return (
-    <div className="space-y-8 sm:space-y-10">
-      <div className="pt-2 sm:pt-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-4">
-        <h1 className="font-display text-5xl sm:text-6xl font-extrabold text-text-primary">
-          {t.cv.title}
-        </h1>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <a href={pdf.url} download={pdf.fileName} className={primaryButtonOnPage}>
-            {t.cv.downloadPdf}
-          </a>
-          <a
-            href={otherPdf.url}
-            download={otherPdf.fileName}
-            className={secondaryButtonOnPage}
-          >
-            {t.cv.otherLanguagePdf}
-          </a>
-        </div>
-      </div>
+    <div className={pageStack}>
+      <PageHeader
+        title={t.cv.title}
+        screenOnly
+        actions={
+          <>
+            <a href={pdf.url} download={pdf.fileName} className={primaryButton}>
+              {t.cv.downloadPdf}
+            </a>
+            <a href={otherPdf.url} download={otherPdf.fileName} className={secondaryButton}>
+              {t.cv.otherLanguagePdf}
+            </a>
+          </>
+        }
+      />
 
       <article
         data-ui
@@ -50,7 +47,7 @@ export default function Cv() {
           <div className="flex flex-wrap items-center gap-x-5 text-sm text-text-muted">
             <a
               href={`mailto:${EMAIL}`}
-              className="inline-flex items-center min-h-[44px] hover:text-brand transition-colors"
+              className="inline-flex items-center min-h-[44px] hover:text-text-primary transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               {EMAIL}
             </a>

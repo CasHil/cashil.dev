@@ -4,17 +4,23 @@ import FormattedBullet from "../common/FormattedBullet";
 
 interface TimelineItemProps {
   data: TimelineItemData;
+  /** Which field is the heading. A role leads with the employer, a degree with the degree. */
+  lead: "title" | "subtitle";
 }
 
-export default function TimelineItem({ data }: TimelineItemProps) {
+export default function TimelineItem({ data, lead }: TimelineItemProps) {
   const { t } = useLanguage();
+  const heading = lead === "title" ? data.title : data.subtitle;
+  const second = lead === "title" ? data.subtitle : data.title;
 
   return (
-    <article className="py-7 last:pb-0 grid gap-3 sm:gap-10 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+    <article className="py-7 grid gap-3 sm:gap-10 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
       <div className="space-y-1">
-        <h2 className="font-display text-xl sm:text-2xl font-extrabold text-text-primary leading-tight">{data.title}</h2>
-        <p className="text-base text-text-secondary">{data.subtitle}</p>
-        <p className="text-sm text-text-muted tabular-nums">
+        <h2 className="font-display text-xl sm:text-2xl font-extrabold text-text-primary leading-tight">
+          {heading}
+        </h2>
+        <p className="text-base text-text-secondary">{second}</p>
+        <p className="text-base text-text-muted tabular-nums">
           {data.startDate} {t.workExperience.to} {data.endDate}
         </p>
       </div>
@@ -28,7 +34,7 @@ export default function TimelineItem({ data }: TimelineItemProps) {
           </ul>
         )}
         {data.skills && data.skills.length > 0 && (
-          <p className="text-sm text-text-muted">{data.skills.join(", ")}</p>
+          <p className="text-base text-text-muted">{data.skills.join(", ")}</p>
         )}
       </div>
     </article>
