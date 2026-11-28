@@ -1,116 +1,146 @@
-import { CSSProperties, useEffect, useLayoutEffect, useState } from "react";
-import { Route, Routes, useLocation } from "react-router-dom";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import Intro from "../Intro/Intro";
 import Education from "../Education/Education";
 import WorkExperience from "../WorkExperience/WorkExperience";
 import Cv from "../Cv/Cv";
-import { ROUTES, endSwipe } from "../common/SwipeNavigationWrapper";
+import { MOVE_CURVE, MOVE_MS, ROUTES, levelPages, releasePill, routeIndex } from "../common/pager";
 
-interface Leaving {
-  pathname: string;
-  /** Where the page was scrolled to, so it does not jump while it leaves. */
-  scrollY: number;
-  /** Where a swipe had already dragged it to. */
-  x: string;
-  opacity: string;
+// In navigation order, like ROUTES.
+const PAGES = [<Intro />, <WorkExperience />, <Education />, <Cv />];
+
+interface View {
+  /** Index of the page that is in the document flow and sets the height. -1 for an unknown path. */
+  active: number;
+  /** Index of the page that is sliding in, while one is. */
+  target: number | null;
 }
 
-interface Shown {
-  pathname: string;
-  /** 1 towards the right in the navigation, -1 towards the left, null on first load. */
-  step: number | null;
-  leaving: Leaving | null;
-}
-
-function Page({ pathname }: { pathname: string }) {
-  return (
-    <Routes location={pathname}>
-      <Route path="/" element={<Intro />} />
-      <Route path="/cv" element={<Cv />} />
-      <Route path="/work-experience" element={<WorkExperience />} />
-      <Route path="/education" element={<Education />} />
-    </Routes>
-  );
-}
-
-// The pages lie side by side in navigation order. Going to a page on the right
-// moves the current page out to the left while the new one comes in from the
-// right, on the same curve as the navigation pill. Nothing animates on load.
+// A row of pages, like the tabs of an app. The current one is in the flow, its
+// neighbours are parked one page width to the left and right, out of sight.
+// Going to another page slides the whole row, on the compositor, and only then
+// makes the new page the current one. A swipe drags the same row (see
+// SwipeNavigationWrapper), so the next page is under the finger from the
+// first pixel.
 export default function Body() {
   const { pathname } = useLocation();
-  const [shown, setShown] = useState<Shown>({ pathname, step: null, leaving: null });
+  const index = routeIndex(pathname);
+  const [view, setView] = useState<View>({ active: index, target: null });
+  const mainRef = useRef<HTMLElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const settled = useRef(index);
 
-  if (shown.pathname !== pathname) {
-    const to = ROUTES.indexOf(pathname);
-    const before = ROUTES.indexOf(shown.pathname);
-    const drag = document.documentElement.style;
-    setShown({
-      pathname,
-      // A path outside the navigation has no side to come from: it only fades.
-      step: to < 0 || before < 0 ? 0 : Math.sign(to - before),
-      leaving: {
-        pathname: shown.pathname,
-        scrollY: window.scrollY,
-        x: drag.getPropertyValue("--drag-x") || "0px",
-        opacity: drag.getPropertyValue("--drag-fade") || "1",
-      },
-    });
+  // The other pages join the document at the visitor's first sign of life,
+  // well before a tap or swipe can land. A crawler never gives one, so every
+  // URL keeps serving its own page and nothing else.
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const events = ["pointermove", "pointerdown", "touchstart", "keydown"] as const;
+    const wake = () => setReady(true);
+    events.forEach((event) => window.addEventListener(event, wake, { once: true, passive: true }));
+    // The row puts every page at the top itself.
+    window.history.scrollRestoration = "manual";
+    return () => events.forEach((event) => window.removeEventListener(event, wake));
+  }, []);
+
+  const heading = view.target ?? view.active;
+  if (heading !== index) {
+    // A path outside the navigation has no place in the row: it just appears.
+    const inRow = index >= 0 && heading >= 0;
+    setView(inRow ? { active: heading, target: index } : { active: index, target: null });
   }
 
-  // Before paint, so the new page is never shown at the old scroll position.
   useLayoutEffect(() => {
-    endSwipe();
-    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
-  }, [pathname]);
+    const track = trackRef.current;
+    if (!track) return;
 
-  const { step, leaving } = shown;
-  const leavingPath = leaving?.pathname;
+    // First, before anything below makes the browser compute styles: give the
+    // pill back to its transition. Otherwise it is drawn for one frame at the
+    // new item plus the old drag, and overshoots.
+    let ms = MOVE_MS;
+    if (view.target !== null) {
+      // After a swipe the row is already part of the way. The rest takes less time.
+      const done = parseFloat(track.dataset.done ?? "0") || 0;
+      ms = Math.round(220 + (MOVE_MS - 220) * (1 - done));
+      releasePill(ms);
+    }
+    delete track.dataset.done;
 
-  // The leaving page normally removes itself when its animation ends. This
-  // covers the cases where that event never comes, such as a background tab.
-  useEffect(() => {
-    if (!leavingPath) return;
-    const timer = window.setTimeout(
-      () =>
-        setShown((current) =>
-          current.leaving?.pathname === leavingPath ? { ...current, leaving: null } : current
-        ),
-      1000
-    );
-    return () => window.clearTimeout(timer);
-  }, [leavingPath]);
+    // A new current page: the row snaps back to rest in the same frame, before
+    // paint, so the page that slid in does not move when it takes its place.
+    if (settled.current !== view.active) {
+      settled.current = view.active;
+      track.style.transition = "none";
+      track.style.transform = "";
+      window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+      levelPages(track);
+      // A link inside the old page that brought the visitor here is now inert.
+      if (!document.activeElement || document.activeElement === document.body) {
+        mainRef.current?.focus({ preventScroll: true });
+      }
+    }
 
-  const direction = { "--page-step": step ?? 0 } as CSSProperties;
+    if (view.target === null) {
+      track.style.willChange = "";
+      return;
+    }
+
+    const target = view.target;
+    const side = Math.sign(target - view.active);
+    levelPages(track);
+
+    const finish = () =>
+      setView((current) => (current.target === target ? { active: target, target: null } : current));
+    const onEnd = (event: TransitionEvent) => {
+      if (event.target === track && event.propertyName === "transform") finish();
+    };
+    track.addEventListener("transitionend", onEnd);
+    // For when the transition never reports back, such as in a background tab.
+    const timer = window.setTimeout(finish, ms + 250);
+
+    track.style.willChange = "transform";
+    track.style.transition = `transform ${ms}ms ${MOVE_CURVE}`;
+    track.style.transform = `translate3d(calc(${-side} * (100% + var(--page-gap))), 0, 0)`;
+
+    return () => {
+      track.removeEventListener("transitionend", onEnd);
+      window.clearTimeout(timer);
+    };
+  }, [view]);
 
   return (
-    <main id="main-content" className="relative w-full pb-8 md:pb-10 overflow-y-clip">
-      {/* The leaving page keeps its key, so it is the same element moving out
-          and not a copy that has to load its images again. */}
-      {leaving && (
-        <div
-          key={leaving.pathname}
-          aria-hidden="true"
-          // Keeps the keyboard out of a page that is on its way out.
-          {...{ inert: "" }}
-          className="page-out pointer-events-none absolute inset-x-0"
-          style={
-            {
-              ...direction,
-              top: -leaving.scrollY,
-              "--out-x": leaving.x,
-              "--out-opacity": leaving.opacity,
-            } as CSSProperties
-          }
-          onAnimationEnd={(event) => {
-            if (event.target !== event.currentTarget) return;
-            setShown((current) => ({ ...current, leaving: null }));
-          }}
-        >
-          <Page pathname={leaving.pathname} />
-        </div>
-      )}
-      <div key={shown.pathname} className={step === null ? "page" : "page page-in"} style={direction}>
-        <Page pathname={shown.pathname} />
+    <main
+      id="main-content"
+      ref={mainRef}
+      tabIndex={-1}
+      className="pager relative min-h-[100dvh] print:min-h-0 pb-8 md:pb-10 -mx-4 px-4 sm:-mx-8 sm:px-8 lg:-mx-12 lg:px-12 focus:outline-none"
+    >
+      <div
+        ref={trackRef}
+        data-pager-track
+        data-sliding={view.target === null ? undefined : ""}
+        className="relative"
+      >
+        {PAGES.map((page, at) => {
+          const isActive = at === view.active;
+          const isTarget = at === view.target;
+          if (!isActive && !isTarget && !ready) return null;
+          // While a page slides in, it is the only one beside the current page.
+          const beside = view.target === null ? Math.abs(at - view.active) === 1 : isTarget;
+          return (
+            <div
+              key={ROUTES[at]}
+              data-page={ROUTES[at]}
+              data-slot={isActive ? "active" : at < view.active ? "left" : "right"}
+              data-beside={beside ? "" : undefined}
+              aria-hidden={isActive ? undefined : true}
+              // Keeps the keyboard and find-in-page out of the pages off screen.
+              {...(isActive ? {} : { inert: "" })}
+            >
+              {page}
+            </div>
+          );
+        })}
       </div>
     </main>
   );

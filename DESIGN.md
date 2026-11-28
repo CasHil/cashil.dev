@@ -72,7 +72,7 @@ If removing something loses no information, remove it.
 - Every text has a word limit, listed above. When copy does not fit, cut the copy. Do not raise the limit.
 - A role has at most three bullets. An action row has one filled button.
 - Nothing opens. No menus, dropdowns, drawers or tabs.
-- No gradients, blur, glow or texture. Two things move, and they move together: the sunflower pill in the navigation slides to the page you pick, and the pages slide the way a row of pages would. Going to a page on the right, the current page leaves to the left and the new one comes in from the right. Both use one curve and one duration (`--move` in `src/index.css`). On a phone a swipe is answered while it happens: the page follows the finger and fades, and the pill travels towards the page you are heading for. At the first and last page the page only gives a little. Everything else changes colour or opacity only.
+- No gradients, blur, glow or texture. Two things move, and they move together: the sunflower pill in the navigation, and the row of pages. The four pages lie side by side in navigation order, like the tabs of an app. Going to a page on the right slides the row to the left, and the pill travels the same way in the same time. On a phone a swipe drags the row one to one, so the next page is on screen from the first pixel and the pill sits between the two items. Letting go past a quarter of the way, or with a flick, finishes the move; anything less glides back. At the first and last page the row only gives a little. Both the pill and the row move with transforms alone, so nothing repaints while they move. Everything else changes colour or opacity only.
 - Three colours carry the site: cream, indigo and sunflower. Nothing else is added for decoration.
 
 ### 3. Mark what matters
@@ -127,7 +127,7 @@ The CSS variables live in `src/index.css` as RGB channels so Tailwind opacity mo
 ## Components
 
 - **Header:** his name, the navigation, the other language by name and one theme icon.
-- **Navigation:** four links. The four items are equally wide and the current page is a sunflower pill, which slides between items in 560ms (not at all with reduced motion). The pill is a sunflower copy of the bar clipped to the current item, so each letter turns indigo exactly where the pill covers it. The leaving page is gone in the first third of that time and the new page travels 40 to 80px as it fades in. Nothing animates on first load. On phones it is a fixed indigo bar on a cream strip at the bottom of the screen. From 768px it sits in the sticky header on a quiet track.
+- **Navigation:** four links. The four items are equally wide and the current page is a sunflower pill, which slides between items in 560ms (not at all with reduced motion). The pill is a window one item wide onto a sunflower copy of the bar, so each letter turns indigo exactly where the pill covers it. Nothing animates on first load. On phones it is a fixed indigo bar on a cream strip at the bottom of the screen. From 768px it sits in the sticky header on a quiet track.
 - **Hero panel:** indigo, with the headline, the facts line, the two buttons and the photo.
 - **Page panel:** the work and education pages open with an indigo panel that holds the title, one line and the two buttons.
 - **Contact panel:** the same indigo panel at the end of every page except the CV. The email address, the two buttons, and LinkedIn and GitHub as icons.
