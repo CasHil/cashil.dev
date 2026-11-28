@@ -1,6 +1,8 @@
+import { CSSProperties } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useLanguage } from "../../context/LanguageContext";
 import { useTheme } from "../../context/ThemeContext";
+import { routeIndex } from "../common/pager";
 
 const quiet =
   "font-semibold text-text-secondary hover:text-text-primary transition-colors rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand touch-manipulation";
@@ -29,9 +31,7 @@ export default function Masthead() {
     { to: "/education", label: t.nav.education },
     { to: "/cv", label: t.nav.cv },
   ];
-  const activeIndex = navItems.findIndex((item) =>
-    item.to === "/" ? pathname === "/" : pathname.startsWith(item.to)
-  );
+  const activeIndex = routeIndex(pathname);
 
   return (
     <header className="w-full bg-canvas md:sticky md:top-0 z-40 md:border-b md:border-border-subtle">
@@ -62,26 +62,27 @@ export default function Masthead() {
               ))}
             </ul>
 
-            {/* The pill is a sunflower copy of the whole bar, clipped to the
-                current item. As the clip slides, each letter turns indigo
-                exactly where the pill covers it. */}
-            <div
-              aria-hidden="true"
-              className="nav-pill pointer-events-none absolute inset-1.5 md:inset-1 grid grid-cols-4 rounded-full bg-accent text-ink-fixed"
-              style={{
-                clipPath:
-                  activeIndex >= 0
-                    ? // --swipe runs from -1 to 1 while a finger drags the page.
-                      `inset(0 calc(${(navItems.length - 1 - activeIndex) * 25}% - var(--swipe, 0) * 25%) 0 calc(${activeIndex * 25}% + var(--swipe, 0) * 25%) round 999px)`
-                    : "inset(0 100% 0 0 round 999px)",
-              }}
-            >
-              {navItems.map((item) => (
-                <span key={item.to} className={navLabel}>
-                  {item.label}
-                </span>
-              ))}
-            </div>
+            {/* The pill is a window one item wide onto a sunflower copy of the
+                bar. The window slides one way and the copy inside it the other,
+                by the same amount, so the labels stand still and each letter
+                turns indigo exactly where the pill covers it. Both are
+                transforms, so the pill never repaints while it moves. */}
+            {activeIndex >= 0 && (
+              <div
+                aria-hidden="true"
+                data-nav-pill
+                className="nav-pill pointer-events-none absolute inset-y-1.5 left-1.5 w-[calc((100%-0.75rem)/4)] md:inset-y-1 md:left-1 md:w-[calc((100%-0.5rem)/4)] overflow-hidden isolate rounded-full bg-accent text-ink-fixed"
+                style={{ "--at": activeIndex } as CSSProperties}
+              >
+                <div className="nav-pill-labels grid grid-cols-4 w-[400%]">
+                  {navItems.map((item) => (
+                    <span key={item.to} className={navLabel}>
+                      {item.label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </nav>
 
