@@ -2,11 +2,12 @@ import { EducationTranslations } from "../../types";
 
 export const enEducation: EducationTranslations = {
   title: "Education",
-  intro: "A bachelor's in Computer Science and Engineering and two master's degrees from **TU Delft**: computer science and teaching it.",
+  intro: "A bachelor's in Computer Science and Engineering and two master's degrees from TU Delft: computer science and teaching it.",
   thesis: {
+    heading: "Master's thesis",
     title:
       "Debugging the Divide: Exploring Men's and Women's Motivations and Engagement in Computer Science MOOCs",
-    meta: "Master's thesis, TU Delft, 2024",
+    meta: "TU Delft, 2024",
     cvLine:
       "Thesis: Debugging the Divide, on motivation and engagement in online computer science courses.",
     paragraphs: [

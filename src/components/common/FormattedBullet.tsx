@@ -9,7 +9,7 @@ interface FormattedBulletProps {
 export default function FormattedBullet({
   text,
   plain = false,
-  className = "flex items-start gap-2.5 leading-relaxed text-base text-text-secondary",
+  className = "flex items-start gap-2.5 leading-relaxed text-lg text-text-secondary",
 }: FormattedBulletProps) {
   return (
     <li className={className}>
