@@ -94,6 +94,29 @@
 
   html {
     scroll-behavior: smooth;
+    /* Keeps the header and the navigation still when a short page follows a long one. */
+    scrollbar-gutter: stable;
+  }
+
+  /* The two things that move, on one curve and one duration. See DESIGN.md. */
+  :root {
+    --move: 420ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  .nav-pill {
+    transition: clip-path var(--move);
+    will-change: clip-path;
+  }
+
+  .page-in {
+    animation: page-in var(--move) backwards;
+  }
+
+  @keyframes page-in {
+    from {
+      opacity: 0;
+      transform: translate3d(var(--page-from, 0), 0, 0);
+    }
   }
 
   body {

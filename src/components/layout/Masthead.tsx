@@ -5,10 +5,13 @@ import { useTheme } from "../../context/ThemeContext";
 const quiet =
   "font-semibold text-text-secondary hover:text-text-primary transition-colors rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand touch-manipulation";
 
+const navLabel =
+  "flex items-center justify-center min-h-[44px] md:min-h-[40px] px-3 text-[15px] font-semibold";
+
 // One navigation, always within reach. On a phone it is a bar at the bottom of
 // the screen, where the thumb is. From 768px it sits in the header, which
 // sticks. At both sizes the four items are equally wide, so the sunflower pill
-// can slide to the page you pick with a transform alone.
+// can slide to the page you pick.
 export default function Masthead() {
   const { t, language, setLanguage } = useLanguage();
   const { theme, toggleTheme } = useTheme();
@@ -44,36 +47,41 @@ export default function Masthead() {
           aria-label="Main navigation"
           className="fixed inset-x-0 bottom-0 z-40 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-canvas md:static md:inset-auto md:ml-auto md:p-0 md:bg-transparent"
         >
-          <ul
-            role="list"
-            className="relative grid grid-cols-4 p-1.5 rounded-full bg-ink md:w-[27rem] md:p-1 md:bg-surface-subtle"
-          >
-            {activeIndex >= 0 && (
-              <li
-                role="presentation"
-                aria-hidden="true"
-                className="pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 w-[calc((100%-0.75rem)/4)] md:top-1 md:bottom-1 md:left-1 md:w-[calc((100%-0.5rem)/4)] rounded-full bg-accent transition-transform duration-300 ease-out"
-                style={{ transform: `translateX(${activeIndex * 100}%)` }}
-              />
-            )}
-            {navItems.map((item) => (
-              <li key={item.to}>
-                <NavLink
-                  to={item.to}
-                  end={item.to === "/"}
-                  className={({ isActive }) =>
-                    `relative flex items-center justify-center min-h-[44px] md:min-h-[40px] px-3 rounded-full text-[15px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-ink md:focus-visible:ring-brand touch-manipulation ${
-                      isActive
-                        ? "text-ink-fixed"
-                        : "text-on-ink md:text-text-secondary md:hover:text-text-primary"
-                    }`
-                  }
-                >
+          <div className="relative p-1.5 rounded-full bg-ink md:w-[27rem] md:p-1 md:bg-surface-subtle">
+            <ul role="list" className="grid grid-cols-4">
+              {navItems.map((item) => (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    end={item.to === "/"}
+                    className={`${navLabel} rounded-full text-on-ink md:text-text-secondary md:hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-ink md:focus-visible:ring-brand touch-manipulation`}
+                  >
+                    {item.label}
+                  </NavLink>
+                </li>
+              ))}
+            </ul>
+
+            {/* The pill is a sunflower copy of the whole bar, clipped to the
+                current item. As the clip slides, each letter turns indigo
+                exactly where the pill covers it. */}
+            <div
+              aria-hidden="true"
+              className="nav-pill pointer-events-none absolute inset-1.5 md:inset-1 grid grid-cols-4 rounded-full bg-accent text-ink-fixed"
+              style={{
+                clipPath:
+                  activeIndex >= 0
+                    ? `inset(0 ${(navItems.length - 1 - activeIndex) * 25}% 0 ${activeIndex * 25}% round 999px)`
+                    : "inset(0 100% 0 0 round 999px)",
+              }}
+            >
+              {navItems.map((item) => (
+                <span key={item.to} className={navLabel}>
                   {item.label}
-                </NavLink>
-              </li>
-            ))}
-          </ul>
+                </span>
+              ))}
+            </div>
+          </div>
         </nav>
 
         <div className="flex items-center -mr-3">
