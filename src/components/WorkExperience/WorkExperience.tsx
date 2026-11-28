@@ -1,13 +1,14 @@
 import Timeline from "../Timeline/Timeline";
 import ContactCta from "../common/ContactCta";
 import PageHeader from "../common/PageHeader";
+import { pageStack } from "../common/links";
 import { useLanguage } from "../../context/LanguageContext";
 
 export default function WorkExperience() {
   const { t } = useLanguage();
 
   return (
-    <div className="space-y-8 sm:space-y-10">
+    <div className={pageStack}>
       <PageHeader title={t.workExperience.title} intro={t.workExperience.intro} />
       <Timeline data={t.workExperience.items} />
       <ContactCta />

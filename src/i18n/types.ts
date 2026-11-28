@@ -7,6 +7,8 @@ export interface NavTranslations {
   cv: string;
   toDark: string;
   toLight: string;
+  skip: string;
+  main: string;
 }
 
 export interface SidebarTranslations {
@@ -43,8 +45,6 @@ export interface IntroTranslations {
   heroTitle: string;
   heroFacts: string;
   story: string[];
-  emailCta: string;
-  cvCta: string;
   workHeading: string;
   timeline: TimelineRow[];
   workLink: string;
@@ -77,6 +77,7 @@ export interface EducationItem {
 }
 
 export interface ThesisTranslations {
+  heading: string;
   title: string;
   meta: string;
   cvLine: string;
@@ -94,11 +95,25 @@ export interface EducationTranslations {
 
 export interface ContactTranslations {
   heading: string;
+  availability: string;
   emailBtn: string;
   cvBtn: string;
 }
 
+/** The browser title of each page, and the page for a path that does not exist. */
+export interface MetaTranslations {
+  home: string;
+  work: string;
+  education: string;
+  cv: string;
+  description: string;
+  notFoundTitle: string;
+  notFoundIntro: string;
+  notFoundHome: string;
+}
+
 export interface TranslationDictionary {
+  meta: MetaTranslations;
   nav: NavTranslations;
   sidebar: SidebarTranslations;
   cv: CvTranslations;

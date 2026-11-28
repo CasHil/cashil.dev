@@ -37,7 +37,7 @@ export const enExperience: WorkExperienceTranslations = {
       startDate: "Sep 2021",
       endDate: "Jun 2022",
       text: "I developed applications for two Dutch education funds, Vervangingsfonds and Participatiefonds.\nI built a web tool that assesses how sustainable a building is under Dutch regulations.",
-      skills: ["C#", ".NET", "SQL Server", "JavaScript"],
+      skills: ["C#", ".NET", "SQL Server", "PostgreSQL", "Docker", "JavaScript"],
     },
     {
       title: "Bexter",
@@ -45,7 +45,7 @@ export const enExperience: WorkExperienceTranslations = {
       startDate: "Sep 2019",
       endDate: "May 2021",
       text: "I built REST APIs and background services for TrackOnline, which tracks reusable transport packaging through supply chains.\nI maintained and modernised the customer web interface in JavaScript.\nI worked closely with the marketing team to build ad campaigns.",
-      skills: ["JavaScript", "REST APIs", "SQL"],
+      skills: ["JavaScript", "REST APIs", "SQL", "Docker"],
     },
   ],
 };

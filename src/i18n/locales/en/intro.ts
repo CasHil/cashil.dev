@@ -6,13 +6,10 @@ export const enIntro: IntroTranslations = {
   story: [
     "The day after I graduated, a secondary school emailed me: their students had gone **months without a computer science teacher**. I said yes and taught there until the summer.",
     "Schools were not new to me: during my master's I co-founded **Bitsized**, where students wrote and ran code in the browser.",
-    "I joined ABN AMRO through Harvest in March 2026 and now build **Tikkie Business**, which companies use to get paid.",
+    "After the summer of 2025 I travelled and got engaged in Japan. In March 2026 I started building **Tikkie Business**.",
     "What keeps me curious is **agentic engineering**: how coding agents change my work and that of my team and company. I build with Claude Code myself, train colleagues in working with AI, and care about the quality of what agents produce.",
     "Outside work I play bass guitar and chess.",
   ],
-  emailCta: "Email me",
-  cvCta: "Download CV (PDF)",
-
   workHeading: "The short version",
   timeline: [
     { period: "Since 2026", what: "Software engineer at Tikkie Business (ABN AMRO)" },

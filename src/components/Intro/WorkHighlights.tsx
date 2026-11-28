@@ -15,7 +15,7 @@ export default function WorkHighlights() {
         {t.intro.workHeading}
       </h2>
 
-      <dl className="border-t border-border-subtle divide-y divide-border-subtle">
+      <dl className="border-y border-border-subtle divide-y divide-border-subtle">
         {t.intro.timeline.map((row) => (
           <div
             key={row.what}
