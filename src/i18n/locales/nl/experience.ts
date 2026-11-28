@@ -20,7 +20,7 @@ export const nlExperience: WorkExperienceTranslations = {
       subtitle: "Docent informatica",
       startDate: "feb 2025",
       endDate: "jul 2025",
-      text: "Ik gaf les aan **ongeveer 200 leerlingen**: algoritmen, digitale logica, computerarchitectuur en webontwikkeling.\nIk begeleidde eindprojecten en ontwierp het programma van toetsing en afsluiting (PTA).",
+      text: "Ik gaf les aan **200 leerlingen**: algoritmen, digitale logica, computerarchitectuur en webontwikkeling.\nIk begeleidde eindprojecten en ontwierp het programma van toetsing en afsluiting (PTA).",
       skills: [],
     },
     {
@@ -33,7 +33,7 @@ export const nlExperience: WorkExperienceTranslations = {
     },
     {
       title: "Netcompany",
-      subtitle: "Softwareanalist en consultant, parttime (ongeveer twee dagen per week)",
+      subtitle: "Softwareanalist en consultant, parttime (twee dagen per week)",
       startDate: "sep 2021",
       endDate: "jun 2022",
       text: "Ik ontwikkelde applicaties voor twee Nederlandse onderwijsfondsen: het Vervangingsfonds en het Participatiefonds.\nIk bouwde een webtool die beoordeelt hoe duurzaam een gebouw is volgens de Nederlandse regels.",
@@ -41,11 +41,11 @@ export const nlExperience: WorkExperienceTranslations = {
     },
     {
       title: "Bexter",
-      subtitle: "Softwareontwikkelaar, parttime (ongeveer twee dagen per week)",
+      subtitle: "Softwareontwikkelaar, parttime (twee dagen per week)",
       startDate: "sep 2019",
       endDate: "mei 2021",
-      text: "Ik bouwde REST-API's en achtergrondservices voor TrackOnline, dat herbruikbare transportverpakkingen door de hele keten volgt.\nIk onderhield en moderniseerde de webinterface voor klanten in TypeScript.",
-      skills: ["TypeScript", "JavaScript", "REST-API's", "SQL"],
+      text: "Ik bouwde REST-API's en achtergrondservices voor TrackOnline, dat herbruikbare transportverpakkingen door de hele keten volgt.\nIk onderhield en moderniseerde de webinterface voor klanten in JavaScript.",
+      skills: ["JavaScript", "REST-API's", "SQL"],
     },
   ],
 };
