@@ -101,11 +101,13 @@
   /* The two things that move, on one curve and one duration. See DESIGN.md.
      Both move with transforms only, so they run on the compositor. */
   .nav-pill {
-    transform: translate3d(calc((var(--at) + var(--swipe, 0)) * 100%), 0, 0);
+    /* --pos is set by pager.ts and can be between two items; --at is the
+       item React rendered, for the first paint. */
+    transform: translate3d(calc(var(--pos, var(--at)) * 100%), 0, 0);
   }
 
   .nav-pill-labels {
-    transform: translate3d(calc((var(--at) + var(--swipe, 0)) * -25%), 0, 0);
+    transform: translate3d(calc(var(--pos, var(--at)) * -25%), 0, 0);
   }
 
   .nav-pill,
@@ -128,6 +130,8 @@
     /* hidden is for Safari before 16, which does not know clip. */
     overflow: hidden;
     overflow: clip;
+    /* pager.ts sets the scroll position itself when another page takes the flow. */
+    overflow-anchor: none;
   }
 
   @media (min-width: 640px) {
@@ -142,15 +146,13 @@
     }
   }
 
-  /* Pages beside the current one are parked a page width away, and no taller
-     than the screen, so they never add to the length of the document. */
+  /* pager.ts gives every page a slot. Only the active page is in the flow.
+     The others are out of it, so they never add to the length of the
+     document, and <main> clips whatever sticks out. */
   [data-page]:not([data-slot="active"]) {
     position: absolute;
     top: 0;
     width: 100%;
-    max-height: 100lvh;
-    overflow: clip;
-    visibility: hidden;
   }
 
   [data-page][data-slot="left"] {
@@ -161,8 +163,12 @@
     left: calc(100% + var(--page-gap));
   }
 
-  [data-page][data-beside] {
-    visibility: visible;
+  /* A page that has just mounted has no slot yet. It must not be in the flow
+     even for the length of one layout, or it pushes the active page down. */
+  [data-page]:not([data-slot]),
+  [data-page][data-slot="off"] {
+    left: 0;
+    visibility: hidden;
   }
 
   body {
