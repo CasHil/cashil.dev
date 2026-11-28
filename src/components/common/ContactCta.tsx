@@ -1,12 +1,6 @@
 import { useLanguage } from "../../context/LanguageContext";
-import {
-  EMAIL,
-  GITHUB_URL,
-  LINKEDIN_URL,
-  cvPdf,
-  panelLink,
-  primaryButton,
-} from "./links";
+import ProfileLinks from "./ProfileLinks";
+import { EMAIL, cvPdf, panelLink, primaryButton } from "./links";
 
 export default function ContactCta() {
   const { t, language } = useLanguage();
@@ -35,17 +29,10 @@ export default function ContactCta() {
         <a href={`mailto:${EMAIL}`} className={primaryButton}>
           {t.contact.emailBtn}
         </a>
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-1 w-full sm:w-auto">
-          <a href={pdf.url} download={pdf.fileName} className={link}>
-            {t.contact.cvBtn}
-          </a>
-          <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer" className={link}>
-            LinkedIn
-          </a>
-          <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className={link}>
-            GitHub
-          </a>
-        </div>
+        <a href={pdf.url} download={pdf.fileName} className={link}>
+          {t.contact.cvBtn}
+        </a>
+        <ProfileLinks tone="panel" />
       </div>
     </section>
   );

@@ -1,12 +1,7 @@
 import { useLanguage } from "../../context/LanguageContext";
 import FormattedBullet from "../common/FormattedBullet";
-import {
-  EMAIL,
-  GITHUB_URL,
-  LINKEDIN_URL,
-  cvPdf,
-  textLink,
-} from "../common/links";
+import ProfileLinks from "../common/ProfileLinks";
+import { EMAIL, cvPdf, textLink } from "../common/links";
 
 const sectionHeading =
   "font-display text-lg font-extrabold text-text-primary border-b border-border-subtle pb-1.5";
@@ -56,29 +51,14 @@ export default function Cv() {
           <p className="text-base text-text-secondary">
             {t.cv.headline}, {t.sidebar.location}
           </p>
-          <div className="flex flex-col sm:flex-row sm:flex-wrap gap-x-5 text-sm text-text-muted">
+          <div className="flex flex-wrap items-center gap-x-5 text-sm text-text-muted">
             <a
               href={`mailto:${EMAIL}`}
-              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-brand transition-colors"
+              className="inline-flex items-center min-h-[44px] hover:text-brand transition-colors"
             >
               {EMAIL}
             </a>
-            <a
-              href={GITHUB_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-brand transition-colors"
-            >
-              github.com/CasHil
-            </a>
-            <a
-              href={LINKEDIN_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center min-h-[44px] sm:min-h-0 hover:text-brand transition-colors"
-            >
-              linkedin.com/in/casper-hildebrand
-            </a>
+            <ProfileLinks tone="page" />
           </div>
         </header>
 

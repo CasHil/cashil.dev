@@ -44,7 +44,7 @@ export const enExperience: WorkExperienceTranslations = {
       subtitle: "Software developer, part-time (two days a week)",
       startDate: "Sep 2019",
       endDate: "May 2021",
-      text: "I built REST APIs and background services for TrackOnline, which tracks reusable transport packaging through supply chains.\nI maintained and modernised the customer web interface in JavaScript.",
+      text: "I built REST APIs and background services for TrackOnline, which tracks reusable transport packaging through supply chains.\nI maintained and modernised the customer web interface in JavaScript.\nI worked closely with the marketing team to build ad campaigns.",
       skills: ["JavaScript", "REST APIs", "SQL"],
     },
   ],

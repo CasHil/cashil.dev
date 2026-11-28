@@ -44,7 +44,7 @@ export const nlExperience: WorkExperienceTranslations = {
       subtitle: "Softwareontwikkelaar, parttime (twee dagen per week)",
       startDate: "sep 2019",
       endDate: "mei 2021",
-      text: "Ik bouwde REST-API's en achtergrondservices voor TrackOnline, dat herbruikbare transportverpakkingen door de hele keten volgt.\nIk onderhield en moderniseerde de webinterface voor klanten in JavaScript.",
+      text: "Ik bouwde REST-API's en achtergrondservices voor TrackOnline, dat herbruikbare transportverpakkingen door de hele keten volgt.\nIk onderhield en moderniseerde de webinterface voor klanten in JavaScript.\nIk werkte nauw samen met het marketingteam aan advertentiecampagnes.",
       skills: ["JavaScript", "REST-API's", "SQL"],
     },
   ],
