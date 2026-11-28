@@ -15,7 +15,7 @@ export const nlCv: CvTranslations = {
     { category: "Programmeertalen", items: "TypeScript, JavaScript, Python, SQL, C#, HTML en CSS" },
     { category: "Frontend", items: "React, Vue.js, Vite, Tailwind CSS" },
     { category: "Backend en cloud", items: "Node.js, Meteor, AWS (Lambda, DynamoDB, S3), REST-API's, Docker" },
-    { category: "Data", items: "PostgreSQL, MySQL, SQL Server, MongoDB" },
+    { category: "Data", items: "PostgreSQL, SQL Server, MongoDB" },
     { category: "Werkwijze", items: "Agentic engineering met Claude Code, Git, GitHub Actions, CI/CD, unit tests met Vitest en Jest" },
     { category: "Talen", items: "Nederlands, Engels" },
   ],

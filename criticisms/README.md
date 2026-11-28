@@ -135,15 +135,15 @@ The site copy in `src/i18n/locales/` is the source. This list is a summary of it
 
 - Now: software engineer at **Tikkie Business (ABN AMRO)** since March 2026, through the Harvest talent programme, which he joined in February 2026. About Tikkie the site says only that he builds Tikkie Business and trains colleagues in working with AI.
 - Availability: not looking for a job, open to a conversation.
-- July 2025 to February 2026: travelled and got engaged in Japan. The home story says so in one sentence; nothing more about these months goes on the site.
+- July 2025 to February 2026: went travelling. The home story says only that; nothing personal about these months goes on the site.
 - Computer science teacher at **CSG De Lage Waard**, February to July 2025, 200 students.
 - Co-founder of **Bitsized**, January 2023 to February 2025: a web platform where secondary-school students wrote and ran code in the browser. Vue.js on Meteor.
 - **Netcompany**, September 2021 to June 2022, two days a week. His titles were software analyst and software consultant; the work was mostly development, with some client meetings. PostgreSQL and Docker.
 - **Bexter**, September 2019 to May 2021, two days a week, software developer. Docker.
 - **Muziekweb**, 2020: an internship that was the Software Project course at the end of the second year of his bachelor's. Real, and not on the site.
 - Education, all at TU Delft: BSc Computer Science and Engineering (2018 to 2021), MSc Computer Science and MSc Science Education and Communication (both 2021 to January 2025), with an exchange semester at KTH. The thesis is "Debugging the Divide" (2024).
-- Skills he confirmed: Python during his studies; PostgreSQL at Tikkie and Netcompany; Docker at Bexter, Netcompany and Tikkie; GitHub Actions at Tikkie. He never worked with Express.
-- Outside work: bass guitar and chess.
+- Skills he confirmed: Python during his studies; PostgreSQL at Tikkie and Netcompany; Docker at Bexter, Netcompany and Tikkie; GitHub Actions, Jest and AWS at Tikkie. He never worked with Express and never used MySQL at work, so neither is on the CV.
+- Outside work: bass guitar, chess and travelling.
 
 ---
 
