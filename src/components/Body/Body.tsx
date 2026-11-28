@@ -26,7 +26,7 @@ export default function Body() {
   );
 
   return (
-    <main id="main-content" className="w-full pb-8 md:pb-16">
+    <main id="main-content" className="w-full pb-8 md:pb-10">
       <AnimatePresence mode="wait">
         <Routes location={location} key={location.pathname}>
           <Route path="/" element={wrapMotionDiv(<Intro />)} />
