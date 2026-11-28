@@ -45,7 +45,7 @@ export const enEducation: EducationTranslations = {
       subtitle: "BSc Computer Science and Engineering",
       startDate: "Sep 2018",
       endDate: "Jun 2021",
-      text: "Courses in algorithms, software engineering, machine learning, computer networks, databases and mathematics.\nStudent representative on the programme's Board of Studies.",
+      text: "Courses in algorithms, software engineering, machine learning, computer networks, databases and mathematics.\nData track: big data processing, data mining and computational intelligence. Electives in human-computer interaction, collaborative AI, and algebra and cryptography.\nStudent representative on the programme's Board of Studies.",
       skills: [],
     },
   ],
