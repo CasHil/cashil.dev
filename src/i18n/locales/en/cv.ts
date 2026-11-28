@@ -7,7 +7,7 @@ export const enCv: CvTranslations = {
   otherLanguagePdf: "Dutch version (PDF)",
   profileHeading: "Profile",
   profile:
-    "Full-stack software engineer at Tikkie Business (ABN AMRO), working in TypeScript, React, Node.js and AWS. I follow agentic engineering closely: how coding agents change the work of engineers, teams and companies, and how to keep the quality of the output high. I hold two master's degrees from TU Delft, in computer science and in science education.",
+    "Full-stack software engineer at Tikkie Business (ABN AMRO), working in TypeScript, React, Node.js and AWS. I follow agentic engineering closely: how coding agents change the work of engineers, teams and companies, and how to keep the quality of the output high. I hold a bachelor's and a master's in computer science and a master's in science education, all from TU Delft.",
   experienceHeading: "Experience",
   educationHeading: "Education",
   skillsHeading: "Skills",
