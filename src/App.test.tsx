@@ -2,6 +2,9 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import App from "./App";
 import { translations } from "./i18n/translations";
 
+// These tests cover the site without a blog; src/blog/blog.test.tsx covers it with one.
+vi.mock("./blog/posts", () => ({ posts: [], postAt: () => undefined, loadPost: vi.fn() }));
+
 test("renders navigation and portfolio content", () => {
   render(<App />);
   const overviewLinks = screen.getAllByText(/overview|overzicht/i);

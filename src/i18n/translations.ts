@@ -12,6 +12,7 @@ export type {
   WorkExperienceTranslations,
   EducationTranslations,
   ContactTranslations,
+  BlogTranslations,
 } from "./types";
 
 export const translations: Record<Language, TranslationDictionary> = {

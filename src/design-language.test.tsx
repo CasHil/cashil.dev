@@ -40,7 +40,7 @@ describe.each(Object.entries(translations))("design language limits (%s)", (_lan
     for (const row of t.intro.timeline) {
       expect(words(row.what)).toBeLessThanOrEqual(limit("timeline-row-max-words"));
     }
-    for (const intro of [t.workExperience.intro, t.education.intro]) {
+    for (const intro of [t.workExperience.intro, t.education.intro, t.blog.intro]) {
       expect(words(intro)).toBeLessThanOrEqual(limit("page-intro-max-words"));
     }
     expect(words(t.education.thesis.paragraphs.join(" "))).toBeLessThanOrEqual(
