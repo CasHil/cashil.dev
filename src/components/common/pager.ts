@@ -12,8 +12,12 @@
 // catches it closer to another page, that page becomes the active one and `x`
 // shifts by one page width in the same frame, so nothing is seen to move.
 
-/** The pages in navigation order. */
+import { BLOG_PATH } from "../../blog/meta";
+import { posts } from "../../blog/posts";
+
+/** The pages in navigation order. The blog joins once it has a post. */
 export const ROUTES = ["/", "/work-experience", "/education", "/cv"];
+if (posts.length > 0) ROUTES.push(BLOG_PATH);
 
 /** Where a path sits in the row. "/cv/" and "/CV" are the same page as "/cv". */
 export function routeIndex(pathname: string) {
@@ -92,6 +96,12 @@ function pillAt(x: number, w: number) {
 function setPill(position: number, ms: number | null) {
   const el = pill();
   if (!el) return;
+  if (position < 0) {
+    // A path outside the row, like a blog post: the pill shows the item React
+    // chose for it, if any.
+    el.style.removeProperty("--pos");
+    return;
+  }
   if (ms === null) el.dataset.dragging = "";
   else {
     delete el.dataset.dragging;

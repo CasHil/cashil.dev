@@ -2,17 +2,20 @@ import { CSSProperties } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useLanguage } from "../../context/LanguageContext";
 import { useTheme } from "../../context/ThemeContext";
-import { routeIndex } from "../common/pager";
+import { ROUTES, routeIndex } from "../common/pager";
+import { BLOG_PATH } from "../../blog/meta";
+import { postAt } from "../../blog/posts";
 
 const quiet =
   "font-semibold text-text-secondary hover:text-text-primary transition-colors rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand touch-manipulation";
 
-const navLabel =
-  "flex items-center justify-center min-h-[44px] md:min-h-[40px] px-3 text-[15px] font-semibold";
+// With five items a phone has about 65px per item, so the labels get a size smaller there.
+const navLabel = (count: number) =>
+  `flex items-center justify-center min-h-[44px] md:min-h-[40px] px-1 lg:px-3 font-semibold ${count > 4 ? "text-xs min-[360px]:text-[13px] min-[400px]:text-[15px]" : "text-[15px]"}`;
 
 // One navigation, always within reach. On a phone it is a bar at the bottom of
 // the screen, where the thumb is. From 768px it sits in the header, which
-// sticks. At both sizes the four items are equally wide, so the sunflower pill
+// sticks. At both sizes the items are equally wide, so the sunflower pill
 // can slide to the page you pick.
 export default function Masthead() {
   const { t, language, setLanguage } = useLanguage();
@@ -25,13 +28,17 @@ export default function Masthead() {
       ? ({ code: "nl", label: "Nederlands" } as const)
       : ({ code: "en", label: "English" } as const);
 
-  const navItems = [
-    { to: "/", label: t.nav.overview },
-    { to: "/work-experience", label: t.nav.work },
-    { to: "/education", label: t.nav.education },
-    { to: "/cv", label: t.nav.cv },
-  ];
-  const activeIndex = routeIndex(pathname);
+  const labels: Record<string, string> = {
+    "/": t.nav.overview,
+    "/work-experience": t.nav.work,
+    "/education": t.nav.education,
+    "/cv": t.nav.cv,
+    [BLOG_PATH]: t.nav.blog,
+  };
+  const navItems = ROUTES.map((to) => ({ to, label: labels[to] }));
+  const count = navItems.length;
+  // A blog post is not in the row of pages, but it belongs to the blog.
+  const activeIndex = postAt(pathname) ? ROUTES.indexOf(BLOG_PATH) : routeIndex(pathname);
 
   return (
     <header className="w-full bg-canvas print:hidden md:sticky md:top-0 z-40 md:border-b md:border-border-subtle">
@@ -47,14 +54,17 @@ export default function Masthead() {
           aria-label={t.nav.main}
           className="fixed inset-x-0 bottom-0 z-40 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-canvas md:static md:inset-auto md:ml-auto md:p-0 md:bg-transparent"
         >
-          <div className="relative p-1.5 rounded-full bg-ink md:w-[27rem] md:p-1 md:bg-track">
-            <ul role="list" className="grid grid-cols-4">
+          <div
+            className={`relative p-1.5 rounded-full bg-ink md:p-1 md:bg-track md:w-[27rem] ${count > 4 ? "lg:w-[32rem]" : ""}`}
+            style={{ "--count": count } as CSSProperties}
+          >
+            <ul role="list" className="grid grid-cols-[repeat(var(--count),minmax(0,1fr))]">
               {navItems.map((item) => (
                 <li key={item.to}>
                   <NavLink
                     to={item.to}
                     end={item.to === "/"}
-                    className={`${navLabel} rounded-full text-on-ink md:text-text-secondary md:hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-ink md:focus-visible:ring-brand touch-manipulation`}
+                    className={`${navLabel(count)} rounded-full text-on-ink md:text-text-secondary md:hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-ink md:focus-visible:ring-brand touch-manipulation`}
                   >
                     {item.label}
                   </NavLink>
@@ -71,12 +81,15 @@ export default function Masthead() {
               <div
                 aria-hidden="true"
                 data-nav-pill
-                className="nav-pill pointer-events-none absolute inset-y-1.5 left-1.5 w-[calc((100%-0.75rem)/4)] md:inset-y-1 md:left-1 md:w-[calc((100%-0.5rem)/4)] overflow-hidden isolate rounded-full bg-accent text-ink-fixed"
+                className="nav-pill pointer-events-none absolute inset-y-1.5 left-1.5 w-[calc((100%-0.75rem)/var(--count))] md:inset-y-1 md:left-1 md:w-[calc((100%-0.5rem)/var(--count))] overflow-hidden isolate rounded-full bg-accent text-ink-fixed"
                 style={{ "--at": activeIndex } as CSSProperties}
               >
-                <div className="nav-pill-labels grid grid-cols-4 w-[400%]">
+                <div
+                  className="nav-pill-labels grid grid-cols-[repeat(var(--count),minmax(0,1fr))]"
+                  style={{ width: `${count * 100}%` }}
+                >
                   {navItems.map((item) => (
-                    <span key={item.to} className={navLabel}>
+                    <span key={item.to} className={navLabel(count)}>
                       {item.label}
                     </span>
                   ))}

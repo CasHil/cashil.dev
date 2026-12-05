@@ -10,6 +10,9 @@ import {
   sync,
 } from "./pager";
 
+// The row without the blog, which joins it once there is a post.
+vi.mock("../../blog/posts", () => ({ posts: [], postAt: () => undefined, loadPost: vi.fn() }));
+
 // jsdom has no layout, so a page is one pixel wide here. That is enough to
 // check which page is where, who can be reached, and what the URL is told.
 function build(pages = ROUTES) {

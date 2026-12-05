@@ -3,7 +3,7 @@
 // into Markdown (one file per language) and lints that:
 //   English -> styles/Tropes   (the tropes.fyi rules, same as the home repo)
 //   Dutch   -> styles/CasperNL (the Dutch rules from the home repo)
-// Usage: node scripts/lint-prose.mjs
+// It also lints every blog post. Usage: node scripts/lint-prose.mjs
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -43,6 +43,18 @@ for (const [language, dictionary] of Object.entries(translations)) {
   const file = `.vale-copy/site.${language}.md`;
   fs.writeFileSync(path.join(root, file), lines.join("\n"), "utf-8");
   files.push(file);
+}
+
+// Blog posts are MDX, which Vale reads as it is: content/blog/<slug>/en.mdx
+// with the English rules and nl.mdx with the Dutch ones (see .vale.ini).
+const blog = path.join(root, "content", "blog");
+if (fs.existsSync(blog)) {
+  for (const slug of fs.readdirSync(blog)) {
+    for (const language of ["en", "nl"]) {
+      const file = `content/blog/${slug}/${language}.mdx`;
+      if (fs.existsSync(path.join(root, file))) files.push(file);
+    }
+  }
 }
 
 // Suggestions are printed for the author to weigh; warnings and errors fail the run.
