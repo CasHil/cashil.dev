@@ -33,3 +33,4 @@ scripts/tools/
 *.log
 *.out
 .vale-copy/
+.wrangler/
