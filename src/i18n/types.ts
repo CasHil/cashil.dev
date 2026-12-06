@@ -17,6 +17,8 @@ export interface SidebarTranslations {
   role: string;
   location: string;
   year: string;
+  /** What the site counts, in one line under the copyright. See PRIVACY.md. */
+  privacy: string;
 }
 
 export interface CvTranslations {
