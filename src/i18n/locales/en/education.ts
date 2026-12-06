@@ -22,7 +22,7 @@ export const enEducation: EducationTranslations = {
       subtitle: "MSc Computer Science",
       startDate: "Sep 2021",
       endDate: "Jan 2025",
-      text: "Courses in software architecture and distributed systems.",
+      text: "Data science track, with courses in software architecture and distributed systems.\nSecretary of Valerius, the music association of student society Sint Jansbrug.",
       skills: [],
     },
     {
@@ -30,7 +30,7 @@ export const enEducation: EducationTranslations = {
       subtitle: "MSc Science Education and Communication, Computer Science track",
       startDate: "Sep 2021",
       endDate: "Jan 2025",
-      text: "Includes the Dutch **first-degree (eerstegraads) teaching qualification** for computer science.\nI taught 125 students at Stanislascollege as part of the degree.",
+      text: "Includes the **first-degree (eerstegraads) teaching qualification**, and a semester teaching 125 students at Stanislascollege.",
       skills: [],
     },
     {
@@ -46,7 +46,7 @@ export const enEducation: EducationTranslations = {
       subtitle: "BSc Computer Science and Engineering",
       startDate: "Sep 2018",
       endDate: "Jun 2021",
-      text: "Courses in algorithms, software engineering, machine learning, computer networks, databases and mathematics.\nData track: big data processing, data mining and computational intelligence. Electives in human-computer interaction, collaborative AI, and algebra and cryptography.\nStudent representative on the programme's Board of Studies.",
+      text: "Courses in algorithms, software engineering, machine learning, computer networks, databases and mathematics.\nData track: big data processing, data mining and computational intelligence.\nStudent representative on the programme's Board of Studies.",
       skills: [],
     },
   ],

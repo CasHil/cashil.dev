@@ -21,7 +21,8 @@
     "audit:ux": "npx -y impeccable detect dist",
     "screenshot": "node scripts/screenshot.mjs",
     "check": "node scripts/lint-copy.js && node scripts/lint-prose.mjs && tsc && vitest run",
-    "deploy": "wrangler pages deploy dist --project-name casperhildebrand"
+    "deploy": "wrangler pages deploy dist --project-name casperhildebrand",
+    "stats": "node scripts/stats.mjs"
   },
   "devDependencies": {
     "@mdx-js/rollup": "^3.1.1",
