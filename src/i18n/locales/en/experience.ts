@@ -44,7 +44,7 @@ export const enExperience: WorkExperienceTranslations = {
       subtitle: "Software developer, then frontend developer, part-time (two days a week)",
       startDate: "Sep 2019",
       endDate: "May 2021",
-      text: "I worked on the backend of TrackOnline, which tracks assets such as containers and dollies, in C# and .NET.\nI built and maintained Bexter's three websites in Nuxt.js, and new campaigns with the marketing team.",
+      text: "I worked on the backend of TrackOnline, which tracks assets such as containers and dollies, in C# and .NET.\nI built and maintained Bexter's three websites in Nuxt.js, and built new campaigns with the marketing team.",
       skills: ["C#", ".NET", "Nuxt.js", "Vue.js", "JavaScript"],
     },
   ],

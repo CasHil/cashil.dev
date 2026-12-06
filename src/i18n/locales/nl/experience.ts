@@ -20,7 +20,7 @@ export const nlExperience: WorkExperienceTranslations = {
       subtitle: "Docent informatica, parttime",
       startDate: "feb 2025",
       endDate: "jul 2025",
-      text: "Ik gaf 10 klassen les, **200 leerlingen** in totaal: algoritmen, digitale logica, computerarchitectuur en webontwikkeling.\nIk schreef het nieuwe programma van toetsing en afsluiting (PTA) met alle toetsen, en begeleidde twee profielwerkstukken.\nAlle leerlingen haalden informatica.",
+      text: "Ik gaf 10 klassen les, **200 leerlingen** in totaal: algoritmen, digitale logica, computerarchitectuur en webontwikkeling.\nIk schreef het nieuwe programma van toetsing en afsluiting (PTA) met alle toetsen, en begeleidde twee profielwerkstukken.\nAlle leerlingen haalden een voldoende voor informatica.",
       skills: [],
     },
     {
@@ -44,7 +44,7 @@ export const nlExperience: WorkExperienceTranslations = {
       subtitle: "Softwareontwikkelaar, daarna frontend developer, parttime (twee dagen per week)",
       startDate: "sep 2019",
       endDate: "mei 2021",
-      text: "Ik werkte aan de backend van TrackOnline, waarmee bedrijven assets als containers en dollies volgen, in C# en .NET.\nIk bouwde en onderhield de drie websites van Bexter in Nuxt.js, en nieuwe campagnes met het marketingteam.",
+      text: "Ik werkte aan de backend van TrackOnline, waarmee bedrijven assets als containers en dollies volgen, in C# en .NET.\nIk bouwde en onderhield de drie websites van Bexter in Nuxt.js, en bouwde met het marketingteam nieuwe campagnes.",
       skills: ["C#", ".NET", "Nuxt.js", "Vue.js", "JavaScript"],
     },
   ],

@@ -2,7 +2,8 @@
 
 The site sets no cookies and stores nothing in the visitor's browser apart from two
 preferences the visitor sets (theme and language, in `localStorage`, which never
-leaves the browser). The footer says this in one line, in English and Dutch.
+leaves the browser). The footer says so in one short line, in English and Dutch:
+"No cookies. I count visits and CV downloads, never who you are."
 
 ## Page views
 
@@ -10,7 +11,7 @@ Turned on in the Cloudflare dashboard for the Pages project, which adds Cloudfla
 beacon script to every page. It counts page views, also when the page changes inside
 the app, and reports the page, the referring site, country, browser, operating
 system, device type and load times. It uses no cookies, no local storage and no
-fingerprinting, and Cloudflare does not use the data for anything else.
+fingerprinting, and according to Cloudflare the data is not used for anything else.
 See [Cloudflare's description](https://developers.cloudflare.com/web-analytics/about/).
 
 ## CV downloads

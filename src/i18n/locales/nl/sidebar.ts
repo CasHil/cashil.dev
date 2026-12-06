@@ -6,5 +6,5 @@ export const nlSidebar: SidebarTranslations = {
   location: "Amsterdam",
   year: "© 2026 Casper Hildebrand",
   privacy:
-    "Deze site plaatst geen cookies. Ik tel bezoeken met Cloudflare Web Analytics en cv-downloads op de server. Ik bewaar de pagina, de site waar je vandaan kwam, je land en het soort apparaat, nooit wie je bent.",
+    "Geen cookies. Ik tel bezoeken en cv-downloads, nooit wie je bent.",
 };
