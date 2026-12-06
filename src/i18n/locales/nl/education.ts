@@ -22,7 +22,7 @@ export const nlEducation: EducationTranslations = {
       subtitle: "MSc Computer Science",
       startDate: "sep 2021",
       endDate: "jan 2025",
-      text: "Track data science, met vakken in softwarearchitectuur en gedistribueerde systemen.\nSecretaris van Valerius, de muziekvereniging van studentenvereniging Sint Jansbrug.",
+      text: "Specialisatie data science, met vakken in softwarearchitectuur en gedistribueerde systemen.\nSecretaris van Valerius, de muziekvereniging van studentenvereniging Sint Jansbrug.",
       skills: [],
     },
     {
