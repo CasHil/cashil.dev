@@ -22,7 +22,7 @@ export const nlEducation: EducationTranslations = {
       subtitle: "MSc Computer Science",
       startDate: "sep 2021",
       endDate: "jan 2025",
-      text: "Vakken in softwarearchitectuur en gedistribueerde systemen.",
+      text: "Track data science, met vakken in softwarearchitectuur en gedistribueerde systemen.\nSecretaris van Valerius, de muziekvereniging van studentenvereniging Sint Jansbrug.",
       skills: [],
     },
     {
@@ -30,7 +30,7 @@ export const nlEducation: EducationTranslations = {
       subtitle: "MSc Science Education and Communication, richting informatica",
       startDate: "sep 2021",
       endDate: "jan 2025",
-      text: "Inclusief de **eerstegraads lesbevoegdheid** informatica.\nIk gaf als onderdeel van de opleiding les aan 125 leerlingen op het Stanislascollege.",
+      text: "Inclusief de **eerstegraads lesbevoegdheid** informatica en een semester lesgeven aan 125 leerlingen op het Stanislascollege.",
       skills: [],
     },
     {
@@ -46,7 +46,7 @@ export const nlEducation: EducationTranslations = {
       subtitle: "BSc Computer Science and Engineering",
       startDate: "sep 2018",
       endDate: "jun 2021",
-      text: "Vakken in algoritmen, software engineering, machine learning, computernetwerken, databases en wiskunde.\nSpecialisatie in data: big data processing, data mining en computational intelligence. Keuzevakken: human-computer interaction, collaborative AI en algebra en cryptografie.\nStudentlid van de opleidingscommissie.",
+      text: "Vakken in algoritmen, software engineering, machine learning, computernetwerken, databases en wiskunde.\nSpecialisatie in data: big data processing, data mining en computational intelligence.\nStudentlid van de opleidingscommissie.",
       skills: [],
     },
   ],
