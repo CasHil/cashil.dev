@@ -32,7 +32,7 @@ Viewed primarily on desktop and mobile web browsers by visitors looking for a qu
 - Name: Casper Hildebrand
 - Current Role: Full Stack Software Engineer @ Tikkie (building Tikkie Business) & Young Talent @ Harvest
 - Focus: Agentic Engineering & AI-enabled SDLC
-- Core Links: GitHub (`CasHil`), LinkedIn, Email (`casperhildebrand@gmail.com`)
+- Core Links: GitHub (`CasHil`), LinkedIn, Email (`hello@cashil.dev`)
 
 ## Product principles
 

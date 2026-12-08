@@ -185,7 +185,7 @@ test("home page tells the story and offers email and CV actions", () => {
 
   const emailLinks = screen.getAllByRole("link", { name: /email me|mail me/i });
   expect(emailLinks.length).toBeGreaterThan(0);
-  expect(emailLinks[0]).toHaveAttribute("href", "mailto:casperhildebrand@gmail.com");
+  expect(emailLinks[0]).toHaveAttribute("href", "mailto:hello@cashil.dev");
 
   const cvLinks = screen.getAllByRole("link", { name: /download cv/i });
   expect(cvLinks[0]).toHaveAttribute("href", "/cv/Casper_Hildebrand_CV.pdf");

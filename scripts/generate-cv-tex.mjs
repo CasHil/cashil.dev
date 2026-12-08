@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { loadTranslations, root } from "./load-translations.mjs";
 
-const EMAIL = "casperhildebrand@gmail.com";
+const EMAIL = "hello@cashil.dev";
 
 const tex = (text) =>
   text

@@ -1,6 +1,6 @@
 import { Language } from "../../i18n/types";
 
-export const EMAIL = "casperhildebrand@gmail.com";
+export const EMAIL = "hello@cashil.dev";
 export const LINKEDIN_URL = "https://www.linkedin.com/in/casper-hildebrand/";
 export const GITHUB_URL = "https://github.com/CasHil";
 export const SITE_URL = "https://cashil.dev";
