@@ -1,7 +1,7 @@
 import { IntroTranslations } from "../../types";
 
 export const nlIntro: IntroTranslations = {
-  heroTitle: "Ik bouw aan Tikkie Zakelijk en gaf daarvoor **200 leerlingen** informatica.",
+  heroTitle: "Ik bouw aan Tikkie Zakelijk en gaf daarvoor **500 leerlingen** informatica.",
   heroFacts: "Software engineer in Amsterdam. TypeScript, React en AWS. Nederlands en Engels.",
   story: [
     "De dag na mijn afstuderen mailde een middelbare school me: de leerlingen hadden **al maanden geen informaticadocent**. Ik zei ja en gaf er tot de zomer les.",
