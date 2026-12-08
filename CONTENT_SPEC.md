@@ -16,7 +16,7 @@ The reader is a tech recruiter or hiring manager who gives the site under a minu
 
 Question: who is this, and is he worth a call?
 
-1. Headline: what he builds now and the one thing that sets him apart, the 200 students he taught.
+1. Headline: what he builds now and the one thing that sets him apart, the 500 students he taught (200 of them at CSG De Lage Waard).
 2. His photo beside one line of facts a recruiter filters on: role, city, stack, languages.
 3. Two actions: email him, download the CV.
 4. The story in at most five short paragraphs and 120 words: the school that emailed him, Bitsized before that, the months between teaching and Tikkie, what he is curious about, one line about life outside work.

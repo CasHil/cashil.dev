@@ -1,7 +1,7 @@
 import { IntroTranslations } from "../../types";
 
 export const enIntro: IntroTranslations = {
-  heroTitle: "I build Tikkie Business, and before that I taught computer science to **200 teenagers**.",
+  heroTitle: "I build Tikkie Business, and before that I taught computer science to **500 students**.",
   heroFacts: "Software engineer in Amsterdam. TypeScript, React and AWS. Dutch and English.",
   story: [
     "The day after I graduated, a secondary school emailed me: their students had gone **months without a computer science teacher**. I said yes and taught there until the summer.",
