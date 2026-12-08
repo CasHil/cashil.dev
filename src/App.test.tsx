@@ -22,6 +22,15 @@ test("switches language with one button named after the other language", () => {
   expect(screen.getAllByText(/Overview/i).length).toBeGreaterThan(0);
 });
 
+test("opens in the language a link asks for with ?lang=", () => {
+  localStorage.setItem("lang", "en");
+  window.history.replaceState(null, "", "/?lang=nl");
+  render(<App />);
+  expect(screen.getAllByText(/Overzicht/i).length).toBeGreaterThan(0);
+  expect(localStorage.getItem("lang")).toBe("nl");
+  window.history.replaceState(null, "", "/");
+});
+
 test("toggles theme between light and dark, and remembers the choice", () => {
   localStorage.setItem("lang", "en");
   localStorage.setItem("theme", "light");
