@@ -5,6 +5,4 @@ export const nlSidebar: SidebarTranslations = {
   role: "Software engineer",
   location: "Amsterdam",
   year: "© 2026 Casper Hildebrand",
-  privacy:
-    "Geen cookies. Ik tel bezoeken en cv-downloads, nooit wie je bent.",
 };
