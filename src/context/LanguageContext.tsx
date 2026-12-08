@@ -36,6 +36,9 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(() => {
     if (typeof window === "undefined") return "en";
+    // A link can ask for a language, as informatica.cashil.dev does with ?lang=nl.
+    const asked = new URLSearchParams(window.location.search).get("lang");
+    if (asked === "en" || asked === "nl") return asked;
     const saved = localStorage.getItem("lang") as Language | null;
     if (saved === "en" || saved === "nl") return saved;
     // Detect Dutch browser preference if available
