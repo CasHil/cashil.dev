@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { useLanguage } from "../../context/LanguageContext";
+import CopyEmail from "./CopyEmail";
 import ProfileLinks from "./ProfileLinks";
 import { EMAIL, actionRow, cvPdf, panel, panelLead, primaryButton, secondaryButton } from "./links";
 
@@ -25,7 +26,7 @@ export default function ContactCta() {
       </div>
 
       <div className="space-y-4 lg:justify-self-end">
-        <p className="text-lg font-semibold text-on-ink select-all">{EMAIL}</p>
+        <CopyEmail />
         <div className={actionRow}>
           <a href={`mailto:${EMAIL}`} className={primaryButton}>
             {t.contact.emailBtn}

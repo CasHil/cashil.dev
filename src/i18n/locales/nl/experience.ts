@@ -22,6 +22,7 @@ export const nlExperience: WorkExperienceTranslations = {
       endDate: "jul 2025",
       text: "Ik gaf 10 klassen les, **200 leerlingen** in totaal: algoritmen, digitale logica, computerarchitectuur en webontwikkeling.\nIk schreef het nieuwe programma van toetsing en afsluiting (PTA) met alle toetsen, en begeleidde twee profielwerkstukken.\nAlle leerlingen haalden een voldoende voor informatica.",
       skills: [],
+      link: { label: "Mijn informaticalessen, gratis online", url: "https://informatica.cashil.dev" },
     },
     {
       title: "Bitsized",
