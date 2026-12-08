@@ -283,3 +283,20 @@ test("home page keeps hobbies plain and shows no stack counters", () => {
   expect(screen.getByText(/bass guitar and chess/i)).toBeInTheDocument();
   expect(container.textContent).not.toMatch(/\d+\+\s*yrs/);
 });
+
+test("clicking the email address copies it and says so", async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.assign(navigator, { clipboard: { writeText } });
+  render(<App />);
+  const [address] = screen.getAllByRole("button", { name: /hello@cashil\.dev/ });
+  fireEvent.click(address);
+  expect(writeText).toHaveBeenCalledWith("hello@cashil.dev");
+  expect((await screen.findAllByRole("status")).some((s) => s.textContent === "Copied")).toBe(true);
+});
+
+test("the teaching role links to the lessons site", () => {
+  window.history.pushState({}, "", "/work-experience");
+  render(<App />);
+  const links = screen.getAllByRole("link", { name: /lessons, free online/i });
+  expect(links[0]).toHaveAttribute("href", "https://informatica.cashil.dev");
+});

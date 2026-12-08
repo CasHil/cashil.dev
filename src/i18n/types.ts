@@ -59,6 +59,8 @@ export interface WorkRole {
   current?: boolean;
   text: string;
   skills: string[];
+  /** A link under the bullets, such as the lessons from a teaching role. */
+  link?: { label: string; url: string };
 }
 
 export interface WorkExperienceTranslations {
@@ -99,6 +101,10 @@ export interface ContactTranslations {
   availability: string;
   emailBtn: string;
   cvBtn: string;
+  /** The hint on the email address before it is clicked. */
+  copyHint: string;
+  /** What the email address says for a moment after it is copied. */
+  copied: string;
 }
 
 /** The browser title of each page, and the page for a path that does not exist. */

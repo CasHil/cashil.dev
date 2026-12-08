@@ -1,6 +1,7 @@
 import { TimelineItemData } from "../../types";
 import { useLanguage } from "../../context/LanguageContext";
 import FormattedBullet from "../common/FormattedBullet";
+import { textLink } from "../common/links";
 
 interface TimelineItemProps {
   data: TimelineItemData;
@@ -35,6 +36,14 @@ export default function TimelineItem({ data, lead }: TimelineItemProps) {
         )}
         {data.skills && data.skills.length > 0 && (
           <p className="text-base text-text-muted">{data.skills.join(", ")}</p>
+        )}
+        {data.link && (
+          <a
+            href={data.link.url}
+            className={`${textLink} text-base inline-flex items-center min-h-[44px]`}
+          >
+            {data.link.label}
+          </a>
         )}
       </div>
     </article>
