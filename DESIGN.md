@@ -137,13 +137,13 @@ These shapes are constants in `src/components/common/links.ts` (`panel`, `pageSt
 - **Navigation:** four links, and a fifth, Blog, once there is a published post. The items are equally wide; with five, the labels are a size smaller on phones narrower than 400px and the current page is a sunflower pill, which slides between items in 220 to 560ms, depending on how far it has to go (not at all with reduced motion). The row of pages takes the same time on the same curve; both are set in `pager.ts`. The pill is a window one item wide onto a sunflower copy of the bar, so each letter turns indigo exactly where the pill covers it. Nothing animates on first load. On phones it is a fixed indigo bar on a cream strip at the bottom of the screen. From 768px it sits in the sticky header on a quiet track.
 - **Hero panel:** indigo, with the headline, the facts line, the two buttons and the photo.
 - **Page panel:** the work, education and CV pages open with the same indigo panel. From 1024px the title is on the left and the line with the two buttons on the right, so the panel is filled from edge to edge.
-- **Contact panel:** the same indigo panel at the end of every page except the CV. One sentence on whether he is looking for work, the email address, the two buttons, and LinkedIn and GitHub as icons.
+- **Contact panel:** the same indigo panel at the end of every page except the CV. One sentence on whether he is looking for work, the email address, the two buttons, and LinkedIn and GitHub as icons. A click on the address copies it; a small sunflower pill above it says "Click to copy" on hover and focus and "Copied" for a moment after (`CopyEmail.tsx`).
 - **CV page:** the panel with the title and the two download buttons, then the sheet. Nothing else. On paper only the sheet prints. The other pages print as indigo text on white, in either theme, without the site around them or the buttons.
 - **Not found:** a path outside the navigation gets the page panel with one line and a button to the overview, then the contact panel.
 - **Buttons:** every action row has the same pair, and buttons only ever sit on a panel. The primary is filled: sunflower with indigo text. The secondary is the same pill with a 1px outline and no fill. A call to action is never a text link.
 - **Links:** semibold, with a 2px sunflower underline. For links inside the page, not for calls to action.
 - **The short version:** six rows on the home page, newest first, a period and a line each.
-- **Timeline:** roles or degrees separated by hairlines. A role leads with the employer; a degree leads with the degree and has the university under it, as on the CV. The thesis follows the degrees as one more row.
+- **Timeline:** roles or degrees separated by hairlines. A role leads with the employer; a degree leads with the degree and has the university under it, as on the CV. The thesis follows the degrees as one more row. A row may end with one text link (the teaching role links to informatica.cashil.dev).
 - **Browser title:** every page has its own, in the language of the page, from `meta.ts`.
 
 ## Things the site does not do

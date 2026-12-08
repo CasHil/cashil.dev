@@ -22,6 +22,7 @@ export const enExperience: WorkExperienceTranslations = {
       endDate: "Jul 2025",
       text: "I taught 10 classes, **200 students** in all: algorithms, digital logic, computer architecture and web development.\nI designed the new programme of tests and examinations (PTA), wrote all its tests and supervised two final-year projects.\nEvery student passed computer science.",
       skills: [],
+      link: { label: "My computer science lessons, free online", url: "https://informatica.cashil.dev" },
     },
     {
       title: "Bitsized",
