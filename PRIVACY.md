@@ -2,8 +2,8 @@
 
 The site sets no cookies and stores nothing in the visitor's browser apart from two
 preferences the visitor sets (theme and language, in `localStorage`, which never
-leaves the browser). The footer says so in one short line, in English and Dutch:
-"No cookies. I count visits and CV downloads, never who you are."
+leaves the browser). The site no longer says so in the footer (removed 8 December 2026
+at Casper's request); the stats below still run.
 
 ## Page views
 
