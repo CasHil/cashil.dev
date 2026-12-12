@@ -29,7 +29,7 @@ export default function Marked({ text, plain = false }: MarkedProps) {
             key={index}
             className="marker"
             data-stroke={strokeFor(part)}
-            style={strokeStyle(strokeFor(part)) as CSSProperties}
+            style={strokeStyle(strokeFor(part), part) as CSSProperties}
           >
             {part}
           </mark>

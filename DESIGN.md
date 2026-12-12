@@ -72,18 +72,20 @@ If removing something loses no information, remove it.
 - Every text has a word limit, listed above. When copy does not fit, cut the copy. Do not raise the limit.
 - A role has at most three bullets. An action row has one filled button.
 - Nothing opens. No menus, dropdowns, drawers or tabs.
-- No gradients, blur, glow or texture. Two things move, and they move together: the sunflower pill in the navigation, and the row of pages. The pages lie side by side in navigation order, like the tabs of an app. A blog post is not in the row: it opens on its own, and the pill stays on Blog. Going to a page on the right slides the row to the left, and the pill travels the same way in the same time. On a phone a swipe drags the row one to one, so the next page is on screen from the first pixel and the pill sits between the two items. Letting go past 30% of the way, or with a flick, finishes the move; anything less glides back. Nothing ever has to finish first: a finger that lands while the row is still sliding stops it on the spot and can send it either way, and a click on another item turns the row around from where it is. A page you swipe away from and straight back to is where you left it; once the row rests, the other pages start at the top again. At the first and last page the row only gives a little. Both the pill and the row move with transforms alone, so nothing repaints while they move. Everything else changes colour or opacity only.
+- No gradients, blur, glow or texture, except inside the two marks made by hand: the marker and the krul imitate ink on paper, so they keep the streaks, rims and pressure of real ink. Two things move, and they move together: the sunflower pill in the navigation, and the row of pages. The pages lie side by side in navigation order, like the tabs of an app. A blog post is not in the row: it opens on its own, and the pill stays on Blog. Going to a page on the right slides the row to the left, and the pill travels the same way in the same time. On a phone a swipe drags the row one to one, so the next page is on screen from the first pixel and the pill sits between the two items. Letting go past 30% of the way, or with a flick, finishes the move; anything less glides back. Nothing ever has to finish first: a finger that lands while the row is still sliding stops it on the spot and can send it either way, and a click on another item turns the row around from where it is. A page you swipe away from and straight back to is where you left it; once the row rests, the other pages start at the top again. At the first and last page the row only gives a little. Both the pill and the row move with transforms alone, so nothing repaints while they move. Everything else changes colour or opacity only.
 - Three colours carry the site: cream, indigo and sunflower. Nothing else is added for decoration.
 
 ### 3. Mark what matters
 
 Someone who reads only the marked words should still get the story.
 
-- On cream, the marker is a sunflower highlight behind the words. On an indigo panel, the marked words turn sunflower.
+- The marker is a chisel-tip highlighter stroke behind the words (`highlighter.ts`): an angled start with a pool of ink, a slightly uneven band, darker rims, and an end that either pauses or runs dry. Each phrase gets one of three strokes (single, double, quick) and its own small irregularities, so a page shows a mix.
+- On cream the ink is a pale sunflower, the colour it takes once it soaks into the paper. On an indigo panel the ink is solid sunflower and the marked words turn indigo, so they keep AA contrast (a test checks every shade).
 - At most one marker per paragraph or bullet, and at most eight words long.
 - Mark a fact: an employer, a product, a number, a finding. Never an adjective.
 - On a panel only the hero headline carries a marker. Section headings, the facts line, the line under a page title and the contact block never do.
-- In the dark theme the whole page is indigo, so every marker there is sunflower text.
+- In the dark theme the whole page is indigo, so every marker there works as on a panel.
+- The krul after the hero headline is a Dutch teacher's approval mark (the goedkeuringskrul), written in one stroke in sunflower. It is decoration: it takes no room in the line and screen readers skip it.
 - Write a marker in the copy as `**words**`. The `Marked` component renders it. The PDF and the web CV sheet show the same text without it.
 
 ## Voice
@@ -105,7 +107,7 @@ The copy is Casper talking, not a résumé and not a brand.
 
 - **Cream** `#FBF7EC`: the page.
 - **Indigo** `#1F1D52`: text, the panels, the phone navigation bar.
-- **Sunflower** `#F2B705`: the filled button, the current page in the navigation, markers, link underlines, bullets, the ring around the photo.
+- **Sunflower** `#F2B705`: the filled button, the current page in the navigation, markers, the krul, link underlines, bullets, the ring around the photo.
 - **Track** `#F3EDDD`: the strip the navigation sits on from 768px.
 - **Body** `#383664` and **muted** `#5F5D84`: paragraphs and dates. Both pass WCAG AA on cream.
 - **Rule** `#E6DEC9`: hairlines.
