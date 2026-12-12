@@ -13,7 +13,7 @@ export const enEducation: EducationTranslations = {
     cvLine:
       "Thesis: Debugging the Divide, on motivation and engagement in online computer science courses.",
     paragraphs: [
-      "I combined enrolment surveys with clickstream data from four TU Delft online courses. Women more often enrolled **for their career, men out of interest**, and men finished more often. The reason for enrolling did not predict engagement.",
+      "I combined enrolment surveys with clickstream data from four TU Delft online courses. Women more often enrolled **for their career, men out of interest**, and men finished more often. The reason for enrolling didn't predict engagement.",
     ],
     repositoryLink: "https://repository.tudelft.nl/record/uuid:f4aceeec-5947-4578-834c-4bb43288c91a",
     repositoryText: "Read the thesis at TU Delft",
@@ -23,17 +23,17 @@ export const enEducation: EducationTranslations = {
       mscEducation: {
         title: "Delft University of Technology",
         subtitle: "MSc Science Education and Communication, Computer Science track",
-        text: "Includes the **first-degree (eerstegraads) teaching qualification**, and a semester teaching 125 students at Stanislascollege.",
+        text: "With the **first-degree (eerstegraads) teaching qualification**, and a semester teaching 125 students at Stanislascollege.",
       },
       mscComputerScience: {
         title: "Delft University of Technology",
         subtitle: "MSc Computer Science",
-        text: "Data science track, with courses in software architecture and distributed systems.\nAn exchange semester at KTH in Stockholm, with courses in human-computer interaction and UX design.\nSecretary of Valerius, the music association of student society Sint Jansbrug.",
+        text: "Data science track, with courses in software architecture and distributed systems.\nAn exchange semester at KTH in Stockholm, with courses in human-computer interaction and UX design.\nStudent member of the bachelor's Board of Studies, and secretary of Valerius, the music association of Sint Jansbrug.",
       },
       bsc: {
         title: "Delft University of Technology",
         subtitle: "BSc Computer Science and Engineering",
-        text: "Courses in algorithms, software engineering, machine learning, computer networks, databases and mathematics.\nData track: big data processing, data mining and computational intelligence.\nStudent representative on the programme's Board of Studies.",
+        text: "Courses in algorithms, software engineering, machine learning, computer networks, databases and mathematics.\nData track: big data processing, data mining and computational intelligence.\nA minor in education, with a semester teaching 125 students at Pieter Groen in Katwijk.",
       },
     },
     enDates,

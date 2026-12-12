@@ -7,10 +7,10 @@ export const enIntro: IntroTranslations = {
   heroFacts: "Software engineer in Amsterdam. TypeScript, React and AWS. Dutch and English.",
   story: [
     "The day after I graduated, a secondary school emailed me: their students had gone **months without a computer science teacher**. I said yes and taught there until the summer.",
-    "Schools were not new to me: during my master's I co-founded **Bitsized**, where students wrote and ran code in the browser.",
-    "After the summer of 2025 I went travelling. In March 2026 I started building **Tikkie Business**.",
-    "Coding agents have changed my job: I write less code by hand and spend more time splitting work into small steps and reviewing what the agent wrote. I am working towards an **AI-enabled software development lifecycle**.",
-    "Outside work I play bass guitar and chess, I love to travel, and I am learning Korean.",
+    "Schools weren't new to me: during my master's I co-founded **Bitsized**, where students wrote and ran code in the browser.",
+    "After that summer I went travelling, and in March 2026 I joined **Tikkie Business** as a software engineer.",
+    "Coding agents have changed my job: I write less code by hand, and what takes me longest now is **reviewing what the agent wrote**, because it looks right far more often than it is right.",
+    "Outside work I play bass guitar and chess, I love to travel, and I'm learning Korean.",
   ],
   workHeading: "The short version",
   timeline: shortVersion(

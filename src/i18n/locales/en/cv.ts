@@ -7,7 +7,7 @@ export const enCv: CvTranslations = {
   otherLanguagePdf: "Dutch version (PDF)",
   profileHeading: "Profile",
   profile:
-    "Software engineer at Tikkie Business (ABN AMRO), working full-stack in TypeScript, React and AWS, mostly on the frontend. I train colleagues in working with AI and am working towards an AI-enabled software development lifecycle. I hold a bachelor's and a master's in computer science and a master's in teaching it, all from TU Delft.",
+    "Software engineer at Tikkie Business (ABN AMRO), working full-stack in TypeScript, React and AWS, mostly on the frontend. I work with AI coding agents every day and train colleagues in using them. I hold a bachelor's and a master's in computer science and a master's in teaching it, all from TU Delft.",
   experienceHeading: "Experience",
   educationHeading: "Education",
   skillsHeading: "Skills",
