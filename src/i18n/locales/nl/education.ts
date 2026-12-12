@@ -1,4 +1,6 @@
+import { degreeEntries } from "../../career";
 import { EducationTranslations } from "../../types";
+import { nlDates } from "./dates";
 
 export const nlEducation: EducationTranslations = {
   title: "Opleiding",
@@ -16,38 +18,24 @@ export const nlEducation: EducationTranslations = {
     repositoryLink: "https://repository.tudelft.nl/record/uuid:f4aceeec-5947-4578-834c-4bb43288c91a",
     repositoryText: "Lees de scriptie bij de TU Delft",
   },
-  items: [
+  items: degreeEntries(
     {
-      title: "Technische Universiteit Delft",
-      subtitle: "MSc Computer Science",
-      startDate: "sep 2021",
-      endDate: "jan 2025",
-      text: "Specialisatie data science, met vakken in softwarearchitectuur en gedistribueerde systemen.\nSecretaris van Valerius, de muziekvereniging van studentenvereniging Sint Jansbrug.",
-      skills: [],
+      mscEducation: {
+        title: "Technische Universiteit Delft",
+        subtitle: "MSc Science Education and Communication, richting informatica",
+        text: "Inclusief de **eerstegraads lesbevoegdheid** informatica en een semester lesgeven aan 125 leerlingen op het Stanislascollege.",
+      },
+      mscComputerScience: {
+        title: "Technische Universiteit Delft",
+        subtitle: "MSc Computer Science",
+        text: "Specialisatie data science, met vakken in softwarearchitectuur en gedistribueerde systemen.\nEen uitwisselingssemester aan de KTH in Stockholm, met vakken in mens-computerinteractie en UX-design.\nSecretaris van Valerius, de muziekvereniging van studentenvereniging Sint Jansbrug.",
+      },
+      bsc: {
+        title: "Technische Universiteit Delft",
+        subtitle: "BSc Computer Science and Engineering",
+        text: "Vakken in algoritmen, software engineering, machine learning, computernetwerken, databases en wiskunde.\nSpecialisatie in data: big data processing, data mining en computational intelligence.\nStudentlid van de opleidingscommissie.",
+      },
     },
-    {
-      title: "Technische Universiteit Delft",
-      subtitle: "MSc Science Education and Communication, richting informatica",
-      startDate: "sep 2021",
-      endDate: "jan 2025",
-      text: "Inclusief de **eerstegraads lesbevoegdheid** informatica en een semester lesgeven aan 125 leerlingen op het Stanislascollege.",
-      skills: [],
-    },
-    {
-      title: "KTH Royal Institute of Technology",
-      subtitle: "Uitwisselingssemester, Computer Science",
-      startDate: "aug 2022",
-      endDate: "jan 2023",
-      text: "Een semester in Stockholm: human-computer interaction, informatievisualisatie en UX-design.",
-      skills: [],
-    },
-    {
-      title: "Technische Universiteit Delft",
-      subtitle: "BSc Computer Science and Engineering",
-      startDate: "sep 2018",
-      endDate: "jun 2021",
-      text: "Vakken in algoritmen, software engineering, machine learning, computernetwerken, databases en wiskunde.\nSpecialisatie in data: big data processing, data mining en computational intelligence.\nStudentlid van de opleidingscommissie.",
-      skills: [],
-    },
-  ],
+    nlDates,
+  ),
 };

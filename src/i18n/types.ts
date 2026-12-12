@@ -1,3 +1,5 @@
+import type { Entry } from "./career";
+
 export type Language = "en" | "nl";
 
 export interface NavTranslations {
@@ -51,32 +53,11 @@ export interface IntroTranslations {
   workLink: string;
 }
 
-export interface WorkRole {
-  title: string;
-  subtitle: string;
-  startDate: string;
-  endDate: string;
-  current?: boolean;
-  text: string;
-  skills: string[];
-  /** A link under the bullets, such as the lessons from a teaching role. */
-  link?: { label: string; url: string };
-}
-
 export interface WorkExperienceTranslations {
   title: string;
   intro: string;
   to: string;
-  items: WorkRole[];
-}
-
-export interface EducationItem {
-  title: string;
-  subtitle: string;
-  startDate: string;
-  endDate: string;
-  text: string;
-  skills: string[];
+  items: Entry[];
 }
 
 export interface ThesisTranslations {
@@ -93,7 +74,7 @@ export interface EducationTranslations {
   title: string;
   intro: string;
   thesis: ThesisTranslations;
-  items: EducationItem[];
+  items: Entry[];
 }
 
 export interface ContactTranslations {

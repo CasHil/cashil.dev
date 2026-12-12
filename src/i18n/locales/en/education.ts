@@ -1,4 +1,6 @@
+import { degreeEntries } from "../../career";
 import { EducationTranslations } from "../../types";
+import { enDates } from "./dates";
 
 export const enEducation: EducationTranslations = {
   title: "Education",
@@ -16,38 +18,24 @@ export const enEducation: EducationTranslations = {
     repositoryLink: "https://repository.tudelft.nl/record/uuid:f4aceeec-5947-4578-834c-4bb43288c91a",
     repositoryText: "Read the thesis at TU Delft",
   },
-  items: [
+  items: degreeEntries(
     {
-      title: "Delft University of Technology",
-      subtitle: "MSc Computer Science",
-      startDate: "Sep 2021",
-      endDate: "Jan 2025",
-      text: "Data science track, with courses in software architecture and distributed systems.\nSecretary of Valerius, the music association of student society Sint Jansbrug.",
-      skills: [],
+      mscEducation: {
+        title: "Delft University of Technology",
+        subtitle: "MSc Science Education and Communication, Computer Science track",
+        text: "Includes the **first-degree (eerstegraads) teaching qualification**, and a semester teaching 125 students at Stanislascollege.",
+      },
+      mscComputerScience: {
+        title: "Delft University of Technology",
+        subtitle: "MSc Computer Science",
+        text: "Data science track, with courses in software architecture and distributed systems.\nAn exchange semester at KTH in Stockholm, with courses in human-computer interaction and UX design.\nSecretary of Valerius, the music association of student society Sint Jansbrug.",
+      },
+      bsc: {
+        title: "Delft University of Technology",
+        subtitle: "BSc Computer Science and Engineering",
+        text: "Courses in algorithms, software engineering, machine learning, computer networks, databases and mathematics.\nData track: big data processing, data mining and computational intelligence.\nStudent representative on the programme's Board of Studies.",
+      },
     },
-    {
-      title: "Delft University of Technology",
-      subtitle: "MSc Science Education and Communication, Computer Science track",
-      startDate: "Sep 2021",
-      endDate: "Jan 2025",
-      text: "Includes the **first-degree (eerstegraads) teaching qualification**, and a semester teaching 125 students at Stanislascollege.",
-      skills: [],
-    },
-    {
-      title: "KTH Royal Institute of Technology",
-      subtitle: "Exchange semester, Computer Science",
-      startDate: "Aug 2022",
-      endDate: "Jan 2023",
-      text: "A semester in Stockholm: human-computer interaction, information visualisation and UX design.",
-      skills: [],
-    },
-    {
-      title: "Delft University of Technology",
-      subtitle: "BSc Computer Science and Engineering",
-      startDate: "Sep 2018",
-      endDate: "Jun 2021",
-      text: "Courses in algorithms, software engineering, machine learning, computer networks, databases and mathematics.\nData track: big data processing, data mining and computational intelligence.\nStudent representative on the programme's Board of Studies.",
-      skills: [],
-    },
-  ],
+    enDates,
+  ),
 };

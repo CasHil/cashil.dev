@@ -1,4 +1,6 @@
+import { shortVersion } from "../../career";
 import { IntroTranslations } from "../../types";
+import { nlDates } from "./dates";
 
 export const nlIntro: IntroTranslations = {
   heroTitle: "Ik bouw aan Tikkie Zakelijk en gaf daarvoor **500 leerlingen** informatica.",
@@ -11,13 +13,16 @@ export const nlIntro: IntroTranslations = {
     "Naast mijn werk speel ik basgitaar en schaak, reis ik graag en leer ik Koreaans.",
   ],
   workHeading: "In het kort",
-  timeline: [
-    { period: "Sinds 2026", what: "Software engineer bij Tikkie Zakelijk (ABN AMRO)" },
-    { period: "2025", what: "Docent informatica op CSG De Lage Waard" },
-    { period: "2023 tot 2025", what: "Medeoprichter van Bitsized" },
-    { period: "2021 tot 2025", what: "Twee masters aan de TU Delft: informatica en de lerarenopleiding informatica" },
-    { period: "2019 tot 2022", what: "Parttime developer bij Bexter en Netcompany" },
-    { period: "2018 tot 2021", what: "Bachelor Computer Science and Engineering aan de TU Delft" },
-  ],
+  timeline: shortVersion(
+    [
+      { from: ["tikkie"], what: "Software engineer bij Tikkie Zakelijk (ABN AMRO)" },
+      { from: ["lageWaard"], what: "Docent informatica op CSG De Lage Waard" },
+      { from: ["bitsized"], what: "Medeoprichter van Bitsized" },
+      { from: ["mscComputerScience", "mscEducation"], what: "Twee masters aan de TU Delft: informatica en de lerarenopleiding informatica" },
+      { from: ["bexter", "netcompany"], what: "Parttime developer bij Bexter en Netcompany" },
+      { from: ["bsc"], what: "Bachelor Computer Science and Engineering aan de TU Delft" },
+    ],
+    nlDates,
+  ),
   workLink: "Alle werkervaring",
 };

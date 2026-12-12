@@ -42,9 +42,9 @@ function document(t, language) {
     .join("\n\n");
 
   const education = t.education.items
-    .map((item, index) => {
+    .map((item) => {
       const lines = item.text.split("\n");
-      if (index === 0) lines.push(t.education.thesis.cvLine);
+      if (item.hasThesis) lines.push(t.education.thesis.cvLine);
       return entry(item.subtitle, dates(item), item.title, lines, language);
     })
     .join("\n\n");

@@ -1,9 +1,9 @@
 import { ReactNode } from "react";
-import { TimelineItemData } from "../../types";
+import type { Entry } from "../../i18n/career";
 import TimelineItem from "./TimelineItem";
 
 interface TimelineProps {
-  data: TimelineItemData[];
+  data: Entry[];
   lead?: "title" | "subtitle";
   /** One more row after the items, laid out like them. */
   children?: ReactNode;
@@ -14,8 +14,8 @@ export default function Timeline({ data, lead = "title", children }: TimelinePro
 
   return (
     <div className="border-y border-border-subtle divide-y divide-border-subtle">
-      {data.map((item, idx) => (
-        <TimelineItem key={`${item.title}-${item.startDate}-${idx}`} data={item} lead={lead} />
+      {data.map((item) => (
+        <TimelineItem key={item.id} data={item} lead={lead} />
       ))}
       {children}
     </div>

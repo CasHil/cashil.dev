@@ -1,4 +1,6 @@
+import { shortVersion } from "../../career";
 import { IntroTranslations } from "../../types";
+import { enDates } from "./dates";
 
 export const enIntro: IntroTranslations = {
   heroTitle: "I build Tikkie Business, and before that I taught computer science to **500 students**.",
@@ -11,13 +13,16 @@ export const enIntro: IntroTranslations = {
     "Outside work I play bass guitar and chess, I love to travel, and I am learning Korean.",
   ],
   workHeading: "The short version",
-  timeline: [
-    { period: "Since 2026", what: "Software engineer at Tikkie Business (ABN AMRO)" },
-    { period: "2025", what: "Computer science teacher at CSG De Lage Waard" },
-    { period: "2023 to 2025", what: "Co-founder of Bitsized" },
-    { period: "2021 to 2025", what: "Two master's degrees at TU Delft: computer science and teaching it" },
-    { period: "2019 to 2022", what: "Part-time developer at Bexter and Netcompany" },
-    { period: "2018 to 2021", what: "Bachelor's in Computer Science and Engineering at TU Delft" },
-  ],
+  timeline: shortVersion(
+    [
+      { from: ["tikkie"], what: "Software engineer at Tikkie Business (ABN AMRO)" },
+      { from: ["lageWaard"], what: "Computer science teacher at CSG De Lage Waard" },
+      { from: ["bitsized"], what: "Co-founder of Bitsized" },
+      { from: ["mscComputerScience", "mscEducation"], what: "Two master's degrees at TU Delft: computer science and teaching it" },
+      { from: ["bexter", "netcompany"], what: "Part-time developer at Bexter and Netcompany" },
+      { from: ["bsc"], what: "Bachelor's in Computer Science and Engineering at TU Delft" },
+    ],
+    enDates,
+  ),
   workLink: "Full work experience",
 };
