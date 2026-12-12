@@ -49,21 +49,28 @@
 }
 
 @layer base {
-  /* The one emphasis on the site, drawn like a teacher's highlighter: a ragged
-     swipe, repeated on every line it covers. See DESIGN.md, "Mark what matters". */
+  /* The one emphasis on the site: a chisel-tip highlighter. The strokes are
+     drawn in src/components/common/highlighter.ts and passed in as variables.
+     See DESIGN.md, "Mark what matters". */
   mark.marker {
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='40' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath fill='%23F2B705' fill-opacity='0.6' d='M2 12C36 6 90 10 140 6c24-2 44 0 57 2 3 5-1 9 3 14-3 5 1 10-3 14-34 2-78 1-118 2-28 0-52 1-76-2-3-6 2-9-2-14 2-6-2-9 1-16z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+    --hl-cap: 0.45em;
+    background-color: transparent;
+    background-image: var(--hl-start), var(--hl-end), var(--hl-band);
+    background-position: left center, right center, center;
+    background-size: var(--hl-cap) 100%, var(--hl-cap) 100%, calc(100% - 2 * var(--hl-cap) + 2px) 100%;
+    background-repeat: no-repeat;
     color: var(--text-primary);
-    padding: 0.05em 0.2em;
+    padding: 0 0.3em;
+    margin: 0 -0.2em;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
   }
 
-  /* On indigo (the panels, and the whole dark theme) the swipe is solid and the
+  /* On indigo (the panels, and the whole dark theme) the ink is solid and the
      words turn dark, so it reads as a highlighter and never as a yellow link. */
   .bg-ink mark.marker,
   .dark mark.marker {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='40' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath fill='%23F2B705' fill-opacity='0.95' d='M2 12C36 6 90 10 140 6c24-2 44 0 57 2 3 5-1 9 3 14-3 5 1 10-3 14-34 2-78 1-118 2-28 0-52 1-76-2-3-6 2-9-2-14 2-6-2-9 1-16z'/%3E%3C/svg%3E");
+    background-image: var(--hl-start-ink), var(--hl-end-ink), var(--hl-band-ink);
     color: rgb(var(--ink-fixed-rgb));
   }
 

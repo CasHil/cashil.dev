@@ -1,4 +1,5 @@
-import { Fragment } from "react";
+import { CSSProperties, Fragment } from "react";
+import { strokeFor, strokeStyle } from "./highlighter";
 
 interface MarkedProps {
   text: string;
@@ -24,7 +25,12 @@ export default function Marked({ text, plain = false }: MarkedProps) {
     <>
       {parts.map((part, index) =>
         index % 2 === 1 ? (
-          <mark key={index} className="marker">
+          <mark
+            key={index}
+            className="marker"
+            data-stroke={strokeFor(part)}
+            style={strokeStyle(strokeFor(part)) as CSSProperties}
+          >
             {part}
           </mark>
         ) : (
