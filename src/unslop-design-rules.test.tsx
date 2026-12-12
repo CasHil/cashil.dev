@@ -29,14 +29,14 @@ function componentSources(): { file: string; content: string }[] {
       const fullPath = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         walk(fullPath);
-      } else if (entry.name.endsWith(".tsx") && !entry.name.endsWith(".test.tsx")) {
+      } else if (/\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) && !dir.includes("i18n")) {
         files.push(fullPath);
       }
     }
   }
 
   walk(srcDir);
-  return files.map((file) => ({ file, content: fs.readFileSync(file, "utf-8") }));
+  return files.map((file) => ({ file: path.relative(srcDir, file), content: fs.readFileSync(file, "utf-8") }));
 }
 
 function allStrings(value: unknown): string[] {
@@ -55,14 +55,14 @@ describe("Anti-slop design guardrails", () => {
   });
 
   test("Rule 4: monospace is not used for editorial text or navigation", () => {
-    for (const { content } of componentSources()) {
-      expect(/\bfont-mono\b/.test(content)).toBe(false);
+    for (const { file, content } of componentSources()) {
+      expect(content, `${file}: use font-sans; font-mono is only for code`).not.toMatch(/\bfont-mono\b/);
     }
   });
 
   test("Rule 3: no arbitrary italic classes in UI components", () => {
-    for (const { content } of componentSources()) {
-      expect(/className="[^"]*\bitalic\b[^"]*"/.test(content)).toBe(false);
+    for (const { file, content } of componentSources()) {
+      expect(content, `${file}: remove the italic class`).not.toMatch(/className="[^"]*\bitalic\b[^"]*"/);
     }
   });
 
@@ -78,10 +78,10 @@ describe("Anti-slop design guardrails", () => {
   });
 
   test("Rule 15: minimum 12px font size", () => {
-    for (const { content } of componentSources()) {
+    for (const { file, content } of componentSources()) {
       const matches = content.match(/text-\[(\d+)px\]/g) || [];
       for (const m of matches) {
-        expect(parseInt(m.replace(/\D/g, ""), 10)).toBeGreaterThanOrEqual(12);
+        expect(parseInt(m.replace(/\D/g, ""), 10), `${file}: ${m} is below 12px; use text-xs or larger`).toBeGreaterThanOrEqual(12);
       }
     }
   });
@@ -104,9 +104,12 @@ describe("Anti-slop design guardrails", () => {
   });
 
   test("Rule 21: no live counters, tickers or computed years of experience", () => {
-    for (const { content } of componentSources()) {
-      expect(content).not.toContain("setInterval");
-      expect(content).not.toContain("new Date(");
+    for (const { file, content } of componentSources()) {
+      expect(content, `${file}: no live counters (Rule 21)`).not.toContain("setInterval");
+      // Blog posts show their publication date; that is not a computed duration.
+      if (file !== path.join("components", "Blog", "date.ts")) {
+        expect(content, `${file}: no computed dates (Rule 21); dates live in src/i18n/career.ts`).not.toContain("new Date(");
+      }
     }
     const { container } = renderWithProviders(<Intro />);
     expect(container.textContent).not.toMatch(/\d+\+\s*(yrs|jr)/);
@@ -146,9 +149,10 @@ describe("Anti-slop design guardrails", () => {
   });
 
   test("Rule 25: no thick accent borders on rounded containers", () => {
-    const banned = ["border", "b", "2"].join("-");
-    for (const { content } of componentSources()) {
-      expect(content).not.toContain(banned);
+    for (const { file, content } of componentSources()) {
+      expect(content, `${file}: use a 1px border-border-subtle, not a thick accent border`).not.toMatch(
+        /\bborder(-[trblxy])?-([2-9]|\[\d)/,
+      );
     }
   });
 

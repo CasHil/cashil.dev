@@ -4,7 +4,7 @@ Assume you see only the files you open, copy the nearest example and take the sh
 
 ## Where things live
 
-- **Facts** (every date, tech list and link of a role or degree): `src/i18n/career.ts`, once, as `YYYY-MM`. Nothing else holds a date.
+- **Facts** (every date, tech list and link of a role or degree): `src/i18n/career.ts`, once, as `YYYY-MM`. Copy only mentions a year where the story needs it (the home story, the thesis year).
 - **Copy**: `src/i18n/locales/{en,nl}/`, words only, keyed by the ids in `career.ts`. The types make both languages cover every role and degree.
 - **PDF CVs**: built from the copy by `pnpm run build:cv` (`scripts/build-cv.mjs` with Tectonic) into `cv/` and `public/cv/`. Both are build output and not committed. Edit the copy, never the `.tex`.
 - **Blog**: `content/blog/<slug>/{en,nl}.mdx`, see `content/blog/README.md`. `/blog` joins the navigation once a post is published. Never publish a post Casper has not written or approved.
@@ -17,7 +17,7 @@ Assume you see only the files you open, copy the nearest example and take the sh
 - `pnpm start`: dev server. `pnpm run screenshot`: previews the built `dist/` and writes screenshots to `screenshots/`.
 - Needs Node 26 (`.node-version`), pnpm, [Vale](https://vale.sh/docs/install) and [Tectonic](https://tectonic-typesetting.github.io/en-US/install.html) (`brew install tectonic`, `scoop install tectonic`).
 - Node scripts are ES modules (`"type": "module"`).
-- Use the `cf` CLI for Cloudflare unless the project has a Wrangler config (it does: `wrangler.json`).
+- Cloudflare: use `wrangler` (config in `wrangler.json`). CI deploys `main`.
 
 ## Rules and what enforces them
 
@@ -25,9 +25,10 @@ Assume you see only the files you open, copy the nearest example and take the sh
 | --- | --- |
 | A date is written once, as `YYYY-MM`, and formatted per language | `YearMonth` type in `src/i18n/career.ts`; `src/i18n/career.test.tsx` |
 | Roles and degrees are listed newest first | `src/i18n/career.test.tsx` |
+| No year typed into roles, degrees or headings | year guard in `src/i18n/career.test.tsx` |
 | English and Dutch cover the same roles, degrees and keys | `RoleCopy`, `DegreeCopy` and `TranslationDictionary` types; parity test in `src/App.test.tsx` |
 | The CV fits on one page, in both languages | `scripts/build-cv.mjs` (part of `pnpm run build`) |
-| The PDF says what the site says | The PDF is built from the same copy on every build |
+| The PDF says what the site says | `scripts/generate-cv-tex.mjs` uses the site's lines, dates and links (`scripts/site-data.ts`) unchanged |
 | Word limits per text, one `**marker**` per paragraph | `src/design-language.test.tsx`, limits in `DESIGN.md` |
 | No AI buzzwords or tropes in the copy | `scripts/lint-copy.js`, Vale (`Tropes` for English, `CasperNL` for Dutch); warnings fail |
 | No dashes in copy, as bullets or punctuation | Rule 26 in `src/unslop-design-rules.test.tsx` |
