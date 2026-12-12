@@ -39,7 +39,7 @@ test("on indigo, where the words are dark, the first pass covers them from top t
       expect(firstPass(style["--hl-band-ink"]).every(outsideWords), `${name} band`).toBe(true);
       const start = firstPass(style["--hl-start-ink"]).filter(([x]) => x >= wordsIn.start);
       expect(start.every(outsideWords), `${name} start`).toBe(true);
-      const end = firstPass(style["--hl-end-ink"]).filter(([x]) => x <= wordsIn.end);
+      const end = firstPass(style["--hl-end-ink"]).filter(([x]) => x <= wordsIn.endOnInk);
       expect(end.every(outsideWords), `${name} end`).toBe(true);
     }
   }

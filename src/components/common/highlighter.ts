@@ -55,8 +55,13 @@ const names = Object.keys(strokes) as StrokeName[];
 export const wordsIn = {
   /** Text starts this far into the start piece (padding 0.3em of a 0.45em piece). */
   start: 13,
-  /** Text ends this far into the end piece. */
+  /** Text ends this far into the end piece (padding 0.3em of a 0.45em piece). */
   end: 7,
+  /**
+   * On indigo the stroke stops close to the last letter, so punctuation after
+   * it stays on the panel: the end piece is 0.28em with 0.1em padding (index.css).
+   */
+  endOnInk: 12,
   /** On indigo the words are dark, so the first pass reaches at least from top to bottom. */
   top: 3,
   bottom: 37,
@@ -229,7 +234,7 @@ function draw(passes: Pass[], ink: Ink, seed: number, cover: boolean) {
       return out;
     };
     const inStartWords = (x: number) => x > wordsIn.start - 1;
-    const inEndWords = (x: number) => x < wordsIn.end + 1;
+    const inEndWords = (x: number) => x < (covers ? wordsIn.endOnInk : wordsIn.end) + 1;
     // Near the start the edges round off a little: the felt corner is soft.
     const roundTop = (x: number) => 0.9 * Math.max(0, 1 - (x - pass.start[0]) / 3);
     const startOutline = path([
@@ -252,21 +257,23 @@ function draw(passes: Pass[], ink: Ink, seed: number, cover: boolean) {
     // so there the first pass always lifts cleanly.
     if (pass.lift === "pause" || covers) {
       const endEdge: Point[] = [];
-      const lean = 0.6 + rand() * 0.8;
+      const lean = covers ? 0.3 : 0.6 + rand() * 0.8;
+      const [endTop, endBottom] = covers ? [19.2, 14.2] : pass.end;
       for (let i = 0; i <= 8; i++) {
         const u = i / 8;
-        const x = lerp(pass.end[0], pass.end[1], u) + lean * Math.sin(Math.PI * u) + (rand() - 0.5) * 0.5;
+        const x = lerp(endTop, endBottom, u) + lean * Math.sin(Math.PI * u) + (rand() - 0.5) * 0.5;
         endEdge.push([x, lerp(joinEnd.top, joinEnd.bottom, u)]);
       }
       endOutline = path([
         [-1, joinEnd.top],
-        ...capEdge(0, pass.end[0] - 0.5, joinEnd.top, "top", (x) => x / 20, inEndWords),
+        ...capEdge(0, endTop - 0.5, joinEnd.top, "top", (x) => x / 20, inEndWords),
         ...endEdge,
-        ...capEdge(pass.end[1] - 0.5, 0, joinEnd.bottom, "bottom", (x) => x / 20, inEndWords),
+        ...capEdge(endBottom - 0.5, 0, joinEnd.bottom, "bottom", (x) => x / 20, inEndWords),
         [-1, joinEnd.bottom],
       ]);
-      // The tip paused before it lifted: a thin darker line along the end.
-      endShapes.push(
+      // The tip paused before it lifted: a thin darker line along the end. On
+      // a dark ground that line reads as a stray glyph, so it is left out there.
+      if (!ink.dark) endShapes.push(
         `<path fill='${ink.pool}' fill-opacity='0.75' d='${path([...endEdge, ...endEdge.map(([x, y]): Point => [x - 1.1, y]).reverse()])}'/>`
       );
     } else {
@@ -351,14 +358,21 @@ function draw(passes: Pass[], ink: Ink, seed: number, cover: boolean) {
     streaks(band, (f, x) => lerp(lerp(top[0], bottom[0], f), lerp(top[1], bottom[1], f), x / 200));
 
     paint(start, "c", startOutline);
-    start.shapes.push(
-      `<path fill='${ink.pool}' fill-opacity='0.55' clip-path='url(#c${index})' d='${pool}'/>`,
-      `<path fill='${ink.pool}' fill-opacity='0.9' clip-path='url(#c${index})' d='${poolCore}'/>`,
-      rim(startOutline, "c")
-    );
+    // On a dark ground a thin dark line along the angled start or end reads as
+    // a stray tick next to the word, so there the pool is only a soft shade.
+    if (ink.dark) {
+      start.shapes.push(`<path fill='${ink.pool}' fill-opacity='0.35' clip-path='url(#c${index})' d='${pool}'/>`);
+    } else {
+      start.shapes.push(
+        `<path fill='${ink.pool}' fill-opacity='0.55' clip-path='url(#c${index})' d='${pool}'/>`,
+        `<path fill='${ink.pool}' fill-opacity='0.9' clip-path='url(#c${index})' d='${poolCore}'/>`,
+        rim(startOutline, "c")
+      );
+    }
 
     paint(end, "e", endOutline);
-    end.shapes.push(...endShapes, rim(endOutline, "e"));
+    end.shapes.push(...endShapes);
+    if (!ink.dark) end.shapes.push(rim(endOutline, "e"));
   });
 
   return {

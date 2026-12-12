@@ -72,6 +72,13 @@
   .dark mark.marker {
     background-image: var(--hl-start-ink), var(--hl-end-ink), var(--hl-band-ink);
     color: rgb(var(--ink-fixed-rgb));
+    /* The stroke stops close to the last letter, so light punctuation right
+       after it sits on the panel, not on the ink. */
+    --hl-cap-end: 0.28em;
+    background-position: left center, right center, calc(var(--hl-cap) - 1px) center;
+    background-size: var(--hl-cap) 100%, var(--hl-cap-end) 100%, calc(100% - var(--hl-cap) - var(--hl-cap-end) + 2px) 100%;
+    padding-right: 0.1em;
+    margin-right: 0;
   }
 
   html {
