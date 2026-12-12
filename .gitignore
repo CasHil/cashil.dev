@@ -28,7 +28,9 @@ yarn-error.log*
 
 pnpm-debug.log*
 screenshots/
-scripts/tools/
+# built from src/i18n by pnpm run build:cv
+/cv/
+/public/cv/
 *.aux
 *.log
 *.out

@@ -1,7 +1,5 @@
-// Writes cv/Casper_Hildebrand_CV.tex and cv/Casper_Hildebrand_CV_NL.tex from the
-// site copy in src/i18n, so the PDF and the web CV cannot drift apart.
-// The .tex files are generated: edit the copy in src/i18n/locales, then run
-// `pnpm run build:cv`. The result must stay on one page.
+// Turns the site copy in src/i18n into the LaTeX source of the PDF CVs, so the PDF and
+// the web CV cannot drift apart. Run through scripts/build-cv.mjs (pnpm run build:cv).
 import fs from "node:fs";
 import path from "node:path";
 import { loadTranslations, root } from "./load-translations.mjs";
@@ -135,11 +133,14 @@ ${skills}
 `;
 }
 
-const translations = await loadTranslations();
-const targets = { en: "Casper_Hildebrand_CV.tex", nl: "Casper_Hildebrand_CV_NL.tex" };
-
-for (const [language, fileName] of Object.entries(targets)) {
-  const file = path.join(root, "cv", fileName);
-  fs.writeFileSync(file, document(translations[language], language), "utf-8");
-  console.log(`Wrote cv/${fileName} from src/i18n/locales/${language}`);
+/** Writes both .tex files and returns their paths. */
+export async function writeCvTex() {
+  const translations = await loadTranslations();
+  const targets = { en: "Casper_Hildebrand_CV.tex", nl: "Casper_Hildebrand_CV_NL.tex" };
+  fs.mkdirSync(path.join(root, "cv"), { recursive: true });
+  return Object.entries(targets).map(([language, fileName]) => {
+    const file = path.join(root, "cv", fileName);
+    fs.writeFileSync(file, document(translations[language], language), "utf-8");
+    return file;
+  });
 }
