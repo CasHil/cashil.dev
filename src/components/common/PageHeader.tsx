@@ -1,5 +1,5 @@
 import { ReactNode } from "react";
-import { actionRow, pageTitle, panel, panelLead } from "./links";
+import { actionRow, pageTitle, panel, panelLead, plainTitle } from "./links";
 
 interface PageHeaderProps {
   title: string;
@@ -8,6 +8,8 @@ interface PageHeaderProps {
   actions?: ReactNode;
   /** Leaves the panel off paper, for the CV, where only the sheet prints. */
   screenOnly?: boolean;
+  /** Plain type on the page instead of the indigo panel, for pages that are a list. */
+  plain?: boolean;
 }
 
 /**
@@ -15,7 +17,16 @@ interface PageHeaderProps {
  * the title is on the left and the intro on the right, so the
  * panel is filled from edge to edge.
  */
-export default function PageHeader({ title, intro, actions, screenOnly = false }: PageHeaderProps) {
+export default function PageHeader({ title, intro, actions, screenOnly = false, plain = false }: PageHeaderProps) {
+  if (plain) {
+    return (
+      <div className="grid gap-4 lg:grid-cols-2 lg:gap-12 lg:items-end pt-2 sm:pt-6">
+        <h1 className={plainTitle}>{title}</h1>
+        {intro && <p className="text-lg sm:text-xl leading-snug text-text-secondary max-w-[44ch] lg:justify-self-end">{intro}</p>}
+      </div>
+    );
+  }
+
   return (
     <div
       className={`${panel} grid gap-5 lg:grid-cols-2 lg:gap-12 lg:items-center ${screenOnly ? "print:hidden" : ""}`}

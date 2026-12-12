@@ -8,7 +8,7 @@ export const nlIntro: IntroTranslations = {
   story: [
     "De dag na mijn afstuderen mailde een middelbare school me: de leerlingen hadden **al maanden geen informaticadocent**. Ik zei ja en gaf er tot de zomer les.",
     "Onderwijs was niet nieuw voor me: tijdens mijn master richtte ik **Bitsized** mee op, waar leerlingen in de browser code schreven en draaiden.",
-    "Na die zomer ging ik op reis, en in maart 2026 begon ik als software engineer bij **Tikkie Zakelijk**.",
+    "Ik miste het programmeren, dus na een tijd op reis begon ik in maart 2026 bij **Tikkie Zakelijk**.",
     "Coding agents hebben mijn werk veranderd: ik schrijf minder code met de hand, en **reviewen wat de agent schreef** kost me nu de meeste tijd, omdat het veel vaker goed lijkt dan het is.",
     "Naast mijn werk speel ik basgitaar en schaak, reis ik graag en leer ik Koreaans.",
   ],

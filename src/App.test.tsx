@@ -103,7 +103,7 @@ test("the title of every page is the same size", () => {
     window.history.pushState({}, "", route);
     const { unmount } = render(<App />);
     const title = screen.getByRole("heading", { level: 1 });
-    sizes.add((title.className.match(/(?:^|\s)(?:sm:)?text-\S+/g) ?? []).map((c) => c.trim()).sort().join(" "));
+    sizes.add((title.className.match(/(?:^|\s)(?:sm:)?text-(?:xs|sm|base|lg|\d?xl|\[\S+\])(?=\s|$)/g) ?? []).map((c) => c.trim()).sort().join(" "));
     unmount();
   }
   expect(sizes.size).toBe(1);

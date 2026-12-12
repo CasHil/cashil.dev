@@ -49,23 +49,22 @@
 }
 
 @layer base {
-  /* The one emphasis on the site. See DESIGN.md, "Mark what matters". */
+  /* The one emphasis on the site, drawn like a teacher's highlighter: a ragged
+     swipe, repeated on every line it covers. See DESIGN.md, "Mark what matters". */
   mark.marker {
-    background-color: rgb(var(--accent-rgb) / 0.5);
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='40' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath fill='%23F2B705' fill-opacity='0.6' d='M2 12C36 6 90 10 140 6c24-2 44 0 57 2 3 5-1 9 3 14-3 5 1 10-3 14-34 2-78 1-118 2-28 0-52 1-76-2-3-6 2-9-2-14 2-6-2-9 1-16z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
     color: var(--text-primary);
-    padding: 0.05em 0.1em;
-    border-radius: 3px;
+    padding: 0.05em 0.2em;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
   }
 
-  /* On indigo the marker is sunflower text, not a tint: on the panels, and
-     everywhere in the dark theme, where a tint would turn to mud. */
+  /* On indigo (the panels, and the whole dark theme) the swipe is solid and the
+     words turn dark, so it reads as a highlighter and never as a yellow link. */
   .bg-ink mark.marker,
   .dark mark.marker {
-    background: none;
-    color: rgb(var(--accent-rgb));
-    padding: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='40' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath fill='%23F2B705' fill-opacity='0.95' d='M2 12C36 6 90 10 140 6c24-2 44 0 57 2 3 5-1 9 3 14-3 5 1 10-3 14-34 2-78 1-118 2-28 0-52 1-76-2-3-6 2-9-2-14 2-6-2-9 1-16z'/%3E%3C/svg%3E");
+    color: rgb(var(--ink-fixed-rgb));
   }
 
   html {

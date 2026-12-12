@@ -1,5 +1,6 @@
 import { useLanguage } from "../../context/LanguageContext";
 import Marked from "../common/Marked";
+import Krul from "../common/Krul";
 import {
   EMAIL,
   actionRow,
@@ -24,6 +25,7 @@ export default function HeroSection() {
         <div>
           <h1 id="hero-title" className={`${pageTitle} max-w-[17ch]`}>
             <Marked text={t.intro.heroTitle} />
+            <Krul />
           </h1>
 
           <p className={`mt-5 ${panelLead} max-w-[36ch]`}>{t.intro.heroFacts}</p>
@@ -38,14 +40,13 @@ export default function HeroSection() {
           </div>
         </div>
 
-        {/* The frame tilts, the photo inside it stays level, so it is not resampled. */}
-        <div className="order-first lg:order-none h-24 w-24 sm:h-32 sm:w-32 lg:h-44 lg:w-44 rounded-[28%] overflow-hidden rotate-3 ring-4 ring-accent">
+        <div className="order-first lg:order-none h-24 w-24 sm:h-32 sm:w-32 lg:h-44 lg:w-44 rounded-[28%] overflow-hidden ring-4 ring-accent">
           <img
             src="/images/profile.jpg"
             alt="Casper Hildebrand"
             width={400}
             height={400}
-            className="h-full w-full object-cover -rotate-3 scale-[1.06]"
+            className="h-full w-full object-cover"
           />
         </div>
       </div>

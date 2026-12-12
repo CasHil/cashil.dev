@@ -23,6 +23,10 @@ export const panel = "bg-ink rounded-[2rem] sm:rounded-[2.5rem] px-6 py-8 sm:p-1
 export const pageTitle =
   "font-display font-extrabold text-4xl sm:text-6xl leading-[1.04] text-on-ink";
 
+/** The title of a page that opens on plain type instead of a panel. */
+export const plainTitle =
+  "font-display font-extrabold text-4xl sm:text-6xl leading-[1.04] text-text-primary";
+
 /** The line under a page title, on a panel. */
 export const panelLead = "text-lg sm:text-xl leading-snug text-on-ink/80";
 

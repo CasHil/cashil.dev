@@ -9,7 +9,7 @@ export default function WorkExperience() {
 
   return (
     <div className={pageStack}>
-      <PageHeader title={t.workExperience.title} intro={t.workExperience.intro} />
+      <PageHeader title={t.workExperience.title} intro={t.workExperience.intro} plain />
       <Timeline data={t.workExperience.items} />
       <ContactCta />
     </div>

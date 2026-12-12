@@ -15,7 +15,7 @@ export const enCv: CvTranslations = {
     { category: "Programming languages", items: "TypeScript, JavaScript, Java, Kotlin, Python, C#, SQL, HTML and CSS" },
     { category: "Frontend", items: "React, Vue.js, Nuxt.js, Vite, Tailwind CSS" },
     { category: "Backend and data", items: "AWS (Lambda, DynamoDB, S3), .NET, Meteor, PostgreSQL, SQL Server, MongoDB, Docker" },
-    { category: "Practices", items: "Agentic engineering with Claude Code, Git, GitHub Actions, CI/CD, unit testing with Vitest and Jest" },
+    { category: "Practices", items: "Agentic engineering, Git, GitHub Actions, CI/CD, unit testing with Vitest and Jest" },
     { category: "Spoken languages", items: "Dutch and English (native), Korean and Swedish (elementary)" },
   ],
 };
