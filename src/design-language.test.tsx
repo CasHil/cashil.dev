@@ -90,11 +90,14 @@ describe.each(Object.entries(translations))("design language limits (%s)", (_lan
   });
 });
 
-describe("the marker syntax", () => {
-  test("renders **words** as plain words, with no emphasis yet", () => {
+describe("the marker", () => {
+  test("renders **words** as a mark element and nothing else as emphasis", () => {
     const { container } = render(<Marked text="I built the **frontend** in Vue.js." />);
+    const marks = container.querySelectorAll("mark.marker");
+    expect(marks.length).toBe(1);
+    expect(marks[0].textContent).toBe("frontend");
     expect(container.textContent).toBe("I built the frontend in Vue.js.");
-    expect(container.querySelector("mark, strong, b, em, i")).toBeNull();
+    expect(container.querySelector("strong, b, em, i")).toBeNull();
   });
 
   test("plain mode removes the syntax for the CV sheet and the PDF", () => {

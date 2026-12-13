@@ -79,11 +79,11 @@ If removing something loses no information, remove it.
 
 Someone who reads only the marked words should still get the story.
 
-- The marked phrase has no visual treatment for now: the highlighter and the krul were taken out because they read as decoration, not as a choice. The new brand decides how a marked phrase looks.
+- On cream, the marker is a sunflower highlight behind the words. On an indigo panel, the marked words turn sunflower.
 - At most one marker per paragraph or bullet, and at most eight words long.
 - Mark a fact: an employer, a product, a number, a finding. Never an adjective.
 - On a panel only the hero headline carries a marker. Section headings, the facts line, the line under a page title and the contact block never do.
-- In the dark theme the whole page is indigo, so every marker there works as on a panel.
+- In the dark theme the whole page is indigo, so every marker there is sunflower text.
 - Write a marker in the copy as `**words**`. The `Marked` component renders it. The PDF and the web CV sheet show the same text without it.
 
 ## Voice
@@ -105,7 +105,7 @@ The copy is Casper talking, not a résumé and not a brand.
 
 - **Cream** `#FBF7EC`: the page.
 - **Indigo** `#1F1D52`: text, the panels, the phone navigation bar.
-- **Sunflower** `#F2B705`: the filled button, the current page in the navigation, link underlines, bullets, the ring around the photo.
+- **Sunflower** `#F2B705`: the filled button, the current page in the navigation, markers, link underlines, bullets, the ring around the photo.
 - **Track** `#F3EDDD`: the strip the navigation sits on from 768px.
 - **Body** `#383664` and **muted** `#5F5D84`: paragraphs and dates. Both pass WCAG AA on cream.
 - **Rule** `#E6DEC9`: hairlines.

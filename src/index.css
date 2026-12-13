@@ -49,6 +49,25 @@
 }
 
 @layer base {
+  /* The one emphasis on the site. See DESIGN.md, "Mark what matters". */
+  mark.marker {
+    background-color: rgb(var(--accent-rgb) / 0.5);
+    color: var(--text-primary);
+    padding: 0.05em 0.1em;
+    border-radius: 3px;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* On indigo the marker is sunflower text, not a tint: on the panels, and
+     everywhere in the dark theme, where a tint would turn to mud. */
+  .bg-ink mark.marker,
+  .dark mark.marker {
+    background: none;
+    color: rgb(var(--accent-rgb));
+    padding: 0;
+  }
+
   html {
     scroll-behavior: smooth;
     /* Keeps the header and the navigation still when a short page follows a long one. */
@@ -201,6 +220,13 @@
     padding: 0;
   }
 
+  mark.marker,
+  .bg-ink mark.marker,
+  .dark mark.marker {
+    background: none;
+    color: inherit;
+    padding: 0;
+  }
 }
 
 /* Reduced motion accessibility fallback */
