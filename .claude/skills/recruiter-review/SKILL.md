@@ -9,10 +9,9 @@ The site has one job: a recruiter or hiring manager lands on it, understands who
 
 ## Before the review
 
-1. Run `pnpm run check`. It covers the copy guardrail, Vale on the site copy, the typecheck and the tests.
-2. If copy changed, run `pnpm run build:cv` and confirm both PDFs are one page.
-3. Run `pnpm run build`, then `pnpm run screenshot`. Look at the screenshots yourself first. Do not send reviewers a page you have not seen.
-4. Commit. Reviewers read the working tree, so it must be the state you intend to ship.
+1. Run `pnpm run check`. It covers the copy guardrail, Vale on the site copy, the tests, both PDF CVs (one page each) and the build.
+2. Run `pnpm run screenshot`. Look at the screenshots yourself first. Do not send reviewers a page you have not seen.
+3. Commit. Reviewers read the working tree, so it must be the state you intend to ship.
 
 ## The four reviewers
 

@@ -1,0 +1,71 @@
+import { render, screen } from "@testing-library/react";
+import App from "../App";
+import { degrees, roles, yearsOf } from "./career";
+import { enDates } from "./locales/en/dates";
+import { nlDates } from "./locales/nl/dates";
+import { translations } from "./translations";
+
+test.each([
+  ["roles", roles],
+  ["degrees", degrees],
+] as const)("%s are newest first and never end before they start", (_name, facts) => {
+  const starts = facts.map((fact) => fact.start);
+  expect(starts).toEqual([...starts].sort().reverse());
+  for (const fact of facts) {
+    if ("end" in fact) expect(fact.end >= fact.start).toBe(true);
+  }
+});
+
+test("the short version derives its years from the facts", () => {
+  expect(yearsOf(["tikkie"], enDates)).toBe("Since 2026");
+  expect(yearsOf(["lageWaard"], enDates)).toBe("2025");
+  expect(yearsOf(["mscComputerScience", "mscEducation"], enDates)).toBe("2021 to 2025");
+  expect(yearsOf(["bexter", "netcompany"], nlDates)).toBe("2019 tot 2022");
+});
+
+test("both languages show the same dates in their own words", () => {
+  const en = translations.en.education.items.map((item) => [item.id, item.startDate, item.endDate]);
+  const nl = translations.nl.education.items.map((item) => [item.id, item.startDate, item.endDate]);
+  expect(en).toEqual([
+    ["mscEducation", "Aug 2024", "Jan 2025"],
+    ["mscComputerScience", "Sep 2021", "Jun 2024"],
+    ["bsc", "Sep 2018", "Jun 2021"],
+  ]);
+  expect(nl).toEqual([
+    ["mscEducation", "aug 2024", "jan 2025"],
+    ["mscComputerScience", "sep 2021", "jun 2024"],
+    ["bsc", "sep 2018", "jun 2021"],
+  ]);
+  expect(translations.en.workExperience.items[0].endDate).toBe("now");
+  expect(translations.nl.workExperience.items[0].endDate).toBe("heden");
+});
+
+test("the education page shows the KTH exchange as part of the computer science master's", () => {
+  localStorage.setItem("lang", "en");
+  window.history.pushState({}, "", "/education");
+  render(<App />);
+  const master = screen.getByRole("heading", { name: "MSc Computer Science" }).closest("article")!;
+  expect(master.textContent).toContain("Sep 2021 to Jun 2024");
+  expect(master.textContent).toContain("KTH");
+  expect(screen.queryByRole("heading", { name: /KTH|exchange/i })).toBeNull();
+});
+
+test("the CV lists the thesis under the degree it was written for", () => {
+  const withThesis = translations.en.education.items.filter((item) => item.hasThesis);
+  expect(withThesis.map((item) => item.id)).toEqual(["mscComputerScience"]);
+});
+
+test("no year is typed into the copy, apart from the lines that tell a story", () => {
+  const storyLines = /^(intro\.story|education\.thesis\.meta|sidebar\.year)/;
+  const derived = /\.(startDate|endDate|period)$/;
+  const typed: string[] = [];
+  function walk(value: unknown, at: string) {
+    if (typeof value === "string") {
+      if (!storyLines.test(at) && !derived.test(at) && /\b(19|20)\d{2}\b/.test(value)) typed.push(`${at}: ${value}`);
+    } else if (value && typeof value === "object") {
+      for (const [key, child] of Object.entries(value)) walk(child, at ? `${at}.${key}` : key);
+    }
+  }
+  for (const t of Object.values(translations)) walk(t, "");
+  expect(typed, "Put the date in src/i18n/career.ts and derive it").toEqual([]);
+});

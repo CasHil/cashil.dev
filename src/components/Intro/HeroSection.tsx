@@ -38,14 +38,13 @@ export default function HeroSection() {
           </div>
         </div>
 
-        {/* The frame tilts, the photo inside it stays level, so it is not resampled. */}
-        <div className="order-first lg:order-none h-24 w-24 sm:h-32 sm:w-32 lg:h-44 lg:w-44 rounded-[28%] overflow-hidden rotate-3 ring-4 ring-accent">
+        <div className="order-first lg:order-none h-24 w-24 sm:h-32 sm:w-32 lg:h-44 lg:w-44 rounded-[28%] overflow-hidden ring-4 ring-accent">
           <img
             src="/images/profile.jpg"
             alt="Casper Hildebrand"
             width={400}
             height={400}
-            className="h-full w-full object-cover -rotate-3 scale-[1.06]"
+            className="h-full w-full object-cover"
           />
         </div>
       </div>

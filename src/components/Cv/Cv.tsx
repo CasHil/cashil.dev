@@ -69,7 +69,7 @@ export default function Cv() {
             {t.cv.experienceHeading}
           </h3>
           {t.workExperience.items.map((role) => (
-            <div key={role.title} className="space-y-2">
+            <div key={role.id} className="space-y-2">
               <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-0.5 sm:gap-4">
                 <div>
                   <h4 className="text-base font-medium text-text-primary">{role.title}</h4>
@@ -92,8 +92,8 @@ export default function Cv() {
           <h3 id="cv-education-heading" className={sectionHeading}>
             {t.cv.educationHeading}
           </h3>
-          {t.education.items.map((edu, index) => (
-            <div key={edu.subtitle} className="space-y-2">
+          {t.education.items.map((edu) => (
+            <div key={edu.id} className="space-y-2">
               <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-0.5 sm:gap-4">
                 <div>
                   <h4 className="text-base font-medium text-text-primary">{edu.subtitle}</h4>
@@ -106,7 +106,7 @@ export default function Cv() {
               <ul className="space-y-1 max-w-[75ch]">
                 {[
                   ...edu.text.split("\n"),
-                  ...(index === 0 ? [t.education.thesis.cvLine] : []),
+                  ...(edu.hasThesis ? [t.education.thesis.cvLine] : []),
                 ].map((line) => (
                   <FormattedBullet key={line} text={line} plain className={bulletClass} />
                 ))}

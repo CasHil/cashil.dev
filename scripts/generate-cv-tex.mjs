@@ -1,12 +1,8 @@
-// Writes cv/Casper_Hildebrand_CV.tex and cv/Casper_Hildebrand_CV_NL.tex from the
-// site copy in src/i18n, so the PDF and the web CV cannot drift apart.
-// The .tex files are generated: edit the copy in src/i18n/locales, then run
-// `pnpm run build:cv`. The result must stay on one page.
+// Turns the site copy in src/i18n into the LaTeX source of the PDF CVs, so the PDF and
+// the web CV cannot drift apart. Run through scripts/build-cv.mjs (pnpm run build:cv).
 import fs from "node:fs";
 import path from "node:path";
-import { loadTranslations, root } from "./load-translations.mjs";
-
-const EMAIL = "hello@cashil.dev";
+import { loadSiteData, root } from "./load-translations.mjs";
 
 const tex = (text) =>
   text
@@ -15,15 +11,10 @@ const tex = (text) =>
     .replace(/~/g, "\\textasciitilde{}")
     .replace(/\^/g, "\\textasciicircum{}");
 
-// The site writes in the first person ("I build ..."). A CV drops the pronoun.
-function cvLine(line, language) {
-  const pronoun = language === "nl" ? /^Ik\s+/ : /^I\s+/;
-  const stripped = line.replace(/\*\*(.+?)\*\*/g, "$1").replace(pronoun, "");
-  return tex(stripped.charAt(0).toUpperCase() + stripped.slice(1));
-}
+const cvLine = (line) => tex(line.replace(/\*\*(.+?)\*\*/g, "$1"));
 
-function entry(heading, dates, subheading, lines, language) {
-  const items = lines.map((line) => `      \\item ${cvLine(line, language)}`).join("\n");
+function entry(heading, dates, subheading, lines) {
+  const items = lines.map((line) => `      \\item ${cvLine(line)}`).join("\n");
   return [
     "  \\resumeSubheading",
     `    {${tex(heading)}}{${tex(dates)}}`,
@@ -34,18 +25,21 @@ function entry(heading, dates, subheading, lines, language) {
   ].join("\n");
 }
 
-function document(t, language) {
-  const dates = (item) => `${item.startDate} -- ${item.endDate}`;
+function document(site, language) {
+  const t = site.translations[language];
+  const { EMAIL, GITHUB_URL, LINKEDIN_URL, SITE_URL } = site;
+  const bare = (url) => url.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "");
+  const dates = (item) => `${item.startDate} ${t.workExperience.to} ${item.endDate}`;
 
   const experience = t.workExperience.items
-    .map((role) => entry(role.title, dates(role), role.subtitle, role.text.split("\n"), language))
+    .map((role) => entry(role.title, dates(role), role.subtitle, role.text.split("\n")))
     .join("\n\n");
 
   const education = t.education.items
-    .map((item, index) => {
+    .map((item) => {
       const lines = item.text.split("\n");
-      if (index === 0) lines.push(t.education.thesis.cvLine);
-      return entry(item.subtitle, dates(item), item.title, lines, language);
+      if (item.hasThesis) lines.push(t.education.thesis.cvLine);
+      return entry(item.subtitle, dates(item), item.title, lines);
     })
     .join("\n\n");
 
@@ -100,9 +94,9 @@ function document(t, language) {
   \\small ${tex(t.cv.headline)}, ${tex(t.sidebar.location)} \\\\ \\vspace{3pt}
   \\footnotesize
   \\href{mailto:${EMAIL}}{${EMAIL}} \\quad$\\vert$\\quad
-  \\href{https://cashil.dev}{cashil.dev} \\quad$\\vert$\\quad
-  \\href{https://github.com/CasHil}{github.com/CasHil} \\quad$\\vert$\\quad
-  \\href{https://www.linkedin.com/in/casper-hildebrand/}{linkedin.com/in/casper-hildebrand}
+  \\href{${SITE_URL}}{${bare(SITE_URL)}} \\quad$\\vert$\\quad
+  \\href{${GITHUB_URL}}{${bare(GITHUB_URL)}} \\quad$\\vert$\\quad
+  \\href{${LINKEDIN_URL}}{${bare(LINKEDIN_URL)}}
 \\end{center}
 \\vspace{-4pt}
 
@@ -135,11 +129,13 @@ ${skills}
 `;
 }
 
-const translations = await loadTranslations();
-const targets = { en: "Casper_Hildebrand_CV.tex", nl: "Casper_Hildebrand_CV_NL.tex" };
-
-for (const [language, fileName] of Object.entries(targets)) {
-  const file = path.join(root, "cv", fileName);
-  fs.writeFileSync(file, document(translations[language], language), "utf-8");
-  console.log(`Wrote cv/${fileName} from src/i18n/locales/${language}`);
+/** Writes both .tex files and returns their paths. */
+export async function writeCvTex() {
+  const site = await loadSiteData();
+  fs.mkdirSync(path.join(root, "cv"), { recursive: true });
+  return ["en", "nl"].map((language) => {
+    const file = path.join(root, "cv", site.cvPdf(language).fileName.replace(/\.pdf$/, ".tex"));
+    fs.writeFileSync(file, document(site, language), "utf-8");
+    return file;
+  });
 }

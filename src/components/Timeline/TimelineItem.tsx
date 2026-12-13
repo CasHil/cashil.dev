@@ -1,10 +1,10 @@
-import { TimelineItemData } from "../../types";
+import type { Entry } from "../../i18n/career";
 import { useLanguage } from "../../context/LanguageContext";
 import FormattedBullet from "../common/FormattedBullet";
 import { textLink } from "../common/links";
 
 interface TimelineItemProps {
-  data: TimelineItemData;
+  data: Entry;
   /** Which field is the heading. A role leads with the employer, a degree with the degree. */
   lead: "title" | "subtitle";
 }
@@ -34,7 +34,7 @@ export default function TimelineItem({ data, lead }: TimelineItemProps) {
             ))}
           </ul>
         )}
-        {data.skills && data.skills.length > 0 && (
+        {data.skills.length > 0 && (
           <p className="text-base text-text-muted">{data.skills.join(", ")}</p>
         )}
         {data.link && (
