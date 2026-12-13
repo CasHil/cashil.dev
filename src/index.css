@@ -49,38 +49,6 @@
 }
 
 @layer base {
-  /* The one emphasis on the site: a chisel-tip highlighter. The strokes are
-     drawn in src/components/common/highlighter.ts and passed in as variables.
-     See DESIGN.md, "Mark what matters". */
-  mark.marker {
-    --hl-cap: 0.45em;
-    background-color: transparent;
-    background-image: var(--hl-start), var(--hl-end), var(--hl-band);
-    background-position: left center, right center, center;
-    background-size: var(--hl-cap) 100%, var(--hl-cap) 100%, calc(100% - 2 * var(--hl-cap) + 2px) 100%;
-    background-repeat: no-repeat;
-    color: var(--text-primary);
-    padding: 0 0.3em;
-    margin: 0 -0.2em;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
-  }
-
-  /* On indigo (the panels, and the whole dark theme) the ink is solid and the
-     words turn dark, so it reads as a highlighter and never as a yellow link. */
-  .bg-ink mark.marker,
-  .dark mark.marker {
-    background-image: var(--hl-start-ink), var(--hl-end-ink), var(--hl-band-ink);
-    color: rgb(var(--ink-fixed-rgb));
-    /* The stroke stops close to the last letter, so light punctuation right
-       after it sits on the panel, not on the ink. */
-    --hl-cap-end: 0.28em;
-    background-position: left center, right center, calc(var(--hl-cap) - 1px) center;
-    background-size: var(--hl-cap) 100%, var(--hl-cap-end) 100%, calc(100% - var(--hl-cap) - var(--hl-cap-end) + 2px) 100%;
-    padding-right: 0.1em;
-    margin-right: 0;
-  }
-
   html {
     scroll-behavior: smooth;
     /* Keeps the header and the navigation still when a short page follows a long one. */
@@ -233,13 +201,6 @@
     padding: 0;
   }
 
-  mark.marker,
-  .bg-ink mark.marker,
-  .dark mark.marker {
-    background: none;
-    color: inherit;
-    padding: 0;
-  }
 }
 
 /* Reduced motion accessibility fallback */

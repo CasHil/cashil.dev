@@ -1,6 +1,5 @@
 import { useLanguage } from "../../context/LanguageContext";
 import Marked from "../common/Marked";
-import Krul from "../common/Krul";
 import {
   EMAIL,
   actionRow,
@@ -25,7 +24,6 @@ export default function HeroSection() {
         <div>
           <h1 id="hero-title" className={`${pageTitle} max-w-[17ch]`}>
             <Marked text={t.intro.heroTitle} />
-            <Krul />
           </h1>
 
           <p className={`mt-5 ${panelLead} max-w-[36ch]`}>{t.intro.heroFacts}</p>
