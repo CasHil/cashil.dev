@@ -18,13 +18,11 @@ export const enIntro: IntroTranslations = {
       title: "Blog",
       text: "What I learn about building software with AI agents, with the slides and every source.",
       button: "Read the blog",
-      alt: "A figure from the blog: types, lint rules and agent notes, from strongest to weakest check",
     },
     lessons: {
       title: "Computer science lessons",
       text: "254 free lessons in Dutch for secondary schools, each with slides, a lesson plan and a worksheet.",
       button: "See the lessons",
-      alt: "A slide from a Dutch lesson on binary search",
     },
   },
   workHeading: "The short version",

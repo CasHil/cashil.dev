@@ -49,7 +49,4 @@ Writes `cv/*.tex` from the site copy and compiles the two PDFs in `public/cv/`. 
 
 ### Deployment
 
-The project is configured for Cloudflare Pages:
-- Direct Git Integration: In the Cloudflare Dashboard, connect this repository to Cloudflare Pages with build command `pnpm run build` and output directory `dist`.
-- Wrangler CLI: Deploy locally using `pnpm run deploy` (or `pnpm exec wrangler pages deploy dist`).
-- GitHub Actions: Configured via `.github/workflows/deploy-pages.yml` using `cloudflare/wrangler-action`.
+CI (`.github/workflows/ci.yml`) runs `pnpm run check` on every push and pull request, and deploys `main` to Cloudflare Pages with `wrangler pages deploy`. To deploy by hand: `pnpm run deploy`.

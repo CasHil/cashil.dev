@@ -35,12 +35,22 @@ export default function Highlights() {
       <div className="grid gap-10 sm:grid-cols-2 sm:gap-8">
         {items.map((item) => (
           <div key={item.href} className="flex flex-col">
-            <img
-              src={item.image}
-              alt={item.alt}
-              loading="lazy"
-              className="w-full aspect-[16/10] object-cover object-left-top rounded-3xl bg-track border border-border-subtle"
-            />
+            {/* The picture goes where the button goes, as on tikkie.me. It stays out of the tab
+                order and away from screen readers, so both stop once, on the button. */}
+            <a
+              href={item.href}
+              hrefLang={item.hrefLang}
+              tabIndex={-1}
+              aria-hidden="true"
+              className="group"
+            >
+              <img
+                src={item.image}
+                alt=""
+                loading="lazy"
+                className="w-full aspect-[16/10] object-cover object-left-top rounded-3xl bg-track border border-border-subtle group-hover:border-text-primary/40 transition-colors"
+              />
+            </a>
             <h3 className="mt-5 font-display text-xl sm:text-2xl font-extrabold text-text-primary">
               {item.title}
             </h3>

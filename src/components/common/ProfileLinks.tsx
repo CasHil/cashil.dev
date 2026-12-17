@@ -18,7 +18,7 @@ const profiles = [
 export default function ProfileLinks() {
   const colour = "text-text-muted hover:text-text-primary focus-visible:ring-brand";
   return (
-    <ul className="flex items-center -mx-2.5">
+    <ul className="flex items-center -mr-2.5">
       {profiles.map((profile) => (
         <li key={profile.name}>
           <a
