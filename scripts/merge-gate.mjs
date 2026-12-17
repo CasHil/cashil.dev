@@ -24,6 +24,8 @@ const ONE_WAY_DOORS = [
   /^\.vale\.ini$/,
   /^styles\//,
   /^scripts\/(lint-copy|lint-prose|merge-gate|proof-page|screenshot)\./,
+  // The criteria clips are a check too: an agent could weaken them to pass.
+  /^proof\//,
   /^src\/(design-language|unslop-design-rules)\.test\.tsx$/,
 ];
 const GREEN = new Set(['success', 'skipped', 'neutral']);

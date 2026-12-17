@@ -2,6 +2,8 @@ name: Check and deploy
 
 on:
   pull_request:
+    # edited: a new description can change the criteria, so their clips run again.
+    types: [opened, synchronize, reopened, edited]
   push:
     branches:
       - main
@@ -9,6 +11,8 @@ on:
 
 jobs:
   check:
+    # An edited description changes no code: only the clips job runs again.
+    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -63,6 +67,8 @@ jobs:
             && SCREENSHOT_OUT="$GITHUB_WORKSPACE/screenshots-before" node "$GITHUB_WORKSPACE/scripts/screenshot.mjs")
           pnpm run screenshot
           node scripts/proof-page.mjs "PR #$PR at ${SHA:0:7}" screenshots-before proof-comment.md
+          # The clips job checks this to know the preview is this commit.
+          echo "$SHA" > dist/_proof/sha.txt
 
       - name: Deploy the PR preview
         id: preview
@@ -99,3 +105,67 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist --project-name=casperhildebrand
+
+  # Criteria clips (proof/): each acceptance criterion in the PR description is
+  # played on the PR's preview and recorded as a short clip, posted in one
+  # comment. A criterion that doesn't hold fails this job. proof/ has no ties to
+  # the site, so it can become its own Action later.
+  clips:
+    needs: check
+    if: >-
+      always() && github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && (needs.check.result == 'success'
+          || (needs.check.result == 'skipped' && github.event.changes.body != null))
+    runs-on: ubuntu-latest
+    concurrency:
+      group: clips-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      # contents: the clips go on the proof-clips branch; pull-requests: the comment.
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install Playwright
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+          command -v ffmpeg || sudo apt-get install -y ffmpeg
+
+      - name: Record a clip per criterion on the preview
+        id: record
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          PREVIEW: https://pr-${{ github.event.pull_request.number }}.casperhildebrand.pages.dev
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # An edited description can arrive before this commit's preview is up.
+          # Then the run after the deploy records the clips, with the new description.
+          live=$(curl -fsS "$PREVIEW/_proof/sha.txt" 2>/dev/null || true)
+          if [ "$live" != "$SHA" ]; then
+            echo "The preview isn't at ${SHA:0:7} yet (it serves '${live:0:7}')."
+            if [ "${{ github.event.action }}" = edited ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+            exit 1
+          fi
+          printf '%s' "$BODY" > "$RUNNER_TEMP/pr-body.md"
+          node proof/record.mjs "$PREVIEW" "$RUNNER_TEMP/pr-body.md" "$RUNNER_TEMP/clips"
+
+      - name: Post the clips on the PR
+        if: steps.record.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: proof/publish.sh "$RUNNER_TEMP/clips" "https://pr-$PR.casperhildebrand.pages.dev"

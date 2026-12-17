@@ -1,0 +1,77 @@
+# Criteria clips
+
+Each PR description lists at most three acceptance criteria. CI plays each one in a
+headless browser on the PR's preview and posts a short clip of it on the PR, with a
+tick or a cross. Casper reviews the clips instead of the diff.
+
+This folder knows nothing about the site: it needs a preview URL, the PR description,
+Node with `playwright` and `ffmpeg`. That keeps it ready to move into its own GitHub
+Action.
+
+## Writing criteria
+
+Agents write them, from the conversation that asked for the change: what the person
+who asked would check once it's merged. One criterion is one behaviour, shown in as
+few steps as possible.
+
+```md
+## Criteria
+
+1. **The copy button confirms the copy**
+   Page: /
+   - click "Copy"
+   - see "Copied"
+
+2. **The Dutch work page reads well on a phone**
+   Page: /work-experience (phone, nl, dark)
+   - see "Werkervaring"
+```
+
+`Page:` is a path on the site. Options in brackets: `phone` (390 × 844), `dark`,
+`nl` or `en` (default: desktop 1280 × 800, light, English).
+
+| Step | Does |
+| --- | --- |
+| `go to "/education"` | opens another page |
+| `click "Copy"` | clicks the button, link, field or text that says it |
+| `hover "Copy"` | moves the mouse onto it |
+| `type "hello" into "Search"` | types into the field with that label |
+| `press "Enter"` | presses a key |
+| `scroll to "Get in touch"` | scrolls it into view |
+| `see "Copied"` | passes when it's on the page, and outlines it in the clip |
+| `not see "Copied"` | passes when it isn't |
+| `wait 1s` | waits, at most 5s |
+
+A criterion fails when a step can't be done or a `see` doesn't find its text, and a
+failing criterion fails the `clips` job.
+
+**More than three** is a soft limit: the comment warns "looks like two changes,
+consider splitting". When it really is one change, add `<!-- proof: allow-more -->`
+to the description.
+
+## Running it
+
+The `clips` job in `.github/workflows/ci.yml` runs after the preview deploy, and again
+when the description is edited (without rebuilding):
+
+1. `record.mjs <preview-url> <body-file> <out-dir>` plays each criterion with
+   Playwright, records a video, trims it to start once the page has loaded and turns
+   it into a GIF (12 fps, 720 px wide). It writes `results.json`, the contract with
+   whatever shows the clips.
+2. `publish.sh <out-dir> <preview-url>` commits the GIFs and `results.json` to the
+   orphan branch `proof-clips` under `pr-<n>/<sha>/`, then writes or updates one PR
+   comment (`comment.mjs`) that shows them by commit URL.
+
+Run it locally against `pnpm exec vite preview`:
+
+```sh
+node proof/record.mjs http://localhost:4173 body.md /tmp/clips
+node --test proof/tests.mjs
+```
+
+## Not yet
+
+- A before clip from `main`, only for criteria whose behaviour changed.
+- One summary comment instead of two (this one and the screenshot proof).
+- A review page with a swipe feed (right to approve, left to send back), reading
+  `results.json` from `proof-clips`.
