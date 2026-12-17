@@ -36,7 +36,7 @@ const button =
 export const primaryButton = `${button} border-accent bg-accent text-ink-fixed hover:opacity-90`;
 
 /** The outlined button. */
-export const secondaryButton = `${button} border-text-primary/50 text-text-primary hover:bg-text-primary/5`;
+export const secondaryButton = `${button} border-text-primary/60 text-text-primary hover:bg-text-primary/5`;
 
 /** A link in running text on the cream page. Not a call to action. */
 export const textLink =

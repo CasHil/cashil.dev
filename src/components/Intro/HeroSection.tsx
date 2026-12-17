@@ -18,7 +18,7 @@ export default function HeroSection() {
   return (
     <section aria-labelledby="hero-title" className={pageStack}>
       {/* Type on the page, no box: the headline is big enough to carry the opening on its own. */}
-      <div className="grid gap-6 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start pt-2 sm:pt-6">
+      <div className="grid gap-6 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center pt-2 sm:pt-6">
         <div>
           <h1 id="hero-title" className={`${pageTitle} max-w-[17ch]`}>
             <Marked text={t.intro.heroTitle} />
