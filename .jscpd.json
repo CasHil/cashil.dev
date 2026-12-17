@@ -1,0 +1,10 @@
+{
+  "minLines": 6,
+  "minTokens": 60,
+  "format": ["javascript", "typescript", "tsx", "jsx"],
+  "ignore": ["**/node_modules/**", "**/dist/**", "**/dist-ssr/**", "**/public/**", "**/cv/**"],
+  "reporters": ["json"],
+  "output": "node_modules/.cache/jscpd",
+  "silent": true,
+  "gitignore": true
+}
