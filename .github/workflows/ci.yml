@@ -88,8 +88,8 @@ jobs:
       # Proof: every PR from this repo gets a preview deploy and a comment with the
       # least evidence that shows the change: each view is shot on a build of main
       # and on this build, and only the views that changed appear, cropped
-      # to the changed area, before next to after. Unchanged views stay behind a
-      # link. The repo is public, so these minutes are free. Fork PRs get no
+      # to the changed area, before next to after, with the change boxed in
+      # yellow and one view per page. Unchanged views stay behind a link. The repo is public, so these minutes are free. Fork PRs get no
       # secrets and skip this.
       - name: Proof of what changed
         id: proof
@@ -129,7 +129,7 @@ jobs:
         run: |
           marker='<!-- pr-proof -->'
           body="$marker
-          **Proof** (${SHA:0:7}): $(sed "s|{URL}|$URL|g" proof-comment.md)"
+          $(sed "s|{URL}|$URL|g" proof-comment.md)"
           id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
             --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty")
           if [ -n "$id" ]; then

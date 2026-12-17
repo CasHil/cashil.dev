@@ -25,8 +25,8 @@ Clips below.
 `;
 
 await test('reads titles, pages, options and steps, and stops at the next heading', () => {
-  const { criteria, warnings } = parseCriteria(body);
-  assert.deepEqual(warnings, []);
+  const { criteria, problems } = parseCriteria(body);
+  assert.deepEqual(problems, []);
   assert.equal(criteria.length, 2);
   assert.equal(criteria[0].title, 'The copy button confirms the copy');
   assert.equal(criteria[0].path, '/');
@@ -37,16 +37,34 @@ await test('reads titles, pages, options and steps, and stops at the next headin
   assert.equal(criteria[1].error, null);
 });
 
-await test('more than three criteria warns, unless the description allows it', () => {
+await test('more than three criteria is a problem, unless the description allows it', () => {
   const many = '## Criteria\n' + [1, 2, 3, 4].map((n) => `${n}. C${n}\n   Page: /\n   - see "x"`).join('\n');
-  assert.match(parseCriteria(many).warnings[0], /looks like two changes/);
-  assert.deepEqual(parseCriteria(many + '\n' + ALLOW_MORE).warnings, []);
+  assert.match(parseCriteria(many).problems[0], /looks like two changes/);
+  assert.deepEqual(parseCriteria(many + '\n' + ALLOW_MORE).problems, []);
 });
 
-await test('no section warns and gives no criteria', () => {
-  const { criteria, warnings } = parseCriteria('## Summary\nx');
+await test('no section, or a section without numbered criteria, is a problem', () => {
+  const { criteria, problems } = parseCriteria('## Summary\nx');
   assert.equal(criteria.length, 0);
-  assert.match(warnings[0], /No "## Criteria"/);
+  assert.match(problems[0], /No "## Criteria"/);
+  assert.match(parseCriteria('## Criteria\n\nSee the tests.\n').problems[0], /no numbered criteria/);
+});
+
+await test('"None:" with a reason is a choice, not a problem, and the comment shows the reason', () => {
+  const parsed = parseCriteria('## Criteria\n\nNone: nothing on the site changes.\n\n## Evidence\n');
+  assert.deepEqual(parsed.problems, []);
+  assert.equal(parsed.none, 'nothing on the site changes.');
+  const { markdown, ok } = comment(parsed, 'https://clips', 'https://preview', 'abcdef123');
+  assert.equal(ok, true);
+  assert.match(markdown, /### No criteria\nNothing on the site changes\./);
+});
+
+await test('a problem fails the comment even when every criterion holds', () => {
+  const results = { problems: ['split the PR'], criteria: [{ n: 1, title: 'A', path: '/', options: {}, steps: [], ok: true, error: null, clip: null }] };
+  const { markdown, ok } = comment(results, 'https://clips', 'https://preview', 'abcdef123');
+  assert.equal(ok, false);
+  assert.match(markdown, /### ❌ 1 of 1 criteria hold/);
+  assert.match(markdown, /> \[!CAUTION\]\n> split the PR/);
 });
 
 await test('a broken criterion carries its error instead of failing the rest', () => {
@@ -64,7 +82,7 @@ await test('steps need their text in quotes', () => {
 
 await test('the comment shows each clip and fails when one does not hold', () => {
   const results = {
-    warnings: [],
+    problems: [],
     criteria: [
       { n: 1, title: 'A', path: '/', options: {}, steps: ['see "x"'], ok: true, error: null, clip: '1.gif' },
       { n: 2, title: 'B', path: '/', options: { phone: true }, steps: ['see "y"'], ok: false, error: 'Expected to see "y"', clip: '2.gif' },
@@ -72,9 +90,11 @@ await test('the comment shows each clip and fails when one does not hold', () =>
   };
   const { markdown, ok } = comment(results, 'https://clips', 'https://preview', 'abcdef123');
   assert.equal(ok, false);
-  assert.match(markdown, /1 of 2 hold/);
-  assert.match(markdown, /src="https:\/\/clips\/1.gif" width="560"/);
-  assert.match(markdown, /src="https:\/\/clips\/2.gif" width="300"/);
+  assert.match(markdown, /### ❌ 1 of 2 criteria hold/);
+  assert.match(markdown, /#### ✅ 1\. A\n<sub>Given `\/` · see "x"<\/sub>/);
+  assert.match(markdown, /> \[!CAUTION\]\n> Expected to see "y"/);
+  assert.match(markdown, /src="https:\/\/clips\/1.gif" width="720"/);
+  assert.match(markdown, /src="https:\/\/clips\/2.gif" width="320"/);
 });
 
 await test('reads Given, When and Then as the page and the steps', () => {

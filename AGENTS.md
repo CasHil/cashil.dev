@@ -59,7 +59,7 @@ Assume you see only the files you open, copy the nearest example and take the sh
 | No dead links on the built site, internal or external | lychee (`Dead links` step in `.github/workflows/ci.yml`) |
 | CI and local checks are the same | `.github/workflows/ci.yml` runs `pnpm run check` |
 | Every PR carries the least proof that shows the change: a preview deploy and a PR comment with only the views that differ from main, cropped, before next to after | `.github/workflows/ci.yml` (`scripts/screenshot.mjs`, `scripts/proof-page.mjs`) |
-| Acceptance tests come first: each criterion in the description (at most three, Given / When / Then) holds on the preview, shown as a clip, and fails on main unless marked `kept` | `clips` job in `.github/workflows/ci.yml`, `proof/` (see `proof/README.md`) |
+| Acceptance tests come first: each criterion in the description (at most three, Given / When / Then) holds on the preview, shown as a clip, and fails on main unless marked `kept`; no criteria only as `None: <why>` when nothing a visitor sees changes, anything else fails | `clips` job in `.github/workflows/ci.yml`, `proof/` (see `proof/README.md`) |
 | An agent merges only a green PR with a description that follows the template, and never one that changes the checks themselves (CI, hooks, lint, duplication and dependency config and scripts, the design-rule tests) or raises `lint/baseline.json` | `scripts/merge-gate.mjs`, a Claude Code hook in `.claude/settings.json` |
 
 ## Judgment calls (nothing fails when you skip these, so read them)

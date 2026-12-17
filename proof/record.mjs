@@ -16,6 +16,7 @@ const DESKTOP = { width: 1280, height: 800 };
 const PHONE = { width: 390, height: 844 };
 const STEP_PAUSE = 500;
 const TIMEOUT = 5000;
+const SCROLL_PAUSE = 600;
 
 const CURSOR = `
   addEventListener('DOMContentLoaded', () => {
@@ -26,7 +27,24 @@ const CURSOR = `
     addEventListener('mousemove', (e) => { dot.style.left = e.clientX + 'px'; dot.style.top = e.clientY + 'px'; }, true);
     addEventListener('mousedown', () => { dot.style.transform = 'scale(.6)'; }, true);
     addEventListener('mouseup', () => { dot.style.transform = ''; }, true);
+    const caption = document.createElement('div');
+    caption.style.cssText = 'position:fixed;z-index:2147483647;left:50%;top:76px;transform:translate(-50%,-8px);max-width:86vw;padding:9px 16px;border-radius:14px;' +
+      'font:600 clamp(15px,1.8vw,24px)/1.3 system-ui,sans-serif;color:#fff;background:rgba(17,24,39,.88);box-shadow:0 6px 20px rgba(0,0,0,.25);opacity:0;transition:opacity .2s,transform .2s;pointer-events:none';
+    caption.id = 'proof-caption';
+    const style = document.createElement('style');
+    style.textContent = '#proof-caption::after{content:attr(data-text)}';
+    document.head.appendChild(style);
+    document.body.appendChild(caption);
+    window.proofCaption = (text, tone) => {
+      caption.dataset.text = text;
+      caption.style.background = { ok: 'rgba(22,128,61,.92)', fail: 'rgba(185,28,28,.92)' }[tone] || 'rgba(17,24,39,.88)';
+      caption.style.opacity = '1';
+      caption.style.transform = 'translate(-50%,0)';
+    };
   });`;
+
+const say = (page, text, tone) => page.evaluate(([t, k]) => window.proofCaption?.(t, k), [text, tone]).catch(() => undefined);
+const spoken = (step) => step.source.replace(/^(when|then|and)\s+/i, '').replace(/^./, (ch) => ch.toUpperCase());
 
 async function find(page, text) {
   for (const locator of [
@@ -41,10 +59,15 @@ async function find(page, text) {
   throw new Error(`Nothing on the page says "${text}".`);
 }
 
+async function glide(locator) {
+  await locator.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), undefined, { timeout: TIMEOUT });
+  await locator.page().waitForTimeout(SCROLL_PAUSE);
+}
+
 async function moveTo(page, locator) {
-  await locator.scrollIntoViewIfNeeded({ timeout: TIMEOUT });
+  await glide(locator);
   const box = await locator.boundingBox();
-  if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 15 });
+  if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 24 });
 }
 
 async function mark(locator) {
@@ -80,13 +103,13 @@ async function run(page, step, origin) {
     case 'press':
       return page.keyboard.press(a);
     case 'scroll to':
-      return (await find(page, a)).scrollIntoViewIfNeeded({ timeout: TIMEOUT });
+      return glide(await find(page, a));
     case 'see': {
       const el = page.getByText(a).filter({ visible: true }).first();
       await el.waitFor({ state: 'visible', timeout: TIMEOUT }).catch(() => {
         throw new Error(`Expected to see "${a}", but it isn't on the page.`);
       });
-      await el.scrollIntoViewIfNeeded();
+      await glide(el);
       return mark(el);
     }
     case 'not see': {
@@ -152,7 +175,7 @@ function toGif(video, start, gif, width) {
   ]);
 }
 
-const { criteria, warnings } = parseCriteria(fs.readFileSync(bodyFile, 'utf8'));
+const { criteria, problems, none } = parseCriteria(fs.readFileSync(bodyFile, 'utf8'));
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const results = [];
 
@@ -180,6 +203,7 @@ for (const [i, c] of criteria.entries()) {
     await page.waitForTimeout(STEP_PAUSE);
     for (const step of c.steps) {
       try {
+        await say(page, spoken(step));
         await run(page, step, base);
       } catch (e) {
         const first = e.message.split('\n')[0];
@@ -187,11 +211,13 @@ for (const [i, c] of criteria.entries()) {
       }
       await page.waitForTimeout(STEP_PAUSE);
     }
-    await page.waitForTimeout(STEP_PAUSE);
     result.ok = true;
+    await say(page, `✓ ${c.title}`, 'ok');
+    await page.waitForTimeout(STEP_PAUSE * 2);
   } catch (e) {
     result.error = e.message;
-    await page.waitForTimeout(STEP_PAUSE);
+    await say(page, `✗ ${e.message}`, 'fail');
+    await page.waitForTimeout(STEP_PAUSE * 2);
   }
 
   const video = await page.video().path();
@@ -209,5 +235,5 @@ for (const [i, c] of criteria.entries()) {
 }
 
 await browser.close();
-for (const w of warnings) console.log(`::warning title=Proof criteria::${w}`);
-fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify({ warnings, criteria: results }, null, 2));
+for (const p of problems) console.log(`::error title=Proof criteria::${p}`);
+fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify({ problems, none, criteria: results }, null, 2));

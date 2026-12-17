@@ -2,22 +2,34 @@ import fs from 'fs';
 
 const MARKER = '<!-- pr-proof-clips -->';
 
-export function comment({ warnings, criteria }, clipBase, preview, sha) {
+function given(c) {
+  const options = Object.keys(c.options ?? {}).filter((k) => c.options[k]);
+  const page = `Given \`${c.path}\`${options.length ? ` (${options.join(', ')})` : ''}`;
+  return [page, ...c.steps].join(' · ');
+}
+
+function criterion(c, clipBase) {
+  const lines = ['', `#### ${c.ok ? '✅' : '❌'} ${c.n}. ${c.title}`];
+  if (c.path) lines.push(`<sub>${given(c)}</sub>`);
+  if (!c.ok && c.error) lines.push('', `> [!CAUTION]\n> ${c.error}`);
+  if (c.clip) lines.push('', `<img src="${clipBase}/${c.clip}" width="${c.options?.phone ? 320 : 720}" alt="Clip of criterion ${c.n}: ${c.title}">`);
+  return lines;
+}
+
+function heading(criteria, held, { none, problems }) {
+  if (none) return '### No criteria';
+  if (criteria.length === 0) return '### ❌ Criteria missing';
+  return `### ${held === criteria.length && problems.length === 0 ? '✅' : '❌'} ${held} of ${criteria.length} criteria hold`;
+}
+
+export function comment({ problems = [], criteria, none = null }, clipBase, preview, sha) {
   const held = criteria.filter((c) => c.ok).length;
-  const lines = [MARKER];
-  lines.push(
-    criteria.length === 0
-      ? `**Criteria** (${sha.slice(0, 7)}): none in the description.`
-      : `**Criteria** (${sha.slice(0, 7)} on [the preview](${preview})): ${held} of ${criteria.length} hold.`,
-  );
-  for (const w of warnings) lines.push('', `> [!WARNING]\n> ${w}`);
-  for (const c of criteria) {
-    lines.push('', `**${c.n}. ${c.title}** ${c.ok ? '✅' : '❌'}`);
-    if (c.path) lines.push(`\`${c.path}\`${c.steps.length ? ': ' + c.steps.join(', then ') : ''}`);
-    if (!c.ok && c.error) lines.push(`${c.error}`);
-    if (c.clip) lines.push('', `<img src="${clipBase}/${c.clip}" width="${c.options?.phone ? 300 : 560}" alt="Clip of criterion ${c.n}">`);
-  }
-  return { markdown: lines.join('\n') + '\n', ok: held === criteria.length };
+  const short = sha.slice(0, 7);
+  const lines = [MARKER, heading(criteria, held, { none, problems })];
+  lines.push(none ? `${String(none).replace(/^./, (ch) => ch.toUpperCase())} <sub>(\`${short}\`)</sub>` : `<sub>Played on [the preview](${preview}) at \`${short}\`, each step captioned in the clip.</sub>`);
+  for (const p of problems) lines.push('', `> [!CAUTION]\n> ${p}`);
+  for (const c of criteria) lines.push(...criterion(c, clipBase));
+  return { markdown: lines.join('\n') + '\n', ok: held === criteria.length && problems.length === 0 };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

@@ -55,9 +55,15 @@ criterion that guards behaviour that must keep working gets `kept` and skips thi
 A criterion fails when a step can't be done or a `see` doesn't find its text, and a
 failing criterion fails the `clips` job.
 
-**More than three** is a soft limit: the comment warns "looks like two changes,
-consider splitting". When it really is one change, add `<!-- proof: allow-more -->`
-to the description.
+**No criteria** only when nothing a visitor sees or does changes (tooling, CI): write
+one line under the heading, `None: <why>`, and the comment shows that reason. A
+missing section, or one without numbered criteria or a `None:` line, fails the job.
+
+**More than three** fails with "looks like two changes, so split the PR". When it
+really is one change, add `<!-- proof: allow-more -->` to the description.
+
+Each clip captions the step it plays and ends on a green caption, or a red one with
+the reason. Captions are CSS, so `see` and `not see` never match them.
 
 ## Running it
 
@@ -66,7 +72,7 @@ when the description is edited (without rebuilding):
 
 1. `record.mjs <preview-url> <body-file> <out-dir> [<main-url>]` plays each criterion with
    Playwright, records a video, trims it to start once the page has loaded and turns
-   it into a GIF (12 fps, 720 px wide). It writes `results.json`, the contract with
+   it into a GIF (12 fps, 720 px wide). It writes `results.json` (`criteria`, `problems`, `none`), the contract with
    whatever shows the clips.
 2. `publish.sh <out-dir> <preview-url>` commits the GIFs and `results.json` to the
    orphan branch `proof-clips` under `pr-<n>/<sha>/`, then writes or updates one PR

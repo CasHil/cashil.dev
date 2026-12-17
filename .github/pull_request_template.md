@@ -13,7 +13,9 @@ evidence against this, so name every change you meant to make. -->
 Then, from the conversation (Casper doesn't write these; he reviews them). CI plays
 each on the preview and posts a clip, and replays it on main: a criterion that
 already holds on main doesn't show this change and fails, unless its page says
-"kept" (behaviour that must keep working). Steps and options: proof/README.md. -->
+"kept" (behaviour that must keep working). Steps and options: proof/README.md.
+Only when nothing a visitor sees or does changes (tooling, CI), replace the list
+with one line, "None: <why>". Anything else here fails the clips job. -->
 
 1. **<what holds once this is merged>**
    Given /

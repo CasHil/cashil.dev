@@ -1,6 +1,5 @@
 {
   "functions/cv/[file].ts eslint(complexity)": 1,
-  "proof/comment.mjs eslint(complexity)": 1,
   "proof/criteria.mjs eslint(complexity)": 1,
   "proof/criteria.mjs eslint(max-depth)": 1,
   "proof/record.mjs eslint(complexity)": 1,
@@ -8,8 +7,6 @@
   "scripts/generate-cv-tex.mjs eslint(max-lines-per-function)": 1,
   "scripts/lint-prose.mjs eslint(max-depth)": 1,
   "scripts/merge-gate.mjs eslint(complexity)": 1,
-  "scripts/proof-page.mjs eslint(complexity)": 1,
-  "scripts/proof-page.mjs eslint(max-depth)": 4,
   "scripts/screenshot.mjs eslint(max-lines-per-function)": 1,
   "src/App.test.tsx tsc(TS2345)": 1,
   "src/App.test.tsx typescript(no-non-null-assertion)": 2,
