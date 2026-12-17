@@ -35,7 +35,7 @@ export default function CopyEmail() {
   function leave() {
     if (!copied) return;
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setCopied(false), 1200);
+    timer.current = window.setTimeout(() => setCopied(false), 600);
   }
 
   return (
@@ -59,7 +59,7 @@ export default function CopyEmail() {
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className={`absolute inset-0 h-5 w-5 transition-opacity duration-200 ${copied ? "opacity-0" : "opacity-100"}`}
+            className={`absolute inset-0 h-5 w-5 transition-opacity duration-100 ${copied ? "opacity-0" : "opacity-100"}`}
           >
             <path d={copyIcon} />
           </svg>
@@ -70,17 +70,17 @@ export default function CopyEmail() {
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className={`absolute inset-0 h-5 w-5 text-text-primary transition-opacity duration-200 ${copied ? "opacity-100" : "opacity-0"}`}
+            className={`absolute inset-0 h-5 w-5 text-text-primary transition-opacity duration-100 ${copied ? "opacity-100" : "opacity-0"}`}
           >
             <path d={checkIcon} />
           </svg>
         </span>
         <span className="relative">
-          <span className={`transition-opacity duration-200 ${copied ? "opacity-0" : "opacity-100"}`}>
+          <span className={`transition-opacity duration-100 ${copied ? "opacity-0" : "opacity-100"}`}>
             {t.contact.copyHint}
           </span>
           <span
-            className={`absolute left-0 top-0 whitespace-nowrap text-text-primary transition-opacity duration-200 ${copied ? "opacity-100" : "opacity-0"}`}
+            className={`absolute left-0 top-0 whitespace-nowrap text-text-primary transition-opacity duration-100 ${copied ? "opacity-100" : "opacity-0"}`}
           >
             {t.contact.copied}
           </span>

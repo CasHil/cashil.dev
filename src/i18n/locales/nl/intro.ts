@@ -8,8 +8,8 @@ export const nlIntro: IntroTranslations = {
   story: [
     "De dag na mijn afstuderen mailde een middelbare school me: de leerlingen hadden **al maanden geen informaticadocent**. Ik zei ja en gaf hun 250 leerlingen tot de zomer les.",
     "Toch miste ik het programmeren, dus na een tijd op reis begon ik in maart 2026 bij **Tikkie Zakelijk**.",
-    "Coding agents hebben mijn werk veranderd: ik schrijf minder code met de hand, en **reviewen wat de agent schreef** kost me nu de meeste tijd, omdat het veel vaker goed lijkt dan het is.",
-    "Lesgeven doe ik nog steeds graag, dus dat neem ik mee naar mijn werk: ik leer mijn collega's **werken met AI-agents**.",
+    "Ik werk dagelijks met coding agents en houd het vak bewust bij: nieuwe ideeën probeer ik uit op eigen projecten en **ik schrijf erover op mijn blog**.",
+    "Lesgeven doe ik nog steeds graag, dus dat neem ik mee naar mijn werk: ik leer collega's werken met AI-agents en gaf mijn team **een presentatie over agentic engineering**.",
     "Naast mijn werk speel ik basgitaar en schaak, reis ik graag en leer ik Koreaans.",
   ],
   workHeading: "In het kort",
