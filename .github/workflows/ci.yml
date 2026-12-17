@@ -59,6 +59,20 @@ jobs:
       - name: Check (the same command as locally)
         run: pnpm run check
 
+      # Dead links: every link in the built site, internal and external, must
+      # answer. 403/429/999 mean a site blocks bots, not a dead page. LinkedIn
+      # refuses all bots, so it is skipped. Pages serves /education from
+      # education.html, hence the fallback extension.
+      - name: Dead links
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --no-progress --max-retries 3 --retry-wait-time 5 --timeout 20
+            --accept '200..=299,403,429,999' --exclude 'linkedin\.com' --fallback-extensions html
+            --root-dir "${{ github.workspace }}/dist" 'dist/**/*.html'
+          fail: true
+          jobSummary: true
+
       # Mutation testing (StrykerJS): every source line this PR changes is broken in
       # small ways (a flipped condition, a removed call), and the tests must fail
       # for each one. A surviving mutant fails the job and names the line.
