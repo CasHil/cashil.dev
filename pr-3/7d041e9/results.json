@@ -1,0 +1,17 @@
+{
+  "warnings": [],
+  "criteria": [
+    {
+      "n": 1,
+      "title": "The story says who I am and doesn't mention the blog or a talk",
+      "path": "/",
+      "options": {},
+      "steps": [
+        "see \"who also likes explaining things\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "1.gif"
+    }
+  ]
+}
