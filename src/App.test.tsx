@@ -2,8 +2,6 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import App from "./App";
 import { translations } from "./i18n/translations";
 
-// These tests cover the site without a blog; src/blog/blog.test.tsx covers it with one.
-vi.mock("./blog/posts", () => ({ posts: [], postAt: () => undefined, loadPost: vi.fn() }));
 
 test("renders navigation and portfolio content", () => {
   render(<App />);
@@ -271,8 +269,16 @@ test("renders primary navigation header with candidate branding and accessible r
 test("the header has no menu to open: every route and preference is always visible", () => {
   const { container } = render(<App />);
   expect(container.querySelector("header [aria-expanded], header [aria-haspopup]")).toBeNull();
-  expect(container.querySelectorAll("header nav a").length).toBe(4);
+  expect(container.querySelectorAll("header nav a").length).toBe(5);
   expect(container.querySelectorAll("header button").length).toBe(2);
+});
+
+test("the navigation ends with the blog, which is its own site", () => {
+  localStorage.setItem("lang", "en");
+  const { container } = render(<App />);
+  const links = [...container.querySelectorAll("header nav ul a")];
+  expect(links.map((a) => a.textContent)).toEqual(["Overview", "Work", "Education", "CV", "Blog"]);
+  expect(links[4]).toHaveAttribute("href", "https://blog.cashil.dev");
 });
 
 test("home page keeps hobbies plain and shows no stack counters", () => {

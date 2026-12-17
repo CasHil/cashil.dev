@@ -7,7 +7,6 @@ import { nlEducation } from "./education";
 import { nlContact } from "./contact";
 
 import { nlMeta } from "./meta";
-import { nlBlog } from "./blog";
 
 export const nlLocale = {
   meta: nlMeta,
@@ -18,5 +17,4 @@ export const nlLocale = {
   workExperience: nlExperience,
   education: nlEducation,
   contact: nlContact,
-  blog: nlBlog,
 };

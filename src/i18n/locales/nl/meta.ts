@@ -5,7 +5,6 @@ export const nlMeta: MetaTranslations = {
   work: "Werkervaring van Casper Hildebrand",
   education: "Opleiding van Casper Hildebrand",
   cv: "CV van Casper Hildebrand",
-  blog: "Blog van Casper Hildebrand",
   description:
     "Software engineer bij Tikkie Zakelijk (ABN AMRO), opgeleid als docent informatica. TypeScript, React en AWS.",
   notFoundTitle: "Pagina niet gevonden",

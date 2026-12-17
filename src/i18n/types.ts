@@ -94,21 +94,10 @@ export interface MetaTranslations {
   work: string;
   education: string;
   cv: string;
-  blog: string;
   description: string;
   notFoundTitle: string;
   notFoundIntro: string;
   notFoundHome: string;
-}
-
-/** The blog: the list of posts and what a post page adds around the post. */
-export interface BlogTranslations {
-  title: string;
-  intro: string;
-  rss: string;
-  allPosts: string;
-  published: string;
-  contents: string;
 }
 
 export interface TranslationDictionary {
@@ -120,5 +109,4 @@ export interface TranslationDictionary {
   workExperience: WorkExperienceTranslations;
   education: EducationTranslations;
   contact: ContactTranslations;
-  blog: BlogTranslations;
 }

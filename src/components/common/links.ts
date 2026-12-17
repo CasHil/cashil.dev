@@ -4,6 +4,8 @@ export const EMAIL = "hello@cashil.dev";
 export const LINKEDIN_URL = "https://www.linkedin.com/in/casper-hildebrand/";
 export const GITHUB_URL = "https://github.com/CasHil";
 export const SITE_URL = "https://cashil.dev";
+/** The blog is its own site, built in Casper's home repo (tooling/projects/blog). */
+export const BLOG_URL = "https://blog.cashil.dev";
 
 export function cvPdf(language: Language) {
   const fileName =
