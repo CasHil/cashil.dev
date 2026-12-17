@@ -8,6 +8,8 @@ export interface NavTranslations {
   education: string;
   cv: string;
   blog: string;
+  /** Screen-reader note that a link leaves cashil.dev. */
+  otherSite: string;
   toDark: string;
   toLight: string;
   skip: string;

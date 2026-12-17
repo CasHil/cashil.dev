@@ -8,12 +8,10 @@ import { BLOG_URL } from "../common/links";
 const quiet =
   "font-semibold text-text-secondary hover:text-text-primary transition-colors rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand touch-manipulation";
 
-// With five items a phone has about 65px per item, so the labels get a size smaller there.
-const navLabel = (count: number) =>
-  `flex items-center justify-center min-h-[44px] md:min-h-[40px] px-1 lg:px-3 font-semibold ${count > 4 ? "text-xs min-[360px]:text-[13px] min-[400px]:text-[15px]" : "text-[15px]"}`;
+const navLabel =
+  "flex items-center justify-center min-h-[44px] md:min-h-[40px] px-1 lg:px-3 text-[15px] font-semibold";
 
-const navItemClass = (count: number) =>
-  `${navLabel(count)} rounded-full text-on-ink md:text-text-secondary md:hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-ink md:focus-visible:ring-brand touch-manipulation`;
+const navItemClass = `${navLabel} rounded-full text-on-ink md:text-text-secondary md:hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-ink md:focus-visible:ring-brand touch-manipulation`;
 
 // One navigation, always within reach. On a phone it is a bar at the bottom of
 // the screen, where the thumb is. From 768px it sits in the header, which
@@ -36,21 +34,20 @@ export default function Masthead() {
     "/education": t.nav.education,
     "/cv": t.nav.cv,
   };
-  // The pages of this site, then the blog, which is a site of its own: a plain
-  // link at the end of the bar that the pill never lands on.
-  const navItems = [
-    ...ROUTES.map((to) => ({ to, label: labels[to], external: false })),
-    { to: BLOG_URL, label: t.nav.blog, external: true },
-  ];
+  // The bar holds only the pages of this site. The blog is a site of its own,
+  // so it sits with the utility links on the right and carries an arrow that
+  // says it leaves this site (NN/g on utility navigation, USWDS external link
+  // indicator).
+  const navItems = ROUTES.map((to) => ({ to, label: labels[to] }));
   const count = navItems.length;
   const activeIndex = routeIndex(pathname);
 
   return (
     <header className="w-full bg-canvas print:hidden md:sticky md:top-0 z-40 md:border-b md:border-border-subtle">
-      <div className="max-w-2xl sm:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 py-2 md:py-3 flex items-center justify-between gap-x-6">
+      <div className="max-w-2xl sm:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 py-2 md:py-3 flex items-center justify-between gap-x-2 md:gap-x-6">
         <Link
           to="/"
-          className="inline-flex items-center min-h-[44px] font-display text-xl font-extrabold text-text-primary rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          className="inline-flex items-center min-h-[44px] whitespace-nowrap font-display text-lg min-[400px]:text-xl font-extrabold text-text-primary rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
           {t.sidebar.name}
         </Link>
@@ -60,21 +57,15 @@ export default function Masthead() {
           className="fixed inset-x-0 bottom-0 z-40 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-canvas md:static md:inset-auto md:ml-auto md:p-0 md:bg-transparent"
         >
           <div
-            className={`relative p-1.5 rounded-full bg-ink md:p-1 md:bg-track md:w-[27rem] ${count > 4 ? "lg:w-[32rem]" : ""}`}
+            className="relative p-1.5 rounded-full bg-ink md:p-1 md:bg-track md:w-[27rem]"
             style={{ "--count": count } as CSSProperties}
           >
             <ul role="list" className="grid grid-cols-[repeat(var(--count),minmax(0,1fr))]">
               {navItems.map((item) => (
                 <li key={item.to}>
-                  {item.external ? (
-                    <a href={item.to} className={navItemClass(count)}>
-                      {item.label}
-                    </a>
-                  ) : (
-                    <NavLink to={item.to} end={item.to === "/"} className={navItemClass(count)}>
-                      {item.label}
-                    </NavLink>
-                  )}
+                  <NavLink to={item.to} end={item.to === "/"} className={navItemClass}>
+                    {item.label}
+                  </NavLink>
                 </li>
               ))}
             </ul>
@@ -96,7 +87,7 @@ export default function Masthead() {
                   style={{ width: `${count * 100}%` }}
                 >
                   {navItems.map((item) => (
-                    <span key={item.to} className={navLabel(count)}>
+                    <span key={item.to} className={navLabel}>
                       {item.label}
                     </span>
                   ))}
@@ -107,13 +98,37 @@ export default function Masthead() {
         </nav>
 
         <div className="flex items-center -mr-3">
+          <a
+            href={BLOG_URL}
+            data-external-link
+            aria-label={`${t.nav.blog} ${t.nav.otherSite}`}
+            className={`inline-flex items-center gap-1 min-h-[44px] px-2 md:px-3 text-[15px] ${quiet}`}
+          >
+            {t.nav.blog}
+            <svg
+              className="h-3.5 w-3.5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth={2.5}
+              aria-hidden="true"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="M7 17L17 7M8 7h9v9" />
+            </svg>
+          </a>
           <button
             type="button"
             lang={other.code}
             onClick={() => setLanguage(other.code)}
-            className={`inline-flex items-center min-h-[44px] px-3 text-[15px] ${quiet}`}
+            className={`inline-flex items-center min-h-[44px] px-2 md:px-3 text-[15px] ${quiet}`}
           >
-            {other.label}
+            {/* Below 400px the header also holds the blog link, so the
+                language shows as its code there; the full name stays the
+                accessible name. */}
+            <span aria-hidden="true" className="min-[400px]:hidden">
+              {other.code.toUpperCase()}
+            </span>
+            <span className="sr-only min-[400px]:not-sr-only">{other.label}</span>
           </button>
           <button
             type="button"

@@ -6,6 +6,7 @@ export const enNav: NavTranslations = {
   education: "Education",
   cv: "CV",
   blog: "Blog",
+  otherSite: "(another site)",
   toDark: "Switch to dark theme",
   toLight: "Switch to light theme",
   skip: "Skip to main content",

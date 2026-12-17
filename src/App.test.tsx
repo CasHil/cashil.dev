@@ -269,16 +269,21 @@ test("renders primary navigation header with candidate branding and accessible r
 test("the header has no menu to open: every route and preference is always visible", () => {
   const { container } = render(<App />);
   expect(container.querySelector("header [aria-expanded], header [aria-haspopup]")).toBeNull();
-  expect(container.querySelectorAll("header nav a").length).toBe(5);
+  expect(container.querySelectorAll("header nav a").length).toBe(4);
   expect(container.querySelectorAll("header button").length).toBe(2);
 });
 
-test("the navigation ends with the blog, which is its own site", () => {
+test("the page bar holds only this site's pages; the blog sits apart, marked as another site", () => {
   localStorage.setItem("lang", "en");
   const { container } = render(<App />);
   const links = [...container.querySelectorAll("header nav ul a")];
-  expect(links.map((a) => a.textContent)).toEqual(["Overview", "Work", "Education", "CV", "Blog"]);
-  expect(links[4]).toHaveAttribute("href", "https://blog.cashil.dev");
+  expect(links.map((a) => a.textContent)).toEqual(["Overview", "Work", "Education", "CV"]);
+  const blog = container.querySelector("header a[data-external-link]");
+  expect(blog).not.toBeNull();
+  expect(blog!.closest("nav")).toBeNull();
+  expect(blog).toHaveAttribute("href", "https://blog.cashil.dev");
+  expect(blog).toHaveAccessibleName("Blog (another site)");
+  expect(blog!.querySelector("svg[aria-hidden='true']")).not.toBeNull();
 });
 
 test("home page keeps hobbies plain and shows no stack counters", () => {
