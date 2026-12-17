@@ -1,42 +1,27 @@
 # Product
 
+Context for design tools (such as the `impeccable` skill) that read this file. The rules themselves live in `DESIGN.md`; what each page is for lives in `CONTENT_SPEC.md`. When this file and those disagree, they win.
+
 ## Platform
 
-web
+Web: a static site on Cloudflare Pages. React, TypeScript, Vite and Tailwind. English and Dutch.
 
 ## Users
 
-Engineering peers, tech leads, recruiters, open-source collaborators, and visitors interested in Casper Hildebrand's professional work, education, and software engineering philosophy.
+Recruiters, hiring managers and engineers who want to know who Casper is in five seconds, and remember the site an hour later.
 
-## Product purpose
+## Purpose
 
-A personal portfolio and engineering showcase representing Casper Hildebrand as a Full Stack Software Engineer. The site highlights his professional experience (notably at Tikkie and Harvest), high-level academic background from TU Delft and KTH, and passion for agentic engineering and modern software development workflows.
+Casper's own site. He is a software engineer in Amsterdam who builds Tikkie Business, and he still teaches: first 500 students, now his colleagues, whom he trains in working with AI agents. He is not looking for a job. The site tells that story, lists his work and education, and offers a one-page CV in both languages.
 
-## Positioning
+## Constraints
 
-A modern, high-craft engineering portfolio reflecting deep technical competence, academic rigor in Computer Science & UX, and forward-looking exploration into AI-enabled software development lifecycles.
+- Only true things, from his CV, thesis record and the notes in his home repo.
+- His title is "software engineer" everywhere.
+- Fast, accessible and readable on a phone first.
 
-## Operating context
+## Links
 
-Viewed primarily on desktop and mobile web browsers by visitors looking for a quick overview of Casper's background, work history, educational credentials, and contact channels.
-
-## Capabilities and constraints
-
-- Built with React 18, TypeScript, Tailwind CSS, Vite, and Framer Motion.
-- Static hosting via Cloudflare Pages.
-- Fast, accessible, responsive across mobile, tablet, and desktop viewports.
-- Preserves all authentic historical roles, education entries, and contact information without fabrication.
-
-## Brand commitments
-
-- Name: Casper Hildebrand
-- Current Role: Full Stack Software Engineer @ Tikkie (building Tikkie Business) & Young Talent @ Harvest
-- Focus: Agentic Engineering & AI-enabled SDLC
-- Core Links: GitHub (`CasHil`), LinkedIn, Email (`hello@cashil.dev`)
-
-## Product principles
-
-1. **Craft over Clutter**: Every element serves clarity; avoid decorative gimmicks that distract from content.
-2. **Authentic Voice**: Reflect real accomplishments and engineering perspective directly.
-3. **Fluid Responsiveness**: Flawless reading and navigation on phones, tablets, and large displays alike.
-4. **Performance & Accessibility**: Sub-second load times, semantic HTML, and accessible color contrast.
+- Blog: blog.cashil.dev (a site of its own)
+- Lessons: informatica.cashil.dev
+- GitHub `CasHil`, LinkedIn, and `hello@cashil.dev`
