@@ -44,6 +44,39 @@
           "@testing-library/jest-dom"
         ]
       }
+    ],
+    "complexity": [
+      "error",
+      {
+        "max": 10
+      }
+    ],
+    "max-depth": [
+      "error",
+      {
+        "max": 3
+      }
+    ],
+    "max-params": [
+      "error",
+      {
+        "max": 4
+      }
+    ],
+    "max-nested-callbacks": [
+      "error",
+      {
+        "max": 3
+      }
+    ],
+    "max-lines-per-function": [
+      "error",
+      {
+        "max": 60,
+        "skipBlankLines": true,
+        "skipComments": true,
+        "IIFEs": true
+      }
     ]
   },
   "ignorePatterns": [
@@ -60,6 +93,17 @@
       ],
       "rules": {
         "no-restricted-imports": "off"
+      }
+    },
+    {
+      "files": [
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "proof/tests.mjs"
+      ],
+      "rules": {
+        "max-lines-per-function": "off",
+        "max-nested-callbacks": "off"
       }
     }
   ]

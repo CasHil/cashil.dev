@@ -13,6 +13,30 @@ if (!run.stdout) {
   process.exit(2);
 }
 const { diagnostics } = JSON.parse(run.stdout);
+diagnostics.push(...duplicates());
+
+function duplicates() {
+  const report = "node_modules/.cache/jscpd/jscpd-report.json";
+  const scan = spawnSync("pnpm", ["exec", "jscpd", "."], { encoding: "utf8" });
+  if (scan.status !== 0 || !existsSync(report)) {
+    console.error(scan.stderr || "jscpd wrote no report");
+    process.exit(2);
+  }
+  const help =
+    "WHY: a copy drifts from its original, and the next fix lands in only one of them. FIX: extract the shared part into one function, component or test helper and call it from both places.";
+  return JSON.parse(readFileSync(report, "utf8")).duplicates.flatMap(({ firstFile, secondFile, lines }) =>
+    [
+      [firstFile, secondFile],
+      [secondFile, firstFile],
+    ].map(([here, there]) => ({
+      filename: here.name,
+      code: "jscpd(duplicate)",
+      message: `${lines} lines duplicated in ${there.name}:${there.start}`,
+      help,
+      labels: [{ span: { line: here.start } }],
+    })),
+  );
+}
 
 const counts = {};
 for (const d of diagnostics) {

@@ -1,1 +1,22 @@
-{}
+{
+  "functions/cv/[file].ts eslint(complexity)": 1,
+  "proof/comment.mjs eslint(complexity)": 1,
+  "proof/criteria.mjs eslint(complexity)": 1,
+  "proof/criteria.mjs eslint(max-depth)": 1,
+  "proof/record.mjs eslint(complexity)": 1,
+  "proof/record.mjs eslint(max-depth)": 1,
+  "scripts/generate-cv-tex.mjs eslint(max-lines-per-function)": 1,
+  "scripts/lint-prose.mjs eslint(max-depth)": 1,
+  "scripts/merge-gate.mjs eslint(complexity)": 1,
+  "scripts/proof-page.mjs eslint(complexity)": 1,
+  "scripts/proof-page.mjs eslint(max-depth)": 4,
+  "scripts/screenshot.mjs eslint(max-lines-per-function)": 1,
+  "src/components/common/CopyEmail.tsx eslint(max-lines-per-function)": 1,
+  "src/components/common/pager.test.ts jscpd(duplicate)": 2,
+  "src/components/common/pager.ts eslint(complexity)": 2,
+  "src/components/Cv/Cv.tsx eslint(max-lines-per-function)": 1,
+  "src/components/Intro/Highlights.tsx eslint(max-lines-per-function)": 1,
+  "src/components/layout/Masthead.tsx eslint(max-lines-per-function)": 1,
+  "src/platform/useSwipeNavigation.ts eslint(complexity)": 2,
+  "src/platform/useSwipeNavigation.ts eslint(max-lines-per-function)": 2
+}
