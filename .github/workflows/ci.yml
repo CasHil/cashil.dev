@@ -22,6 +22,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # A PR checks out GitHub's merge commit: its first parent is the base, so
+          # the mutation step can diff against it.
+          fetch-depth: 2
 
       # PRs describe the change, not the tool: fails on a Claude author,
       # Co-Authored-By: Claude, Claude-Session or claude.ai session links in the PR's
@@ -54,6 +58,14 @@ jobs:
 
       - name: Check (the same command as locally)
         run: pnpm run check
+
+      # Mutation testing (StrykerJS): every source line this PR changes is broken in
+      # small ways (a flipped condition, a removed call), and the tests must fail
+      # for each one. A surviving mutant fails the job and names the line.
+      # Locally: pnpm run mutate (against origin/main).
+      - name: Mutation testing on the changed lines
+        if: github.event_name == 'pull_request'
+        run: node scripts/mutate-changed.mjs HEAD^1
 
       # Proof: every PR from this repo gets a preview deploy and a comment with the
       # least evidence that shows the change: each view is shot on a build of main

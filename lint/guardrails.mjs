@@ -1,4 +1,4 @@
-const DIRECTIVE = /^\s*(oxlint-disable|eslint-disable|@ts-expect-error|@vitest-environment|\/ <reference)/;
+const DIRECTIVE = /^\s*(oxlint-disable|eslint-disable|@ts-expect-error|@vitest-environment|\/ <reference|Stryker disable next-line \w+: \S)/;
 
 const noComments = {
   meta: {

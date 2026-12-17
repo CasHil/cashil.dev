@@ -12,7 +12,8 @@ const ONE_WAY_DOORS = [
   /^src\/(design-language|unslop-design-rules)\.test\.tsx$/,
   /^\.(oxlintrc\.json|jscpd\.json|dependency-cruiser\.cjs)$/,
   /^lint\/guardrails\.mjs$/,
-  /^scripts\/lint-ratchet\./,
+  /^scripts\/(lint-ratchet|mutate-changed)\./,
+  /^stryker\.config\.json$/,
 ];
 const BASELINE = 'lint/baseline.json';
 const GREEN = new Set(['success', 'skipped', 'neutral']);
