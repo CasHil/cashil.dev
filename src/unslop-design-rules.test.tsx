@@ -106,10 +106,7 @@ describe("Anti-slop design guardrails", () => {
   test("Rule 21: no live counters, tickers or computed years of experience", () => {
     for (const { file, content } of componentSources()) {
       expect(content, `${file}: no live counters (Rule 21)`).not.toContain("setInterval");
-      // Blog posts show their publication date; that is not a computed duration.
-      if (file !== path.join("components", "Blog", "date.ts")) {
-        expect(content, `${file}: no computed dates (Rule 21); dates live in src/i18n/career.ts`).not.toContain("new Date(");
-      }
+      expect(content, `${file}: no computed dates (Rule 21); dates live in src/i18n/career.ts`).not.toContain("new Date(");
     }
     const { container } = renderWithProviders(<Intro />);
     expect(container.textContent).not.toMatch(/\d+\+\s*(yrs|jr)/);

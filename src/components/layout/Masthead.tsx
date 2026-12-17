@@ -3,8 +3,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { useLanguage } from "../../context/LanguageContext";
 import { useTheme } from "../../context/ThemeContext";
 import { ROUTES, routeIndex } from "../common/pager";
-import { BLOG_PATH } from "../../blog/meta";
-import { postAt } from "../../blog/posts";
+import { BLOG_URL } from "../common/links";
 
 const quiet =
   "font-semibold text-text-secondary hover:text-text-primary transition-colors rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand touch-manipulation";
@@ -12,6 +11,9 @@ const quiet =
 // With five items a phone has about 65px per item, so the labels get a size smaller there.
 const navLabel = (count: number) =>
   `flex items-center justify-center min-h-[44px] md:min-h-[40px] px-1 lg:px-3 font-semibold ${count > 4 ? "text-xs min-[360px]:text-[13px] min-[400px]:text-[15px]" : "text-[15px]"}`;
+
+const navItemClass = (count: number) =>
+  `${navLabel(count)} rounded-full text-on-ink md:text-text-secondary md:hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-ink md:focus-visible:ring-brand touch-manipulation`;
 
 // One navigation, always within reach. On a phone it is a bar at the bottom of
 // the screen, where the thumb is. From 768px it sits in the header, which
@@ -33,12 +35,15 @@ export default function Masthead() {
     "/work-experience": t.nav.work,
     "/education": t.nav.education,
     "/cv": t.nav.cv,
-    [BLOG_PATH]: t.nav.blog,
   };
-  const navItems = ROUTES.map((to) => ({ to, label: labels[to] }));
+  // The pages of this site, then the blog, which is a site of its own: a plain
+  // link at the end of the bar that the pill never lands on.
+  const navItems = [
+    ...ROUTES.map((to) => ({ to, label: labels[to], external: false })),
+    { to: BLOG_URL, label: t.nav.blog, external: true },
+  ];
   const count = navItems.length;
-  // A blog post is not in the row of pages, but it belongs to the blog.
-  const activeIndex = postAt(pathname) ? ROUTES.indexOf(BLOG_PATH) : routeIndex(pathname);
+  const activeIndex = routeIndex(pathname);
 
   return (
     <header className="w-full bg-canvas print:hidden md:sticky md:top-0 z-40 md:border-b md:border-border-subtle">
@@ -61,13 +66,15 @@ export default function Masthead() {
             <ul role="list" className="grid grid-cols-[repeat(var(--count),minmax(0,1fr))]">
               {navItems.map((item) => (
                 <li key={item.to}>
-                  <NavLink
-                    to={item.to}
-                    end={item.to === "/"}
-                    className={`${navLabel(count)} rounded-full text-on-ink md:text-text-secondary md:hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-ink md:focus-visible:ring-brand touch-manipulation`}
-                  >
-                    {item.label}
-                  </NavLink>
+                  {item.external ? (
+                    <a href={item.to} className={navItemClass(count)}>
+                      {item.label}
+                    </a>
+                  ) : (
+                    <NavLink to={item.to} end={item.to === "/"} className={navItemClass(count)}>
+                      {item.label}
+                    </NavLink>
+                  )}
                 </li>
               ))}
             </ul>
