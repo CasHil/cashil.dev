@@ -26,7 +26,7 @@ export function comment({ problems = [], criteria, none = null }, clipBase, prev
   const held = criteria.filter((c) => c.ok).length;
   const short = sha.slice(0, 7);
   const lines = [MARKER, heading(criteria, held, { none, problems })];
-  lines.push(none ? `${String(none)} <sub>(\`${short}\`)</sub>` : `<sub>Played on [the preview](${preview}) at \`${short}\`, each step captioned in the clip.</sub>`);
+  lines.push(none ? `${String(none).replace(/^./, (ch) => ch.toUpperCase())} <sub>(\`${short}\`)</sub>` : `<sub>Played on [the preview](${preview}) at \`${short}\`, each step captioned in the clip.</sub>`);
   for (const p of problems) lines.push('', `> [!CAUTION]\n> ${p}`);
   for (const c of criteria) lines.push(...criterion(c, clipBase));
   return { markdown: lines.join('\n') + '\n', ok: held === criteria.length && problems.length === 0 };

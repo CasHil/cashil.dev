@@ -56,7 +56,7 @@ await test('"None:" with a reason is a choice, not a problem, and the comment sh
   assert.equal(parsed.none, 'nothing on the site changes.');
   const { markdown, ok } = comment(parsed, 'https://clips', 'https://preview', 'abcdef123');
   assert.equal(ok, true);
-  assert.match(markdown, /### No criteria\nnothing on the site changes\./);
+  assert.match(markdown, /### No criteria\nNothing on the site changes\./);
 });
 
 await test('a problem fails the comment even when every criterion holds', () => {

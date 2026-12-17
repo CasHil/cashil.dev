@@ -200,8 +200,8 @@ function groupMarkdown([name, [lead, ...rest]]) {
 }
 
 function commentFor(groups, changed) {
-  const links = `<sub>${escape(title)} · [Open the preview]({URL}) · [Slide between before and after]({URL}/_proof/) · [All ${shots.length} screenshots]({URL}/_proof/all.html)</sub>`;
-  if (changed === 0) return [`### No visible change`, `Every one of the ${shots.length} views looks the same as on main.`, '', links].join('\n');
+  const links = `<sub>${escape(title)} · [Open the preview]({URL})${changed ? ' · [Slide between before and after]({URL}/_proof/)' : ''} · [All ${shots.length} screenshots]({URL}/_proof/all.html)</sub>`;
+  if (changed === 0) return [`### No visible change`, `All ${shots.length} views look the same as on main.`, '', links].join('\n');
   return [`### ${changed} of ${shots.length} views changed`,
     `On ${listed(groups.map(([name]) => name))}. Yellow boxes mark what changed; each page shows one view.`,
     ...groups.flatMap(groupMarkdown), '', links].join('\n');
