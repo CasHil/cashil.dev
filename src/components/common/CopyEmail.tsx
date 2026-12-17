@@ -47,7 +47,7 @@ export default function CopyEmail() {
       aria-label={`${EMAIL}, ${t.contact.copyHint}`}
       className="group inline-flex items-center gap-3 min-h-[44px] text-left rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
     >
-      <span className="text-lg sm:text-xl font-semibold text-text-primary underline decoration-2 underline-offset-4 decoration-accent group-hover:decoration-text-primary transition-colors">
+      <span className="text-lg sm:text-xl font-semibold text-text-primary underline decoration-2 underline-offset-4 decoration-text-primary/30 dark:decoration-accent group-hover:decoration-text-primary transition-colors">
         {EMAIL}
       </span>
       <span aria-hidden="true" className="inline-flex items-center gap-1.5 text-sm font-semibold text-text-muted group-hover:text-text-primary transition-colors">

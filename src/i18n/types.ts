@@ -46,10 +46,20 @@ export interface TimelineRow {
   what: string;
 }
 
+/** One of his other sites, shown on the home page. */
+export interface Highlight {
+  title: string;
+  text: string;
+  button: string;
+  alt: string;
+}
+
 export interface IntroTranslations {
   heroTitle: string;
   heroFacts: string;
   story: string[];
+  highlightsHeading: string;
+  highlights: { blog: Highlight; lessons: Highlight };
   workHeading: string;
   timeline: TimelineRow[];
   workLink: string;
