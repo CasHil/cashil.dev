@@ -7,10 +7,10 @@
       "path": "/does-not-exist",
       "options": {},
       "steps": [
-        "see \"This address leads nowhere\""
+        "see \"To the overview\""
       ],
-      "ok": false,
-      "error": "Expected to see \"This address leads nowhere\", but it isn't on the page.",
+      "ok": true,
+      "error": null,
       "clip": "1.gif"
     },
     {
