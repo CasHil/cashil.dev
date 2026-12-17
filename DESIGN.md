@@ -91,7 +91,7 @@ Someone who reads only the marked words should still get the story.
 The copy is Casper talking, not a résumé and not a brand.
 
 - First person, written as prose that flows. Join sentences that belong together, and do not start every sentence with "I". A row of short, clipped sentences reads as staccato.
-- Tell the story as one thread, so a stranger's minute is not wasted: the school that emailed him, but he missed engineering, so Tikkie; coding agents are changing how software gets built, so he keeps up on purpose (daily use, his blog), and he still likes teaching, so he trains colleagues and gave his team a talk. Link beats with "but" and "so", never "and then". The headline gives the whole thread in one line; the story shows it.
+- Tell the story as one thread, so a stranger's minute is not wasted: who he is (an engineer who also likes explaining things, so two master's degrees), the school that emailed him, but he missed engineering, so Tikkie; coding agents are changing how software gets built, so he uses them daily and trains colleagues. Describe who he is, not single events: no blog and no talks in the story. Link beats with "but" and "so", never "and then". The headline gives the whole thread in one line; the story shows it.
 - Character comes from what happened, told plainly. Do not add observations or lessons he did not write himself.
 - Plain words. If a sentence could appear on anyone's site, cut it.
 - Dutch is written as Dutch, not translated.

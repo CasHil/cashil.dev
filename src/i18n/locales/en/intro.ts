@@ -6,10 +6,10 @@ export const enIntro: IntroTranslations = {
   heroTitle: "I build Tikkie Business, and I still teach: first **500 students**, now my colleagues.",
   heroFacts: "Software engineer in Amsterdam. TypeScript, React and AWS. Dutch and English.",
   story: [
+    "I'm a software engineer who also likes explaining things, so at TU Delft I took two master's degrees: computer science, and **teaching it**.",
     "The day after I graduated, a secondary school emailed me: their students had gone **months without a computer science teacher**. I said yes and taught all 250 of them until the summer.",
     "But I missed building software, so after some time travelling I joined **Tikkie Business** in March 2026.",
-    "Coding agents are changing how software gets built, so I keep up on purpose: I use them daily, and on my blog I show why **the fastest teams built their checks first**.",
-    "I still like teaching, so I train colleagues in working with AI agents and gave my team **a talk on agentic engineering**.",
+    "Coding agents are changing how software gets built, so I use them every day and **train my colleagues** in working with AI.",
     "Outside work I play bass guitar and chess, and I'm learning Korean.",
   ],
   highlightsHeading: "Things I work on",

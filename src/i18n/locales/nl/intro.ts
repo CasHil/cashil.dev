@@ -6,10 +6,10 @@ export const nlIntro: IntroTranslations = {
   heroTitle: "Ik bouw aan Tikkie Zakelijk en geef nog altijd les: eerst **500 leerlingen**, nu collega's.",
   heroFacts: "Software engineer in Amsterdam. TypeScript, React en AWS. Nederlands en Engels.",
   story: [
+    "Ik ben software engineer en leg ook graag dingen uit, dus aan de TU Delft deed ik twee masters: informatica en **de lerarenopleiding informatica**.",
     "De dag na mijn afstuderen mailde een middelbare school me: de leerlingen hadden **al maanden geen informaticadocent**. Ik zei ja en gaf ze alle 250 les tot de zomer.",
     "Toch miste ik het programmeren, dus na een tijd op reis begon ik in maart 2026 bij **Tikkie Zakelijk**.",
-    "Coding agents veranderen hoe software wordt gebouwd, dus ik houd het vak bewust bij: ik werk er dagelijks mee, en op mijn blog laat ik zien waarom **de snelste teams eerst hun controles bouwden**.",
-    "Lesgeven doe ik nog steeds graag, dus ik leer collega's werken met AI-agents en gaf mijn team **een presentatie over agentic engineering**.",
+    "Coding agents veranderen hoe software wordt gebouwd, dus ik werk er dagelijks mee en **leer collega's werken met AI**.",
     "Naast mijn werk speel ik basgitaar en schaak en leer ik Koreaans.",
   ],
   highlightsHeading: "Waar ik aan werk",
