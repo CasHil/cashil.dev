@@ -56,6 +56,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # The page check in `pnpm run check` drives the built site in Chromium.
+      - name: Install Chromium for the page check
+        run: pnpm exec playwright install --with-deps chromium
+
       - name: Check (the same command as locally)
         run: pnpm run check
 
