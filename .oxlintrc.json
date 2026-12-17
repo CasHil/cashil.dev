@@ -30,12 +30,21 @@
               "useEffect",
               "useLayoutEffect"
             ],
-            "message": "No effects in components. WHY: effects need nuance to use well, and agents reach for them to patch state that should be derived. FIX: derive the value during render, handle it in the event handler that causes it, or keep the one browser subscription in a single shared hook and reuse it."
+            "message": "No effects in components. WHY: effects need nuance to use well, and agents reach for them to patch state that should be derived. FIX: derive the value during render or do it in the event handler that causes it. Only a subscription to the browser itself goes in a named hook in src/platform/, the one place effects are allowed."
           }
         ]
       }
     ],
-    "react/react-in-jsx-scope": "off"
+    "react/react-in-jsx-scope": "off",
+    "import/no-unassigned-import": [
+      "error",
+      {
+        "allow": [
+          "**/*.css",
+          "@testing-library/jest-dom"
+        ]
+      }
+    ]
   },
   "ignorePatterns": [
     "dist/**",
@@ -43,5 +52,15 @@
     "public/**",
     "cv/**",
     "node_modules/**"
+  ],
+  "overrides": [
+    {
+      "files": [
+        "src/platform/**"
+      ],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    }
   ]
 }

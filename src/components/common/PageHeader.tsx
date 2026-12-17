@@ -4,17 +4,10 @@ import { actionRow, pageLead, pageTitle } from "./links";
 interface PageHeaderProps {
   title: string;
   intro?: string;
-  /** Buttons for what only this page offers, such as the CV downloads. The contact block at the end of the page has the email. */
   actions?: ReactNode;
-  /** Leaves the header off paper, for the CV, where only the sheet prints. */
   screenOnly?: boolean;
 }
 
-/**
- * The opening of the work, education and CV pages: the title in big type on
- * the page itself, no box around it. From 1024px the title is on the left and
- * the intro and buttons on the right, so the opening spans the full width.
- */
 export default function PageHeader({ title, intro, actions, screenOnly = false }: PageHeaderProps) {
   return (
     <div

@@ -1,4 +1,3 @@
-// node --test proof/tests.mjs (part of pnpm run check; not *.test.* so vitest leaves it alone)
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCriteria, parseStep, ALLOW_MORE } from './criteria.mjs';
@@ -25,7 +24,7 @@ One line.
 Clips below.
 `;
 
-test('reads titles, pages, options and steps, and stops at the next heading', () => {
+await test('reads titles, pages, options and steps, and stops at the next heading', () => {
   const { criteria, warnings } = parseCriteria(body);
   assert.deepEqual(warnings, []);
   assert.equal(criteria.length, 2);
@@ -38,32 +37,32 @@ test('reads titles, pages, options and steps, and stops at the next heading', ()
   assert.equal(criteria[1].error, null);
 });
 
-test('more than three criteria warns, unless the description allows it', () => {
+await test('more than three criteria warns, unless the description allows it', () => {
   const many = '## Criteria\n' + [1, 2, 3, 4].map((n) => `${n}. C${n}\n   Page: /\n   - see "x"`).join('\n');
   assert.match(parseCriteria(many).warnings[0], /looks like two changes/);
   assert.deepEqual(parseCriteria(many + '\n' + ALLOW_MORE).warnings, []);
 });
 
-test('no section warns and gives no criteria', () => {
+await test('no section warns and gives no criteria', () => {
   const { criteria, warnings } = parseCriteria('## Summary\nx');
   assert.equal(criteria.length, 0);
   assert.match(warnings[0], /No "## Criteria"/);
 });
 
-test('a broken criterion carries its error instead of failing the rest', () => {
+await test('a broken criterion carries its error instead of failing the rest', () => {
   const { criteria } = parseCriteria('## Criteria\n1. A\n   - see "x"\n2. B\n   Page: /\n   - dance "x"\n3. C\n   Page: / (tablet)\n   - see "x"');
   assert.match(criteria[0].error, /No "Page:"/);
   assert.match(criteria[1].error, /Unknown step/);
   assert.match(criteria[2].error, /Unknown page option "tablet"/);
 });
 
-test('steps need their text in quotes', () => {
+await test('steps need their text in quotes', () => {
   assert.deepEqual(parseStep('type "hi" into "Search"').args, ['hi', 'Search']);
   assert.match(parseStep('click Copy').error, /in quotes/);
   assert.equal(parseStep('not see "Copied"').verb, 'not see');
 });
 
-test('the comment shows each clip and fails when one does not hold', () => {
+await test('the comment shows each clip and fails when one does not hold', () => {
   const results = {
     warnings: [],
     criteria: [

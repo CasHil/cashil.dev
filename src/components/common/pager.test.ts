@@ -11,8 +11,6 @@ import {
 } from "./pager";
 
 
-// jsdom has no layout, so a page is one pixel wide here. That is enough to
-// check which page is where, who can be reached, and what the URL is told.
 function build(pages = ROUTES) {
   document.body.innerHTML = `
     <div data-nav-pill></div>
@@ -30,7 +28,7 @@ const pillAt = () =>
 describe("the pager", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
+    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     reset();
     build();
   });
@@ -65,7 +63,6 @@ describe("the pager", () => {
   test("going to another page ends with that page active and the pill on it", () => {
     sync(0);
     sync(2);
-    // On its way: the page that is coming in is parked on the right.
     expect(slot(ROUTES[2])).toBe("right");
     vi.runAllTimers();
     expect(slots()).toEqual(["off", "left", "active", "right"]);
@@ -88,7 +85,7 @@ describe("the pager", () => {
   });
 
   test("a drag past the threshold goes to the next page and sets the URL", () => {
-    const navigate = vi.fn();
+    const navigate = vi.fn<(path: string) => void>();
     setNavigate(navigate);
     window.history.pushState({}, "", ROUTES[0]);
     sync(0);
@@ -104,7 +101,7 @@ describe("the pager", () => {
   });
 
   test("a short drag glides back and leaves the URL alone", () => {
-    const navigate = vi.fn();
+    const navigate = vi.fn<(path: string) => void>();
     setNavigate(navigate);
     window.history.pushState({}, "", ROUTES[1]);
     sync(1);
@@ -119,7 +116,7 @@ describe("the pager", () => {
   });
 
   test("a flick goes the way it was flicked, however short", () => {
-    const navigate = vi.fn();
+    const navigate = vi.fn<(path: string) => void>();
     setNavigate(navigate);
     window.history.pushState({}, "", ROUTES[1]);
     sync(1);
@@ -133,7 +130,7 @@ describe("the pager", () => {
   });
 
   test("there is nothing to drag to before the first page", () => {
-    const navigate = vi.fn();
+    const navigate = vi.fn<(path: string) => void>();
     setNavigate(navigate);
     window.history.pushState({}, "", ROUTES[0]);
     sync(0);

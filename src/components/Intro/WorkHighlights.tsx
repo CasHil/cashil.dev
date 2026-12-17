@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { useLanguage } from "../../context/LanguageContext";
 import { textLink } from "../common/links";
 
-/** The same story as above, as six rows for someone who only has ten seconds. */
 export default function WorkHighlights() {
   const { t } = useLanguage();
 

@@ -1,24 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { useLanguage } from "../../context/LanguageContext";
 import { EMAIL } from "./links";
 
 const copyIcon = "M9 9h10v10H9zM5 15V5h10";
 const checkIcon = "M5 12.5l4.5 4.5L19 7.5";
 
-/**
- * The email address in the contact block. A click copies it. A quiet copy
- * icon beside the address says it can be copied; after a click the icon turns
- * into a check and the word beside it into "Copied", and they stay that way
- * until the pointer or focus leaves, so nothing snaps back while you look.
- * Without a clipboard (an old browser, an insecure page) the click opens the
- * mail app.
- */
 export default function CopyEmail() {
   const { t } = useLanguage();
   const [copied, setCopied] = useState(false);
   const timer = useRef<number | undefined>(undefined);
-
-  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   async function copy() {
     try {
@@ -31,7 +21,6 @@ export default function CopyEmail() {
     setCopied(true);
   }
 
-  // Leaving resets the state a moment later, so a quick wobble of the mouse does not flicker it.
   function leave() {
     if (!copied) return;
     window.clearTimeout(timer.current);
@@ -86,9 +75,9 @@ export default function CopyEmail() {
           </span>
         </span>
       </span>
-      <span role="status" className="sr-only">
+      <output className="sr-only">
         {copied ? t.contact.copied : ""}
-      </span>
+      </output>
     </button>
   );
 }

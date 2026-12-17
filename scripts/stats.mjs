@@ -1,9 +1,3 @@
-// Prints CV download counts from Workers Analytics Engine.
-//
-//   CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_STATS_TOKEN=... pnpm run stats [days]
-//
-// The token needs only "Account Analytics: Read". Page views are in the
-// Cloudflare dashboard under Web Analytics. See PRIVACY.md.
 
 const account = process.env.CLOUDFLARE_ACCOUNT_ID;
 const token = process.env.CLOUDFLARE_STATS_TOKEN;
@@ -14,7 +8,6 @@ if (!account || !token || !Number.isInteger(days) || days < 1) {
   process.exit(1);
 }
 
-// blob1 file, blob2 language, blob3 referrer, blob4 country, blob5 device, blob6 visitor
 const columns = { file: "blob1", referrer: "blob3", country: "blob4", device: "blob5", visitor: "blob6" };
 
 async function query(sql) {

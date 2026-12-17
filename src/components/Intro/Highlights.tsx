@@ -1,12 +1,6 @@
 import { useLanguage } from "../../context/LanguageContext";
 import { BLOG_URL, LESSONS_URL, secondaryButton } from "../common/links";
 
-/**
- * His other sites, side by side, after the story: a picture from the site's
- * own slides (a dark slide, then a figure from the same deck; see .swap-picture),
- * a heading, one line and one outline button that leaves this site. Like the
- * highlights on tikkie.me, without a box around them.
- */
 export default function Highlights() {
   const { t } = useLanguage();
   const items = [
@@ -38,8 +32,6 @@ export default function Highlights() {
       <div className="grid gap-10 sm:grid-cols-2 sm:gap-8">
         {items.map((item, index) => (
           <div key={item.href} className="flex flex-col">
-            {/* The picture goes where the button goes, as on tikkie.me. It stays out of the tab
-                order and away from screen readers, so both stop once, on the button. */}
             <a
               href={item.href}
               hrefLang={item.hrefLang}

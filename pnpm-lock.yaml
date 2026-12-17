@@ -197,6 +197,9 @@ importers:
       autoprefixer:
         specifier: ^10.6.1
         version: 10.6.1(postcss@8.5.29)
+      csstype:
+        specifier: 3.2.3
+        version: 3.2.3
       jsdom:
         specifier: ^29.1.1
         version: 29.1.1

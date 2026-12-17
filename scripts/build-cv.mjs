@@ -1,5 +1,3 @@
-// Writes the LaTeX CVs from the site copy and compiles them to public/cv/ with Tectonic.
-// Fails when Tectonic is missing or a CV runs onto a second page. Usage: pnpm run build:cv
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";

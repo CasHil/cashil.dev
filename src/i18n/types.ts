@@ -8,7 +8,6 @@ export interface NavTranslations {
   education: string;
   cv: string;
   blog: string;
-  /** Screen-reader note that a link leaves cashil.dev. */
   otherSite: string;
   toDark: string;
   toLight: string;
@@ -46,7 +45,6 @@ export interface TimelineRow {
   what: string;
 }
 
-/** One of his other sites, shown on the home page. */
 export interface Highlight {
   title: string;
   text: string;
@@ -93,13 +91,10 @@ export interface ContactTranslations {
   availability: string;
   emailBtn: string;
   cvBtn: string;
-  /** The hint on the email address before it is clicked. */
   copyHint: string;
-  /** What the email address says for a moment after it is copied. */
   copied: string;
 }
 
-/** The browser title of each page, and the page for a path that does not exist. */
 export interface MetaTranslations {
   home: string;
   work: string;

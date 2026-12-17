@@ -5,7 +5,6 @@ import { textLink } from "../common/links";
 
 interface TimelineItemProps {
   data: Entry;
-  /** Which field is the heading. A role leads with the employer, a degree with the degree. */
   lead: "title" | "subtitle";
 }
 

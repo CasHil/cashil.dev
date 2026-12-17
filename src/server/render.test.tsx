@@ -1,6 +1,4 @@
 // @vitest-environment node
-// The build writes these pages as HTML (scripts/prerender.mjs), so a crawler
-// that runs no JavaScript gets the page's text, title and address.
 import fs from "node:fs";
 import { render, ROUTES } from "./render";
 import { translations } from "../i18n/translations";

@@ -44,18 +44,17 @@ test("toggles theme between light and dark, and remembers the choice", () => {
   expect(localStorage.getItem("theme")).toBe("light");
 });
 
+const canonical = () => document.head.querySelector('link[rel="canonical"]')?.getAttribute("href");
+const description = () =>
+  document.head
+    .querySelector('meta[name="description"]')
+    ?.getAttribute("content")
+    ?.replace(/ /g, " ");
+
 test("every page has its own browser title, in the language of the page", () => {
   const routes = ["/", "/work-experience", "/education", "/cv"];
-  // jsdom starts with an empty head; index.html has these two.
   document.head.innerHTML =
     '<meta name="description" content="" /><link rel="canonical" href="https://cashil.dev/" />';
-  const canonical = () => document.head.querySelector('link[rel="canonical"]')?.getAttribute("href");
-  const description = () =>
-    // The page keeps "ABN AMRO" on one line with a no-break space.
-    document.head
-      .querySelector('meta[name="description"]')
-      ?.getAttribute("content")
-      ?.replace(/ /g, " ");
   for (const language of ["en", "nl"] as const) {
     localStorage.setItem("lang", language);
     const meta = translations[language].meta;
@@ -101,7 +100,7 @@ test("the title of every page is the same size", () => {
     window.history.pushState({}, "", route);
     const { unmount } = render(<App />);
     const title = screen.getByRole("heading", { level: 1 });
-    sizes.add((title.className.match(/(?:^|\s)(?:sm:)?text-(?:xs|sm|base|lg|\d?xl|\[\S+\])(?=\s|$)/g) ?? []).map((c) => c.trim()).sort().join(" "));
+    sizes.add((title.className.match(/(?:^|\s)(?:sm:)?text-(?:xs|sm|base|lg|\d?xl|\[\S+\])(?=\s|$)/g) ?? []).map((c) => c.trim()).toSorted().join(" "));
     unmount();
   }
   expect(sizes.size).toBe(1);
@@ -154,32 +153,20 @@ test("renders CV navigation link", () => {
   expect(cvLinks.length).toBeGreaterThan(0);
 });
 
-test("maintains 100% bilingual parity across all domains in translations", () => {
-  function compareKeys(obj1: Record<string, any>, obj2: Record<string, any>, path = "") {
-    const keys1 = Object.keys(obj1).sort();
-    const keys2 = Object.keys(obj2).sort();
-
-    expect(keys1).toEqual(keys2);
-
-    for (const key of keys1) {
-      const currentPath = path ? `${path}.${key}` : key;
-      const val1 = obj1[key];
-      const val2 = obj2[key];
-
-      if (typeof val1 === "object" && val1 !== null && !Array.isArray(val1)) {
-        expect(typeof val2).toBe("object");
-        compareKeys(val1, val2, currentPath);
-      } else if (Array.isArray(val1)) {
-        expect(Array.isArray(val2)).toBe(true);
-        expect(val1.length).toBe(val2.length);
-      } else {
-        expect(typeof val1).toBe("string");
-        expect(typeof val2).toBe("string");
-      }
-    }
+function shape(value: unknown): unknown {
+  if (Array.isArray(value)) return { array: value.length };
+  if (typeof value === "object" && value !== null) {
+    return Object.fromEntries(
+      Object.entries(value)
+        .toSorted(([a], [b]) => a.localeCompare(b))
+        .map(([key, entry]) => [key, shape(entry)])
+    );
   }
+  return typeof value;
+}
 
-  compareKeys(translations.en, translations.nl);
+test("maintains 100% bilingual parity across all domains in translations", () => {
+  expect(shape(translations.en)).toEqual(shape(translations.nl));
 });
 
 test("home page tells the story and offers email and CV actions", () => {
@@ -248,7 +235,6 @@ test("renders primary navigation header with candidate branding and accessible r
   const mainNav = screen.getByRole("navigation", { name: /main navigation/i });
   expect(mainNav).toBeInTheDocument();
 
-  // All 4 primary destinations are accessible
   const overviewLinks = screen.getAllByRole("link", { name: /overview|overzicht/i });
   expect(overviewLinks.length).toBeGreaterThan(0);
 
@@ -261,7 +247,6 @@ test("renders primary navigation header with candidate branding and accessible r
   const eduLinks = screen.getAllByRole("link", { name: /education|opleiding/i });
   expect(eduLinks.length).toBeGreaterThan(0);
 
-  // Verifies candidate typographic identity in the header
   const nameLink = screen.getByRole("link", { name: /casper hildebrand/i });
   expect(nameLink).toBeInTheDocument();
 });
@@ -296,7 +281,7 @@ test("home page keeps hobbies plain and shows no stack counters", () => {
 });
 
 test("clicking the email address copies it and says so", async () => {
-  const writeText = vi.fn().mockResolvedValue(undefined);
+  const writeText = vi.fn<Clipboard["writeText"]>().mockResolvedValue(undefined);
   Object.assign(navigator, { clipboard: { writeText } });
   render(<App />);
   const [address] = screen.getAllByRole("button", { name: /hello@cashil\.dev/ });

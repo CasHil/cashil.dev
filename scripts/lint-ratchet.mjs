@@ -19,7 +19,7 @@ for (const d of diagnostics) {
   const key = `${d.filename} ${d.code}`;
   counts[key] = (counts[key] ?? 0) + 1;
 }
-const sorted = Object.fromEntries(Object.entries(counts).sort(([a], [b]) => a.localeCompare(b)));
+const sorted = Object.fromEntries(Object.entries(counts).toSorted(([a], [b]) => a.localeCompare(b)));
 
 if (update) {
   writeFileSync(BASELINE, `${JSON.stringify(sorted, null, 2)}\n`);

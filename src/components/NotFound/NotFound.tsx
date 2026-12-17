@@ -2,7 +2,6 @@ import { Link } from "react-router-dom";
 import { useLanguage } from "../../context/LanguageContext";
 import { pageTitle, primaryButton } from "../common/links";
 
-/** What a path outside the navigation shows: that it doesn't exist, and the way back. */
 export default function NotFound() {
   const { t } = useLanguage();
 

@@ -1,18 +1,14 @@
 import fs from "fs";
 import path from "path";
-import { fileURLToPath } from "url";
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
-const i18nDir = path.join(__dirname, "..", "src", "i18n");
+const i18nDir = path.join(import.meta.dirname, "..", "src", "i18n");
 
 if (!fs.existsSync(i18nDir)) {
   console.error(`Error: i18n directory not found at ${i18nDir}`);
   process.exit(1);
 }
 
-// Banned generic AI buzzwords and superficial filler
 const BANNED_PATTERNS = [
   /\bdelve\b/i,
   /\bfoster(?:s|ing|ed)?\b/i,
@@ -66,7 +62,7 @@ let violations = 0;
 
 files.forEach((filePath) => {
   const content = fs.readFileSync(filePath, "utf-8");
-  const relativePath = path.relative(path.join(__dirname, ".."), filePath);
+  const relativePath = path.relative(path.join(import.meta.dirname, ".."), filePath);
   const lines = content.split("\n");
 
   lines.forEach((line, index) => {

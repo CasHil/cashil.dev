@@ -1,19 +1,3 @@
-// Claude Code PreToolUse hook (.claude/settings.json): an agent may merge a pull
-// request only when every check on it is green, and never one that changes the
-// brakes themselves. Merging deploys to production, so the gate fails closed:
-// when it can't read the PR from GitHub, it blocks.
-//
-// Blocks (exit 2) `gh pr merge <n>`, the merge API and auto-merge when:
-// - a check run or status on the PR's head commit is pending, failed or missing;
-// - the PR changes a one-way door (CI, hooks, the lint config and scripts and the
-//   design-rule tests that enforce the rules). Casper merges those himself, on
-//   GitHub. AGENTS.md isn't one: the repo's rule is to add a check and its line
-//   there in the same change, so most PRs touch it;
-// - the description doesn't follow the PR template (the `pr` skill): it needs
-//   "## Summary", "## Evidence" and "## Merge Danger" and talks about the change,
-//   not the tool that made it (no "Generated with ..." lines).
-//
-// By hand: `node scripts/merge-gate.mjs --pr 123` prints the verdict.
 import { execFileSync } from 'child_process';
 
 const REPO = 'CasHil/cashil.dev';
@@ -24,7 +8,6 @@ const ONE_WAY_DOORS = [
   /^\.vale\.ini$/,
   /^styles\//,
   /^scripts\/(lint-copy|lint-prose|merge-gate|proof-page|screenshot)\./,
-  // The criteria clips are a check too: an agent could weaken them to pass.
   /^proof\//,
   /^src\/(design-language|unslop-design-rules)\.test\.tsx$/,
 ];

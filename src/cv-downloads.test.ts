@@ -40,7 +40,7 @@ test("marks direct visits, own-site clicks and bots", () => {
 });
 
 test("counts a download once and still serves the file", async () => {
-  const writeDataPoint = vi.fn();
+  const writeDataPoint = vi.fn<(point: { blobs?: string[]; doubles?: number[]; indexes?: string[] }) => void>();
   const response = await onRequest({
     request: request("/cv/Casper_Hildebrand_CV.pdf"),
     env: { ASSETS: assets, STATS: { writeDataPoint } },
