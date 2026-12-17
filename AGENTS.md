@@ -46,6 +46,7 @@ Assume you see only the files you open, copy the nearest example and take the sh
 
 ## Judgment calls (nothing fails when you skip these, so read them)
 
+- **Research first, then hand Casper a choice.** Never ask him to look up, check or figure out something you can find yourself in this repo, the home repo, the docs, the web or the CLI. Find it, then show what you found (a link, a file, command output) with a short multiple-choice question and your recommendation. Ask him only for what only he can give: a preference, a decision, an approval, or something behind his own sign-in. He works from his phone and by voice, so keep it short.
 - **Only true things.** Never invent a fact, number, plan or feeling for Casper. If a claim is not in his notes, ask him.
 - **Story first.** The home page is a first-person story, not a résumé. Do not copy work-page bullets onto it. See `CONTENT_SPEC.md`.
 - **His voice** (`me/voice.md` in the home repo): warm rather than stiff, every sentence with a purpose, no hedging words ("probably", "I think"), colons rather than dashes, British spelling, no forced charm.
