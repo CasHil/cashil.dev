@@ -3,6 +3,7 @@ import fs from "fs";
 import path from "path";
 import Marked, { stripMarkers } from "./components/common/Marked";
 import { translations } from "./i18n/translations";
+import { allStrings } from "./i18n/all-strings";
 
 const design = fs.readFileSync(path.resolve(__dirname, "../DESIGN.md"), "utf-8");
 
@@ -14,13 +15,6 @@ function limit(name: string): number {
 
 const words = (text: string) => stripMarkers(text).trim().split(/\s+/).filter(Boolean).length;
 const markers = (text: string) => [...text.matchAll(/\*\*(.+?)\*\*/g)].map((m) => m[1]);
-
-function allStrings(value: unknown): string[] {
-  if (typeof value === "string") return [value];
-  if (Array.isArray(value)) return value.flatMap(allStrings);
-  if (value && typeof value === "object") return Object.values(value).flatMap(allStrings);
-  return [];
-}
 
 describe.each(Object.entries(translations))("design language limits (%s)", (_language, t) => {
   test("clarity: the hero fits its budget", () => {
