@@ -10,10 +10,9 @@ test.each([
   ["degrees", degrees],
 ] as const)("%s are newest first and never end before they start", (_name, facts) => {
   const starts = facts.map((fact) => fact.start);
-  expect(starts).toEqual([...starts].sort().reverse());
-  for (const fact of facts) {
-    if ("end" in fact) expect(fact.end >= fact.start).toBe(true);
-  }
+  expect(starts).toEqual(starts.toSorted().toReversed());
+  const endsBeforeStart = facts.filter((fact) => "end" in fact && fact.end < fact.start);
+  expect(endsBeforeStart).toEqual([]);
 });
 
 test("the short version derives its years from the facts", () => {

@@ -1,5 +1,3 @@
-// Compiles scripts/site-data.ts (the site copy and contact links) to plain ESM with Vite,
-// so Node scripts read exactly what the site renders.
 import { build } from "vite";
 import fs from "node:fs";
 import path from "node:path";

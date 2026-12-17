@@ -1,5 +1,3 @@
-// Turns the site copy in src/i18n into the LaTeX source of the PDF CVs, so the PDF and
-// the web CV cannot drift apart. Run through scripts/build-cv.mjs (pnpm run build:cv).
 import fs from "node:fs";
 import path from "node:path";
 import { loadSiteData, root } from "./load-translations.mjs";
@@ -25,10 +23,11 @@ function entry(heading, dates, subheading, lines) {
   ].join("\n");
 }
 
+const bare = (url) => url.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "");
+
 function document(site, language) {
   const t = site.translations[language];
   const { EMAIL, GITHUB_URL, LINKEDIN_URL, SITE_URL } = site;
-  const bare = (url) => url.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "");
   const dates = (item) => `${item.startDate} ${t.workExperience.to} ${item.endDate}`;
 
   const experience = t.workExperience.items
@@ -129,7 +128,6 @@ ${skills}
 `;
 }
 
-/** Writes both .tex files and returns their paths. */
 export async function writeCvTex() {
   const site = await loadSiteData();
   fs.mkdirSync(path.join(root, "cv"), { recursive: true });

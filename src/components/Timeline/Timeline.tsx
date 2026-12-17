@@ -5,7 +5,6 @@ import TimelineItem from "./TimelineItem";
 interface TimelineProps {
   data: Entry[];
   lead?: "title" | "subtitle";
-  /** One more row after the items, laid out like them. */
   children?: ReactNode;
 }
 

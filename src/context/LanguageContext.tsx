@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useState, ReactNode } from "react";
 import { Language, TranslationDictionary, translations } from "../i18n/translations";
 
 interface LanguageContextType {
@@ -7,23 +7,17 @@ interface LanguageContextType {
   t: TranslationDictionary;
 }
 
-// The copy files keep straight apostrophes, which the prose linter requires.
-// The page shows typographic ones: master's becomes master’s. "ABN AMRO" and
-// "De Lage Waard" never break across two lines.
-function typeset<T>(value: T): T {
-  if (typeof value === "string") {
-    return value
-      .replace(/(?<=\p{L})'(?=\p{L})/gu, "\u2019")
-      .replace(/ABN AMRO/g, "ABN\u00a0AMRO")
-      .replace(/De Lage Waard/g, "De\u00a0Lage\u00a0Waard") as T;
-  }
-  if (Array.isArray(value)) return value.map(typeset) as T;
-  if (value && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, entry]) => [key, typeset(entry)])
-    ) as T;
-  }
-  return value;
+function typesetText(text: string): string {
+  return text
+    .replace(/(?<=\p{L})'(?=\p{L})/gu, "\u2019")
+    .replace(/ABN AMRO/g, "ABN\u00a0AMRO")
+    .replace(/De Lage Waard/g, "De\u00a0Lage\u00a0Waard");
+}
+
+function typeset(dictionary: TranslationDictionary): TranslationDictionary {
+  return JSON.parse(JSON.stringify(dictionary), (_key, value: unknown) =>
+    typeof value === "string" ? typesetText(value) : value
+  );
 }
 
 const typesetTranslations: Record<Language, TranslationDictionary> = {
@@ -31,28 +25,36 @@ const typesetTranslations: Record<Language, TranslationDictionary> = {
   nl: typeset(translations.nl),
 };
 
+function isLanguage(value: string | null): value is Language {
+  return value === "en" || value === "nl";
+}
+
+function initialLanguage(): Language {
+  if (typeof window === "undefined") return "en";
+  const asked = new URLSearchParams(window.location.search).get("lang");
+  if (isLanguage(asked)) return asked;
+  const saved = localStorage.getItem("lang");
+  if (isLanguage(saved)) return saved;
+  return navigator.language.toLowerCase().startsWith("nl") ? "nl" : "en";
+}
+
+function applyLanguage(language: Language) {
+  if (typeof window === "undefined") return;
+  document.documentElement.lang = language;
+  localStorage.setItem("lang", language);
+}
+
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(() => {
-    if (typeof window === "undefined") return "en";
-    // A link can ask for a language, as informatica.cashil.dev does with ?lang=nl.
-    const asked = new URLSearchParams(window.location.search).get("lang");
-    if (asked === "en" || asked === "nl") return asked;
-    const saved = localStorage.getItem("lang") as Language | null;
-    if (saved === "en" || saved === "nl") return saved;
-    // Detect Dutch browser preference if available
-    const browserLang = navigator.language.toLowerCase();
-    if (browserLang.startsWith("nl")) return "nl";
-    return "en";
+    const initial = initialLanguage();
+    applyLanguage(initial);
+    return initial;
   });
 
-  useEffect(() => {
-    document.documentElement.lang = language;
-    localStorage.setItem("lang", language);
-  }, [language]);
-
   const setLanguage = (lang: Language) => {
+    applyLanguage(lang);
     setLanguageState(lang);
   };
 

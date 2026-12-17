@@ -1,6 +1,3 @@
-// What the browser tab, a bookmark and a search engine see of a page.
-// index.html holds the home page's values, so a visitor without JavaScript and
-// the first paint are right; from there every route and language sets its own.
 
 import type { TranslationDictionary } from "../../i18n/translations";
 import { SITE_URL } from "./links";
@@ -13,11 +10,9 @@ function meta(selector: string, content: string) {
 export interface Head {
   title: string;
   description: string;
-  /** The address search engines should keep, or null for a page they should not keep. */
   url: string | null;
 }
 
-/** The head of the page at ROUTES[index], or of the 404 page when index is -1. */
 export function headFor(index: number, t: TranslationDictionary): Head {
   const titles: Record<string, string> = {
     "/": t.meta.home,
@@ -53,7 +48,6 @@ export function setHead({ title, description, url }: Head) {
     return;
   }
 
-  // A path that does not exist has no address worth keeping.
   canonical?.remove();
   if (!robots) {
     robots = document.createElement("meta");

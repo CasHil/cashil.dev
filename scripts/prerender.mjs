@@ -1,10 +1,3 @@
-// Writes every page of the built site as its own HTML file, so a crawler that
-// runs no JavaScript (ClaudeBot, PerplexityBot and, almost always, GPTBot)
-// reads the page and not an empty <div id="root">. Also writes sitemap.xml and
-// a 404 page. Runs after `vite build` and `vite build --ssr` (see package.json).
-//
-// Cloudflare Pages serves dist/education.html at /education, and 404.html with
-// status 404 for any address that has no file.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -19,7 +12,6 @@ const SITE = "https://cashil.dev";
 const escape = (text) =>
   text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-/** Puts `value` into the one place `pattern` finds, or fails the build. */
 function swap(html, pattern, value, what) {
   if (!(typeof pattern === "string" ? html.includes(pattern) : pattern.test(html))) throw new Error(`prerender: index.html has no ${what}`);
   return html.replace(pattern, value);

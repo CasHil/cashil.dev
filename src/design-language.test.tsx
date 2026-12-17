@@ -4,7 +4,6 @@ import path from "path";
 import Marked, { stripMarkers } from "./components/common/Marked";
 import { translations } from "./i18n/translations";
 
-// Enforces the limits in DESIGN.md. If copy does not fit, cut the copy.
 const design = fs.readFileSync(path.resolve(__dirname, "../DESIGN.md"), "utf-8");
 
 function limit(name: string): number {

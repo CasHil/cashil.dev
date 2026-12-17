@@ -1,7 +1,5 @@
 import { GITHUB_URL, LINKEDIN_URL } from "./links";
 
-// The marks say where the link goes, so they carry no visible text. Each one is a
-// 44px target with its name for screen readers and as a tooltip.
 const profiles = [
   {
     name: "LinkedIn",

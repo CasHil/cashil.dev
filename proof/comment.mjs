@@ -1,9 +1,3 @@
-// Turns results.json from proof/record.mjs into the PR comment: one line per
-// criterion with its clip. Minimal on purpose: the clip is the evidence.
-//
-//   node proof/comment.mjs <results.json> <clip-base-url> <preview-url> <sha>
-//
-// Prints the Markdown. Exits 1 when a criterion doesn't hold, after printing.
 import fs from 'fs';
 
 export const MARKER = '<!-- pr-proof-clips -->';

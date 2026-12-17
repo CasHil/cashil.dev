@@ -33,9 +33,6 @@ function AppContent({ url }: { url?: string }) {
   );
 }
 
-// The build renders every page to HTML once, at its own address, so a crawler
-// that runs no JavaScript still reads the page (scripts/prerender.mjs). In the
-// browser the router follows the address bar.
 function Router({ url, children }: { url?: string; children: ReactNode }) {
   return url === undefined ? (
     <BrowserRouter>{children}</BrowserRouter>

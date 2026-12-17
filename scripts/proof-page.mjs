@@ -1,19 +1,3 @@
-// The proof for a PR: only what changed, as small before/after crops.
-//
-// CI shoots a build of main into screenshots-before/ and the PR's build
-// into screenshots/ (scripts/screenshot.mjs), then runs this script. It compares
-// each view pixel by pixel and, for every view that changed, crops before and
-// after to the changed area. Unchanged views are left out: Casper judges whether
-// a change is intended and complete from the least evidence that shows it.
-//
-// Writes:
-// - dist/_proof/index.html: the changed views, crops side by side, with links
-//   to the full screenshots;
-// - dist/_proof/all.html: every screenshot of the PR, for when he wants more;
-// - the PR comment (Markdown) to the path given as the third argument, with
-//   {URL} where the preview address goes. It shows at most two crops inline.
-//
-//   node scripts/proof-page.mjs <title> <before-dir> <comment-file>
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -26,13 +10,11 @@ const afterDir = path.join(root, 'screenshots');
 const beforeDir = path.resolve(root, beforeArg);
 const out = path.join(root, 'dist', '_proof');
 
-// Frames caught mid-animation differ from run to run, so they never count.
 const TIMING_DEPENDENT = new Set(['23_mobile_nav_sliding.png']);
-// A view counts as changed when more than this share of its pixels differ.
 const MIN_CHANGED = 0.0002;
 const PAD = 48;
 
-const pngs = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.png')).sort() : []);
+const pngs = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => f.endsWith('.png')).toSorted() : []);
 const shots = pngs(afterDir);
 if (shots.length === 0) {
   console.error('No screenshots in screenshots/: run `pnpm run screenshot` first.');
@@ -41,7 +23,6 @@ if (shots.length === 0) {
 const label = (f) => f.replace(/\.png$/, '').replace(/^\d+_/, '').replace(/_/g, ' ');
 const escape = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-// Both images on one canvas of the larger size, white where one is shorter.
 function onCanvas(png, width, height) {
   const canvas = new PNG({ width, height, fill: true });
   canvas.data.fill(255);
@@ -68,12 +49,10 @@ function compare(file) {
   const changed = pixelmatch(a.data, b.data, diff.data, width, height, { threshold: 0.1 });
   if (changed / (width * height) <= MIN_CHANGED) return null;
 
-  // The smallest box around every changed pixel, plus some context.
   let x0 = width, y0 = height, x1 = 0, y1 = 0;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const i = (y * width + x) * 4;
-      // pixelmatch paints differing pixels red (255, 0, 0).
       if (diff.data[i] === 255 && diff.data[i + 1] === 0 && diff.data[i + 2] === 0) {
         if (x < x0) x0 = x;
         if (x > x1) x1 = x;
@@ -121,8 +100,6 @@ fs.writeFileSync(path.join(out, 'index.html'), page(`${title}: ${headline}`,
 fs.writeFileSync(path.join(out, 'all.html'), page(`${title}: all screenshots`,
   `<main class="all">${shots.map((f) => `<figure><div class="k">${escape(label(f))}</div><a href="full/${f}"><img src="full/${f}" alt="" loading="lazy"></a></figure>`).join('\n')}</main>`));
 
-// The comment: the headline, then the first changed desktop view and the first
-// changed phone view as crops. Everything else is one click away.
 const isPhone = (f) => /mobile|_nl_360/.test(f);
 const inline = [changes.find((c) => !c.isNew && !isPhone(c.file)), changes.find((c) => !c.isNew && isPhone(c.file))].filter(Boolean);
 const lines = [`**${headline}** compared with main.`];

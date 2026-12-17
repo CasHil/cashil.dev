@@ -1,4 +1,3 @@
-import { CSSProperties } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useLanguage } from "../../context/LanguageContext";
 import { useTheme } from "../../context/ThemeContext";
@@ -13,10 +12,6 @@ const navLabel =
 
 const navItemClass = `${navLabel} rounded-full text-on-ink md:text-text-secondary md:hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-ink md:focus-visible:ring-brand touch-manipulation`;
 
-// One navigation, always within reach. On a phone it is a bar at the bottom of
-// the screen, where the thumb is. From 768px it sits in the header, which
-// sticks. At both sizes the items are equally wide, so the sunflower pill
-// can slide to the page you pick.
 export default function Masthead() {
   const { t, language, setLanguage } = useLanguage();
   const { theme, toggleTheme } = useTheme();
@@ -34,10 +29,6 @@ export default function Masthead() {
     "/education": t.nav.education,
     "/cv": t.nav.cv,
   };
-  // The bar holds only the pages of this site. The blog is a site of its own,
-  // so it sits with the utility links on the right and carries an arrow that
-  // says it leaves this site (NN/g on utility navigation, USWDS external link
-  // indicator).
   const navItems = ROUTES.map((to) => ({ to, label: labels[to] }));
   const count = navItems.length;
   const activeIndex = routeIndex(pathname);
@@ -58,8 +49,9 @@ export default function Masthead() {
         >
           <div
             className="relative p-1.5 rounded-full bg-ink md:p-1 md:bg-track md:w-[27rem]"
-            style={{ "--count": count } as CSSProperties}
+            style={{ "--count": count }}
           >
+            {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari drops list semantics from a list without bullets */}
             <ul role="list" className="grid grid-cols-[repeat(var(--count),minmax(0,1fr))]">
               {navItems.map((item) => (
                 <li key={item.to}>
@@ -70,17 +62,12 @@ export default function Masthead() {
               ))}
             </ul>
 
-            {/* The pill is a window one item wide onto a sunflower copy of the
-                bar. The window slides one way and the copy inside it the other,
-                by the same amount, so the labels stand still and each letter
-                turns indigo exactly where the pill covers it. Both are
-                transforms, so the pill never repaints while it moves. */}
             {activeIndex >= 0 && (
               <div
                 aria-hidden="true"
                 data-nav-pill
                 className="nav-pill pointer-events-none absolute inset-y-1.5 left-1.5 w-[calc((100%-0.75rem)/var(--count))] md:inset-y-1 md:left-1 md:w-[calc((100%-0.5rem)/var(--count))] overflow-hidden isolate rounded-full bg-accent text-ink-fixed"
-                style={{ "--at": activeIndex } as CSSProperties}
+                style={{ "--at": activeIndex }}
               >
                 <div
                   className="nav-pill-labels grid grid-cols-[repeat(var(--count),minmax(0,1fr))]"
@@ -122,9 +109,6 @@ export default function Masthead() {
             onClick={() => setLanguage(other.code)}
             className={`inline-flex items-center min-h-[44px] px-2 md:px-3 text-[15px] ${quiet}`}
           >
-            {/* Below 400px the header also holds the blog link, so the
-                language shows as its code there; the full name stays the
-                accessible name. */}
             <span aria-hidden="true" className="min-[400px]:hidden">
               {other.code.toUpperCase()}
             </span>

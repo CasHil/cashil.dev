@@ -1,13 +1,3 @@
-// Plays each acceptance criterion of a PR on a running site and records it as
-// a short clip.
-//
-//   node proof/record.mjs <base-url> <pr-body-file> <out-dir>
-//
-// Writes <out-dir>/<n>.gif per criterion that ran, and <out-dir>/results.json:
-// { warnings, criteria: [{ n, title, path, options, steps, ok, error, clip }] }.
-// results.json is the contract with whatever shows the clips (the PR comment
-// now, a review page later). Exits 0 even when a criterion fails: the caller
-// decides, after it has posted the clips.
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
@@ -27,7 +17,6 @@ const PHONE = { width: 390, height: 844 };
 const STEP_PAUSE = 500;
 const TIMEOUT = 5000;
 
-// A dot that follows the mouse, so a clip shows where the visitor clicks.
 const CURSOR = `
   addEventListener('DOMContentLoaded', () => {
     const dot = document.createElement('div');
@@ -39,8 +28,6 @@ const CURSOR = `
     addEventListener('mouseup', () => { dot.style.transform = ''; }, true);
   });`;
 
-// The element a visitor means by some text: a button or link with that name
-// first, then a form field with that label, then any text.
 async function find(page, text) {
   for (const locator of [
     page.getByRole('button', { name: text }),
@@ -60,7 +47,6 @@ async function moveTo(page, locator) {
   if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 15 });
 }
 
-// Outline what a "see" step found, briefly, so the clip shows it.
 async function mark(locator) {
   await locator.evaluate((el) => {
     const old = el.style.outline;
@@ -107,15 +93,15 @@ async function run(page, step, origin) {
       const el = page.getByText(a).filter({ visible: true });
       await page.waitForTimeout(300);
       if ((await el.count()) > 0) throw new Error(`Expected not to see "${a}", but it is on the page.`);
-      return;
+      return undefined;
     }
     case 'wait':
       return page.waitForTimeout(a);
+    default:
+      throw new Error('Unknown step: ' + String(step.verb));
   }
 }
 
-// The clip starts once the page has loaded, at 12 frames a second and 720 px
-// wide (phones at their own width): small enough to load inline in a comment.
 function toGif(video, start, gif, width) {
   execFileSync('ffmpeg', [
     '-loglevel', 'error', '-y', '-ss', start.toFixed(2), '-i', video,
@@ -125,7 +111,6 @@ function toGif(video, start, gif, width) {
 }
 
 const { criteria, warnings } = parseCriteria(fs.readFileSync(bodyFile, 'utf8'));
-// CHROMIUM_PATH: use a browser that is already installed (local runs).
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
 const results = [];
 
@@ -134,7 +119,7 @@ for (const [i, c] of criteria.entries()) {
   const result = { n, title: c.title, path: c.path, options: c.options, steps: c.steps.map((s) => s.source), ok: false, error: c.error, clip: null };
   results.push(result);
   if (c.error) {
-    console.log(`${n}. ${c.title}: ${c.error}`);
+    console.log(`${n}. ${c.title}: ${String(c.error)}`);
     continue;
   }
 
@@ -166,7 +151,7 @@ for (const [i, c] of criteria.entries()) {
         await run(page, step, base);
       } catch (e) {
         const first = e.message.split('\n')[0];
-        throw new Error(first.startsWith('Expected') ? first : `Step ${step.source}: ${first}`);
+        throw new Error(first.startsWith('Expected') ? first : `Step ${step.source}: ${first}`, { cause: e });
       }
       await page.waitForTimeout(STEP_PAUSE);
     }

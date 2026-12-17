@@ -1,4 +1,3 @@
-/** @type {import('tailwindcss').Config} */
 module.exports = {
   darkMode: "class",
   content: ["./src/**/!(*.test).{js,jsx,ts,tsx}", "./index.html"],
@@ -47,7 +46,6 @@ module.exports = {
         ],
       },
     },
-    // Only the colours of the design language exist. See DESIGN.md.
     colors: {
       transparent: "transparent",
       current: "currentColor",

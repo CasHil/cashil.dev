@@ -1,26 +1,8 @@
-// Reads the acceptance criteria out of a PR description.
-//
-// The format (agents write it, extracted from the conversation that asked for
-// the change):
-//
-//   ## Criteria
-//
-//   1. **The copy button confirms the copy**
-//      Page: / (phone, dark, nl)
-//      - click "Copy"
-//      - see "Copied"
-//
-// Each criterion is a title, a page with optional options in brackets, and the
-// steps a visitor takes. See proof/README.md for the steps.
-//
-// This folder has no imports from the site, so it can move into its own repo.
 
 export const SOFT_LIMIT = 3;
 export const ALLOW_MORE = '<!-- proof: allow-more -->';
 const PAGE_OPTIONS = new Set(['phone', 'dark', 'nl', 'en']);
 
-// Returns { criteria, warnings }. A criterion with a problem keeps the problem
-// in `error`, so the recorder can report it next to the others.
 export function parseCriteria(body = '') {
   const text = body.replace(/\r\n/g, '\n');
   const section = text.match(/^##\s+Criteria\s*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m);
@@ -61,7 +43,7 @@ export function parseCriteria(body = '') {
 
   for (const c of criteria) {
     if (!c.path) c.error ??= 'No "Page:" line.';
-    else if (!c.path.startsWith('/')) c.error ??= `Page "${c.path}" should be a path on the site, starting with /.`;
+    else if (!c.path.startsWith('/')) c.error ??= `Page "${String(c.path)}" should be a path on the site, starting with /.`;
     if (c.steps.length === 0) c.error ??= 'No steps.';
   }
   if (criteria.length === 0) warnings.push('The "## Criteria" section has no numbered criteria.');
@@ -76,7 +58,6 @@ export function parseCriteria(body = '') {
 
 const quoted = (s) => [...s.matchAll(/"([^"]*)"|“([^”]*)”/g)].map((m) => m[1] ?? m[2]);
 
-// The steps a visitor can take. Text in quotes is what they see on the page.
 export const STEPS = {
   'go to': { args: 1, example: 'go to "/education"' },
   click: { args: 1, example: 'click "Copy"' },
@@ -92,7 +73,7 @@ export const STEPS = {
 export function parseStep(source) {
   const s = source.trim().replace(/`/g, '"');
   const verb = Object.keys(STEPS)
-    .sort((a, b) => b.length - a.length)
+    .toSorted((a, b) => b.length - a.length)
     .find((v) => s.toLowerCase().startsWith(v + ' ') || s.toLowerCase() === v);
   if (!verb) {
     return { error: `Unknown step "${source}". Known: ${Object.values(STEPS).map((v) => v.example).join('; ')}.` };
