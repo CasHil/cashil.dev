@@ -61,13 +61,14 @@ jobs:
 
       # Dead links: every link in the built site, internal and external, must
       # answer. 403/429/999 mean a site blocks bots, not a dead page. LinkedIn
-      # refuses all bots, so it is skipped.
+      # refuses all bots, so it is skipped. Pages serves /education from
+      # education.html, hence the fallback extension.
       - name: Dead links
         uses: lycheeverse/lychee-action@v2
         with:
           args: >-
             --no-progress --max-retries 3 --retry-wait-time 5 --timeout 20
-            --accept '200..=299,403,429,999' --exclude 'linkedin\.com'
+            --accept '200..=299,403,429,999' --exclude 'linkedin\.com' --fallback-extensions html
             --root-dir "${{ github.workspace }}/dist" 'dist/**/*.html'
           fail: true
           jobSummary: true
