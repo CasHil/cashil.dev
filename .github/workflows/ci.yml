@@ -56,6 +56,10 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # The page check in `pnpm run check` drives the built site in Chromium.
+      - name: Install Chromium for the page check
+        run: pnpm exec playwright install --with-deps chromium
+
       - name: Check (the same command as locally)
         run: pnpm run check
 
@@ -141,6 +145,25 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist --project-name=casperhildebrand
+
+  # PR size: over 400 changed lines (lockfiles, the lint baseline and images don't
+  # count) fails, unless the description says why it can't be split. Runs on
+  # description edits too, so adding that reason clears it.
+  size:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: PR size cap
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: node scripts/pr-size.mjs HEAD^1
 
   # Criteria clips (proof/): each acceptance criterion in the PR description is
   # played on the PR's preview and recorded as a short clip, posted in one

@@ -28,6 +28,10 @@ shows that isn't in the Summary, or one it misses, means the PR isn't done.
 
 <!-- Add test or check output here when the change isn't visible. -->
 
+<!-- Over 400 changed lines (lockfiles, lint/baseline.json and images don't count)?
+Split it. If it really can't be split, add a "## Why this can't be split" section
+with the reason, or CI's size check fails. -->
+
 ## Merge Danger
 
 **Door:** <!-- one-way or two-way; merging deploys to production -->

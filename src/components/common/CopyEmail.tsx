@@ -33,14 +33,14 @@ export default function CopyEmail() {
       onClick={copy}
       onPointerLeave={leave}
       onBlur={leave}
-      aria-label={`${EMAIL}, ${t.contact.copyHint}`}
       className="group inline-flex items-center gap-3 min-h-[44px] text-left rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
     >
       <span className="text-lg sm:text-xl font-semibold text-text-primary underline decoration-2 underline-offset-4 decoration-text-primary/30 dark:decoration-accent group-hover:decoration-text-primary transition-colors">
         {EMAIL}
       </span>
-      <span aria-hidden="true" className="inline-flex items-center gap-1.5 text-sm font-semibold text-text-muted group-hover:text-text-primary transition-colors">
-        <span className="relative h-5 w-5">
+      {" "}
+      <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-text-muted group-hover:text-text-primary transition-colors">
+        <span aria-hidden="true" className="relative h-5 w-5">
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -69,6 +69,7 @@ export default function CopyEmail() {
             {t.contact.copyHint}
           </span>
           <span
+            aria-hidden="true"
             className={`absolute left-0 top-0 whitespace-nowrap text-text-primary transition-opacity duration-100 ${copied ? "opacity-100" : "opacity-0"}`}
           >
             {t.contact.copied}
