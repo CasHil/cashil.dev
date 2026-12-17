@@ -54,6 +54,8 @@ Assume you see only the files you open, copy the nearest example and take the sh
 | English and Dutch have the same entries and list lengths, and no sentence is left in English on the Dutch site | `src/i18n/parity.test.ts` (names and titles that are the same in both are listed there) |
 | Every page passes axe (WCAG 2.2 AA plus best practices) in both languages, both themes, at desktop and phone width | `scripts/page-check.mjs` (`pnpm run check:pages`, last step of `pnpm run check`); each failure links its fix |
 | Performance budgets: the JS and CSS bundles (gzipped) and each page's total transfer stay under `budgets.json` | `scripts/page-check.mjs`; the budget may not rise in the PR that needs it (it is a door) |
+| No dependency with a known high or critical vulnerability; packages shipped to visitors use a permissive licence; no strong copyleft (GPL, AGPL, SSPL) anywhere | `scripts/dependency-check.mjs` (`pnpm audit` and `pnpm licenses`), in `pnpm run check` |
+| A PR changes at most 400 lines (lockfiles, the lint baseline and images don't count), unless its description has a "Why this can't be split" section | `scripts/pr-size.mjs`, the `size` job in `.github/workflows/ci.yml` |
 | No dead links on the built site, internal or external | lychee (`Dead links` step in `.github/workflows/ci.yml`) |
 | CI and local checks are the same | `.github/workflows/ci.yml` runs `pnpm run check` |
 | Every PR carries the least proof that shows the change: a preview deploy and a PR comment with only the views that differ from main, cropped, before next to after | `.github/workflows/ci.yml` (`scripts/screenshot.mjs`, `scripts/proof-page.mjs`) |
