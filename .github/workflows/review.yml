@@ -1,0 +1,50 @@
+name: Review
+
+# A second pair of eyes before Casper sees the PR: Claude reviews the diff against
+# REVIEW.md and posts inline comments on real problems only. It never approves or
+# blocks; CI and the merge gate do that. Runs on Casper's Claude subscription
+# (secret CLAUDE_CODE_OAUTH_TOKEN, from `claude setup-token`); without the secret the
+# job skips. Fork PRs get no secrets and skip too.
+
+on:
+  pull_request:
+    types: [opened, ready_for_review, reopened]
+
+concurrency:
+  group: review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: github.event.pull_request.draft == false && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: read
+      id-token: write
+    steps:
+      - name: Is the reviewer set up?
+        id: token
+        env:
+          TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          if [ -n "$TOKEN" ]; then echo "set=true" >> "$GITHUB_OUTPUT"; else echo "::notice::No CLAUDE_CODE_OAUTH_TOKEN secret, so no AI review."; fi
+
+      - uses: actions/checkout@v7
+        if: steps.token.outputs.set == 'true'
+        with:
+          fetch-depth: 1
+
+      - uses: anthropics/claude-code-action@v1
+        if: steps.token.outputs.set == 'true'
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          plugin_marketplaces: "https://github.com/anthropics/claude-plugins-official.git"
+          plugins: "code-review@claude-plugins-official"
+          prompt: "/code-review:code-review --comment ${{ github.repository }}/pull/${{ github.event.pull_request.number }}"
+          claude_args: |
+            --allowedTools "mcp__github_inline_comment__create_inline_comment"
+            --max-turns 30
+            --append-system-prompt "Besides correctness, review this PR against every item in REVIEW.md at the repository root. Post only real problems, each with the line and a concrete fix. Never approve, and never comment on what a linter or the checks in AGENTS.md already enforce."

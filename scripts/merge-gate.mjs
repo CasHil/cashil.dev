@@ -14,6 +14,7 @@ const ONE_WAY_DOORS = [
   /^lint\/guardrails\.mjs$/,
   /^scripts\/(lint-ratchet|mutate-changed)\./,
   /^stryker\.config\.json$/,
+  /^REVIEW\.md$/,
 ];
 const BASELINE = 'lint/baseline.json';
 const GREEN = new Set(['success', 'skipped', 'neutral']);
