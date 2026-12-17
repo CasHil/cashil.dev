@@ -23,11 +23,13 @@
     "build:cv": "node scripts/build-cv.mjs",
     "audit:ux": "npx -y impeccable detect dist",
     "screenshot": "node scripts/screenshot.mjs",
-    "check": "node scripts/lint-ratchet.mjs && pnpm run lint:deps && node scripts/lint-copy.js && node scripts/lint-prose.mjs && vitest run && node --test proof/tests.mjs && pnpm run build",
+    "check:pages": "node scripts/page-check.mjs",
+    "check": "node scripts/lint-ratchet.mjs && pnpm run lint:deps && node scripts/lint-copy.js && node scripts/lint-prose.mjs && vitest run && node --test proof/tests.mjs && pnpm run build && node scripts/page-check.mjs",
     "deploy": "wrangler pages deploy dist --project-name casperhildebrand",
     "stats": "node scripts/stats.mjs"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
     "@testing-library/jest-dom": "^6.9.1",

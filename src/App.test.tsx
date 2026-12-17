@@ -290,6 +290,13 @@ test("clicking the email address copies it and says so", async () => {
   expect((await screen.findAllByRole("status")).some((s) => s.textContent === "Copied")).toBe(true);
 });
 
+test("the email button is named by what it shows: the address and the hint, not the hidden \"Copied\"", () => {
+  localStorage.setItem("lang", "en");
+  window.history.pushState({}, "", "/");
+  render(<App />);
+  expect(screen.getAllByRole("button", { name: "hello@cashil.dev Copy" }).length).toBeGreaterThan(0);
+});
+
 test("the teaching role links to the lessons site", () => {
   window.history.pushState({}, "", "/work-experience");
   render(<App />);
