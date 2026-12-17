@@ -62,9 +62,8 @@ missing section, or one without numbered criteria or a `None:` line, fails the j
 **More than three** fails with "looks like two changes, so split the PR". When it
 really is one change, add `<!-- proof: allow-more -->` to the description.
 
-Each clip captions the step it is playing at the top of the page, and ends on a
-green caption when the criterion holds or a red one with the reason when it
-doesn't. The caption is drawn with CSS, so `see` and `not see` never match it.
+Each clip captions the step it plays and ends on a green caption, or a red one with
+the reason. Captions are CSS, so `see` and `not see` never match them.
 
 ## Running it
 
