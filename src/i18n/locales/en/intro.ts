@@ -22,9 +22,9 @@ export const enIntro: IntroTranslations = {
     },
     lessons: {
       title: "Computer science lessons",
-      text: "258 free lessons for Dutch secondary schools, each with slides, a lesson plan and a worksheet.",
+      text: "254 free lessons in Dutch for secondary schools, each with slides, a lesson plan and a worksheet.",
       button: "See the lessons",
-      alt: "Slides from a lesson on binary search",
+      alt: "A slide from a Dutch lesson on binary search",
     },
   },
   workHeading: "The short version",

@@ -22,7 +22,7 @@ export const nlIntro: IntroTranslations = {
     },
     lessons: {
       title: "Informaticalessen",
-      text: "258 gratis lessen informatica voor havo en vwo, elk met slides, een lesplan en een werkblad.",
+      text: "254 gratis lessen informatica voor havo en vwo, elk met slides, een lesplan en een werkblad.",
       button: "Bekijk de lessen",
       alt: "Slides uit een les over binair zoeken",
     },

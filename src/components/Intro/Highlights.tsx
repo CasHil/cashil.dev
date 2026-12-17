@@ -9,11 +9,17 @@ import { BLOG_URL, LESSONS_URL, secondaryButton } from "../common/links";
 export default function Highlights() {
   const { t } = useLanguage();
   const items = [
-    { ...t.intro.highlights.blog, href: BLOG_URL, image: "/images/highlights/blog.jpg" },
+    {
+      ...t.intro.highlights.blog,
+      href: BLOG_URL,
+      image: "/images/highlights/blog.jpg",
+      hrefLang: "en",
+    },
     {
       ...t.intro.highlights.lessons,
       href: LESSONS_URL,
       image: "/images/highlights/lessons.jpg",
+      hrefLang: "nl",
     },
   ];
 
@@ -41,6 +47,7 @@ export default function Highlights() {
             <p className="mt-2 text-lg leading-relaxed text-text-secondary max-w-[40ch]">{item.text}</p>
             <a
               href={item.href}
+              hrefLang={item.hrefLang}
               data-external-link
               aria-label={`${item.button} ${t.nav.otherSite}`}
               className={`${secondaryButton} mt-5 self-start gap-1.5`}
