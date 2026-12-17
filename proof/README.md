@@ -14,21 +14,31 @@ Agents write them, from the conversation that asked for the change: what the per
 who asked would check once it's merged. One criterion is one behaviour, shown in as
 few steps as possible.
 
+They are acceptance tests, and they come first: write them into the PR description
+before any code, so Casper can review what "done" means before there is a diff, and
+so they fail until the change exists.
+
 ```md
 ## Criteria
 
 1. **The copy button confirms the copy**
-   Page: /
-   - click "Copy"
-   - see "Copied"
+   Given /
+   - When click "Copy"
+   - Then see "Copied"
 
 2. **The Dutch work page reads well on a phone**
-   Page: /work-experience (phone, nl, dark)
-   - see "Werkervaring"
+   Given /work-experience (phone, nl, dark)
+   - Then see "Werkervaring"
 ```
 
-`Page:` is a path on the site. Options in brackets: `phone` (390 × 844), `dark`,
-`nl` or `en` (default: desktop 1280 × 800, light, English).
+`Given` (or `Page:`) is a path on the site. Options in brackets: `phone` (390 × 844),
+`dark`, `nl` or `en` (default: desktop 1280 × 800, light, English), and `kept`.
+`When`, `Then` and `And` in front of a step are optional and only read well.
+
+**A criterion must fail on main.** After recording, CI replays each criterion that
+held on production (`casperhildebrand.pages.dev`, built from main). If it holds
+there too, it doesn't show this change and fails with "Already holds on main". A
+criterion that guards behaviour that must keep working gets `kept` and skips this.
 
 | Step | Does |
 | --- | --- |
@@ -54,7 +64,7 @@ to the description.
 The `clips` job in `.github/workflows/ci.yml` runs after the preview deploy, and again
 when the description is edited (without rebuilding):
 
-1. `record.mjs <preview-url> <body-file> <out-dir>` plays each criterion with
+1. `record.mjs <preview-url> <body-file> <out-dir> [<main-url>]` plays each criterion with
    Playwright, records a video, trims it to start once the page has loaded and turns
    it into a GIF (12 fps, 720 px wide). It writes `results.json`, the contract with
    whatever shows the clips.

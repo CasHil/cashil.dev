@@ -76,3 +76,18 @@ await test('the comment shows each clip and fails when one does not hold', () =>
   assert.match(markdown, /src="https:\/\/clips\/1.gif" width="560"/);
   assert.match(markdown, /src="https:\/\/clips\/2.gif" width="300"/);
 });
+
+await test('reads Given, When and Then as the page and the steps', () => {
+  const { criteria } = parseCriteria(`## Criteria
+
+1. **The copy button confirms the copy**
+   Given / (phone, kept)
+   - When click "Copy"
+   - Then see "Copied"
+   - And not see "Error"
+`);
+  assert.equal(criteria[0].error, null);
+  assert.equal(criteria[0].path, '/');
+  assert.deepEqual(criteria[0].options, { phone: true, kept: true });
+  assert.deepEqual(criteria[0].steps.map((s) => [s.verb, s.args]), [['click', ['Copy']], ['see', ['Copied']], ['not see', ['Error']]]);
+});

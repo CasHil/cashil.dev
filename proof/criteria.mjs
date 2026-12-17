@@ -1,7 +1,9 @@
 
 export const SOFT_LIMIT = 3;
 export const ALLOW_MORE = '<!-- proof: allow-more -->';
-const PAGE_OPTIONS = new Set(['phone', 'dark', 'nl', 'en']);
+const PAGE_OPTIONS = new Set(['phone', 'dark', 'nl', 'en', 'kept']);
+const GIVEN = /^(?:Page:|Given(?:\s+page)?)\s*(\S+)(?:\s*\(([^)]*)\))?\s*$/i;
+const KEYWORD = /^(?:when|then|and)\s+/i;
 
 export function parseCriteria(body = '') {
   const text = body.replace(/\r\n/g, '\n');
@@ -24,7 +26,7 @@ export function parseCriteria(body = '') {
       continue;
     }
     if (!current) continue;
-    const page = line.match(/^Page:\s*(\S+)(?:\s*\(([^)]*)\))?\s*$/i);
+    const page = line.match(GIVEN);
     if (page) {
       current.path = page[1].replace(/^`|`$/g, '');
       for (const option of (page[2] || '').split(',').map((o) => o.trim().toLowerCase()).filter(Boolean)) {
@@ -71,7 +73,7 @@ export const STEPS = {
 };
 
 export function parseStep(source) {
-  const s = source.trim().replace(/`/g, '"');
+  const s = source.trim().replace(/`/g, '"').replace(KEYWORD, '');
   const verb = Object.keys(STEPS)
     .toSorted((a, b) => b.length - a.length)
     .find((v) => s.toLowerCase().startsWith(v + ' ') || s.toLowerCase() === v);

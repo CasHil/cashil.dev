@@ -4,9 +4,9 @@ import { execFileSync } from 'child_process';
 import { chromium } from 'playwright';
 import { parseCriteria } from './criteria.mjs';
 
-const [base, bodyFile, outArg = 'proof-clips'] = process.argv.slice(2);
+const [base, bodyFile, outArg = 'proof-clips', before] = process.argv.slice(2);
 if (!base || !bodyFile) {
-  console.error('Usage: node proof/record.mjs <base-url> <pr-body-file> <out-dir>');
+  console.error('Usage: node proof/record.mjs <base-url> <pr-body-file> <out-dir> [<main-url>]');
   process.exit(2);
 }
 const out = path.resolve(outArg);
@@ -102,6 +102,48 @@ async function run(page, step, origin) {
   }
 }
 
+function contextOptions(c) {
+  const viewport = c.options.phone ? PHONE : DESKTOP;
+  return {
+    viewport,
+    isMobile: !!c.options.phone,
+    hasTouch: !!c.options.phone,
+    locale: c.options.nl ? 'nl-NL' : 'en-GB',
+    colorScheme: c.options.dark ? 'dark' : 'light',
+  };
+}
+
+function storeSettings(settings) {
+  for (const [k, v] of Object.entries(settings)) localStorage.setItem(k, v);
+}
+
+const settingsFor = (c) => ({ lang: c.options.nl ? 'nl' : 'en', theme: c.options.dark ? 'dark' : 'light' });
+
+async function holdsOn(origin, c) {
+  const context = await browser.newContext(contextOptions(c));
+  await context.addInitScript(storeSettings, settingsFor(c));
+  const page = await context.newPage();
+  try {
+    await page.goto(new URL(c.path, origin).href, { waitUntil: 'load' });
+    for (const step of c.steps) await run(page, step, origin);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    await context.close();
+  }
+}
+
+async function failIfAlreadyOnMain(result, c) {
+  if (!before || !result.ok || c.options.kept) return;
+  if (!(await holdsOn(before, c))) return;
+  result.ok = false;
+  result.error =
+    `Already holds on main (${before}), so it doesn't show this change. ` +
+    'Write the criterion before the code, from what should be new, and watch it fail first. ' +
+    'If it guards behaviour that must keep working, add "kept" to its page options.';
+}
+
 function toGif(video, start, gif, width) {
   execFileSync('ffmpeg', [
     '-loglevel', 'error', '-y', '-ss', start.toFixed(2), '-i', video,
@@ -123,21 +165,11 @@ for (const [i, c] of criteria.entries()) {
     continue;
   }
 
-  const viewport = c.options.phone ? PHONE : DESKTOP;
+  const { viewport } = contextOptions(c);
   const videoDir = fs.mkdtempSync(path.join(out, '.video-'));
-  const context = await browser.newContext({
-    viewport,
-    isMobile: !!c.options.phone,
-    hasTouch: !!c.options.phone,
-    locale: c.options.nl ? 'nl-NL' : 'en-GB',
-    colorScheme: c.options.dark ? 'dark' : 'light',
-    recordVideo: { dir: videoDir, size: viewport },
-  });
+  const context = await browser.newContext({ ...contextOptions(c), recordVideo: { dir: videoDir, size: viewport } });
   const opened = Date.now();
-  const settings = { lang: c.options.nl ? 'nl' : 'en', theme: c.options.dark ? 'dark' : 'light' };
-  await context.addInitScript((s) => {
-    for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v);
-  }, settings);
+  await context.addInitScript(storeSettings, settingsFor(c));
   await context.addInitScript(CURSOR);
   const page = await context.newPage();
   let start = 0;
@@ -172,6 +204,7 @@ for (const [i, c] of criteria.entries()) {
     console.error(`${n}. Could not make the clip: ${e.message}`);
   }
   fs.rmSync(videoDir, { recursive: true, force: true });
+  await failIfAlreadyOnMain(result, c);
   console.log(`${n}. ${c.title}: ${result.ok ? 'holds' : result.error}`);
 }
 
