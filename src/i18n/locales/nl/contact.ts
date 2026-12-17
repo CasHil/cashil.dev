@@ -3,7 +3,7 @@ import { ContactTranslations } from "../../types";
 export const nlContact: ContactTranslations = {
   heading: "Neem contact op",
   availability:
-    "Ik zit goed waar ik zit en zoek geen nieuwe baan, maar voor een goed gesprek sta ik altijd open.",
+    "Ik zoek geen nieuwe baan, maar praat altijd graag over hoe AI ons vak verandert.",
   emailBtn: "Mail me",
   cvBtn: "Download CV (pdf)",
   copyHint: "Kopiëren",

@@ -1,5 +1,6 @@
 import { BrowserRouter } from "react-router-dom";
 import Masthead from "./components/layout/Masthead";
+import OtherSites from "./components/layout/OtherSites";
 import Body from "./components/Body/Body";
 import Footer from "./components/layout/Footer";
 import SwipeNavigationWrapper from "./components/common/SwipeNavigationWrapper";
@@ -19,6 +20,7 @@ function AppContent() {
           {t.nav.skip}
         </a>
 
+        <OtherSites />
         <Masthead />
 
         <div className="relative z-10 max-w-2xl sm:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 pt-6 sm:pt-8">

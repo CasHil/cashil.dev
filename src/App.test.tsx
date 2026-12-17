@@ -273,13 +273,15 @@ test("the header has no menu to open: every route and preference is always visib
   expect(container.querySelectorAll("header button").length).toBe(2);
 });
 
-test("the page bar holds only this site's pages; the blog sits apart, marked as another site", () => {
+test("the page bar holds only this site's pages; his other sites sit apart, marked as other sites", () => {
   localStorage.setItem("lang", "en");
   const { container } = render(<App />);
   const links = [...container.querySelectorAll("header nav ul a")];
   expect(links.map((a) => a.textContent)).toEqual(["Overview", "Work", "Education", "CV"]);
-  const blog = container.querySelector("header a[data-external-link]");
-  expect(blog).not.toBeNull();
+  const external = [...container.querySelectorAll("a[data-external-link]")];
+  expect(external.map((a) => a.getAttribute("href"))).toEqual(["https://blog.cashil.dev", "https://informatica.cashil.dev"]);
+  expect(external.every((a) => a.closest("nav") === null && a.closest("header") === null)).toBe(true);
+  const blog = external[0];
   expect(blog!.closest("nav")).toBeNull();
   expect(blog).toHaveAttribute("href", "https://blog.cashil.dev");
   expect(blog).toHaveAccessibleName("Blog (another site)");

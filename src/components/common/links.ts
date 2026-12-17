@@ -6,6 +6,8 @@ export const GITHUB_URL = "https://github.com/CasHil";
 export const SITE_URL = "https://cashil.dev";
 /** The blog is its own site, built in Casper's home repo (tooling/projects/blog). */
 export const BLOG_URL = "https://blog.cashil.dev";
+/** His free computer science lessons, a site of their own. */
+export const LESSONS_URL = "https://informatica.cashil.dev";
 
 export function cvPdf(language: Language) {
   const fileName =

@@ -3,7 +3,6 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { useLanguage } from "../../context/LanguageContext";
 import { useTheme } from "../../context/ThemeContext";
 import { ROUTES, routeIndex } from "../common/pager";
-import { BLOG_URL } from "../common/links";
 
 const quiet =
   "font-semibold text-text-secondary hover:text-text-primary transition-colors rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand touch-manipulation";
@@ -34,10 +33,8 @@ export default function Masthead() {
     "/education": t.nav.education,
     "/cv": t.nav.cv,
   };
-  // The bar holds only the pages of this site. The blog is a site of its own,
-  // so it sits with the utility links on the right and carries an arrow that
-  // says it leaves this site (NN/g on utility navigation, USWDS external link
-  // indicator).
+  // The bar holds only the pages of this site. His other sites live in the
+  // strip above the header (OtherSites.tsx).
   const navItems = ROUTES.map((to) => ({ to, label: labels[to] }));
   const count = navItems.length;
   const activeIndex = routeIndex(pathname);
@@ -98,31 +95,13 @@ export default function Masthead() {
         </nav>
 
         <div className="flex items-center -mr-3">
-          <a
-            href={BLOG_URL}
-            data-external-link
-            aria-label={`${t.nav.blog} ${t.nav.otherSite}`}
-            className={`inline-flex items-center gap-1 min-h-[44px] px-2 md:px-3 text-[15px] ${quiet}`}
-          >
-            {t.nav.blog}
-            <svg
-              className="h-3.5 w-3.5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2.5}
-              aria-hidden="true"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M7 17L17 7M8 7h9v9" />
-            </svg>
-          </a>
           <button
             type="button"
             lang={other.code}
             onClick={() => setLanguage(other.code)}
             className={`inline-flex items-center min-h-[44px] px-2 md:px-3 text-[15px] ${quiet}`}
           >
-            {/* Below 400px the header also holds the blog link, so the
+            {/* Below 400px space is tight, so the
                 language shows as its code there; the full name stays the
                 accessible name. */}
             <span aria-hidden="true" className="min-[400px]:hidden">

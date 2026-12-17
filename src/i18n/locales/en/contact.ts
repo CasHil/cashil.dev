@@ -3,7 +3,7 @@ import { ContactTranslations } from "../../types";
 export const enContact: ContactTranslations = {
   heading: "Get in touch",
   availability:
-    "I'm happy where I am and not looking for a new job, but I'm always open to a good conversation.",
+    "I'm not looking for a new job, but I'm always happy to talk about how AI is changing engineering.",
   emailBtn: "Email me",
   cvBtn: "Download CV (PDF)",
   copyHint: "Copy",
