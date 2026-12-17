@@ -1,0 +1,41 @@
+{
+  "warnings": [],
+  "criteria": [
+    {
+      "n": 1,
+      "title": "Unknown addresses show the 404 page",
+      "path": "/does-not-exist",
+      "options": {},
+      "steps": [
+        "see \"This address leads nowhere\""
+      ],
+      "ok": false,
+      "error": "Expected to see \"This address leads nowhere\", but it isn't on the page.",
+      "clip": "1.gif"
+    },
+    {
+      "n": 2,
+      "title": "The sitemap lists every page",
+      "path": "/sitemap.xml",
+      "options": {},
+      "steps": [
+        "see \"https://cashil.dev/work-experience\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "2.gif"
+    },
+    {
+      "n": 3,
+      "title": "Pages look the same as before",
+      "path": "/education",
+      "options": {},
+      "steps": [
+        "see \"Delft University of Technology\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "3.gif"
+    }
+  ]
+}
