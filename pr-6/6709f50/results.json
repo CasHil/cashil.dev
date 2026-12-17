@@ -1,0 +1,29 @@
+{
+  "warnings": [],
+  "criteria": [
+    {
+      "n": 1,
+      "title": "The Tikkie entry lists maintenance, features, roadmap and ways of working",
+      "path": "/work-experience",
+      "options": {},
+      "steps": [
+        "see \"help shape the roadmap\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "1.gif"
+    },
+    {
+      "n": 2,
+      "title": "Netcompany and Bexter have the short titles",
+      "path": "/work-experience",
+      "options": {},
+      "steps": [
+        "see \"Software consultant, part-time\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "2.gif"
+    }
+  ]
+}
