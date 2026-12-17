@@ -75,7 +75,7 @@ describe.each(Object.entries(translations))("design language limits (%s)", (_lan
     expect(home.some((marker) => /Tikkie/.test(marker))).toBe(true);
   });
 
-  test("mark what matters: on a panel only the hero headline carries a marker", () => {
+  test("mark what matters: only the hero headline carries a marker in the openings and the contact block", () => {
     const unmarked = [
       t.intro.heroFacts,
       t.workExperience.intro,

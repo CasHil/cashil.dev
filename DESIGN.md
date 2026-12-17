@@ -47,7 +47,7 @@ The site nods to Tikkie, where he works, without wearing its uniform.
 | --- | --- |
 | Museo Sans Rounded, weight 900 | Bricolage Grotesque, weight 800. Friendly and heavy, with its own quirks |
 | Deep indigo with teal buttons | A deeper indigo with sunflower, which was already Casper's colour |
-| Sections with big, soft, tilted corners | Indigo panels with 40px corners, and a photo tilted three degrees |
+| Sections with big, soft, tilted corners | Big heavy type straight on the page, no boxes, and a photo in a rounded square with a sunflower ring |
 | Pill buttons | Pill buttons and a pill navigation |
 | "Ping! Geld binnen." | Short sentences that say one thing, in his voice |
 
@@ -79,10 +79,10 @@ If removing something loses no information, remove it.
 
 Someone who reads only the marked words should still get the story.
 
-- On cream, the marker is a sunflower highlight behind the words. On an indigo panel, the marked words turn sunflower.
+- On cream, the marker is a sunflower highlight behind the words.
 - At most one marker per paragraph or bullet, and at most eight words long.
 - Mark a fact: an employer, a product, a number, a finding. Never an adjective.
-- On a panel only the hero headline carries a marker. Section headings, the facts line, the line under a page title and the contact block never do.
+- Section headings, the facts line, the line under a page title and the contact block never carry a marker. The hero headline carries one.
 - In the dark theme the whole page is indigo, so every marker there is sunflower text.
 - Write a marker in the copy as `**words**`. The `Marked` component renders it. The PDF and the web CV sheet show the same text without it.
 
@@ -91,7 +91,7 @@ Someone who reads only the marked words should still get the story.
 The copy is Casper talking, not a résumé and not a brand.
 
 - First person, written as prose that flows. Join sentences that belong together, and do not start every sentence with "I". A row of short, clipped sentences reads as staccato.
-- Tell the story in the order that makes someone curious: the school that emailed him, the classroom before that, Tikkie now, and what he is curious about next (agentic engineering and the quality of its output).
+- Tell the story as one thread, so a stranger's minute is not wasted: the school that emailed him, but he missed engineering, so Tikkie; coding agents changed that job, so the teacher in him came back to train colleagues. Link beats with "but" and "so", never "and then". The headline gives the whole thread in one line; the story shows it.
 - Character comes from what happened, told plainly. Do not add observations or lessons he did not write himself.
 - Plain words. If a sentence could appear on anyone's site, cut it.
 - Dutch is written as Dutch, not translated.
@@ -104,12 +104,12 @@ The copy is Casper talking, not a résumé and not a brand.
 ## Colour
 
 - **Cream** `#FBF7EC`: the page.
-- **Indigo** `#1F1D52`: text, the panels, the phone navigation bar.
+- **Indigo** `#1F1D52`: text and the phone navigation bar.
 - **Sunflower** `#F2B705`: the filled button, the current page in the navigation, markers, link underlines, bullets, the ring around the photo.
 - **Track** `#F3EDDD`: the strip the navigation sits on from 768px.
 - **Body** `#383664` and **muted** `#5F5D84`: paragraphs and dates. Both pass WCAG AA on cream.
 - **Rule** `#E6DEC9`: hairlines.
-- In dark mode the page is a darker indigo `#12112B`, the panels are a step lighter, and text is cream.
+- In dark mode the page is a darker indigo `#12112B` and text is cream.
 
 The CSS variables live in `src/index.css` as RGB channels so Tailwind opacity modifiers work. Tailwind's own palettes are switched off in `tailwind.config.js`: a colour that is not listed here does not exist.
 
@@ -122,25 +122,25 @@ The CSS variables live in `src/index.css` as RGB channels so Tailwind opacity mo
 
 ## Shape
 
-- Panels: 32px corners on phones, 40px from 640px. One padding for all of them: 24px by 32px on phones, 40px from 640px, 48px from 1024px.
+- No boxes around sections. Type, whitespace and hairlines carry the structure; a box around the hero or the contact block was a way of avoiding that choice (Casper, December 2026).
 - The sections of a page are 40px apart on phones and 48px from 640px, on every page.
 - Buttons and navigation items: full pills.
 - The CV sheet: 24px corners, a border and a shadow. It is the one card.
-- The photo: a rounded square, tilted three degrees, with a sunflower ring. The frame tilts and the photo inside stays level, so it stays sharp. It is the only tilted thing.
+- The photo: a rounded square with a sunflower ring.
 - Lists are divided by 1px hairlines, with one above the first row and one under the last.
 
-These shapes are constants in `src/components/common/links.ts` (`panel`, `pageStack`, `pageTitle`, `panelLead`, `actionRow`, the two buttons). Use them; do not retype the classes.
+These shapes are constants in `src/components/common/links.ts` (`pageStack`, `pageTitle`, `pageLead`, `actionRow`, the two buttons). Use them; do not retype the classes.
 
 ## Components
 
 - **Header:** his name, the navigation, the other language by name and one theme icon.
 - **Navigation:** four pages, equally wide. Blog is not one of them: blog.cashil.dev is a site of its own, so it sits with the language and theme switches in the header, with an arrow that says it leaves this site. The current page is a sunflower pill, which slides between items in 220 to 560ms, depending on how far it has to go (not at all with reduced motion). The row of pages takes the same time on the same curve; both are set in `pager.ts`. The pill is a window one item wide onto a sunflower copy of the bar, so each letter turns indigo exactly where the pill covers it. Nothing animates on first load. On phones it is a fixed indigo bar on a cream strip at the bottom of the screen. From 768px it sits in the sticky header on a quiet track.
-- **Hero panel:** indigo, with the headline, the facts line, the two buttons and the photo.
-- **Page panel:** the work, education and CV pages open with the same indigo panel. From 1024px the title is on the left and the line with the two buttons on the right, so the panel is filled from edge to edge.
-- **Contact panel:** the same indigo panel at the end of every page except the CV. One sentence on whether he is looking for work, the email address, the two buttons, and LinkedIn and GitHub as icons. A click on the address copies it; a small sunflower pill above it says "Click to copy" on hover and focus and "Copied" for a moment after (`CopyEmail.tsx`).
-- **CV page:** the panel with the title and the two download buttons, then the sheet. Nothing else. On paper only the sheet prints. The other pages print as indigo text on white, in either theme, without the site around them or the buttons.
-- **Not found:** a path outside the navigation gets the page panel with one line and a button to the overview, then the contact panel.
-- **Buttons:** every action row has the same pair, and buttons only ever sit on a panel. The primary is filled: sunflower with indigo text. The secondary is the same pill with a 1px outline and no fill. A call to action is never a text link.
+- **Hero:** the headline, the facts line, the two buttons and the photo, straight on the page, with the story right under it.
+- **Page header:** the work, education and CV pages open with the title in big type on the page. From 1024px the title is on the left and the line or the buttons on the right, so the opening spans the full width.
+- **Contact block:** at the end of every page except the CV, under one hairline. The heading and one sentence on whether he is looking for work on the left; on the right the email address in display type with a sunflower underline, the two buttons, and LinkedIn and GitHub as icons. A click on the address copies it; a small sunflower pill above it says "Click to copy" on hover and focus and "Copied" for a moment after (`CopyEmail.tsx`).
+- **CV page:** the page header with the title and the two download buttons, then the sheet. Nothing else. On paper only the sheet prints. The other pages print as indigo text on white, in either theme, without the site around them or the buttons.
+- **Not found:** a path outside the navigation gets the page header with one line and a button to the overview, then the contact block.
+- **Buttons:** every action row has the same pair. The primary is filled: sunflower with indigo text. The secondary is the same pill with a 1px outline and no fill. A call to action is never a text link.
 - **Links:** semibold, with a 2px sunflower underline. For links inside the page, not for calls to action.
 - **The short version:** six rows on the home page, newest first, a period and a line each.
 - **Timeline:** roles or degrees separated by hairlines. A role leads with the employer; a degree leads with the degree and has the university under it, as on the CV. The thesis follows the degrees as one more row. A row may end with one text link (the teaching role links to informatica.cashil.dev).
