@@ -3,16 +3,20 @@ const SOFT_LIMIT = 3;
 export const ALLOW_MORE = '<!-- proof: allow-more -->';
 const PAGE_OPTIONS = new Set(['phone', 'dark', 'nl', 'en', 'kept']);
 const GIVEN = /^(?:Page:|Given(?:\s+page)?)\s*(\S+)(?:\s*\(([^)]*)\))?\s*$/i;
+const NONE = /^None[:.]\s*([^\n]+)/i;
+const NONE_EXAMPLE = 'None: <why nothing a visitor sees changes>';
 const KEYWORD = /^(?:when|then|and)\s+/i;
 
 export function parseCriteria(body = '') {
   const text = body.replace(/\r\n/g, '\n');
   const section = text.match(/^##\s+Criteria\s*\n([\s\S]*?)(?=^##\s|(?![\s\S]))/m);
-  const warnings = [];
+  const problems = [];
   if (!section) {
-    warnings.push('No "## Criteria" section in the description, so there are no clips.');
-    return { criteria: [], warnings };
+    problems.push(`No "## Criteria" section in the description. Add one, or write "${NONE_EXAMPLE}" under it when nothing a visitor sees changes.`);
+    return { criteria: [], problems, none: null };
   }
+  const none = section[1].trim().match(NONE);
+  if (none) return { criteria: [], problems, none: none[1].trim() };
 
   const criteria = [];
   let current = null;
@@ -48,14 +52,14 @@ export function parseCriteria(body = '') {
     else if (!c.path.startsWith('/')) c.error ??= `Page "${String(c.path)}" should be a path on the site, starting with /.`;
     if (c.steps.length === 0) c.error ??= 'No steps.';
   }
-  if (criteria.length === 0) warnings.push('The "## Criteria" section has no numbered criteria.');
+  if (criteria.length === 0) problems.push(`The "## Criteria" section has no numbered criteria. Number them, or write "${NONE_EXAMPLE}" when nothing a visitor sees changes.`);
   if (criteria.length > SOFT_LIMIT && !text.includes(ALLOW_MORE)) {
-    warnings.push(
-      `${criteria.length} criteria: looks like two changes, consider splitting the PR. ` +
+    problems.push(
+      `${criteria.length} criteria: looks like two changes, so split the PR. ` +
         `If it really is one change, add ${ALLOW_MORE} to the description.`,
     );
   }
-  return { criteria, warnings };
+  return { criteria, problems, none: null };
 }
 
 const quoted = (s) => [...s.matchAll(/"([^"]*)"|“([^”]*)”/g)].map((m) => m[1] ?? m[2]);
