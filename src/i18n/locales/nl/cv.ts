@@ -7,7 +7,7 @@ export const nlCv: CvTranslations = {
   otherLanguagePdf: "Engelse versie (pdf)",
   profileHeading: "Profiel",
   profile:
-    "Software engineer bij Tikkie Zakelijk (ABN AMRO), full-stack met TypeScript, React en AWS, vooral aan de frontend. Ik werk elke dag met AI coding agents en train collega's in het gebruik ervan. Ik heb een bachelor en een master informatica en een master van de lerarenopleiding informatica, alle drie van de TU Delft.",
+    "Software engineer bij Tikkie Zakelijk (ABN AMRO), full-stack met TypeScript, React en AWS, vooral aan de frontend. Ik werk elke dag met AI coding agents en train collega's in het gebruik ervan. Ik heb een bachelor en een master informatica en een lerarenmaster, alle drie van de TU Delft.",
   experienceHeading: "Werkervaring",
   educationHeading: "Opleiding",
   skillsHeading: "Vaardigheden",
