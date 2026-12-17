@@ -31,7 +31,6 @@
   "src/cv-downloads.test.ts tsc(TS2412)": 1,
   "src/cv-downloads.test.ts tsc(TS2532)": 1,
   "src/cv-downloads.test.ts typescript(consistent-type-assertions)": 1,
-  "src/design-language.test.tsx jscpd(duplicate)": 1,
   "src/design-language.test.tsx tsc(TS2345)": 2,
   "src/design-language.test.tsx tsc(TS2532)": 1,
   "src/i18n/career.test.tsx tsc(TS2532)": 2,
@@ -45,7 +44,6 @@
   "src/server/render.test.tsx typescript(no-unsafe-call)": 2,
   "src/server/render.test.tsx typescript(no-unsafe-member-access)": 7,
   "src/setupTests.ts typescript(no-explicit-any)": 1,
-  "src/unslop-design-rules.test.tsx jscpd(duplicate)": 1,
   "src/unslop-design-rules.test.tsx tsc(TS18048)": 2,
   "src/unslop-design-rules.test.tsx tsc(TS2532)": 2
 }

@@ -9,6 +9,7 @@ import { ThemeProvider } from "./context/ThemeContext";
 import { translations } from "./i18n/translations";
 import fs from "fs";
 import path from "path";
+import { allStrings } from "./i18n/all-strings";
 
 function renderWithProviders(ui: React.ReactElement) {
   return render(
@@ -37,13 +38,6 @@ function componentSources(): { file: string; content: string }[] {
 
   walk(srcDir);
   return files.map((file) => ({ file: path.relative(srcDir, file), content: fs.readFileSync(file, "utf-8") }));
-}
-
-function allStrings(value: unknown): string[] {
-  if (typeof value === "string") return [value];
-  if (Array.isArray(value)) return value.flatMap(allStrings);
-  if (value && typeof value === "object") return Object.values(value).flatMap(allStrings);
-  return [];
 }
 
 describe("Anti-slop design guardrails", () => {
