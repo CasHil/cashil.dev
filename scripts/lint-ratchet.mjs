@@ -1,5 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
+import { crapFindings } from "./crap.mjs";
+import { unusedCode } from "./knip.mjs";
 
 const BASELINE = "lint/baseline.json";
 const update = process.argv.includes("--update");
@@ -13,7 +15,7 @@ if (!run.stdout) {
   process.exit(2);
 }
 const { diagnostics } = JSON.parse(run.stdout);
-diagnostics.push(...duplicates(), ...strictTypes());
+diagnostics.push(...duplicates(), ...strictTypes(), ...crapFindings(), ...unusedCode());
 
 function strictTypes() {
   const check = spawnSync("pnpm", ["exec", "tsc", "-p", "tsconfig.strict.json", "--pretty", "false"], {
