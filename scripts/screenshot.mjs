@@ -5,18 +5,21 @@ import fs from 'fs';
 import { preview } from 'vite';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const OUT = path.join(__dirname, '..', 'screenshots');
+// SCREENSHOT_OUT and SCREENSHOT_BASE let CI shoot another build (main) as the
+// "before" (main, from another folder) next to the PR's build, for the proof page (scripts/proof-page.mjs).
+const OUT = process.env.SCREENSHOT_OUT
+  ? path.resolve(process.env.SCREENSHOT_OUT)
+  : path.join(__dirname, '..', 'screenshots');
 
-if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
+fs.mkdirSync(OUT, { recursive: true });
 
 (async () => {
-  console.log('Starting preview server...');
-  const server = await preview({
+  const server = process.env.SCREENSHOT_BASE ? null : await preview({
     preview: { port: 5178 },
   });
 
-  const BASE = 'http://localhost:5178';
-  console.log('Server started at', BASE);
+  const BASE = process.env.SCREENSHOT_BASE || 'http://localhost:5178';
+  console.log('Shooting', BASE);
 
   const browser = await chromium.launch();
 
@@ -125,7 +128,7 @@ if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
   await mPage.screenshot({ path: path.join(OUT, '24_mobile_nav_rest.png'), clip: { x: 0, y: 744, width: 390, height: 100 } });
 
   await browser.close();
-  server.httpServer.close();
+  server?.httpServer.close();
   console.log('All screenshots captured successfully!');
   process.exit(0);
 })();

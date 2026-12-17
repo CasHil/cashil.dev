@@ -13,6 +13,8 @@ jobs:
     permissions:
       contents: read
       deployments: write
+      # The PR comment that links the preview and its screenshots.
+      pull-requests: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -38,6 +40,57 @@ jobs:
 
       - name: Check (the same command as locally)
         run: pnpm run check
+
+      # Proof: every PR from this repo gets a preview deploy and a comment with the
+      # least evidence that shows the change: each view is shot on a build of main
+      # and on this build, and only the views that changed appear, cropped
+      # to the changed area, before next to after. Unchanged views stay behind a
+      # link. The repo is public, so these minutes are free. Fork PRs get no
+      # secrets and skip this.
+      - name: Proof of what changed
+        id: proof
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          # Before: main, built and shot here the same way, so only the PR differs.
+          git fetch --depth=1 origin "$BASE_REF"
+          git worktree add "$RUNNER_TEMP/base" FETCH_HEAD
+          (cd "$RUNNER_TEMP/base" && pnpm install --frozen-lockfile && pnpm run build \
+            && SCREENSHOT_OUT="$GITHUB_WORKSPACE/screenshots-before" node "$GITHUB_WORKSPACE/scripts/screenshot.mjs")
+          pnpm run screenshot
+          node scripts/proof-page.mjs "PR #$PR at ${SHA:0:7}" screenshots-before proof-comment.md
+
+      - name: Deploy the PR preview
+        id: preview
+        if: steps.proof.outcome == 'success'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=casperhildebrand --branch=pr-${{ github.event.pull_request.number }}
+
+      - name: Put the proof on the PR
+        if: steps.preview.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          URL: ${{ steps.preview.outputs.pages-deployment-alias-url || steps.preview.outputs.deployment-url }}
+        run: |
+          marker='<!-- pr-proof -->'
+          body="$marker
+          **Proof** (${SHA:0:7}): $(sed "s|{URL}|$URL|g" proof-comment.md)"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
+            --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty")
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" > /dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" > /dev/null
+          fi
 
       - name: Deploy to Cloudflare Pages
         if: github.event_name != 'pull_request'

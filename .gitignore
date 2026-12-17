@@ -36,3 +36,5 @@ screenshots/
 *.out
 .vale-copy/
 .wrangler/
+screenshots-before/
+proof-comment.md
