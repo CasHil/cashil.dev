@@ -1,0 +1,19 @@
+{
+  "warnings": [],
+  "criteria": [
+    {
+      "n": 1,
+      "title": "The highlights alternate between slide and figure",
+      "path": "/",
+      "options": {},
+      "steps": [
+        "scroll to \"Things I work on\"",
+        "wait 5s",
+        "see \"Computer science lessons\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "1.gif"
+    }
+  ]
+}
