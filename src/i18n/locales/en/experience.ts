@@ -12,7 +12,7 @@ export const enExperience: WorkExperienceTranslations = {
       tikkie: {
         title: "Tikkie Business (ABN AMRO)",
         subtitle: "Software engineer, via the Harvest talent programme",
-        text: "I built several pages of the redesigned Tikkie Business portal, where companies manage their payment requests.\nI train colleagues in **working with AI**.",
+        text: "I maintain the Tikkie Business portal, where companies manage their payment requests, and build small new features.\nI help shape the roadmap, and I own and actively improve **how my team works**.\nI train colleagues in working with AI.",
       },
       lageWaard: {
         title: "CSG De Lage Waard",
@@ -27,12 +27,12 @@ export const enExperience: WorkExperienceTranslations = {
       },
       netcompany: {
         title: "Netcompany",
-        subtitle: "Software analyst and consultant, part-time (two days a week)",
+        subtitle: "Software consultant, part-time",
         text: "I developed applications for two Dutch education funds, Vervangingsfonds and Participatiefonds.\nI built a government website that shows how to make a house or building more sustainable.",
       },
       bexter: {
         title: "Bexter",
-        subtitle: "Software developer, then frontend developer, part-time (two days a week)",
+        subtitle: "Software developer, part-time",
         text: "I worked on the backend of TrackOnline, which tracks assets such as containers and dollies, in C# and .NET.\nI built and maintained Bexter's three websites in Nuxt.js, and built new campaigns with the marketing team.",
       },
     },
