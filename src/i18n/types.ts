@@ -51,7 +51,6 @@ export interface Highlight {
   title: string;
   text: string;
   button: string;
-  alt: string;
 }
 
 export interface IntroTranslations {

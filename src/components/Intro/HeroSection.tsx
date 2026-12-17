@@ -17,8 +17,9 @@ export default function HeroSection() {
 
   return (
     <section aria-labelledby="hero-title" className={pageStack}>
-      {/* Type on the page, no box: the headline is big enough to carry the opening on its own. */}
-      <div className="grid gap-6 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center pt-2 sm:pt-6">
+      {/* Type on the page, no box: the headline is big enough to carry the opening on its own.
+          The photo lines up with the top of the headline, so it anchors the opening instead of floating beside it. */}
+      <div className="grid gap-6 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start pt-2 sm:pt-6">
         <div>
           <h1 id="hero-title" className={`${pageTitle} max-w-[17ch]`}>
             <Marked text={t.intro.heroTitle} />
@@ -36,7 +37,7 @@ export default function HeroSection() {
           </div>
         </div>
 
-        <div className="order-first lg:order-none h-24 w-24 sm:h-32 sm:w-32 lg:h-44 lg:w-44 rounded-full overflow-hidden">
+        <div className="order-first lg:order-none h-24 w-24 sm:h-32 sm:w-32 lg:h-56 lg:w-56 lg:mt-3 rounded-full overflow-hidden">
           <img
             src="/images/profile.jpg"
             alt="Casper Hildebrand"

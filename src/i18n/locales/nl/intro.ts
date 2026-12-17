@@ -18,13 +18,11 @@ export const nlIntro: IntroTranslations = {
       title: "Blog",
       text: "Wat ik leer over software bouwen met AI-agents, met de slides en alle bronnen.",
       button: "Lees de blog",
-      alt: "Een figuur uit de blog: types, lintregels en notities voor de agent, van sterkste naar zwakste controle",
     },
     lessons: {
       title: "Informaticalessen",
       text: "254 gratis lessen informatica voor havo en vwo, elk met slides, een lesplan en een werkblad.",
       button: "Bekijk de lessen",
-      alt: "Slides uit een les over binair zoeken",
     },
   },
   workHeading: "In het kort",
