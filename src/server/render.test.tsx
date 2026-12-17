@@ -22,7 +22,8 @@ test("an unknown address renders the 404 page, which search engines should not k
   const { html, head } = render("/nope");
   expect(head.url).toBeNull();
   expect(head.title).toBe(en.meta.notFoundTitle);
-  expect(html).toContain(en.meta.notFoundIntro);
+  expect(html).toContain(en.meta.notFoundHome);
+  expect(html).not.toContain("Get in touch");
 });
 
 test("the structured data describes one person, linked from the profile page", () => {

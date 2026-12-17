@@ -8,6 +8,5 @@ export const enMeta: MetaTranslations = {
   description:
     "Software engineer at Tikkie Business (ABN AMRO), trained as a computer science teacher. TypeScript, React and AWS.",
   notFoundTitle: "Page not found",
-  notFoundIntro: "This address leads nowhere. Every page of this site is in the navigation.",
   notFoundHome: "To the overview",
 };

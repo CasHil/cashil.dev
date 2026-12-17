@@ -1,25 +1,17 @@
 import { Link } from "react-router-dom";
 import { useLanguage } from "../../context/LanguageContext";
-import ContactCta from "../common/ContactCta";
-import PageHeader from "../common/PageHeader";
-import { pageStack, primaryButton } from "../common/links";
+import { pageTitle, primaryButton } from "../common/links";
 
-/** What a path outside the navigation shows. */
+/** What a path outside the navigation shows: that it doesn't exist, and the way back. */
 export default function NotFound() {
   const { t } = useLanguage();
 
   return (
-    <div className={pageStack}>
-      <PageHeader
-        title={t.meta.notFoundTitle}
-        intro={t.meta.notFoundIntro}
-        actions={
-          <Link to="/" className={primaryButton}>
-            {t.meta.notFoundHome}
-          </Link>
-        }
-      />
-      <ContactCta />
+    <div className="space-y-8 pt-2 sm:pt-6">
+      <h1 className={pageTitle}>{t.meta.notFoundTitle}</h1>
+      <Link to="/" className={primaryButton}>
+        {t.meta.notFoundHome}
+      </Link>
     </div>
   );
 }

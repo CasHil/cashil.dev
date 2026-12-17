@@ -107,7 +107,6 @@ export interface MetaTranslations {
   cv: string;
   description: string;
   notFoundTitle: string;
-  notFoundIntro: string;
   notFoundHome: string;
 }
 
