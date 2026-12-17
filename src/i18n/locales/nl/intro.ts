@@ -12,6 +12,21 @@ export const nlIntro: IntroTranslations = {
     "Lesgeven doe ik nog steeds graag, dus ik leer collega's werken met AI-agents en gaf mijn team **een presentatie over agentic engineering**.",
     "Naast mijn werk speel ik basgitaar en schaak en leer ik Koreaans.",
   ],
+  highlightsHeading: "Waar ik aan werk",
+  highlights: {
+    blog: {
+      title: "Blog",
+      text: "Wat ik leer over software bouwen met AI-agents, met de slides en alle bronnen.",
+      button: "Lees de blog",
+      alt: "Een figuur uit de blog: types, lintregels en notities voor de agent, van sterkste naar zwakste controle",
+    },
+    lessons: {
+      title: "Informaticalessen",
+      text: "258 gratis lessen informatica voor havo en vwo, elk met slides, een lesplan en een werkblad.",
+      button: "Bekijk de lessen",
+      alt: "Slides uit een les over binair zoeken",
+    },
+  },
   workHeading: "In het kort",
   timeline: shortVersion(
     [

@@ -50,13 +50,17 @@
 
 @layer base {
   /* The one emphasis on the site. See DESIGN.md, "Mark what matters". */
+  /* On cream the marked words turn bold indigo. A sunflower tint behind
+     them made the text harder to read, above all in the big headline. */
   mark.marker {
-    background-color: rgb(var(--accent-rgb) / 0.5);
+    background: none;
     color: var(--text-primary);
-    padding: 0.05em 0.1em;
-    border-radius: 3px;
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
+    font-weight: 700;
+  }
+
+  h1 mark.marker,
+  h2 mark.marker {
+    font-weight: inherit;
   }
 
   /* On indigo the marker is sunflower text, not a tint: on the panels, and

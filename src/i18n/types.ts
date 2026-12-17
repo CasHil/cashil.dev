@@ -8,8 +8,6 @@ export interface NavTranslations {
   education: string;
   cv: string;
   blog: string;
-  lessons: string;
-  otherSites: string;
   /** Screen-reader note that a link leaves cashil.dev. */
   otherSite: string;
   toDark: string;
@@ -48,10 +46,20 @@ export interface TimelineRow {
   what: string;
 }
 
+/** One of his other sites, shown on the home page. */
+export interface Highlight {
+  title: string;
+  text: string;
+  button: string;
+  alt: string;
+}
+
 export interface IntroTranslations {
   heroTitle: string;
   heroFacts: string;
   story: string[];
+  highlightsHeading: string;
+  highlights: { blog: Highlight; lessons: Highlight };
   workHeading: string;
   timeline: TimelineRow[];
   workLink: string;

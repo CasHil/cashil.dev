@@ -12,6 +12,21 @@ export const enIntro: IntroTranslations = {
     "I still like teaching, so I train colleagues in working with AI agents and gave my team **a talk on agentic engineering**.",
     "Outside work I play bass guitar and chess, and I'm learning Korean.",
   ],
+  highlightsHeading: "Things I work on",
+  highlights: {
+    blog: {
+      title: "Blog",
+      text: "What I learn about building software with AI agents, with the slides and every source.",
+      button: "Read the blog",
+      alt: "A figure from the blog: types, lint rules and agent notes, from strongest to weakest check",
+    },
+    lessons: {
+      title: "Computer science lessons",
+      text: "258 free lessons for Dutch secondary schools, each with slides, a lesson plan and a worksheet.",
+      button: "See the lessons",
+      alt: "Slides from a lesson on binary search",
+    },
+  },
   workHeading: "The short version",
   timeline: shortVersion(
     [

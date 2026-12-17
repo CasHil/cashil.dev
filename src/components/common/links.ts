@@ -42,4 +42,4 @@ export const secondaryButton = `${button} border-text-primary/60 text-text-prima
 
 /** A link in running text on the cream page. Not a call to action. */
 export const textLink =
-  "font-semibold whitespace-nowrap underline underline-offset-4 decoration-2 decoration-accent transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 text-text-primary hover:decoration-text-primary focus-visible:ring-brand";
+  "font-semibold whitespace-nowrap underline underline-offset-4 decoration-2 decoration-text-primary/30 dark:decoration-accent transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 text-text-primary hover:decoration-text-primary focus-visible:ring-brand";

@@ -79,7 +79,7 @@ If removing something loses no information, remove it.
 
 Someone who reads only the marked words should still get the story.
 
-- On cream, the marker is a sunflower highlight behind the words.
+- On cream, the marked words turn bold indigo. A sunflower tint behind words made them harder to read (Casper, December 2026). In a heading, which is already heavy, the marker shows only in the dark theme.
 - At most one marker per paragraph or bullet, and at most eight words long.
 - Mark a fact: an employer, a product, a number, a finding. Never an adjective.
 - Section headings, the facts line, the line under a page title and the contact block never carry a marker. The hero headline carries one.
@@ -105,7 +105,7 @@ The copy is Casper talking, not a résumé and not a brand.
 
 - **Cream** `#FBF7EC`: the page.
 - **Indigo** `#1F1D52`: text and the phone navigation bar.
-- **Sunflower** `#F2B705`: the filled button, the current page in the navigation, markers, link underlines and bullets.
+- **Sunflower** `#F2B705`: the filled button, the current page in the navigation, bullets, and in the dark theme markers and link underlines.
 - **Track** `#F3EDDD`: the strip the navigation sits on from 768px.
 - **Body** `#383664` and **muted** `#5F5D84`: paragraphs and dates. Both pass WCAG AA on cream.
 - **Rule** `#E6DEC9`: hairlines.
@@ -134,14 +134,15 @@ These shapes are constants in `src/components/common/links.ts` (`pageStack`, `pa
 ## Components
 
 - **Header:** his name, the navigation, the other language by name and one theme icon.
-- **Navigation:** four pages, equally wide. His other sites are not among them: the blog (blog.cashil.dev) and his computer science lessons (informatica.cashil.dev) sit in a quiet strip above the header, labelled "More from me", each with an arrow that says it leaves this site. The strip scrolls away; the header holds only his name, the pages, the language and the theme. The current page is a sunflower pill, which slides between items in 220 to 560ms, depending on how far it has to go (not at all with reduced motion). The row of pages takes the same time on the same curve; both are set in `pager.ts`. The pill is a window one item wide onto a sunflower copy of the bar, so each letter turns indigo exactly where the pill covers it. Nothing animates on first load. On phones it is a fixed indigo bar on a cream strip at the bottom of the screen. From 768px it sits in the sticky header on a quiet track.
+- **Navigation:** four pages, equally wide. Blog is not one of them: blog.cashil.dev is a site of its own, so it sits with the language and theme switches in the header, with an arrow that says it leaves this site. The current page is a sunflower pill, which slides between items in 220 to 560ms, depending on how far it has to go (not at all with reduced motion). The row of pages takes the same time on the same curve; both are set in `pager.ts`. The pill is a window one item wide onto a sunflower copy of the bar, so each letter turns indigo exactly where the pill covers it. Nothing animates on first load. On phones it is a fixed indigo bar on a cream strip at the bottom of the screen. From 768px it sits in the sticky header on a quiet track.
 - **Hero:** the headline, the facts line, the two buttons and the photo, straight on the page, with the story right under it.
 - **Page header:** the work, education and CV pages open with the title in big type on the page. From 1024px the title is on the left and the line or the buttons on the right, so the opening spans the full width.
 - **Contact block:** at the end of every page except the CV, under one hairline. The heading, as big as a page title, and one sentence on whether he is looking for work on the left; on the right the email address with a sunflower underline, the two buttons, and LinkedIn and GitHub as icons. A click on the address copies it: a quiet copy icon and "Copy" sit beside it, and after a click they turn into a check and "Copied" and stay that way until the pointer or focus leaves (`CopyEmail.tsx`). No tooltip or pill.
 - **CV page:** the page header with the title and the two download buttons, then the sheet. Nothing else. On paper only the sheet prints. The other pages print as indigo text on white, in either theme, without the site around them or the buttons.
 - **Not found:** a path outside the navigation gets the page header with one line and a button to the overview, then the contact block.
 - **Buttons:** every action row has the same pair. The primary is filled: sunflower with indigo text. The secondary is the same pill with a 1px outline and no fill. A call to action is never a text link.
-- **Links:** semibold, with a 2px sunflower underline. For links inside the page, not for calls to action.
+- **Links:** semibold, with a 2px underline: faint indigo on cream, sunflower in the dark theme, full indigo on hover. For links inside the page, not for calls to action.
+- **Things I work on:** on the home page, after the story. His blog and his computer science lessons side by side, like the highlights on tikkie.me: a picture from the site itself with rounded corners, a heading, one line, and one outline button with an arrow that leaves this site. No box around them.
 - **The short version:** six rows on the home page, newest first, a period and a line each.
 - **Timeline:** roles or degrees separated by hairlines. A role leads with the employer; a degree leads with the degree and has the university under it, as on the CV. The thesis follows the degrees as one more row. A row may end with one text link (the teaching role links to informatica.cashil.dev).
 - **Browser title:** every page has its own, in the language of the page, from `meta.ts`.

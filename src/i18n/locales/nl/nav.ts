@@ -6,8 +6,6 @@ export const nlNav: NavTranslations = {
   education: "Opleiding",
   cv: "CV",
   blog: "Blog",
-  lessons: "Informaticalessen",
-  otherSites: "Meer van mij",
   otherSite: "(andere site)",
   toDark: "Donkere modus aanzetten",
   skip: "Ga naar de inhoud",
