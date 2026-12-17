@@ -12,7 +12,7 @@ export const nlExperience: WorkExperienceTranslations = {
       tikkie: {
         title: "Tikkie Zakelijk (ABN AMRO)",
         subtitle: "Software engineer, via het talentprogramma van Harvest",
-        text: "Ik bouwde meerdere pagina's van het vernieuwde portaal van Tikkie Zakelijk, waar bedrijven hun betaalverzoeken beheren.\nIk train collega's in het **werken met AI**.",
+        text: "Ik onderhoud het portaal van Tikkie Zakelijk, waar bedrijven hun betaalverzoeken beheren, en bouw kleine nieuwe functies.\nIk denk mee over de roadmap, en ik ben eigenaar van **hoe ons team werkt** en verbeter dat actief.\nIk train collega's in het werken met AI.",
       },
       lageWaard: {
         title: "CSG De Lage Waard",
@@ -27,12 +27,12 @@ export const nlExperience: WorkExperienceTranslations = {
       },
       netcompany: {
         title: "Netcompany",
-        subtitle: "Softwareanalist en consultant, parttime (twee dagen per week)",
+        subtitle: "Softwareconsultant, parttime",
         text: "Ik ontwikkelde applicaties voor twee Nederlandse onderwijsfondsen: het Vervangingsfonds en het Participatiefonds.\nIk bouwde een overheidswebsite die laat zien hoe je een huis of gebouw duurzamer maakt.",
       },
       bexter: {
         title: "Bexter",
-        subtitle: "Softwareontwikkelaar, daarna frontendontwikkelaar, parttime (twee dagen per week)",
+        subtitle: "Softwareontwikkelaar, parttime",
         text: "Ik werkte aan de backend van TrackOnline, waarmee bedrijven assets als containers en dollies volgen, in C# en .NET.\nIk bouwde en onderhield de drie websites van Bexter in Nuxt.js, en bouwde met het marketingteam nieuwe campagnes.",
       },
     },
