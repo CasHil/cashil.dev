@@ -1,0 +1,29 @@
+{
+  "warnings": [],
+  "criteria": [
+    {
+      "n": 1,
+      "title": "The story says the school begged me and every student passed",
+      "path": "/",
+      "options": {},
+      "steps": [
+        "see \"practically begged me to come\""
+      ],
+      "ok": false,
+      "error": "Expected to see \"practically begged me to come\", but it isn't on the page.",
+      "clip": "1.gif"
+    },
+    {
+      "n": 2,
+      "title": "\"Teaching it\" is gone from the education page",
+      "path": "/education",
+      "options": {},
+      "steps": [
+        "see \"a teaching master's\""
+      ],
+      "ok": false,
+      "error": "Expected to see \"a teaching master's\", but it isn't on the page.",
+      "clip": "2.gif"
+    }
+  ]
+}
