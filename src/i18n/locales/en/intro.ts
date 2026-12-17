@@ -12,7 +12,7 @@ export const enIntro: IntroTranslations = {
     "Coding agents are changing how software gets built, so I use them every day and **train my colleagues** in working with AI.",
     "Outside work I play bass guitar and chess, and I'm learning Korean.",
   ],
-  highlightsHeading: "Things I work on",
+  highlightsHeading: "What I am building",
   highlights: {
     blog: {
       title: "Blog",
