@@ -16,26 +16,26 @@ The reader is a tech recruiter or hiring manager who gives the site under a minu
 
 Question: who is this, and is he worth a call?
 
-1. Headline: what he builds now and the one thing that sets him apart, the 500 students he taught (200 of them at CSG De Lage Waard).
+1. Headline: what he builds now and the thread that sets him apart: he taught 500 students (250 at CSG De Lage Waard, 150 at Stanislascollege and 100 at Pieter Groen) and now teaches his colleagues.
 2. His photo beside one line of facts a recruiter filters on: role, city, stack, languages.
 3. Two actions: email him, download the CV.
-4. The story in at most five short paragraphs and 120 words: the school that emailed him, Bitsized before that, the months between teaching and Tikkie, what he is curious about, one line about life outside work.
+4. The story in at most five short paragraphs and 120 words, each beat linked to the last by "but" or "so", never "and then": the school that emailed him, but he missed engineering, so Tikkie; agents changed that job, so the teacher in him came back to train colleagues; one line about life outside work. Bitsized is in the short version; the story skips it so a stranger's minute goes to the one thread.
 5. The short version: six rows, newest first, a period and a line each.
 
 ## Work experience (`/work-experience`)
 
 Question: what did he do, where, and when?
 
-The page panel with the title, one line and the two buttons, then one reverse-chronological list. Each role has the employer, the title, the dates, at most three bullets, and the stack where it applies. Teaching is a role in this list, at its real dates. Part-time roles say so.
+The page header with the title and one line, then one reverse-chronological list. Each role has the employer, the title, the dates, at most three bullets, and the stack where it applies. Teaching is a role in this list, at its real dates. Part-time roles say so.
 
 ## Education (`/education`)
 
 Question: what did he study, and is the thesis real?
 
-The page panel, then the four programmes, each led by the degree with the university under it. Then the thesis, told once: exact title, what he measured, what he found, and the link to the TU Delft repository record.
+The page header, then the four programmes, each led by the degree with the university under it. Then the thesis, told once: exact title, what he measured, what he found, and the link to the TU Delft repository record.
 
 ## CV (`/cv`)
 
 Question: can I have this as a file?
 
-The page panel with the download button and the PDF in the other language, and a web version with the same roles and degrees. `pnpm run build:cv` generates `cv/*.tex` from the site copy and compiles the PDFs. They must stay on one page.
+The page header with the download button and the PDF in the other language, and a web version with the same roles and degrees. `pnpm run build:cv` generates `cv/*.tex` from the site copy and compiles the PDFs. They must stay on one page.

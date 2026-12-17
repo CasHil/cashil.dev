@@ -11,7 +11,7 @@ export default function Education() {
 
   return (
     <div className={pageStack}>
-      <PageHeader title={t.education.title} intro={t.education.intro} plain />
+      <PageHeader title={t.education.title} intro={t.education.intro} />
 
       {/* The degree is the heading and the university the line under it, as on the CV. */}
       <Timeline data={t.education.items} lead="subtitle">

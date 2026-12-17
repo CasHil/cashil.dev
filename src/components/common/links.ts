@@ -18,32 +18,25 @@ export function cvPdf(language: Language) {
 /** The gap between the sections of a page. */
 export const pageStack = "space-y-10 sm:space-y-12";
 
-/** The indigo panel: the opening of every page and the contact block. */
-export const panel = "bg-ink rounded-[2rem] sm:rounded-[2.5rem] px-6 py-8 sm:p-10 lg:p-12";
-
-/** The title of a page, on a panel. */
+/** The title of a page. Type on the page itself, never in a box. */
 export const pageTitle =
-  "font-display font-extrabold text-4xl sm:text-6xl leading-[1.04] text-on-ink";
-
-/** The title of a page that opens on plain type instead of a panel. */
-export const plainTitle =
   "font-display font-extrabold text-4xl sm:text-6xl leading-[1.04] text-text-primary";
 
-/** The line under a page title, on a panel. */
-export const panelLead = "text-lg sm:text-xl leading-snug text-on-ink/80";
+/** The line under a page title. */
+export const pageLead = "text-lg sm:text-xl leading-snug text-text-secondary";
 
 /** A row of buttons. */
 export const actionRow = "flex flex-wrap items-center gap-2 sm:gap-3 print:hidden";
 
 // Two buttons, the same on every page: one filled, one outlined.
 const button =
-  "inline-flex items-center justify-center px-4 sm:px-6 min-h-[48px] rounded-full font-semibold text-[15px] sm:text-base whitespace-nowrap border active:opacity-75 transition-[opacity,background-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-accent focus-visible:ring-offset-ink";
+  "inline-flex items-center justify-center px-4 sm:px-6 min-h-[48px] rounded-full font-semibold text-[15px] sm:text-base whitespace-nowrap border active:opacity-75 transition-[opacity,background-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-brand focus-visible:ring-offset-canvas";
 
 /** The filled button: sunflower. */
 export const primaryButton = `${button} border-accent bg-accent text-ink-fixed hover:opacity-90`;
 
 /** The outlined button. */
-export const secondaryButton = `${button} border-on-ink/60 text-on-ink hover:bg-on-ink/10`;
+export const secondaryButton = `${button} border-text-primary/60 text-text-primary hover:bg-text-primary/5`;
 
 /** A link in running text on the cream page. Not a call to action. */
 export const textLink =

@@ -15,17 +15,8 @@ const profiles = [
   },
 ];
 
-interface ProfileLinksProps {
-  /** "panel" sits on indigo, "page" on cream or a card. */
-  tone: "panel" | "page";
-}
-
-export default function ProfileLinks({ tone }: ProfileLinksProps) {
-  const colour =
-    tone === "panel"
-      ? "text-on-ink hover:text-accent focus-visible:ring-accent"
-      : "text-text-muted hover:text-text-primary focus-visible:ring-brand";
-
+export default function ProfileLinks() {
+  const colour = "text-text-muted hover:text-text-primary focus-visible:ring-brand";
   return (
     <ul className="flex items-center -mx-2.5">
       {profiles.map((profile) => (

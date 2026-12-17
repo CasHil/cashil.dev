@@ -23,7 +23,7 @@ export const nlEducation: EducationTranslations = {
       mscEducation: {
         title: "Technische Universiteit Delft",
         subtitle: "MSc Science Education and Communication, richting informatica",
-        text: "Met de **eerstegraads lesbevoegdheid** informatica en een semester lesgeven aan 125 leerlingen op het Stanislascollege.",
+        text: "Met de **eerstegraads lesbevoegdheid** informatica en een semester lesgeven aan 150 leerlingen op het Stanislascollege.",
       },
       mscComputerScience: {
         title: "Technische Universiteit Delft",
@@ -33,7 +33,7 @@ export const nlEducation: EducationTranslations = {
       bsc: {
         title: "Technische Universiteit Delft",
         subtitle: "BSc Computer Science and Engineering",
-        text: "Vakken in algoritmen, software engineering, machine learning, computernetwerken, databases en wiskunde.\nSpecialisatie in data: big data processing, data mining en computational intelligence.\nMinor onderwijs, met een semester lesgeven aan 125 leerlingen op Pieter Groen in Katwijk.",
+        text: "Vakken in algoritmen, software engineering, machine learning, computernetwerken, databases en wiskunde.\nSpecialisatie in data: big data processing, data mining en computational intelligence.\nMinor onderwijs, met een semester lesgeven aan 100 leerlingen op Pieter Groen in Katwijk.",
       },
     },
     nlDates,

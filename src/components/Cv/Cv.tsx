@@ -51,7 +51,7 @@ export default function Cv() {
             >
               {EMAIL}
             </a>
-            <ProfileLinks tone="page" />
+            <ProfileLinks />
           </div>
         </header>
 

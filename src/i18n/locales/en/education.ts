@@ -23,7 +23,7 @@ export const enEducation: EducationTranslations = {
       mscEducation: {
         title: "Delft University of Technology",
         subtitle: "MSc Science Education and Communication, Computer Science track",
-        text: "With the **first-degree (eerstegraads) teaching qualification**, and a semester teaching 125 students at Stanislascollege.",
+        text: "With the **first-degree (eerstegraads) teaching qualification**, and a semester teaching 150 students at Stanislascollege.",
       },
       mscComputerScience: {
         title: "Delft University of Technology",
@@ -33,7 +33,7 @@ export const enEducation: EducationTranslations = {
       bsc: {
         title: "Delft University of Technology",
         subtitle: "BSc Computer Science and Engineering",
-        text: "Courses in algorithms, software engineering, machine learning, computer networks, databases and mathematics.\nData track: big data processing, data mining and computational intelligence.\nA minor in education, with a semester teaching 125 students at Pieter Groen in Katwijk.",
+        text: "Courses in algorithms, software engineering, machine learning, computer networks, databases and mathematics.\nData track: big data processing, data mining and computational intelligence.\nA minor in education, with a semester teaching 100 students at Pieter Groen in Katwijk.",
       },
     },
     enDates,

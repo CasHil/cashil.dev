@@ -2,7 +2,7 @@ import { useId } from "react";
 import { useLanguage } from "../../context/LanguageContext";
 import CopyEmail from "./CopyEmail";
 import ProfileLinks from "./ProfileLinks";
-import { EMAIL, actionRow, cvPdf, panel, panelLead, primaryButton, secondaryButton } from "./links";
+import { EMAIL, actionRow, cvPdf, pageLead, pageTitle, primaryButton, secondaryButton } from "./links";
 
 export default function ContactCta() {
   const { t, language } = useLanguage();
@@ -13,19 +13,20 @@ export default function ContactCta() {
   return (
     <section
       aria-labelledby={headingId}
-      className={`${panel} grid gap-5 lg:grid-cols-2 lg:gap-12 lg:items-center`}
+      // No box: a hairline closes the page, and the heading is as big as a page title.
+      className="border-t border-border-subtle pt-10 sm:pt-12 grid gap-6 lg:grid-cols-2 lg:gap-12 lg:items-end"
     >
-      <div className="space-y-3">
+      <div className="space-y-4">
         <h2
           id={headingId}
-          className="font-display text-3xl sm:text-4xl font-extrabold text-on-ink"
+          className={pageTitle}
         >
           {t.contact.heading}
         </h2>
-        <p className={`${panelLead} max-w-[44ch]`}>{t.contact.availability}</p>
+        <p className={`${pageLead} max-w-[44ch]`}>{t.contact.availability}</p>
       </div>
 
-      <div className="space-y-4 lg:justify-self-end">
+      <div className="space-y-5 lg:justify-self-end">
         <CopyEmail />
         <div className={actionRow}>
           <a href={`mailto:${EMAIL}`} className={primaryButton}>
@@ -34,7 +35,7 @@ export default function ContactCta() {
           <a href={pdf.url} download={pdf.fileName} className={secondaryButton}>
             {t.contact.cvBtn}
           </a>
-          <ProfileLinks tone="panel" />
+          <ProfileLinks />
         </div>
       </div>
     </section>

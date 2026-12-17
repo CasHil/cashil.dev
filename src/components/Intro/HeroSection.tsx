@@ -4,10 +4,9 @@ import {
   EMAIL,
   actionRow,
   cvPdf,
+  pageLead,
   pageStack,
   pageTitle,
-  panel,
-  panelLead,
   primaryButton,
   secondaryButton,
 } from "../common/links";
@@ -18,15 +17,14 @@ export default function HeroSection() {
 
   return (
     <section aria-labelledby="hero-title" className={pageStack}>
-      <div
-        className={`${panel} grid gap-6 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center`}
-      >
+      {/* Type on the page, no box: the headline is big enough to carry the opening on its own. */}
+      <div className="grid gap-6 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center pt-2 sm:pt-6">
         <div>
           <h1 id="hero-title" className={`${pageTitle} max-w-[17ch]`}>
             <Marked text={t.intro.heroTitle} />
           </h1>
 
-          <p className={`mt-5 ${panelLead} max-w-[36ch]`}>{t.intro.heroFacts}</p>
+          <p className={`mt-5 ${pageLead} max-w-[36ch]`}>{t.intro.heroFacts}</p>
 
           <div className={`mt-6 ${actionRow}`}>
             <a href={`mailto:${EMAIL}`} className={primaryButton}>
@@ -38,7 +36,7 @@ export default function HeroSection() {
           </div>
         </div>
 
-        <div className="order-first lg:order-none h-24 w-24 sm:h-32 sm:w-32 lg:h-44 lg:w-44 rounded-[28%] overflow-hidden ring-4 ring-accent">
+        <div className="order-first lg:order-none h-24 w-24 sm:h-32 sm:w-32 lg:h-44 lg:w-44 rounded-full overflow-hidden">
           <img
             src="/images/profile.jpg"
             alt="Casper Hildebrand"
