@@ -38,3 +38,4 @@ screenshots/
 .wrangler/
 screenshots-before/
 proof-comment.md
+dist-ssr

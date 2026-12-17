@@ -2,15 +2,34 @@
 // index.html holds the home page's values, so a visitor without JavaScript and
 // the first paint are right; from there every route and language sets its own.
 
+import type { TranslationDictionary } from "../../i18n/translations";
+import { SITE_URL } from "./links";
+import { ROUTES } from "./pager";
+
 function meta(selector: string, content: string) {
   document.head.querySelector(selector)?.setAttribute("content", content);
 }
 
-interface Head {
+export interface Head {
   title: string;
   description: string;
   /** The address search engines should keep, or null for a page they should not keep. */
   url: string | null;
+}
+
+/** The head of the page at ROUTES[index], or of the 404 page when index is -1. */
+export function headFor(index: number, t: TranslationDictionary): Head {
+  const titles: Record<string, string> = {
+    "/": t.meta.home,
+    "/work-experience": t.meta.work,
+    "/education": t.meta.education,
+    "/cv": t.meta.cv,
+  };
+  return {
+    title: index < 0 ? t.meta.notFoundTitle : titles[ROUTES[index]],
+    description: t.meta.description,
+    url: index < 0 ? null : `${SITE_URL}${ROUTES[index]}`,
+  };
 }
 
 export function setHead({ title, description, url }: Head) {

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect as useClientLayoutEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import Intro from "../Intro/Intro";
 import Education from "../Education/Education";
@@ -6,9 +6,13 @@ import WorkExperience from "../WorkExperience/WorkExperience";
 import Cv from "../Cv/Cv";
 import NotFound from "../NotFound/NotFound";
 import { useLanguage } from "../../context/LanguageContext";
-import { setHead } from "../common/head";
-import { SITE_URL } from "../common/links";
+import { headFor, setHead } from "../common/head";
 import { ROUTES, reset, routeIndex, setNavigate, sync } from "../common/pager";
+
+// On the server, where the build renders each page to HTML, there is no layout
+// to measure, so there the effects just wait for the browser.
+const onServer = typeof window === "undefined";
+const useLayoutEffect = onServer ? useEffect : useClientLayoutEffect;
 
 // In navigation order, like ROUTES.
 const PAGES: Record<string, JSX.Element> = {
@@ -30,17 +34,7 @@ export default function Body() {
 
   // Every page has its own title and address, in the language of the page.
   useEffect(() => {
-    const titles: Record<string, string> = {
-      "/": t.meta.home,
-      "/work-experience": t.meta.work,
-      "/education": t.meta.education,
-      "/cv": t.meta.cv,
-    };
-    setHead({
-      title: index < 0 ? t.meta.notFoundTitle : titles[ROUTES[index]],
-      description: t.meta.description,
-      url: index < 0 ? null : `${SITE_URL}${ROUTES[index]}`,
-    });
+    setHead(headFor(index, t));
   }, [index, t]);
 
   // The other pages join the document at the visitor's first sign of life,
@@ -82,7 +76,8 @@ export default function Body() {
         {ROUTES.map((route, at) =>
           all || at === index ? (
             // pager.ts adds the slot, aria-hidden and inert, before first paint.
-            <div key={route} data-page={route}>
+            // In the HTML the build writes, the one page is already the active one.
+            <div key={route} data-page={route} data-slot={onServer ? "active" : undefined}>
               {PAGES[route]}
             </div>
           ) : null
