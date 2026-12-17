@@ -13,7 +13,23 @@ if (!run.stdout) {
   process.exit(2);
 }
 const { diagnostics } = JSON.parse(run.stdout);
-diagnostics.push(...duplicates());
+diagnostics.push(...duplicates(), ...strictTypes());
+
+function strictTypes() {
+  const check = spawnSync("pnpm", ["exec", "tsc", "-p", "tsconfig.strict.json", "--pretty", "false"], {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  const help =
+    "WHY: tsconfig.strict.json turns on the checks that catch undefined values, missing returns and loose optional props before a visitor does. FIX: handle the undefined case (an early return, a default, a guard), never a cast or `!`.";
+  return [...check.stdout.matchAll(/^(.+?)\((\d+),\d+\): error (TS\d+): (.*)$/gm)].map(([, filename, line, code, message]) => ({
+    filename,
+    code: `tsc(${code})`,
+    message,
+    help,
+    labels: [{ span: { line: Number(line) } }],
+  }));
+}
 
 function duplicates() {
   const report = "node_modules/.cache/jscpd/jscpd-report.json";
