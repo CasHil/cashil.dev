@@ -1,7 +1,6 @@
 import fs from 'fs';
 
 const MARKER = '<!-- pr-proof-clips -->';
-const CLIP_WIDTH = { phone: 320, desktop: 720 };
 
 function given(c) {
   const options = Object.keys(c.options ?? {}).filter((k) => c.options[k]);
@@ -13,8 +12,7 @@ function criterion(c, clipBase) {
   const lines = ['', `#### ${c.ok ? '✅' : '❌'} ${c.n}. ${c.title}`];
   if (c.path) lines.push(`<sub>${given(c)}</sub>`);
   if (!c.ok && c.error) lines.push('', `> [!CAUTION]\n> ${c.error}`);
-  const width = c.options?.phone ? CLIP_WIDTH.phone : CLIP_WIDTH.desktop;
-  if (c.clip) lines.push('', `<img src="${clipBase}/${c.clip}" width="${width}" alt="Clip of criterion ${c.n}: ${c.title}">`);
+  if (c.clip) lines.push('', `<img src="${clipBase}/${c.clip}" width="${c.options?.phone ? 320 : 720}" alt="Clip of criterion ${c.n}: ${c.title}">`);
   return lines;
 }
 

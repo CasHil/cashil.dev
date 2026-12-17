@@ -13,8 +13,7 @@ const out = path.join(root, 'dist', '_proof');
 
 const TIMING_DEPENDENT = new Set(['23_mobile_nav_sliding.png']);
 const MIN_CHANGED = 0.0002;
-const PAD = 48;
-const PAD_X = 120;
+const [PAD, PAD_X] = [48, 120];
 const JOIN = 10;
 const SIDE_BY_SIDE_MAX = 620;
 const PAGES = { overview: 'Home', mobile: 'Home', work: 'Work', education: 'Education', cv: 'CV', header: 'Header' };
@@ -31,9 +30,7 @@ function describe(file) {
   const words = file.replace(/\.png$/, '').split('_').slice(1);
   const page = words.includes('nav') ? 'Bottom bar' : (PAGES[words[0]] ?? words[0]);
   const parts = [words.includes('mobile') ? 'phone' : 'desktop', words.includes('dark') ? 'dark' : 'light'];
-  if (words.includes('nl')) parts.push('Dutch');
-  if (words.includes('scrolled')) parts.push('scrolled');
-  return { page, variant: parts.join(' ') };
+  return { page, variant: [...parts, ...words.filter((w) => w === 'scrolled'), ...(words.includes('nl') ? ['Dutch'] : [])].join(' ') };
 }
 
 function onCanvas(png, width, height) {
@@ -55,8 +52,7 @@ function changedPixels(diff, width) {
   for (let i = 0; i < mask.length; i++) {
     if (diff.data[i * 4] !== 255 || diff.data[i * 4 + 1] !== 0 || diff.data[i * 4 + 2] !== 0) continue;
     mask[i] = 1;
-    const x = i % width;
-    const y = (i - x) / width;
+    const [x, y] = [i % width, Math.floor(i / width)];
     box.x0 = Math.min(box.x0, x);
     box.x1 = Math.max(box.x1, x);
     box.y0 = Math.min(box.y0, y);
@@ -69,8 +65,7 @@ function spread(mask, width, height, vertical) {
   const wide = new Uint8Array(mask.length);
   for (let i = 0; i < mask.length; i++) {
     if (!mask[i]) continue;
-    const x = i % width;
-    const y = (i - x) / width;
+    const [x, y] = [i % width, Math.floor(i / width)];
     for (let d = -JOIN; d <= JOIN; d++) {
       const nx = Math.min(width - 1, Math.max(0, x + (vertical ? 0 : d)));
       const ny = Math.min(height - 1, Math.max(0, y + (vertical ? d : 0)));
@@ -92,13 +87,12 @@ function flood(mask, seen, start, width) {
   seen[start] = 1;
   while (stack.length) {
     const i = stack.pop();
-    const x = i % width;
-    const y = (i - x) / width;
+    const [x, y] = [i % width, Math.floor(i / width)];
     Object.assign(r, { x0: Math.min(r.x0, x), y0: Math.min(r.y0, y), x1: Math.max(r.x1, x), y1: Math.max(r.y1, y) });
     for (const n of [i - 1, i + 1, i - width, i + width]) {
       if (seen[n] !== 0 || !mask[n] || Math.abs((n % width) - x) > 1) continue;
-      seen[n] = 1;
       stack.push(n);
+      seen[n] = 1;
     }
   }
   return { x: r.x0, y: r.y0, w: r.x1 - r.x0 + 1, h: r.y1 - r.y0 + 1 };
