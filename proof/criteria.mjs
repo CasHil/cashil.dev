@@ -1,5 +1,5 @@
 
-export const SOFT_LIMIT = 3;
+const SOFT_LIMIT = 3;
 export const ALLOW_MORE = '<!-- proof: allow-more -->';
 const PAGE_OPTIONS = new Set(['phone', 'dark', 'nl', 'en', 'kept']);
 const GIVEN = /^(?:Page:|Given(?:\s+page)?)\s*(\S+)(?:\s*\(([^)]*)\))?\s*$/i;
@@ -60,7 +60,7 @@ export function parseCriteria(body = '') {
 
 const quoted = (s) => [...s.matchAll(/"([^"]*)"|“([^”]*)”/g)].map((m) => m[1] ?? m[2]);
 
-export const STEPS = {
+const STEPS = {
   'go to': { args: 1, example: 'go to "/education"' },
   click: { args: 1, example: 'click "Copy"' },
   hover: { args: 1, example: 'hover "Copy"' },

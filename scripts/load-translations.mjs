@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-export const outDir = path.join(root, ".vale-copy");
+const outDir = path.join(root, ".vale-copy");
 
 export async function loadSiteData() {
   fs.mkdirSync(outDir, { recursive: true });

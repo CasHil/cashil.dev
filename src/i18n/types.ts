@@ -35,17 +35,17 @@ export interface CvTranslations {
   skills: SkillGroup[];
 }
 
-export interface SkillGroup {
+interface SkillGroup {
   category: string;
   items: string;
 }
 
-export interface TimelineRow {
+interface TimelineRow {
   period: string;
   what: string;
 }
 
-export interface Highlight {
+interface Highlight {
   title: string;
   text: string;
   button: string;
@@ -69,7 +69,7 @@ export interface WorkExperienceTranslations {
   items: Entry[];
 }
 
-export interface ThesisTranslations {
+interface ThesisTranslations {
   heading: string;
   title: string;
   meta: string;

@@ -1,6 +1,6 @@
 import fs from 'fs';
 
-export const MARKER = '<!-- pr-proof-clips -->';
+const MARKER = '<!-- pr-proof-clips -->';
 
 export function comment({ warnings, criteria }, clipBase, preview, sha) {
   const held = criteria.filter((c) => c.ok).length;
