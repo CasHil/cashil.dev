@@ -2,6 +2,8 @@
 
 Assume you see only the files you open, copy the nearest example and take the shortest path that compiles. The repo is built so that path is the right one. When a check fails, its message names the fix. When you get corrected for something no check catches, add the check (architecture, then a type, then a test or lint, then a line here) in the same change.
 
+**Don't do it twice.** The second time you make the same manual fix, write the same review comment or get the same correction, propose a lever in the same reply (a test, lint rule, script or skill that does or catches it) and name the past mistake it would have caught. Do non-trivial work (sweeps, migrations, audits) with a rerunnable script, not by hand. These come from pstack's [Build the lever](https://github.com/cursor/plugins/blob/main/pstack/skills/principle-build-the-lever/SKILL.md) and [Encode lessons in structure](https://github.com/cursor/plugins/blob/main/pstack/skills/principle-encode-lessons-in-structure/SKILL.md); its [`/correct`](https://github.com/cursor/plugins/blob/main/pstack/skills/correct/SKILL.md) sweeps a repo for mistakes that happened twice.
+
 ## Where things live
 
 - **Facts** (every date, tech list and link of a role or degree): `src/i18n/career.ts`, once, as `YYYY-MM`. Copy only mentions a year where the story needs it (the home story, the thesis year).
