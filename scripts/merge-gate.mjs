@@ -15,7 +15,7 @@ const ONE_WAY_DOORS = [
   /^scripts\/(lint-ratchet|mutate-changed|crap|knip)\./,
   /^knip\.json$/,
   /^budgets\.json$/,
-  /^scripts\/page-check\./,
+  /^scripts\/(page-check|dependency-check|pr-size)\./,
   /^stryker\.config\.json$/,
   /^REVIEW\.md$/,
   /^tsconfig(\.strict)?\.json$/,
