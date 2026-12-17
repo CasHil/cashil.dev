@@ -11,7 +11,7 @@
   },
   "scripts": {
     "start": "vite",
-    "build": "node scripts/build-cv.mjs && tsc && vite build",
+    "build": "node scripts/build-cv.mjs && tsc && vite build && vite build --ssr src/server/render.tsx --outDir dist-ssr && node scripts/prerender.mjs",
     "preview": "vite preview",
     "test": "vitest",
     "lint:copy": "node scripts/lint-copy.js",

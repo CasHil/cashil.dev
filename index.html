@@ -39,17 +39,53 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "Person",
-        "name": "Casper Hildebrand",
-        "jobTitle": "Software engineer",
-        "url": "https://cashil.dev/",
-        "image": "https://cashil.dev/images/profile.jpg",
-        "email": "mailto:hello@cashil.dev",
-        "address": { "@type": "PostalAddress", "addressLocality": "Amsterdam", "addressCountry": "NL" },
-        "worksFor": { "@type": "Organization", "name": "Tikkie (ABN AMRO)" },
-        "alumniOf": { "@type": "CollegeOrUniversity", "name": "Delft University of Technology" },
-        "knowsLanguage": ["nl", "en"],
-        "sameAs": ["https://github.com/CasHil", "https://www.linkedin.com/in/casper-hildebrand/"]
+        "@graph": [
+          {
+            "@type": "ProfilePage",
+            "@id": "https://cashil.dev/#page",
+            "url": "https://cashil.dev/",
+            "name": "Casper Hildebrand, software engineer in Amsterdam",
+            "inLanguage": ["en", "nl"],
+            "mainEntity": { "@id": "https://cashil.dev/#person" }
+          },
+          {
+            "@type": "Person",
+            "@id": "https://cashil.dev/#person",
+            "name": "Casper Hildebrand",
+            "givenName": "Casper",
+            "familyName": "Hildebrand",
+            "jobTitle": "Software engineer",
+            "description": "Software engineer at Tikkie Business (ABN AMRO), trained as a computer science teacher.",
+            "url": "https://cashil.dev/",
+            "image": "https://cashil.dev/images/profile.jpg",
+            "email": "mailto:hello@cashil.dev",
+            "address": { "@type": "PostalAddress", "addressLocality": "Amsterdam", "addressCountry": "NL" },
+            "worksFor": {
+              "@type": "Organization",
+              "name": "Tikkie",
+              "url": "https://www.tikkie.me/",
+              "parentOrganization": {
+                "@type": "Organization",
+                "name": "ABN AMRO",
+                "url": "https://www.abnamro.com/",
+                "sameAs": "https://en.wikipedia.org/wiki/ABN_AMRO"
+              }
+            },
+            "alumniOf": {
+              "@type": "CollegeOrUniversity",
+              "name": "Delft University of Technology",
+              "url": "https://www.tudelft.nl/",
+              "sameAs": "https://en.wikipedia.org/wiki/Delft_University_of_Technology"
+            },
+            "knowsAbout": ["Software engineering", "TypeScript", "React", "AWS", "Computer science education"],
+            "knowsLanguage": ["nl", "en"],
+            "sameAs": [
+              "https://github.com/CasHil",
+              "https://www.linkedin.com/in/casper-hildebrand/",
+              "https://blog.cashil.dev/"
+            ]
+          }
+        ]
       }
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -60,10 +96,6 @@
     />
   </head>
   <body>
-    <noscript>
-      Casper Hildebrand, software engineer in Amsterdam. This site needs JavaScript. You can reach me at
-      hello@cashil.dev or download my CV at https://cashil.dev/cv/Casper_Hildebrand_CV.pdf.
-    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/index.tsx"></script>
   </body>
