@@ -4,7 +4,7 @@ import { nlDates } from "./dates";
 
 export const nlEducation: EducationTranslations = {
   title: "Opleiding",
-  intro: "Een bachelor Computer Science and Engineering en twee masters aan de TU Delft: informatica en de lerarenopleiding informatica.",
+  intro: "Een bachelor Computer Science and Engineering, een master informatica en een lerarenmaster, alle drie aan de TU Delft.",
   thesis: {
     heading: "Masterscriptie",
     title:

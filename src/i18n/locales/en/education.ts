@@ -4,7 +4,7 @@ import { enDates } from "./dates";
 
 export const enEducation: EducationTranslations = {
   title: "Education",
-  intro: "A bachelor's in Computer Science and Engineering and two master's degrees from TU Delft: computer science and teaching it.",
+  intro: "A bachelor's in Computer Science and Engineering, a master's in computer science and a teaching master's, all from TU Delft.",
   thesis: {
     heading: "Master's thesis",
     title:
