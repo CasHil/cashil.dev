@@ -1,0 +1,4 @@
+# Every page is its own HTML file (scripts/prerender.mjs), so there is no
+# catch-all: an address without a file gets 404.html with status 404.
+/cv/ /cv 301
+/CV /cv 301

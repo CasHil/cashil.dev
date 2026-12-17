@@ -2,7 +2,8 @@ import { useLanguage } from "../../context/LanguageContext";
 import { BLOG_URL, LESSONS_URL, secondaryButton } from "../common/links";
 
 /**
- * His other sites, side by side, after the story: a picture from the site,
+ * His other sites, side by side, after the story: a picture from the site's
+ * own slides (a dark slide, then a figure from the same deck; see .swap-picture),
  * a heading, one line and one outline button that leaves this site. Like the
  * highlights on tikkie.me, without a box around them.
  */
@@ -12,13 +13,15 @@ export default function Highlights() {
     {
       ...t.intro.highlights.blog,
       href: BLOG_URL,
-      image: "/images/highlights/blog.jpg",
+      slide: "/images/highlights/blog-slide.jpg",
+      visual: "/images/highlights/blog-visual.jpg",
       hrefLang: "en",
     },
     {
       ...t.intro.highlights.lessons,
       href: LESSONS_URL,
-      image: "/images/highlights/lessons.jpg",
+      slide: "/images/highlights/lessons-slide.jpg",
+      visual: "/images/highlights/lessons-visual.jpg",
       hrefLang: "nl",
     },
   ];
@@ -33,7 +36,7 @@ export default function Highlights() {
       </h2>
 
       <div className="grid gap-10 sm:grid-cols-2 sm:gap-8">
-        {items.map((item) => (
+        {items.map((item, index) => (
           <div key={item.href} className="flex flex-col">
             {/* The picture goes where the button goes, as on tikkie.me. It stays out of the tab
                 order and away from screen readers, so both stop once, on the button. */}
@@ -44,12 +47,15 @@ export default function Highlights() {
               aria-hidden="true"
               className="group"
             >
-              <img
-                src={item.image}
-                alt=""
-                loading="lazy"
-                className="w-full aspect-[16/10] object-cover object-left-top rounded-3xl bg-track border border-border-subtle group-hover:border-text-primary/40 transition-colors"
-              />
+              <div className="relative w-full aspect-video overflow-hidden rounded-3xl bg-track border border-border-subtle group-hover:border-text-primary/40 transition-colors">
+                <img src={item.slide} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                <img
+                  src={item.visual}
+                  alt=""
+                  loading="lazy"
+                  className={`swap-picture ${index === 1 ? "swap-picture-late" : ""} absolute inset-0 h-full w-full object-cover`}
+                />
+              </div>
             </a>
             <h3 className="mt-5 font-display text-xl sm:text-2xl font-extrabold text-text-primary">
               {item.title}
