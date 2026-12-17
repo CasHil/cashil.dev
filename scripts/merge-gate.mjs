@@ -10,7 +10,11 @@ const ONE_WAY_DOORS = [
   /^scripts\/(lint-copy|lint-prose|merge-gate|proof-page|screenshot)\./,
   /^proof\//,
   /^src\/(design-language|unslop-design-rules)\.test\.tsx$/,
+  /^\.(oxlintrc\.json|jscpd\.json|dependency-cruiser\.cjs)$/,
+  /^lint\/guardrails\.mjs$/,
+  /^scripts\/lint-ratchet\./,
 ];
+const BASELINE = 'lint/baseline.json';
 const GREEN = new Set(['success', 'skipped', 'neutral']);
 const SECTIONS = ['Summary', 'Evidence', 'Merge Danger'];
 const TOOL_LINES = /Generated with|claude\.ai\/code|Co-Authored-By/i;
@@ -35,6 +39,23 @@ function pages(path, key) {
   }
 }
 
+function baselineAt(repo, ref) {
+  try {
+    const file = gh(`repos/${repo}/contents/${BASELINE}?ref=${ref}`);
+    return JSON.parse(Buffer.from(file.content, 'base64').toString('utf8'));
+  } catch {
+    return {};
+  }
+}
+
+export function raisedKeys(before, after) {
+  return Object.keys(after).filter((key) => after[key] > (before[key] ?? 0));
+}
+
+function raisedFindings(repo, pr) {
+  return raisedKeys(baselineAt(repo, pr.base.sha), baselineAt(repo, pr.head.sha));
+}
+
 export function verdict(repo, number) {
   const pr = gh(`repos/${repo}/pulls/${number}`);
   if (pr.state !== 'open') return null;
@@ -43,6 +64,11 @@ export function verdict(repo, number) {
   if (doors.length) {
     return `PR #${number} changes a one-way door (${doors.slice(0, 5).join(', ')}). ` +
       'Changes to the checks themselves stay with Casper: ask him to merge it on GitHub.';
+  }
+  const raised = files.includes(BASELINE) ? raisedFindings(repo, pr) : [];
+  if (raised.length) {
+    return `PR #${number} raises ${BASELINE} (${raised.slice(0, 3).join(', ')}). ` +
+      'The baseline may only go down: fix the new findings instead.';
   }
   const problem = descriptionProblem(pr.body);
   if (problem) {
