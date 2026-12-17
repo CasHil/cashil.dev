@@ -47,7 +47,7 @@ The site nods to Tikkie, where he works, without wearing its uniform.
 | --- | --- |
 | Museo Sans Rounded, weight 900 | Bricolage Grotesque, weight 800. Friendly and heavy, with its own quirks |
 | Deep indigo with teal buttons | A deeper indigo with sunflower, which was already Casper's colour |
-| Sections with big, soft, tilted corners | Big heavy type straight on the page, no boxes, and a photo in a rounded square with a sunflower ring |
+| Sections with big, soft, tilted corners | Big heavy type straight on the page, no boxes, and a round photo with no frame |
 | Pill buttons | Pill buttons and a pill navigation |
 | "Ping! Geld binnen." | Short sentences that say one thing, in his voice |
 
@@ -105,7 +105,7 @@ The copy is Casper talking, not a résumé and not a brand.
 
 - **Cream** `#FBF7EC`: the page.
 - **Indigo** `#1F1D52`: text and the phone navigation bar.
-- **Sunflower** `#F2B705`: the filled button, the current page in the navigation, markers, link underlines, bullets, the ring around the photo.
+- **Sunflower** `#F2B705`: the filled button, the current page in the navigation, markers, link underlines and bullets.
 - **Track** `#F3EDDD`: the strip the navigation sits on from 768px.
 - **Body** `#383664` and **muted** `#5F5D84`: paragraphs and dates. Both pass WCAG AA on cream.
 - **Rule** `#E6DEC9`: hairlines.
@@ -126,7 +126,7 @@ The CSS variables live in `src/index.css` as RGB channels so Tailwind opacity mo
 - The sections of a page are 40px apart on phones and 48px from 640px, on every page.
 - Buttons and navigation items: full pills.
 - The CV sheet: 24px corners, a border and a shadow. It is the one card.
-- The photo: a rounded square with a sunflower ring.
+- The photo: a circle, with no ring or frame.
 - Lists are divided by 1px hairlines, with one above the first row and one under the last.
 
 These shapes are constants in `src/components/common/links.ts` (`pageStack`, `pageTitle`, `pageLead`, `actionRow`, the two buttons). Use them; do not retype the classes.
@@ -137,7 +137,7 @@ These shapes are constants in `src/components/common/links.ts` (`pageStack`, `pa
 - **Navigation:** four pages, equally wide. Blog is not one of them: blog.cashil.dev is a site of its own, so it sits with the language and theme switches in the header, with an arrow that says it leaves this site. The current page is a sunflower pill, which slides between items in 220 to 560ms, depending on how far it has to go (not at all with reduced motion). The row of pages takes the same time on the same curve; both are set in `pager.ts`. The pill is a window one item wide onto a sunflower copy of the bar, so each letter turns indigo exactly where the pill covers it. Nothing animates on first load. On phones it is a fixed indigo bar on a cream strip at the bottom of the screen. From 768px it sits in the sticky header on a quiet track.
 - **Hero:** the headline, the facts line, the two buttons and the photo, straight on the page, with the story right under it.
 - **Page header:** the work, education and CV pages open with the title in big type on the page. From 1024px the title is on the left and the line or the buttons on the right, so the opening spans the full width.
-- **Contact block:** at the end of every page except the CV, under one hairline. The heading, as big as a page title, and one sentence on whether he is looking for work on the left; on the right the email address with a sunflower underline, the two buttons, and LinkedIn and GitHub as icons. A click on the address copies it; a small sunflower pill above it says "Click to copy" on hover and focus and "Copied" for a moment after (`CopyEmail.tsx`).
+- **Contact block:** at the end of every page except the CV, under one hairline. The heading, as big as a page title, and one sentence on whether he is looking for work on the left; on the right the email address with a sunflower underline, the two buttons, and LinkedIn and GitHub as icons. A click on the address copies it: a quiet copy icon and "Copy" sit beside it, and after a click they turn into a check and "Copied" and stay that way until the pointer or focus leaves (`CopyEmail.tsx`). No tooltip or pill.
 - **CV page:** the page header with the title and the two download buttons, then the sheet. Nothing else. On paper only the sheet prints. The other pages print as indigo text on white, in either theme, without the site around them or the buttons.
 - **Not found:** a path outside the navigation gets the page header with one line and a button to the overview, then the contact block.
 - **Buttons:** every action row has the same pair. The primary is filled: sunflower with indigo text. The secondary is the same pill with a 1px outline and no fill. A call to action is never a text link.

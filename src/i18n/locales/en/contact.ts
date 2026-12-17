@@ -6,6 +6,6 @@ export const enContact: ContactTranslations = {
     "I'm happy where I am and not looking for a new job, but I'm always open to a good conversation.",
   emailBtn: "Email me",
   cvBtn: "Download CV (PDF)",
-  copyHint: "Click to copy",
+  copyHint: "Copy",
   copied: "Copied",
 };

@@ -6,7 +6,7 @@ export const enIntro: IntroTranslations = {
   heroTitle: "I build Tikkie Business, and I still teach: first **500 students**, now my colleagues.",
   heroFacts: "Software engineer in Amsterdam. TypeScript, React and AWS. Dutch and English.",
   story: [
-    "The day after I graduated, a secondary school emailed me: their students had gone **months without a computer science teacher**. I said yes and taught all 200 of them until the summer.",
+    "The day after I graduated, a secondary school emailed me: their students had gone **months without a computer science teacher**. I said yes and taught all 250 of them until the summer.",
     "I missed hands-on engineering, though, so after some time travelling I joined **Tikkie Business** in March 2026.",
     "Coding agents have changed my job: I write less code by hand, and what takes me longest now is **reviewing what the agent wrote**, because it looks right far more often than it is right.",
     "I still like teaching, so I bring it to work: I train my colleagues in **working with AI agents**.",

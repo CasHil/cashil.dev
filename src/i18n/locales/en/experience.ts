@@ -17,7 +17,7 @@ export const enExperience: WorkExperienceTranslations = {
       lageWaard: {
         title: "CSG De Lage Waard",
         subtitle: "Computer science teacher, part-time",
-        text: "I taught 10 classes, **200 students** in all: algorithms, digital logic, computer architecture and web development.\nI designed the new programme of tests and examinations (PTA), wrote all its tests and supervised two final-year projects.\nEvery student passed computer science.",
+        text: "I taught 10 classes, **250 students** in all: algorithms, digital logic, computer architecture and web development.\nI designed the new programme of tests and examinations (PTA), wrote all its tests and supervised two final-year projects.\nEvery student passed computer science.",
         linkLabel: "My computer science lessons, free online",
       },
       bitsized: {

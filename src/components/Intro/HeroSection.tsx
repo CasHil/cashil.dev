@@ -36,7 +36,7 @@ export default function HeroSection() {
           </div>
         </div>
 
-        <div className="order-first lg:order-none h-24 w-24 sm:h-32 sm:w-32 lg:h-44 lg:w-44 rounded-[28%] overflow-hidden ring-4 ring-accent">
+        <div className="order-first lg:order-none h-24 w-24 sm:h-32 sm:w-32 lg:h-44 lg:w-44 rounded-full overflow-hidden">
           <img
             src="/images/profile.jpg"
             alt="Casper Hildebrand"
