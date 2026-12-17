@@ -23,6 +23,16 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # PRs describe the change, not the tool: fails on a Claude author,
+      # Co-Authored-By: Claude, Claude-Session or claude.ai session links in the PR's
+      # commits or description, after removing the footer that Claude's cloud
+      # sessions add to every description. See scripts/check_attribution.py.
+      - name: No tool attribution
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/check_attribution.py
+
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
 

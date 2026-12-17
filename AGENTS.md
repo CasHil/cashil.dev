@@ -42,6 +42,7 @@ Assume you see only the files you open, copy the nearest example and take the sh
 | Navigation is not duplicated, numbered or hidden in a menu | Rules 27 and 28; header tests in `src/App.test.tsx` |
 | Every page except `/cv` ends with the contact block | `src/App.test.tsx` |
 | No trailing colons on CV skill categories; sentence-case headings | Rule 30; heading test |
+| PRs and commits credit no tool: no Claude author, `Co-Authored-By: Claude`, `Claude-Session` or session links | `scripts/check_attribution.py` in CI on every PR |
 | CI and local checks are the same | `.github/workflows/ci.yml` runs `pnpm run check` |
 | Every PR carries the least proof that shows the change: a preview deploy and a PR comment with only the views that differ from main, cropped, before next to after | `.github/workflows/ci.yml` (`scripts/screenshot.mjs`, `scripts/proof-page.mjs`) |
 | Each acceptance criterion in the description (at most three) holds on the preview, shown as a clip | `clips` job in `.github/workflows/ci.yml`, `proof/` (see `proof/README.md`) |
@@ -62,6 +63,7 @@ Assume you see only the files you open, copy the nearest example and take the sh
 
 - Work on a `feat/*` or `chore/*` branch. Never commit to `main`, never force-push.
 - Run `pnpm run check`, push with `git push -u origin <branch>`, open a PR with `gh pr create`, merge with `gh pr merge <num> --merge --delete-branch` once checks pass. Write the PR description with the template (`.github/pull_request_template.md`, the `pr` skill: Summary, Evidence, Merge Danger), about the change and never the tool that made it. Fill its Criteria from the conversation that asked for the change: what that person would check, as a page and the steps to show it, at most three. CI comments the views that changed, and Casper checks them against the Summary rather than reading the diff. A PR that changes the checks themselves is his to merge. Branch work, checks, PRs and screenshots in this repo are pre-approved: do them without asking. Ask before anything that cannot be undone outside a branch.
+- **Never any Claude attribution (hard rule).** No `Co-Authored-By: Claude`, no `Claude-Session` trailer, no "Generated with Claude Code", no session or project-thread links, no prompts or "Casper asked" notes, in commits or PR descriptions. Commit as Casper: `git config user.name "Casper Hildebrand"` and `git config user.email 42659828+CasHil@users.noreply.github.com` before the first commit. Claude's cloud sessions can't post without their footer, so CI removes it from the description, also after every edit.
 
 ## Hosts
 
