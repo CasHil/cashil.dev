@@ -1,0 +1,47 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": [
+    "typescript",
+    "react",
+    "unicorn",
+    "oxc",
+    "import",
+    "jsx-a11y",
+    "vitest"
+  ],
+  "jsPlugins": [
+    "./lint/guardrails.mjs"
+  ],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
+  "rules": {
+    "guardrails/no-comments": "error",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "react",
+            "importNames": [
+              "useEffect",
+              "useLayoutEffect"
+            ],
+            "message": "No effects in components. WHY: effects need nuance to use well, and agents reach for them to patch state that should be derived. FIX: derive the value during render, handle it in the event handler that causes it, or keep the one browser subscription in a single shared hook and reuse it."
+          }
+        ]
+      }
+    ],
+    "react/react-in-jsx-scope": "off"
+  },
+  "ignorePatterns": [
+    "dist/**",
+    "dist-ssr/**",
+    "public/**",
+    "cv/**",
+    "node_modules/**"
+  ]
+}

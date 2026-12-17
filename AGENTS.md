@@ -15,7 +15,7 @@ Assume you see only the files you open, copy the nearest example and take the sh
 
 ## Commands
 
-- `pnpm run check`: everything CI runs, in the same order: buzzword lint, Vale, tests, CV build (fails past one page), site build. Run it before every push.
+- `pnpm run check`: everything CI runs, in the same order: lint ratchet, buzzword lint, Vale, tests, CV build (fails past one page), site build. Run it before every push.
 - `pnpm start`: dev server. `pnpm run screenshot`: previews the built `dist/` and writes screenshots to `screenshots/`.
 - Needs Node 26 (`.node-version`), pnpm, [Vale](https://vale.sh/docs/install) and [Tectonic](https://tectonic-typesetting.github.io/en-US/install.html) (`brew install tectonic`, `scoop install tectonic`).
 - Node scripts are ES modules (`"type": "module"`).
@@ -43,6 +43,7 @@ Assume you see only the files you open, copy the nearest example and take the sh
 | Every page except `/cv` ends with the contact block | `src/App.test.tsx` |
 | No trailing colons on CV skill categories; sentence-case headings | Rule 30; heading test |
 | PRs and commits credit no tool: no Claude author, `Co-Authored-By: Claude`, `Claude-Session` or session links | `scripts/check_attribution.py` in CI on every PR |
+| No new comments and no new `useEffect` or `useLayoutEffect` (code says it in names, types and tests); no new lint findings of any kind | Oxlint (`.oxlintrc.json`, `lint/guardrails.mjs`) through `scripts/lint-ratchet.mjs` in `pnpm run check`: a file may never gain findings over `lint/baseline.json`, and when it loses some the baseline must be lowered |
 | CI and local checks are the same | `.github/workflows/ci.yml` runs `pnpm run check` |
 | Every PR carries the least proof that shows the change: a preview deploy and a PR comment with only the views that differ from main, cropped, before next to after | `.github/workflows/ci.yml` (`scripts/screenshot.mjs`, `scripts/proof-page.mjs`) |
 | Each acceptance criterion in the description (at most three) holds on the preview, shown as a clip | `clips` job in `.github/workflows/ci.yml`, `proof/` (see `proof/README.md`) |
