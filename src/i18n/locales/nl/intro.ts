@@ -7,7 +7,7 @@ export const nlIntro: IntroTranslations = {
   heroFacts: "Software engineer in Amsterdam. TypeScript, React en AWS. Nederlands en Engels.",
   story: [
     "Ik ben software engineer en leg dingen net zo graag uit als ik ze bouw, dus aan de TU Delft werd ik ook **eerstegraads bevoegd docent**.",
-    "De dag na mijn afstuderen smeekte een middelbare school me bijna om te komen: de leerlingen hadden al maanden geen informaticadocent en de school wist het niet meer. Ik zei ja, gaf alle 250 leerlingen les en **iedereen haalde een voldoende**.",
+    "De dag na mijn afstuderen vroeg een middelbare school of ik kon inspringen: hun 250 leerlingen hadden **al maanden geen informaticadocent**. Ik zei ja, haalde de examenklassen bij en zorgde dat ze allemaal hun school konden afmaken.",
     "Toch miste ik het programmeren, dus na een tijd op reis begon ik in maart 2026 bij **Tikkie Zakelijk**.",
     "Coding agents veranderen hoe software wordt gebouwd, dus ik werk er dagelijks mee en **leer collega's werken met AI**.",
     "Naast mijn werk speel ik basgitaar en schaak en leer ik Koreaans.",

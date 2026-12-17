@@ -7,7 +7,7 @@ export const enIntro: IntroTranslations = {
   heroFacts: "Software engineer in Amsterdam. TypeScript, React and AWS. Dutch and English.",
   story: [
     "I'm a software engineer who likes explaining things as much as building them, so at TU Delft I also became a **fully qualified teacher**.",
-    "The day after I graduated, a secondary school practically begged me to come: their students had gone months without a computer science teacher and they were at a loss. I said yes, taught all 250 of them, and **every one passed**.",
+    "The day after I graduated, a secondary school asked me to step in: their 250 students had gone **months without a computer science teacher**. I said yes, caught the exam classes up and made sure every one of them could finish school.",
     "But I missed building software, so after some time travelling I joined **Tikkie Business** in March 2026.",
     "Coding agents are changing how software gets built, so I use them every day and **train my colleagues** in working with AI.",
     "Outside work I play bass guitar and chess, and I'm learning Korean.",
