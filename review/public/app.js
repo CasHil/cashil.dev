@@ -1,4 +1,5 @@
 const SWIPE = 110;
+const TAP = 10;
 const UNDO_MS = 4000;
 const LABELS = { ready: 'Ready to merge', waiting: 'Checks still running', failing: 'Something fails' };
 
@@ -13,33 +14,61 @@ function el(tag, props = {}, children = []) {
   return node;
 }
 
-function clip(c) {
-  const caption = el('figcaption', { className: c.ok ? 'ok' : 'bad', textContent: `${c.n}. ${c.title}` });
-  const parts = [caption];
-  if (c.clip) parts.push(el('img', { src: c.clip, alt: `Clip of ${c.title}`, className: c.phone ? 'phone' : '', loading: 'lazy', draggable: false }));
-  if (c.error) parts.push(el('p', { className: 'error', textContent: c.error }));
-  return el('figure', {}, parts);
+function slidesOf(pr) {
+  const clips = pr.criteria.map((c) => ({ caption: `${c.n}. ${c.title}`, mark: c.ok ? 'ok' : 'bad', src: c.clip, phone: c.phone, text: c.error }));
+  const shots = pr.shots.flatMap((s) => [
+    ...(s.before ? [{ caption: `${s.page}, ${s.variant}`, mark: 'before', src: s.before }] : []),
+    { caption: `${s.page}, ${s.variant}`, mark: s.before ? 'after' : 'new', src: s.after },
+  ]);
+  const notes = pr.problems.map((p) => ({ caption: 'Proof problem', mark: 'bad', text: p }));
+  if (pr.none) notes.push({ caption: 'Nothing visible changes', mark: 'note', text: pr.none });
+  if (pr.state === 'waiting' && pr.preview && pr.criteria.length === 0) notes.push({ caption: 'Clips are still recording', mark: 'note', text: pr.summary });
+  const slides = [...clips, ...shots, ...notes];
+  return slides.length ? slides : [{ caption: 'Summary', mark: 'note', text: pr.summary || pr.title, summary: true }];
 }
 
-function proof(pr) {
-  const notes = pr.problems.map((p) => el('p', { className: 'error', textContent: p }));
-  if (pr.none) notes.push(el('p', { className: 'note', textContent: `Nothing visible changes: ${pr.none}` }));
-  if (pr.state === 'waiting' && pr.preview && pr.criteria.length === 0) notes.push(el('p', { className: 'note', textContent: 'Clips are still recording.' }));
-  const preview = pr.preview ? [el('p', {}, [el('a', { className: 'preview', href: pr.preview, target: '_blank', rel: 'noopener', textContent: 'Open the preview' })])] : [];
-  return el('div', { className: 'clips' }, [...pr.criteria.map(clip), ...notes, ...preview]);
+function slideNode(slide) {
+  if (slide.src) return el('img', { src: slide.src, alt: slide.caption, className: slide.phone ? 'phone' : '', draggable: false });
+  return el('p', { className: `text ${slide.mark}`, textContent: slide.text ?? '' });
+}
+
+function stepper(node, slides) {
+  const bars = slides.map(() => el('span'));
+  const stage = el('div', { className: 'stage' });
+  const caption = el('p', { className: 'caption' });
+  let at = 0;
+  const show = (i) => {
+    at = Math.max(0, Math.min(slides.length - 1, i));
+    const slide = slides[at];
+    bars.forEach((b, n) => b.classList.toggle('on', n <= at));
+    stage.replaceChildren(slideNode(slide));
+    caption.className = `caption ${slide.mark}`;
+    caption.textContent = slide.caption;
+    node.classList.toggle('summary-slide', Boolean(slide.summary));
+  };
+  show(0);
+  node.step = (x) => show(x < node.clientWidth / 3 ? at - 1 : at + 1);
+  return [el('div', { className: 'bars', hidden: slides.length < 2 }, bars), stage, caption];
 }
 
 function card(pr) {
   const link = el('a', { href: pr.url, target: '_blank', rel: 'noopener', textContent: `${pr.repo.split('/')[1]} #${pr.number}` });
+  const preview = pr.preview ? [el('a', { href: pr.preview, target: '_blank', rel: 'noopener', className: 'preview', textContent: 'Preview' })] : [];
   const mergeBtn = el('button', { type: 'button', className: 'merge', textContent: 'Merge', disabled: pr.state !== 'ready' });
   const backBtn = el('button', { type: 'button', className: 'back', textContent: 'Send back' });
-  const node = el('article', { className: 'card' }, [
-    el('header', {}, [link, el('h1', { textContent: pr.title })]),
-    el('p', { className: `state ${pr.state}`, textContent: LABELS[pr.state] ?? pr.state }),
+  const node = el('article', { className: 'card' });
+  const [bars, stage, caption] = stepper(node, slidesOf(pr));
+  node.append(
+    bars,
+    el('header', {}, [
+      el('div', { className: 'meta' }, [link, el('span', { className: `state ${pr.state}`, textContent: LABELS[pr.state] ?? pr.state }), ...preview]),
+      el('h1', { textContent: pr.title }),
+    ]),
+    stage,
+    caption,
     el('p', { className: 'summary', textContent: pr.summary }),
-    proof(pr),
     el('div', { className: 'row' }, [backBtn, mergeBtn]),
-  ]);
+  );
   mergeBtn.addEventListener('click', () => approve(node, pr));
   backBtn.addEventListener('click', () => reject(node, pr));
   swipeable(node, pr);
@@ -73,8 +102,10 @@ function swipeable(node, pr) {
   });
   const end = (e) => {
     const dx = start ? e.clientX - start.x : 0;
+    const tapped = start && Math.hypot(dx, e.clientY - start.y) < TAP;
     start = null;
     reset(node);
+    if (tapped) node.step(e.clientX - node.getBoundingClientRect().left);
     if (dx > SWIPE && pr.state === 'ready') approve(node, pr);
     if (dx < -SWIPE) reject(node, pr);
   };
