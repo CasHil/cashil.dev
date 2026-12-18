@@ -63,6 +63,10 @@ on:
       node-version:
         type: string
         default: "26"
+      timeout-minutes:
+        description: For the job that builds main and the PR; raise it for a slow build.
+        type: number
+        default: 30
     secrets:
       CLOUDFLARE_API_TOKEN:
         required: true
@@ -73,7 +77,7 @@ jobs:
   views:
     if: github.event.action != 'edited'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: ${{ inputs.timeout-minutes }}
     concurrency:
       group: proof-views-${{ github.repository }}-${{ github.event.pull_request.number }}
       cancel-in-progress: true
@@ -92,12 +96,14 @@ jobs:
         uses: actions/checkout@v7
         with:
           path: site
+          submodules: recursive
 
       - name: Checkout main
         uses: actions/checkout@v7
         with:
           ref: ${{ github.base_ref }}
           path: base
+          submodules: recursive
 
       - name: Checkout the proof tools
         uses: actions/checkout@v7
