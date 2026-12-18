@@ -1,0 +1,34 @@
+{
+  "problems": [],
+  "none": null,
+  "criteria": [
+    {
+      "n": 1,
+      "title": "A role in the short version opens the work page",
+      "path": "/",
+      "options": {},
+      "steps": [
+        "When click \"Co-founder of Bitsized\"",
+        "Then see \"Jan 2023 to Feb 2025\""
+      ],
+      "ok": false,
+      "error": "Already holds on main (https://casperhildebrand.pages.dev), so it doesn't show this change. Write the criterion before the code, from what should be new, and watch it fail first. If it guards behaviour that must keep working, add \"kept\" to its page options.",
+      "clip": "1.gif"
+    },
+    {
+      "n": 2,
+      "title": "A degree in the short version opens the education page on a phone",
+      "path": "/",
+      "options": {
+        "phone": true
+      },
+      "steps": [
+        "When click \"Bachelor\"",
+        "Then see \"Debugging the Divide\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "2.gif"
+    }
+  ]
+}
