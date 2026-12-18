@@ -28,10 +28,11 @@ test("each short version row links to the page that has its details", () => {
       { from: ["bexter", "netcompany"], what: "jobs" },
       { from: ["bsc"], what: "degree" },
       { from: ["mscComputerScience", "mscEducation"], what: "masters" },
+      { from: ["lageWaard", "bsc"], what: "mixed" },
     ],
     enDates,
   );
-  expect(rows.map((row) => row.page)).toEqual(["/work-experience", "/education", "/education"]);
+  expect(rows.map((row) => row.page)).toEqual(["/work-experience", "/education", "/education", "/education"]);
 });
 
 test("clicking a short version row opens its page", async () => {
