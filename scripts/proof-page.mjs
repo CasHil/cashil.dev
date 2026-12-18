@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url';
 import { PNG } from 'pngjs';
 import pixelmatch from 'pixelmatch';
 import { chromium } from 'playwright';
+import { changesManifest } from './proof-changes.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const [title = 'Proof', beforeArg = 'screenshots-before', commentArg = 'proof-comment.md'] = process.argv.slice(2);
@@ -220,11 +221,6 @@ const groups = byPage(changes);
 await drawPairs(groups.map(([, [lead]]) => lead));
 const headline = changes.length ? `${changes.length} of ${shots.length} views changed` : `No visible change in ${shots.length} views`;
 writePages(groups, headline);
-fs.writeFileSync(path.join(out, 'changes.json'), JSON.stringify(groups.map(([name, [lead]]) => ({
-  page: name,
-  variant: describe(lead.file).variant,
-  before: lead.isNew ? null : `crops/before-${lead.file}`,
-  after: lead.isNew ? `full/${lead.file}` : `crops/after-${lead.file}`,
-}))));
+fs.writeFileSync(path.join(out, 'changes.json'), JSON.stringify(changesManifest(groups, (file) => describe(file).variant)));
 fs.writeFileSync(path.resolve(root, commentArg), commentFor(groups, changes.length) + '\n');
 console.log(`${headline}; proof page in dist/_proof/, comment in ${commentArg}`);

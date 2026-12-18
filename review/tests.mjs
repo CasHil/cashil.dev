@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { emailList, reviewer } from './lib/access.js';
 import { gate } from './lib/gate.js';
+import { changesManifest } from '../scripts/proof-changes.mjs';
 import { card, feed, merge, sendBack, summary, verdict } from './lib/feed.js';
 
 const TEAM = 'cashil';
@@ -112,10 +113,10 @@ const preview = (files) => async (url) => {
   const name = url.split('/').pop();
   return name in files ? { ok: true, text: async () => files[name], json: async () => files[name] } : clips(held)(url);
 };
-const pairs = [
-  { page: 'Home', variant: 'phone light', before: 'crops/before-02_mobile.png', after: 'crops/after-02_mobile.png' },
-  { page: 'CV', variant: 'desktop light', before: null, after: 'full/09_cv.png' },
-];
+const pairs = changesManifest(
+  [['Home', [{ file: '02_mobile.png', isNew: false }, { file: '03_mobile_dark.png' }]], ['CV', [{ file: '09_cv.png', isNew: true }]]],
+  (file) => (file.includes('mobile') ? 'phone light' : 'desktop light'),
+);
 const proofUrl = 'https://pr-7.casperhildebrand.pages.dev/_proof';
 
 await test('feed covers both repos, drops drafts and puts ready PRs first', async () => {
