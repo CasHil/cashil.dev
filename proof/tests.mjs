@@ -111,3 +111,11 @@ await test('reads Given, When and Then as the page and the steps', () => {
   assert.deepEqual(criteria[0].options, { phone: true, kept: true });
   assert.deepEqual(criteria[0].steps.map((s) => [s.verb, s.args]), [['click', ['Copy']], ['see', ['Copied']], ['not see', ['Error']]]);
 });
+
+await test('"see picture" names a picture by part of its file name, so picture-only changes get a criterion', () => {
+  const step = parseStep('Then see picture "blog-visual-dark"');
+  assert.equal(step.verb, 'see picture');
+  assert.deepEqual(step.args, ['blog-visual-dark']);
+  assert.equal(parseStep('see "picture"').verb, 'see');
+  assert.match(parseStep('see picture blog').error, /in quotes/);
+});

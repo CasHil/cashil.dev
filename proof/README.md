@@ -49,6 +49,7 @@ criterion that guards behaviour that must keep working gets `kept` and skips thi
 | `press "Enter"` | presses a key |
 | `scroll to "Get in touch"` | scrolls it into view |
 | `see "Copied"` | passes when it's on the page, and outlines it in the clip |
+| `see picture "blog-visual-dark"` | passes when a visible image or CSS background on the page has that text in its file name, and outlines it; for changes only a picture shows |
 | `not see "Copied"` | passes when it isn't |
 | `wait 1s` | waits, at most 5s |
 
