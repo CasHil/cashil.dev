@@ -48,6 +48,11 @@ test("the Fractal Drawer highlight leaves for fractals.cashil.dev, in English", 
   expect(link).toHaveAttribute("href", "https://fractals.cashil.dev");
   expect(link).toHaveAttribute("hreflang", "en");
   expect(screen.getByRole("heading", { name: "Fractal Drawer" })).toBeInTheDocument();
+  expect([...document.querySelectorAll("img")].map((img) => img.getAttribute("src"))).toEqual([
+    "/images/highlights/blog-slide.jpg",
+    "/images/highlights/lessons-slide.jpg",
+    "/images/highlights/fractals-slide.jpg",
+  ]);
   localStorage.removeItem("lang");
 });
 

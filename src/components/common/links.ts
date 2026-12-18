@@ -6,7 +6,6 @@ export const GITHUB_URL = "https://github.com/CasHil";
 export const SITE_URL = "https://cashil.dev";
 export const BLOG_URL = "https://blog.cashil.dev";
 export const LESSONS_URL = "https://informatica.cashil.dev";
-export const FRACTALS_URL = "https://fractals.cashil.dev";
 
 export function cvPdf(language: Language) {
   const fileName =
