@@ -3,23 +3,24 @@ import { AnchorHTMLAttributes, MouseEvent, ReactNode, createContext, useContext,
 export type NavigateFunction = (path: string) => void;
 
 const ServerPath = createContext<string | undefined>(undefined);
-const listeners = new Set<() => void>();
 
 function subscribe(listener: () => void) {
-  listeners.add(listener);
   window.addEventListener("popstate", listener);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener("popstate", listener);
-  };
+  return () => window.removeEventListener("popstate", listener);
 }
 
-const browserPath = () => window.location.pathname;
+function browserPath() {
+  return window.location.pathname;
+}
+
+function serverPathWithoutUrl() {
+  return "/";
+}
 
 export function navigate(path: string) {
   if (path === browserPath()) return;
-  window.history.pushState(null, "", path);
-  listeners.forEach((listener) => listener());
+  window.history.pushState(null, document.title, path);
+  window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
 export function Router({ url, children }: { url?: string | undefined; children: ReactNode }) {
@@ -28,7 +29,7 @@ export function Router({ url, children }: { url?: string | undefined; children: 
 
 export function useLocation() {
   const serverPath = useContext(ServerPath);
-  const pathname = useSyncExternalStore(subscribe, browserPath, () => serverPath ?? "/");
+  const pathname = useSyncExternalStore(subscribe, browserPath, serverPathWithoutUrl);
   return { pathname: serverPath ?? pathname };
 }
 
@@ -36,8 +37,9 @@ export function useNavigate(): NavigateFunction {
   return navigate;
 }
 
-const opensElsewhere = (event: MouseEvent<HTMLAnchorElement>) =>
-  event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+function opensElsewhere(event: MouseEvent<HTMLAnchorElement>) {
+  return event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
+}
 
 type LinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href"> & { to: string };
 

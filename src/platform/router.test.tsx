@@ -41,7 +41,7 @@ test("the back button updates readers", () => {
 
 test("the server renders the url it was given", () => {
   expect(renderToString(<Router url="/work-experience"><Where /></Router>)).toContain("/work-experience");
-  expect(renderToString(<Where />)).toContain("/");
+  expect(renderToString(<Where />)).toBe('<p data-testid="where">/</p>');
 });
 
 test("a link click stays in the page and runs its own handler", () => {
@@ -49,7 +49,7 @@ test("a link click stays in the page and runs its own handler", () => {
   render(<Router><Where /><Link to="/education" onClick={onClick}>Education</Link></Router>);
   const link = screen.getByRole("link", { name: "Education" });
   expect(link).toHaveAttribute("href", "/education");
-  fireEvent.click(link);
+  expect(fireEvent.click(link)).toBe(false);
   expect(onClick).toHaveBeenCalledOnce();
   expect(screen.getByTestId("where")).toHaveTextContent("/education");
 });
@@ -96,7 +96,9 @@ test("an end nav link is not current below its path", () => {
 });
 
 test("unmounted readers stop listening", () => {
+  const removed = vi.spyOn(window, "removeEventListener");
   const { unmount } = render(<Router><Where /></Router>);
   unmount();
-  expect(() => navigate("/education")).not.toThrow();
+  expect(removed).toHaveBeenCalledWith("popstate", expect.any(Function));
+  removed.mockRestore();
 });
