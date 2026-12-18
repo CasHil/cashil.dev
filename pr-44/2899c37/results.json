@@ -1,0 +1,21 @@
+{
+  "problems": [],
+  "none": null,
+  "criteria": [
+    {
+      "n": 1,
+      "title": "The page bar still opens pages without a reload",
+      "path": "/",
+      "options": {
+        "kept": true
+      },
+      "steps": [
+        "When click \"Education\"",
+        "Then see \"Delft University of Technology\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "1.gif"
+    }
+  ]
+}
