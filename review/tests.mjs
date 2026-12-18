@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { emailList, reviewer } from './lib/access.js';
 import { gate } from './lib/gate.js';
 import { changesManifest } from '../scripts/proof-changes.mjs';
+import { kvStore } from './lib/kv.js';
+import { announce, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.js';
 import { card, feed, merge, sendBack, summary, verdict } from './lib/feed.js';
 
 const TEAM = 'cashil';
@@ -208,4 +210,82 @@ await test('gate: not set up means nobody gets in', async () => {
   assert.equal((await gate(req('/'), { ...env, REVIEWER_EMAILS: '' }, certsFetch))?.status, 503);
   assert.equal((await gate(req('/'), { ...env, ACCESS_AUD: '' }, certsFetch))?.status, 503);
   assert.equal((await gate(req('/'), { ...env, ACCESS_TEAM: '' }, certsFetch))?.status, 503);
+});
+
+await test('push: the VAPID header is an ES256 token the public key verifies', async () => {
+  const vapid = await newVapidKeys();
+  const headers = await vapidHeaders('https://fcm.googleapis.com/fcm/send/abc', vapid, 1_000_000);
+  const [, jwtPart, k] = /^vapid t=(\S+), k=(\S+)$/.exec(headers.authorization);
+  assert.equal(k, vapid.publicKey);
+  const [head, payload, sig] = jwtPart.split('.');
+  const claims = JSON.parse(Buffer.from(payload, 'base64url'));
+  assert.deepEqual(claims, { aud: 'https://fcm.googleapis.com', exp: 1000 + 43_200, sub: 'mailto:hello@cashil.dev' });
+  const key = await crypto.subtle.importKey('raw', Buffer.from(k, 'base64url'), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+  const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, Buffer.from(sig, 'base64url'), new TextEncoder().encode(`${head}.${payload}`));
+  assert.equal(ok, true);
+  assert.equal(headers.ttl, '86400');
+});
+
+await test('push: only https subscriptions are stored, under a stable key', async () => {
+  assert.deepEqual(subscription({ endpoint: 'https://push.example/1', keys: {} }), { endpoint: 'https://push.example/1' });
+  assert.equal(subscription({ endpoint: 'http://push.example/1' }), null);
+  assert.equal(subscription({ endpoint: 'nope' }), null);
+  assert.equal(subscription(null), null);
+  assert.equal(await subscriptionKey('https://push.example/1'), await subscriptionKey('https://push.example/1'));
+  assert.notEqual(await subscriptionKey('https://push.example/1'), await subscriptionKey('https://push.example/2'));
+  assert.match(await subscriptionKey('x'), /^sub:[\w-]{43}$/);
+});
+
+function fakeKv(entries) {
+  const data = new Map(Object.entries(entries));
+  return {
+    data,
+    get: async (key) => data.get(key) ?? null,
+    put: async (key, value) => { data.set(key, value); },
+    delete: async (key) => { data.delete(key); },
+    list: async (prefix) => [...data].filter(([key]) => key.startsWith(prefix)).map(([key, value]) => ({ key, value })),
+  };
+}
+
+await test('push: each ready commit is announced once, and gone phones are dropped', async () => {
+  const kv = fakeKv({ 'sub:a': JSON.stringify({ endpoint: 'https://a' }), 'sub:b': JSON.stringify({ endpoint: 'https://b' }) });
+  const sent = [];
+  const send = async (endpoint) => { sent.push(endpoint); return endpoint === 'https://b' ? 410 : 201; };
+  const ready = { repo: 'CasHil/cashil.dev', number: 7, sha: 's1', state: 'ready' };
+  const waiting = { ...ready, number: 8, state: 'waiting' };
+  assert.deepEqual(await announce({ cards: [ready, waiting], kv, send }), { sent: 1, fresh: 1, retry: false });
+  assert.deepEqual(sent, ['https://a', 'https://b']);
+  assert.equal(kv.data.has('sub:b'), false);
+  assert.deepEqual(await announce({ cards: [ready], kv, send }), { sent: 0, fresh: 0, retry: false });
+  assert.deepEqual(await announce({ cards: [{ ...ready, sha: 's2' }], kv, send }), { sent: 1, fresh: 1, retry: false });
+  assert.equal(sent.length, 3);
+});
+
+await test('push: a failed or impossible send is tried again on the next run', async () => {
+  const ready = { repo: 'CasHil/home', number: 9, sha: 'h', state: 'ready' };
+  assert.equal((await announce({ cards: [ready], kv: fakeKv({}), send: async () => 201 })).retry, true);
+  const kv = fakeKv({ 'sub:a': JSON.stringify({ endpoint: 'https://a' }) });
+  for (const failing of [async () => 500, async () => 429, async () => { throw new Error('offline'); }]) {
+    assert.deepEqual(await announce({ cards: [ready], kv, send: failing }), { sent: 0, fresh: 1, retry: true });
+  }
+  assert.deepEqual(await announce({ cards: [ready], kv, send: async () => 201 }), { sent: 1, fresh: 1, retry: false });
+  assert.equal((await announce({ cards: [ready], kv, send: async () => 201 })).fresh, 0);
+});
+
+const kvCalls = [];
+async function kvFetch(url, init = {}) {
+  kvCalls.push(`${init.method ?? 'GET'} ${url.replace('https://api.cloudflare.com/client/v4/accounts/acc/storage/kv/namespaces', '')}`);
+  if (url.endsWith('per_page=100')) return Response.json({ result: [{ title: 'cashil-review-push', id: 'ns' }] });
+  if (url.includes('missing')) return new Response('', { status: 404 });
+  if (url.includes('broken')) return new Response('', { status: 403 });
+  return new Response('v');
+}
+
+await test('kv: finds the namespace by title, reads, writes and fails loudly', async () => {
+  const kv = await kvStore({ account: 'acc', token: 't' }, kvFetch);
+  assert.equal(await kv.get('vapid:public'), 'v');
+  assert.equal(await kv.get('missing'), null);
+  await assert.rejects(kv.put('broken', 'x'), /Workers KV put broken: 403/);
+  assert.deepEqual(kvCalls, ['GET ?per_page=100', 'GET /ns/values/vapid%3Apublic', 'GET /ns/values/missing', 'PUT /ns/values/broken']);
+  await assert.rejects(kvStore({ account: 'acc', token: 't', title: 'other' }, kvFetch), /No other namespace/);
 });

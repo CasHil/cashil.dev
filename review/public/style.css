@@ -141,3 +141,6 @@ textarea { width: 100%; font: inherit; padding: 10px; border-radius: 10px; borde
 #toast[hidden] { display: none; }
 #toast span { flex: 1; }
 #toast button { color: var(--bg); border-color: var(--bg); min-height: 40px; }
+
+.card.ask { justify-content: center; text-align: center; }
+.card.ask .text { font-size: 1.3rem; margin: 0 0 24px; }
