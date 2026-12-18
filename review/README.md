@@ -1,7 +1,7 @@
 # Review feed (review.cashil.dev)
 
 A private, phone-first feed of the open PRs in every CasHil repo the GitHub token
-can see (one search, `is:pr is:open user:CasHil`): one full-screen card per PR with
+can see (one search, `is:pr is:open archived:false user:CasHil`): one full-screen card per PR with
 its summary and, for cashil.dev, the criteria clips from `proof/`. PRs in other
 repos have no clips yet, so their card shows the summary and a link, and is ready
 once GitHub says the checks are green. Swipe right to merge,
