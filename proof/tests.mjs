@@ -141,4 +141,8 @@ await test('shoot: a path finds its file, its .html or its folder index, and not
   assert.equal(resolveFile(root, '/about?x=1'), path.join(root, 'about.html'));
   assert.equal(resolveFile(root, '/les/'), path.join(root, 'les', 'index.html'));
   assert.equal(resolveFile(root, '/../../etc/passwd'), null);
+  const sibling = `${root}-other`;
+  fs.mkdirSync(sibling);
+  fs.writeFileSync(path.join(sibling, 'index.html'), '');
+  assert.equal(resolveFile(root, `/../${path.basename(sibling)}/index.html`), null);
 });

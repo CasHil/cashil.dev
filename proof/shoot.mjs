@@ -30,7 +30,7 @@ export function resolveFile(root, urlPath) {
   const tries = clean === '/' ? ['index.html'] : [clean, `${clean}.html`, `${clean}/index.html`];
   for (const t of tries) {
     const file = path.join(root, t);
-    if (file.startsWith(root) && fs.existsSync(file) && fs.statSync(file).isFile()) return file;
+    if (file.startsWith(root + path.sep) && fs.existsSync(file) && fs.statSync(file).isFile()) return file;
   }
   const notFound = path.join(root, '404.html');
   return fs.existsSync(notFound) ? notFound : null;
