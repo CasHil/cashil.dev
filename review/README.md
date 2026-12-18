@@ -23,7 +23,9 @@ left to send it back with a reason. Only Casper can open it.
 | `functions/_middleware.js` | Refuses every request without a valid Cloudflare Access token for an address in `REVIEWER_EMAILS` (`lib/access.js` checks the signature, audience, issuer and expiry), and cross-site POSTs. |
 | `functions/api/prs.js` | Open PRs from GitHub plus each one's `results.json` from the `proof-clips` branch (`lib/feed.js`). |
 | `functions/api/prs/[number].js` | `POST {action: "merge", repo, sha}` or `{action: "sendback", repo, reason}`; any repo outside the two is refused. |
-| `setup.mjs` | Idempotent Cloudflare setup: the `cashil-review` Pages project, the `review.cashil.dev` domain and DNS record, and the Access app (email code login, only `REVIEWER_EMAILS`). Prints the Access audience tag. |
+| `functions/api/push.js`, `public/sw.js` | The phone's push subscription, stored in Workers KV (`cashil-review-push`); the service worker shows "Ready to review" with the PR's title. |
+| `notify.mjs`, `.github/workflows/review-notify.yml` | After every CI run and every 15 minutes: one push per PR commit that turned ready (`lib/push.js`, VAPID signed, no payload). Phones that unsubscribed are dropped. |
+| `setup.mjs` | Idempotent Cloudflare setup: the `cashil-review` Pages project, the `review.cashil.dev` domain and DNS record, the Access app (email code login, only `REVIEWER_EMAILS`), and the KV namespace with the VAPID keys, bound to the project as `PUSH`. Prints the Access audience tag. |
 | `.github/workflows/review-site.yml` | Runs `setup.mjs`, sets the Pages secrets and deploys, on every push to `main` that touches `review/`, or by hand. |
 
 ## One-time setup (laptop)
@@ -32,7 +34,7 @@ left to send it back with a reason. Only Casper can open it.
    name `steep-block-e89f`, Free plan. If you pick another name, change `ACCESS_TEAM` in
    the workflow.
 2. A Cloudflare API token with Account · Cloudflare Pages · Edit, Account ·
-   Access: Apps and Policies · Edit and Zone · DNS · Edit on cashil.dev:
+   Access: Apps and Policies · Edit, Account · Workers KV Storage · Edit and Zone · DNS · Edit on cashil.dev:
    `gh secret set CLOUDFLARE_REVIEW_TOKEN -R CasHil/cashil.dev`.
 3. A fine-grained GitHub token for CasHil/cashil.dev and CasHil/home, with Pull
    requests and Contents read and write: `gh secret set REVIEW_GITHUB_TOKEN -R CasHil/cashil.dev`.

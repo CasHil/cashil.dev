@@ -1,0 +1,40 @@
+name: Review notify
+
+# Pushes a phone notification (review.cashil.dev, review/README.md) when a PR turns
+# ready to swipe: after every CI run here, and every 15 minutes for home PRs. Each
+# PR commit is announced once.
+on:
+  workflow_run:
+    workflows: ['Check and deploy']
+    types: [completed]
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: review-notify
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_REVIEW_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      REVIEW_GITHUB_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            review
+            .node-version
+            package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - name: Notify
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.REVIEW_GITHUB_TOKEN != ''
+        run: node review/notify.mjs
