@@ -8,14 +8,14 @@ export default function Highlights() {
       ...t.intro.highlights.blog,
       href: BLOG_URL,
       slide: "/images/highlights/blog-slide.jpg",
-      visual: "/images/highlights/blog-visual.jpg",
+      visual: "bg-[url(/images/highlights/blog-visual.jpg)] dark:bg-[url(/images/highlights/blog-visual-dark.jpg)]",
       hrefLang: "en",
     },
     {
       ...t.intro.highlights.lessons,
       href: LESSONS_URL,
       slide: "/images/highlights/lessons-slide.jpg",
-      visual: "/images/highlights/lessons-visual.jpg",
+      visual: "bg-[url(/images/highlights/lessons-visual.jpg)] dark:bg-[url(/images/highlights/lessons-visual-dark.jpg)]",
       hrefLang: "nl",
     },
   ];
@@ -41,11 +41,8 @@ export default function Highlights() {
             >
               <div className="relative w-full aspect-video overflow-hidden rounded-3xl bg-track border border-border-subtle group-hover:border-text-primary/40 transition-colors">
                 <img src={item.slide} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-                <img
-                  src={item.visual}
-                  alt=""
-                  loading="lazy"
-                  className={`swap-picture ${index === 1 ? "swap-picture-late" : ""} absolute inset-0 h-full w-full object-cover`}
+                <div
+                  className={`swap-picture ${index === 1 ? "swap-picture-late" : ""} ${item.visual} absolute inset-0 bg-cover bg-center`}
                 />
               </div>
             </a>
