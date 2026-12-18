@@ -1,0 +1,23 @@
+{
+  "problems": [],
+  "none": null,
+  "criteria": [
+    {
+      "n": 1,
+      "title": "Both pictures stay navy in the dark theme",
+      "path": "/",
+      "options": {
+        "dark": true,
+        "kept": true
+      },
+      "steps": [
+        "When scroll to \"Things I work on\"",
+        "And wait 5s",
+        "Then see \"Computer science lessons\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "1.gif"
+    }
+  ]
+}
