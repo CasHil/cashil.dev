@@ -18,8 +18,8 @@ test("each highlight figure has a cream picture for light and a navy one for dar
   const [blog, lessons, fractals] = figureClasses();
   expect(blog).toEqual([
     "swap-picture",
-    "bg-[url(/images/highlights/blog-visual.jpg)]",
-    "dark:bg-[url(/images/highlights/blog-visual-dark.jpg)]",
+    "bg-[url(/images/highlights/blog-visual.webp)]",
+    "dark:bg-[url(/images/highlights/blog-visual-dark.webp)]",
     "absolute",
     "inset-0",
     "bg-cover",
@@ -28,12 +28,12 @@ test("each highlight figure has a cream picture for light and a navy one for dar
   expect(lessons).toEqual(
     expect.arrayContaining([
       "swap-picture-late",
-      "bg-[url(/images/highlights/lessons-visual.jpg)]",
-      "dark:bg-[url(/images/highlights/lessons-visual-dark.jpg)]",
+      "bg-[url(/images/highlights/lessons-visual.webp)]",
+      "dark:bg-[url(/images/highlights/lessons-visual-dark.webp)]",
     ]),
   );
   expect(fractals).toEqual(
-    expect.arrayContaining(["swap-picture-later", "bg-[url(/images/highlights/fractals-visual.jpg)]"]),
+    expect.arrayContaining(["swap-picture-later", "bg-[url(/images/highlights/fractals-visual.webp)]"]),
   );
 });
 
@@ -49,9 +49,9 @@ test("the Fractal Drawer highlight leaves for fractals.cashil.dev, in English", 
   expect(link).toHaveAttribute("hreflang", "en");
   expect(screen.getByRole("heading", { name: "Fractal Drawer" })).toBeInTheDocument();
   expect([...document.querySelectorAll("img")].map((img) => img.getAttribute("src"))).toEqual([
-    "/images/highlights/blog-slide.jpg",
-    "/images/highlights/lessons-slide.jpg",
-    "/images/highlights/fractals-slide.jpg",
+    "/images/highlights/blog-slide.webp",
+    "/images/highlights/lessons-slide.webp",
+    "/images/highlights/fractals-slide.webp",
   ]);
   localStorage.removeItem("lang");
 });

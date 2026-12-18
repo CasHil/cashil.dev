@@ -24,9 +24,10 @@ module.exports = {
         brand: "rgb(var(--brand-rgb) / <alpha-value>)",
       },
       fontFamily: {
-        display: ['"Bricolage Grotesque"', '"Figtree"', "system-ui", "sans-serif"],
+        display: ['"Bricolage Grotesque"', '"Bricolage Grotesque fallback"', "system-ui", "sans-serif"],
         sans: [
           '"Figtree"',
+          '"Figtree fallback"',
           "system-ui",
           "-apple-system",
           "BlinkMacSystemFont",
