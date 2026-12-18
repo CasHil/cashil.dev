@@ -24,6 +24,11 @@ export const nlIntro: IntroTranslations = {
       text: "254 gratis lessen informatica voor havo en vwo, elk met slides, een lesplan en een werkblad.",
       button: "Bekijk de lessen",
     },
+    fractals: {
+      title: "Fractal Drawer",
+      text: "Vijf beroemde fractals om te bouwen, in te zoomen en mee te spelen, elk met het recept, de wiskunde en de geschiedenis.",
+      button: "Ontdek de fractals",
+    },
   },
   workHeading: "In het kort",
   timeline: shortVersion(
