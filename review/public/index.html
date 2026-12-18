@@ -4,32 +4,37 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
-    <meta name="theme-color" content="#0b0a10" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#f3eddd" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#12112b" media="(prefers-color-scheme: dark)" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="text-scale" content="scale" />
     <title>Review</title>
     <link rel="manifest" href="/pwa/manifest.webmanifest" crossorigin="use-credentials" />
     <link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link rel="preload" href="/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/figtree.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
     <script type="module" src="/app.js"></script>
   </head>
   <body>
     <main id="feed" aria-live="polite">
       <article class="card skeleton" aria-label="Loading the open PRs">
-        <div class="sheet"><div class="media"></div><div class="info"><span></span><span></span><span></span></div></div>
+        <div class="sheet"><span class="line"></span><span class="title"></span><span class="frame"></span><span class="foot"></span></div>
+        <div class="actions"><span class="pill"></span><span class="pill"></span></div>
       </article>
     </main>
     <dialog id="send-back" closedby="any">
       <form method="dialog">
         <span class="grabber" aria-hidden="true"></span>
         <label for="reason">What needs to change?</label>
+        <div class="about"><span class="thumb"></span><p><span>About</span><b></b></p></div>
         <p class="hint">Claude reads this and pushes a fix. Tap the mic on your keyboard to say it.</p>
         <textarea id="reason" rows="4"></textarea>
         <div class="row">
-          <button value="cancel" type="submit" class="pillbutton">Cancel</button>
-          <button value="send" type="submit" class="pillbutton danger">Send back</button>
+          <button value="cancel" type="submit" class="pill">Cancel</button>
+          <button value="send" type="submit" class="pill primary">Send back</button>
         </div>
       </form>
     </dialog>
