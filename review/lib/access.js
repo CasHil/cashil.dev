@@ -23,14 +23,18 @@ async function signed(token, certs) {
   return (await crypto.subtle.verify(ALGORITHM, key, bytes(signature), data)) ? decode(body) : null;
 }
 
-function trusted(claims, { team, aud, email, now }) {
-  const fresh = claims.exp * 1000 > now;
-  const ours = claims.iss === `https://${team}.cloudflareaccess.com` && [claims.aud].flat().includes(aud);
-  return fresh && ours && claims.email === email;
+export function emailList(value) {
+  return String(value ?? '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
 }
 
-export async function reviewer(token, { team, aud, email, certs, now = Date.now() }) {
-  if (!token || !team || !aud || !email) return null;
+function trusted(claims, { team, aud, emails, now }) {
+  const fresh = claims.exp * 1000 > now;
+  const ours = claims.iss === `https://${team}.cloudflareaccess.com` && [claims.aud].flat().includes(aud);
+  return fresh && ours && emails.includes(String(claims.email).toLowerCase());
+}
+
+export async function reviewer(token, { team, aud, emails, certs, now = Date.now() }) {
+  if (!token || !team || !aud || emails.length === 0) return null;
   const claims = await signed(token, certs).catch(() => null);
-  return claims && trusted(claims, { team, aud, email, now }) ? claims.email : null;
+  return claims && trusted(claims, { team, aud, emails, now }) ? claims.email : null;
 }

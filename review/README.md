@@ -20,10 +20,10 @@ left to send it back with a reason. Only Casper can open it.
 | Part | Does |
 | --- | --- |
 | `public/` | The feed: plain HTML, CSS and one module, no build. |
-| `functions/_middleware.js` | Refuses every request without a valid Cloudflare Access token for `REVIEWER_EMAIL` (`lib/access.js` checks the signature, audience, issuer and expiry), and cross-site POSTs. |
+| `functions/_middleware.js` | Refuses every request without a valid Cloudflare Access token for an address in `REVIEWER_EMAILS` (`lib/access.js` checks the signature, audience, issuer and expiry), and cross-site POSTs. |
 | `functions/api/prs.js` | Open PRs from GitHub plus each one's `results.json` from the `proof-clips` branch (`lib/feed.js`). |
 | `functions/api/prs/[number].js` | `POST {action: "merge", repo, sha}` or `{action: "sendback", repo, reason}`; any repo outside the two is refused. |
-| `setup.mjs` | Idempotent Cloudflare setup: the `cashil-review` Pages project, the `review.cashil.dev` domain and DNS record, and the Access app (email code login, only `REVIEWER_EMAIL`). Prints the Access audience tag. |
+| `setup.mjs` | Idempotent Cloudflare setup: the `cashil-review` Pages project, the `review.cashil.dev` domain and DNS record, and the Access app (email code login, only `REVIEWER_EMAILS`). Prints the Access audience tag. |
 | `.github/workflows/review-site.yml` | Runs `setup.mjs`, sets the Pages secrets and deploys, on every push to `main` that touches `review/`, or by hand. |
 
 ## One-time setup (laptop)
@@ -37,8 +37,12 @@ left to send it back with a reason. Only Casper can open it.
 3. A fine-grained GitHub token for CasHil/cashil.dev and CasHil/home, with Pull
    requests and Contents read and write: `gh secret set REVIEW_GITHUB_TOKEN -R CasHil/cashil.dev`.
 
+Optional: who may log in, comma-separated, as a repo secret so no private address
+lands in this public repo (Settings, then Secrets and variables, then Actions, secret
+`REVIEWER_EMAILS`). Without it, only `hello@cashil.dev`.
+
 Then run the **Review site** workflow (or merge a change to `review/`). Log in
-with `hello@cashil.dev`; Access mails a code there.
+with an allowed address; Access mails a code there.
 
 ## Tests
 

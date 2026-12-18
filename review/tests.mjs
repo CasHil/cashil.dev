@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { reviewer } from './lib/access.js';
+import { emailList, reviewer } from './lib/access.js';
 import { card, feed, merge, sendBack, summary, verdict } from './lib/feed.js';
 
 const TEAM = 'cashil';
@@ -25,10 +25,17 @@ async function jwt(claims, kid = 'k1') {
 }
 
 const good = { aud: [AUD], email: EMAIL, iss: `https://${TEAM}.cloudflareaccess.com`, exp: Date.now() / 1000 + 60 };
-const opts = { team: TEAM, aud: AUD, email: EMAIL, certs };
+const opts = { team: TEAM, aud: AUD, emails: [EMAIL], certs };
 
 await test('Access: a valid token for Casper passes', async () => {
   assert.equal(await reviewer(await jwt(good), opts), EMAIL);
+});
+
+await test('Access: any listed address passes, in any case', async () => {
+  const emails = emailList(' Hello@cashil.dev , second@example.com,');
+  assert.deepEqual(emails, ['hello@cashil.dev', 'second@example.com']);
+  assert.equal(await reviewer(await jwt({ ...good, email: 'Second@example.com' }), { ...opts, emails }), 'Second@example.com');
+  assert.deepEqual(emailList(undefined), []);
 });
 
 await test('Access: anything else is refused', async () => {
@@ -44,6 +51,7 @@ await test('Access: anything else is refused', async () => {
   ];
   for (const token of refused) assert.equal(await reviewer(token, opts), null);
   assert.equal(await reviewer(await jwt(good), { ...opts, aud: '' }), null);
+  assert.equal(await reviewer(await jwt(good), { ...opts, emails: [] }), null);
 });
 
 const body = '## Summary\n\n<!-- hint -->\nThe copy button says Copied.\n\nMore detail.\n\n## Criteria\n\n1. x';
