@@ -1,5 +1,7 @@
 const SITE = 'CasHil/cashil.dev';
-const REPOS = [SITE, 'CasHil/home'];
+const OWNER = 'CasHil';
+const OWN_REPO = new RegExp(`^${OWNER}/(?!\\.\\.?$)[\\w.-]+$`);
+const OPEN_PRS = `/search/issues?per_page=100&q=${encodeURIComponent(`is:pr is:open archived:false user:${OWNER}`)}`;
 const RANK = ['ready', 'waiting', 'failing'];
 const NO_CLIPS = { problems: [], none: null, criteria: [] };
 
@@ -53,7 +55,7 @@ export function card(repo, pr, proof, shots = []) {
 
 export function github(token, fetcher = fetch) {
   return async (repo, path, init = {}) => {
-    const response = await fetcher(`https://api.github.com/repos/${repo}${path}`, {
+    const response = await fetcher(`https://api.github.com${repo ? `/repos/${repo}` : ''}${path}`, {
       ...init,
       headers: {
         accept: 'application/vnd.github+json',
@@ -88,23 +90,22 @@ async function shotsOf(repo, pr, fetcher) {
   }));
 }
 
-async function openCards(api, repo, fetcher) {
-  const open = await api(repo, '/pulls?state=open&per_page=30');
-  if (!open.ok) throw new Error(`GitHub answered ${open.status} for ${repo}`);
-  const prs = await Promise.all(open.data.map(async ({ number }) => (await api(repo, `/pulls/${number}`)).data));
-  return Promise.all(prs.map(async (pr) => {
-    const [proof, shots] = await Promise.all([proofOf(repo, pr, fetcher), shotsOf(repo, pr, fetcher)]);
-    return card(repo, pr, proof, shots);
-  }));
+async function cardFor(api, repo, number, fetcher) {
+  const pr = (await api(repo, `/pulls/${number}`)).data;
+  const [proof, shots] = await Promise.all([proofOf(repo, pr, fetcher), shotsOf(repo, pr, fetcher)]);
+  return card(repo, pr, proof, shots);
 }
 
 export async function feed(api, fetcher = fetch) {
-  const cards = (await Promise.all(REPOS.map((repo) => openCards(api, repo, fetcher)))).flat();
+  const found = await api('', OPEN_PRS);
+  if (!found.ok) throw new Error(`GitHub answered ${found.status} to the PR search`);
+  const open = found.data.items.map((item) => ({ repo: item.repository_url.split('/repos/')[1], number: item.number }));
+  const cards = await Promise.all(open.filter(({ repo }) => OWN_REPO.test(repo)).map(({ repo, number }) => cardFor(api, repo, number, fetcher)));
   return cards.filter((c) => c.state !== 'draft').toSorted((a, b) => RANK.indexOf(a.state) - RANK.indexOf(b.state));
 }
 
 function unknownRepo(repo) {
-  return REPOS.includes(repo) ? null : { ok: false, message: `Not a reviewed repo: ${repo}.` };
+  return OWN_REPO.test(repo) ? null : { ok: false, message: `Not one of ${OWNER}'s repos: ${repo}.` };
 }
 
 async function mergeable(api, { repo, number, sha }, fetcher) {

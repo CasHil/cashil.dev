@@ -99,9 +99,19 @@ await test('card links clips by commit folder on proof-clips', () => {
   assert.equal(card('CasHil/home', pr(), null).preview, null);
 });
 
-function fakeApi(prs, homePrs = []) {
+function fakeApi(prs, homePrs = [], others = []) {
   const calls = [];
   const api = async (repo, path, init = {}) => {
+    if (repo === '') {
+      calls.push(`GET search`);
+      const items = [
+        ...prs.map(({ number }) => ({ number, repository_url: 'https://api.github.com/repos/CasHil/cashil.dev' })),
+        ...homePrs.map(({ number }) => ({ number, repository_url: 'https://api.github.com/repos/CasHil/home' })),
+        ...others,
+      ];
+      return { ok: true, status: 200, data: { items } };
+    }
+    if (repo === 'CasHil/olaf-rs') return { ok: true, status: 200, data: pr({ number: 4, head: { sha: 'o', ref: 'fix', repo: { full_name: repo } } }) };
     calls.push(`${init.method ?? 'GET'} ${repo === 'CasHil/home' ? 'home' : 'site'}${path}`);
     if (repo === 'CasHil/home') return { ok: true, status: 200, data: path.startsWith('/pulls?') ? homePrs : homePrs[0] };
     if (path.startsWith('/pulls?')) return { ok: true, status: 200, data: prs.map(({ number }) => ({ number })) };
@@ -122,7 +132,7 @@ const pairs = changesManifest(
 );
 const proofUrl = 'https://pr-7.casperhildebrand.pages.dev/_proof';
 
-await test('feed covers both repos, drops drafts and puts ready PRs first', async () => {
+await test('feed covers both main repos, drops drafts and puts ready PRs first', async () => {
   const home = pr({ number: 9, head: { sha: 'h', ref: 'kb/x', repo: { full_name: 'CasHil/home' } } });
   const { api } = fakeApi([pr({ number: 1, mergeable_state: 'blocked' }), pr({ number: 2 }), pr({ number: 3, draft: true })], [home]);
   const cards = await feed(api, clips(held));
@@ -148,10 +158,22 @@ await test('home PRs have no clips and are ready when GitHub says clean', async 
   assert.deepEqual(calls.slice(1), ['PUT home/pulls/9/merge', 'DELETE home/git/refs/heads/kb/x']);
 });
 
-await test('only the two repos can be merged or sent back', async () => {
+await test('the feed lists every open PR in any of Casper\'s repos, and only his', async () => {
+  const others = [
+    { number: 4, repository_url: 'https://api.github.com/repos/CasHil/olaf-rs' },
+    { number: 5, repository_url: 'https://api.github.com/repos/someone/else' },
+  ];
+  const cards = await feed(fakeApi([pr()], [], others).api, clips(held));
+  assert.deepEqual(cards.map((c) => `${c.repo} ${c.number} ${c.state}`), ['CasHil/cashil.dev 7 ready', 'CasHil/olaf-rs 4 ready']);
+  const olaf = cards[1];
+  assert.equal(olaf.preview, null);
+  assert.deepEqual(olaf.criteria, []);
+});
+
+await test('only Casper\'s repos can be merged or sent back', async () => {
   const { api, calls } = fakeApi([pr()]);
-  assert.equal((await merge(api, { repo: 'CasHil/other', number: 7, sha: 'abcdef1234' }, clips(held))).ok, false);
-  assert.equal((await sendBack(api, { repo: 'CasHil/other', number: 7, reason: 'x' })).ok, false);
+  assert.equal((await merge(api, { repo: 'someone/else', number: 7, sha: 'abcdef1234' }, clips(held))).ok, false);
+  for (const repo of ['CasHil/../x', 'CasHil/..', 'CasHil/.']) assert.equal((await sendBack(api, { repo, number: 7, reason: 'x' })).ok, false);
   assert.deepEqual(calls, []);
 });
 

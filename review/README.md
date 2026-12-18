@@ -1,9 +1,10 @@
 # Review feed (review.cashil.dev)
 
-A private, phone-first feed of the open PRs in cashil.dev and home: one
-full-screen card per PR with its summary and, for cashil.dev, the criteria clips
-from `proof/`. Home PRs have no clips yet, so their card shows the summary and a
-link, and is ready once GitHub says the checks are green. Swipe right to merge,
+A private, phone-first feed of the open PRs in every CasHil repo the GitHub token
+can see (one search, `is:pr is:open archived:false user:CasHil`): one full-screen card per PR with
+its summary and, for cashil.dev, the criteria clips from `proof/`. PRs in other
+repos have no clips yet, so their card shows the summary and a link, and is ready
+once GitHub says the checks are green. Swipe right to merge,
 left to send it back with a reason. Only Casper can open it.
 
 - **Merge** (swipe right or the button) waits 4 seconds for Undo, then merges the
@@ -38,7 +39,7 @@ left to send it back with a reason. Only Casper can open it.
 2. A Cloudflare API token with Account · Cloudflare Pages · Edit, Account ·
    Access: Apps and Policies · Edit, Account · Workers KV Storage · Edit and Zone · DNS · Edit on cashil.dev:
    `gh secret set CLOUDFLARE_REVIEW_TOKEN -R CasHil/cashil.dev`.
-3. A fine-grained GitHub token for CasHil/cashil.dev and CasHil/home, with Pull
+3. A fine-grained GitHub token for all of CasHil's repositories, with Pull
    requests and Contents read and write: `gh secret set REVIEW_GITHUB_TOKEN -R CasHil/cashil.dev`.
 
 Optional: who may log in, comma-separated, as a repo secret so no private address
