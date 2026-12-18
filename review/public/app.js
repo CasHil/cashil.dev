@@ -104,7 +104,10 @@ async function post(pr, body) {
 
 function done(node, result) {
   say(result.message);
-  if (!result.ok) return;
+  if (!result.ok) {
+    node.style.transform = '';
+    return;
+  }
   node.style.opacity = '0';
   setTimeout(() => { node.remove(); emptyCheck(); }, 250);
 }
