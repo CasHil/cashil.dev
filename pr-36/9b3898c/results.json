@@ -1,0 +1,36 @@
+{
+  "problems": [],
+  "none": null,
+  "criteria": [
+    {
+      "n": 1,
+      "title": "The home page shows Fractal Drawer",
+      "path": "/",
+      "options": {},
+      "steps": [
+        "When scroll to \"Things I work on\"",
+        "Then see \"Fractal Drawer\"",
+        "And see \"Explore the fractals\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "1.gif"
+    },
+    {
+      "n": 2,
+      "title": "The Dutch home page shows it too",
+      "path": "/",
+      "options": {
+        "phone": true,
+        "nl": true
+      },
+      "steps": [
+        "When scroll to \"Waar ik aan werk\"",
+        "Then see \"Ontdek de fractals\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "2.gif"
+    }
+  ]
+}
