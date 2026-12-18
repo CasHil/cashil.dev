@@ -1,4 +1,6 @@
 import { emailList } from './lib/access.js';
+import { kvStore } from './lib/kv.js';
+import { newVapidKeys } from './lib/push.js';
 
 const { CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account, REVIEWER_EMAILS: emails = '' } = process.env;
 const PROJECT = 'cashil-review';
@@ -65,7 +67,21 @@ async function publicAssets(apps) {
   await cf(path, existing ? 'PUT' : 'POST', app);
 }
 
+async function pushStore() {
+  const kv = await kvStore({ account, token, create: true });
+  if (!(await kv.get('vapid:public'))) {
+    const keys = await newVapidKeys();
+    await kv.put('vapid:private', JSON.stringify(keys.privateJwk));
+    await kv.put('vapid:public', keys.publicKey);
+  }
+  const binding = { kv_namespaces: { PUSH: { namespace_id: kv.id } } };
+  await cf(`/accounts/${account}/pages/projects/${PROJECT}`, 'PATCH', { deployment_configs: { production: binding, preview: binding } });
+  return kv.id;
+}
+
 if (!token || !account || emailList(emails).length === 0) throw new Error('Needs CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and REVIEWER_EMAILS.');
 await project();
 await domain();
-process.stdout.write(await access());
+const aud = await access();
+const kv = await pushStore();
+process.stdout.write(`${aud} ${kv}`);

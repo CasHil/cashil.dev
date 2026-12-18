@@ -93,8 +93,8 @@ function say(text, undo) {
   if (!undo) setTimeout(() => { toast.hidden = true; }, UNDO_MS);
 }
 
-async function post(pr, body) {
-  const response = await fetch(`/api/prs/${pr.number}`, {
+async function post(pr, body, url = `/api/prs/${pr.number}`) {
+  const response = await fetch(url, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ ...body, repo: pr.repo }),
@@ -137,14 +137,49 @@ function emptyCheck() {
   if (!feedEl.querySelector('.card')) feedEl.replaceChildren(el('p', { className: 'empty', textContent: 'Nothing left to review.' }));
 }
 
+async function subscribe(registration) {
+  const response = await fetch('/api/push');
+  if (!response.ok) return { ok: false, message: 'Notifications are not set up yet.' };
+  const { key } = await response.json();
+  const sub = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  return post({ number: 'push' }, sub.toJSON(), '/api/push');
+}
+
+function askCard(registration) {
+  const yes = el('button', { type: 'button', className: 'merge', textContent: 'Turn on' });
+  const no = el('button', { type: 'button', className: 'ghost', textContent: 'Not now' });
+  const node = el('article', { className: 'card ask' }, [
+    el('div', { className: 'stage' }, [el('p', { className: 'text', textContent: 'Get a notification on this phone when a PR is ready to swipe.' })]),
+    el('div', { className: 'row' }, [no, yes]),
+  ]);
+  const close = () => { node.remove(); emptyCheck(); };
+  no.addEventListener('click', () => { localStorage.setItem('push', 'no'); close(); });
+  yes.addEventListener('click', async () => {
+    const allowed = (await Notification.requestPermission()) === 'granted';
+    say(allowed ? (await subscribe(registration)).message : 'Notifications are blocked for this site.');
+    close();
+  });
+  return node;
+}
+
+async function notifications() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return null;
+  const registration = await navigator.serviceWorker.register('/sw.js');
+  if (Notification.permission === 'granted') {
+    if (!(await registration.pushManager.getSubscription())) await subscribe(registration);
+    return null;
+  }
+  return Notification.permission === 'default' && localStorage.getItem('push') !== 'no' ? askCard(registration) : null;
+}
+
 async function load() {
   const response = await fetch('/api/prs');
   if (!response.ok) {
     feedEl.replaceChildren(el('p', { className: 'empty', textContent: `Could not load PRs (${response.status}).` }));
     return;
   }
-  const prs = await response.json();
-  feedEl.replaceChildren(...prs.map(card));
+  const [prs, ask] = await Promise.all([response.json(), notifications().catch(() => null)]);
+  feedEl.replaceChildren(...(ask ? [ask] : []), ...prs.map(card));
   emptyCheck();
 }
 
