@@ -1,6 +1,6 @@
 const SITE = 'CasHil/cashil.dev';
 const OWNER = 'CasHil';
-const OWN_REPO = new RegExp(`^${OWNER}/[\\w.-]+$`);
+const OWN_REPO = new RegExp(`^${OWNER}/(?!\\.\\.?$)[\\w.-]+$`);
 const OPEN_PRS = `/search/issues?per_page=100&q=${encodeURIComponent(`is:pr is:open archived:false user:${OWNER}`)}`;
 const RANK = ['ready', 'waiting', 'failing'];
 const NO_CLIPS = { problems: [], none: null, criteria: [] };

@@ -173,7 +173,7 @@ await test('the feed lists every open PR in any of Casper\'s repos, and only his
 await test('only Casper\'s repos can be merged or sent back', async () => {
   const { api, calls } = fakeApi([pr()]);
   assert.equal((await merge(api, { repo: 'someone/else', number: 7, sha: 'abcdef1234' }, clips(held))).ok, false);
-  assert.equal((await sendBack(api, { repo: 'CasHil/../x', number: 7, reason: 'x' })).ok, false);
+  for (const repo of ['CasHil/../x', 'CasHil/..', 'CasHil/.']) assert.equal((await sendBack(api, { repo, number: 7, reason: 'x' })).ok, false);
   assert.deepEqual(calls, []);
 });
 
