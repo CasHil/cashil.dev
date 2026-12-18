@@ -7,6 +7,10 @@ function clipsDir(pr) {
   return `https://raw.githubusercontent.com/${SITE}/proof-clips/pr-${pr.number}/${pr.head.sha.slice(0, 7)}`;
 }
 
+function previewOf(pr) {
+  return `https://pr-${pr.number}.casperhildebrand.pages.dev`;
+}
+
 export function summary(body) {
   const match = /^## Summary\s*\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(body ?? '');
   const text = (match?.[1] ?? '').replace(/<!--[\s\S]*?-->/g, '').trim();
@@ -22,7 +26,7 @@ export function verdict(pr, proof) {
   return pr.mergeable_state === 'blocked' || pr.mergeable_state === 'unknown' ? 'waiting' : 'failing';
 }
 
-export function card(repo, pr, proof) {
+export function card(repo, pr, proof, shots = []) {
   const criteria = (proof?.criteria ?? []).map((c) => ({
     n: c.n,
     title: c.title,
@@ -37,11 +41,12 @@ export function card(repo, pr, proof) {
     title: pr.title,
     sha: pr.head.sha,
     url: pr.html_url,
-    preview: repo === SITE ? `https://pr-${pr.number}.casperhildebrand.pages.dev` : null,
+    preview: repo === SITE ? previewOf(pr) : null,
     summary: summary(pr.body),
     none: proof?.none ?? null,
     problems: proof?.problems ?? [],
     criteria,
+    shots,
     state: verdict(pr, proof),
   };
 }
@@ -68,11 +73,29 @@ async function proofOf(repo, pr, fetcher) {
   return response.ok ? response.json() : null;
 }
 
+async function shotsOf(repo, pr, fetcher) {
+  if (repo !== SITE) return [];
+  const base = `${previewOf(pr)}/_proof`;
+  const sha = await fetcher(`${base}/sha.txt`);
+  if (!sha.ok || (await sha.text()).trim() !== pr.head.sha) return [];
+  const changes = await fetcher(`${base}/changes.json`);
+  if (!changes.ok) return [];
+  return (await changes.json()).map((c) => ({
+    page: c.page,
+    variant: c.variant,
+    before: c.before ? `${base}/${c.before}` : null,
+    after: `${base}/${c.after}`,
+  }));
+}
+
 async function openCards(api, repo, fetcher) {
   const open = await api(repo, '/pulls?state=open&per_page=30');
   if (!open.ok) throw new Error(`GitHub answered ${open.status} for ${repo}`);
   const prs = await Promise.all(open.data.map(async ({ number }) => (await api(repo, `/pulls/${number}`)).data));
-  return Promise.all(prs.map(async (pr) => card(repo, pr, await proofOf(repo, pr, fetcher))));
+  return Promise.all(prs.map(async (pr) => {
+    const [proof, shots] = await Promise.all([proofOf(repo, pr, fetcher), shotsOf(repo, pr, fetcher)]);
+    return card(repo, pr, proof, shots);
+  }));
 }
 
 export async function feed(api, fetcher = fetch) {

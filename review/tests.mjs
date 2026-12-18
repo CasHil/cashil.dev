@@ -107,13 +107,34 @@ function fakeApi(prs, homePrs = []) {
   };
   return { api, calls };
 }
-const clips = (results) => async () => (results ? { ok: true, json: async () => results } : { ok: false });
+const clips = (results) => async (url) => (results && url.endsWith('/results.json') ? { ok: true, json: async () => results } : { ok: false });
+const preview = (files) => async (url) => {
+  const name = url.split('/').pop();
+  return name in files ? { ok: true, text: async () => files[name], json: async () => files[name] } : clips(held)(url);
+};
+const pairs = [
+  { page: 'Home', variant: 'phone light', before: 'crops/before-02_mobile.png', after: 'crops/after-02_mobile.png' },
+  { page: 'CV', variant: 'desktop light', before: null, after: 'full/09_cv.png' },
+];
+const proofUrl = 'https://pr-7.casperhildebrand.pages.dev/_proof';
 
 await test('feed covers both repos, drops drafts and puts ready PRs first', async () => {
   const home = pr({ number: 9, head: { sha: 'h', ref: 'kb/x', repo: { full_name: 'CasHil/home' } } });
   const { api } = fakeApi([pr({ number: 1, mergeable_state: 'blocked' }), pr({ number: 2 }), pr({ number: 3, draft: true })], [home]);
   const cards = await feed(api, clips(held));
   assert.deepEqual(cards.map((c) => `${c.repo} ${c.number}`), ['CasHil/cashil.dev 2', 'CasHil/home 9', 'CasHil/cashil.dev 1']);
+});
+
+await test('cards show the before/after pairs only when the preview is this commit', async () => {
+  const { api } = fakeApi([pr()]);
+  const [fresh] = await feed(api, preview({ 'sha.txt': 'abcdef1234\n', 'changes.json': pairs }));
+  assert.deepEqual(fresh.shots, [
+    { page: 'Home', variant: 'phone light', before: `${proofUrl}/crops/before-02_mobile.png`, after: `${proofUrl}/crops/after-02_mobile.png` },
+    { page: 'CV', variant: 'desktop light', before: null, after: `${proofUrl}/full/09_cv.png` },
+  ]);
+  assert.deepEqual((await feed(api, preview({ 'sha.txt': 'older', 'changes.json': pairs })))[0].shots, []);
+  assert.deepEqual((await feed(api, preview({ 'sha.txt': 'abcdef1234' })))[0].shots, []);
+  assert.deepEqual((await feed(api, preview({})))[0].shots, []);
 });
 
 await test('home PRs have no clips and are ready when GitHub says clean', async () => {
