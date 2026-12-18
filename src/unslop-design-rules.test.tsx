@@ -3,7 +3,7 @@ import App from "./App";
 import Intro from "./components/Intro/Intro";
 import Cv from "./components/Cv/Cv";
 import Masthead from "./components/layout/Masthead";
-import { BrowserRouter } from "react-router-dom";
+import { Router } from "./platform/router";
 import { LanguageProvider } from "./context/LanguageContext";
 import { ThemeProvider } from "./context/ThemeContext";
 import { translations } from "./i18n/translations";
@@ -15,7 +15,7 @@ function renderWithProviders(ui: React.ReactElement) {
   return render(
     <ThemeProvider>
       <LanguageProvider>
-        <BrowserRouter>{ui}</BrowserRouter>
+        <Router>{ui}</Router>
       </LanguageProvider>
     </ThemeProvider>
   );

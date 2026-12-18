@@ -6,13 +6,14 @@ import { gate } from './lib/gate.js';
 import { changesManifest } from '../scripts/proof-changes.mjs';
 import { changedAgain, pixelDiff } from '../scripts/proof-diff.mjs';
 import { buildId, isNewBuild } from './public/update.js';
+import { inBackground, keyOf, sendAway } from './public/actions.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { kvStore } from './lib/kv.js';
 import { announce, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.js';
-import { card, feed, merge, sendBack, summary, verdict } from './lib/feed.js';
+import { card, checksFailed, feed, merge, refusal, sendBack, summary, verdict } from './lib/feed.js';
 
 const TEAM = 'cashil';
 const AUD = 'aud-123';
@@ -93,6 +94,7 @@ await test('verdict: ready only when clean and every criterion holds', () => {
   assert.equal(verdict(pr({ mergeable_state: 'unstable' }), held), 'failing');
   assert.equal(verdict(pr(), { ...held, problems: ['no criteria'] }), 'failing');
   assert.equal(verdict(pr(), { ...held, criteria: [{ ok: false }] }), 'failing');
+  assert.equal(verdict(pr({ mergeable_state: 'blocked' }), null, true), 'failing');
 });
 
 await test('card links clips by commit folder on proof-clips', () => {
@@ -143,6 +145,19 @@ await test('feed covers both main repos, drops drafts and puts ready PRs first',
   const { api } = fakeApi([pr({ number: 1, mergeable_state: 'blocked' }), pr({ number: 2 }), pr({ number: 3, draft: true })], [home]);
   const cards = await feed(api, clips(held));
   assert.deepEqual(cards.map((c) => `${c.repo} ${c.number}`), ['CasHil/cashil.dev 2', 'CasHil/home 9', 'CasHil/cashil.dev 1']);
+});
+
+await test('a failed workflow run marks the card failing, not waiting', async () => {
+  assert.equal(checksFailed([{ status: 'completed', conclusion: 'failure' }, { status: 'completed', conclusion: 'skipped' }]), true);
+  assert.equal(checksFailed([{ status: 'completed', conclusion: 'timed_out' }]), true);
+  assert.equal(checksFailed([{ status: 'in_progress', conclusion: null }, { status: 'completed', conclusion: 'success' }]), false);
+  assert.equal(checksFailed([{ status: 'completed', conclusion: 'skipped' }, { status: 'completed', conclusion: 'neutral' }]), false);
+  assert.equal(checksFailed(undefined), false);
+  const { api, calls } = fakeApi([pr({ mergeable_state: 'blocked' })]);
+  const failing = async (repo, path, init) => (path.startsWith('/actions/runs?') ? { ok: true, status: 200, data: { workflow_runs: [{ status: 'completed', conclusion: 'failure' }] } } : api(repo, path, init));
+  assert.equal((await feed(failing, clips(null)))[0].state, 'failing');
+  assert.equal((await feed(api, clips(null)))[0].state, 'waiting');
+  assert.ok(calls.includes('GET site/actions/runs?head_sha=abcdef1234&per_page=100'));
 });
 
 await test('cards show the before/after pairs only when the preview is this commit', async () => {
@@ -376,4 +391,64 @@ void test('an error or login page is not a new build', async () => {
 void test('a failed check never reloads the app', () => {
   assert.equal(isNewBuild(null, 'abc'), false);
   assert.equal(isNewBuild('abc', null), false);
+});
+
+void test('a write the token may not do says which repo and which permission', () => {
+  const blocked = refusal('CasHil/blog', { status: 403, needs: 'contents=write,pull_requests=write', data: { message: 'Resource not accessible by personal access token' } });
+  assert.equal(blocked.ok, false);
+  assert.match(blocked.message, /may not write to CasHil\/blog\. It needs contents=write, pull_requests=write\./);
+  assert.match(refusal('CasHil/blog', { status: 403, needs: null, data: null }).message, /^The review token may not write to CasHil\/blog\. Add/);
+  assert.equal(refusal('CasHil/blog', { status: 405, data: { message: 'Pull Request is not mergeable' } }).message, 'Pull Request is not mergeable');
+  assert.equal(refusal('CasHil/blog', { status: 500, data: null }).message, 'GitHub answered 500');
+});
+
+const blogPr = { repo: 'CasHil/blog', number: 2 };
+const offline = async () => { throw new TypeError('Failed to fetch'); };
+const merged = async () => ({ ok: true, message: 'Merged #2.' });
+const refused = async () => ({ ok: false, message: 'The review token may not write to CasHil/blog.' });
+const never = () => new Promise(() => {});
+
+function cardInFeed() {
+  const feedCards = ['blog #2', 'home #9'];
+  const setAside = () => {
+    feedCards.splice(feedCards.indexOf('blog #2'), 1);
+    return () => feedCards.unshift('blog #2');
+  };
+  return { feedCards, setAside };
+}
+
+void test('a swipe takes the card away at once while GitHub is still answering', () => {
+  const { feedCards, setAside } = cardInFeed();
+  const pending = new Set();
+  const said = [];
+  sendAway(setAside, (bringBack) => inBackground({ pr: blogPr, body: {}, bringBack }, { post: never, say: (r) => said.push(r), pending }));
+  assert.deepEqual(feedCards, ['home #9']);
+  assert.ok(pending.has(keyOf(blogPr)));
+  assert.deepEqual(said, []);
+});
+
+void test('a refused swipe puts the card back and shows the reason', async () => {
+  const { feedCards, setAside } = cardInFeed();
+  const pending = new Set();
+  const said = [];
+  const runs = [];
+  sendAway(setAside, (bringBack) => {
+    const run = inBackground({ pr: blogPr, body: {}, bringBack }, { post: refused, say: (r) => said.push(r.message), pending });
+    runs.push(run);
+    return run;
+  });
+  await Promise.all(runs);
+  assert.deepEqual(feedCards, ['blog #2', 'home #9']);
+  assert.deepEqual(said, ['The review token may not write to CasHil/blog.']);
+  assert.equal(pending.size, 0);
+});
+
+void test('a swipe that went through keeps the card away', async () => {
+  const { feedCards, setAside } = cardInFeed();
+  const said = [];
+  await inBackground({ pr: blogPr, body: {}, bringBack: setAside() }, { post: merged, say: (r) => said.push(r.message), pending: new Set() });
+  assert.deepEqual(feedCards, ['home #9']);
+  const result = await inBackground({ pr: blogPr, body: {}, bringBack: () => said.push('back') }, { post: offline, say: (r) => said.push(r.message), pending: new Set() });
+  assert.equal(result.ok, false);
+  assert.deepEqual(said, ['Merged #2.', 'No connection. Try again.', 'back']);
 });

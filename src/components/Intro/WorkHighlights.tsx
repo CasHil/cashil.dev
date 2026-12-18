@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "../../platform/router";
 import { useLanguage } from "../../context/LanguageContext";
 import { textLink } from "../common/links";
 

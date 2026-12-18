@@ -40,7 +40,8 @@ left to send it back with a reason. Only Casper can open it.
    Access: Apps and Policies · Edit, Account · Workers KV Storage · Edit and Zone · DNS · Edit on cashil.dev:
    `gh secret set CLOUDFLARE_REVIEW_TOKEN -R CasHil/cashil.dev`.
 3. A fine-grained GitHub token for all of CasHil's repositories, with Pull
-   requests and Contents read and write: `gh secret set REVIEW_GITHUB_TOKEN -R CasHil/cashil.dev`.
+   requests and Contents read and write, and Actions read (so a PR whose CI
+   failed shows as failing, not as waiting): `gh secret set REVIEW_GITHUB_TOKEN -R CasHil/cashil.dev`.
 
 Optional: who may log in, comma-separated, as a repo secret so no private address
 lands in this public repo (Settings, then Secrets and variables, then Actions, secret
