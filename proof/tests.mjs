@@ -2,6 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCriteria, parseStep, ALLOW_MORE } from './criteria.mjs';
 import { comment } from './comment.mjs';
+import { VIEWS, fileFor, resolveFile, slugFor } from './shoot.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 const body = `## Summary
 
@@ -118,4 +122,23 @@ await test('"see picture" names a picture by part of its file name, so picture-o
   assert.deepEqual(step.args, ['blog-visual-dark']);
   assert.equal(parseStep('see "picture"').verb, 'see');
   assert.match(parseStep('see picture blog').error, /in quotes/);
+});
+
+await test('shoot: a route names its screenshot by its words, hash routes included', () => {
+  assert.equal(slugFor('/'), 'home');
+  assert.equal(slugFor('/work-experience'), 'work-experience');
+  assert.equal(slugFor('/#/mandelbrot'), 'mandelbrot');
+  assert.equal(fileFor(0, '/#/julia', VIEWS[2]), '01_julia_mobile_light.png');
+});
+
+await test('shoot: a path finds its file, its .html or its folder index, and nothing outside dist', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'shoot-'));
+  fs.writeFileSync(path.join(root, 'index.html'), '');
+  fs.writeFileSync(path.join(root, 'about.html'), '');
+  fs.mkdirSync(path.join(root, 'les'));
+  fs.writeFileSync(path.join(root, 'les', 'index.html'), '');
+  assert.equal(resolveFile(root, '/'), path.join(root, 'index.html'));
+  assert.equal(resolveFile(root, '/about?x=1'), path.join(root, 'about.html'));
+  assert.equal(resolveFile(root, '/les/'), path.join(root, 'les', 'index.html'));
+  assert.equal(resolveFile(root, '/../../etc/passwd'), null);
 });

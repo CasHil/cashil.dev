@@ -93,3 +93,13 @@ node --test proof/tests.mjs
 
 The swipe feed that reads `results.json` from `proof-clips` lives in
 [`review/`](../review/README.md).
+
+## Other *.cashil.dev sites
+
+`.github/workflows/proof.yml` is the same proof as a reusable workflow, for any
+site repo: it builds main and the PR, shoots the routes it is given with
+`proof/shoot.mjs` (desktop light and dark, phone light), writes the before/after
+comment with `scripts/proof-page.mjs`, deploys the PR to its Cloudflare Pages
+project as `pr-<n>` and plays the criteria there against the live site. Its header
+shows the caller. Sites in the private home repo don't run it in Actions: they
+build on Casper's Mac and post the same proof from there.
