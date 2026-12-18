@@ -47,7 +47,22 @@ async function access() {
   const existing = result.find((a) => a.domain === HOST);
   const path = existing ? `/accounts/${account}/access/apps/${existing.id}` : `/accounts/${account}/access/apps`;
   const saved = await cf(path, existing ? 'PUT' : 'POST', app);
+  await publicAssets(result);
   return saved.result.aud;
+}
+
+async function publicAssets(apps) {
+  const icons = `${HOST}/pwa`;
+  const app = {
+    name: 'PR review app icons',
+    type: 'self_hosted',
+    domain: icons,
+    app_launcher_visible: false,
+    policies: [{ name: 'Anyone', decision: 'bypass', include: [{ everyone: {} }] }],
+  };
+  const existing = apps.find((a) => a.domain === icons);
+  const path = existing ? `/accounts/${account}/access/apps/${existing.id}` : `/accounts/${account}/access/apps`;
+  await cf(path, existing ? 'PUT' : 'POST', app);
 }
 
 if (!token || !account || emailList(emails).length === 0) throw new Error('Needs CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and REVIEWER_EMAILS.');
