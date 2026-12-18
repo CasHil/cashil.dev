@@ -197,6 +197,8 @@ const doors = (...files) => execFileSync('node', ['scripts/merge-gate.mjs', '--d
 await test('send back: a fix that touches checks, workflows or the baseline is not pushed', () => {
   assert.equal(doors('src/App.tsx', 'review/public/app.js'), '');
   assert.equal(doors('src/App.tsx', '.github/workflows/ci.yml', 'lint/baseline.json', 'proof/record.mjs'), '.github/workflows/ci.yml\nlint/baseline.json\nproof/record.mjs');
+});
+
 await test('push: the VAPID header is an ES256 token the public key verifies', async () => {
   const vapid = await newVapidKeys();
   const headers = await vapidHeaders('https://fcm.googleapis.com/fcm/send/abc', vapid, 1_000_000);
