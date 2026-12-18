@@ -365,9 +365,10 @@ void test('the open app reloads only when the live page, script or stylesheet ch
   assert.equal(isNewBuild(running, await buildId(served({ ...files, '/app.js': 'z' }))), true);
 });
 
+const down = async () => ({ ok: false, redirected: false, status: 503, text: async () => 'Service unavailable' });
+const login = async () => ({ ok: true, redirected: true, status: 200, text: async () => '<form>Sign in</form>' });
+
 void test('an error or login page is not a new build', async () => {
-  const down = async () => ({ ok: false, redirected: false, status: 503, text: async () => 'Service unavailable' });
-  const login = async () => ({ ok: true, redirected: true, status: 200, text: async () => '<form>Sign in</form>' });
   await assert.rejects(buildId(down));
   await assert.rejects(buildId(login));
 });
