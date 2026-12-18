@@ -1,3 +1,5 @@
+import { emailList } from './lib/access.js';
+
 const { CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account, REVIEWER_EMAILS: emails = '' } = process.env;
 const PROJECT = 'cashil-review';
 const HOST = 'review.cashil.dev';
@@ -31,7 +33,7 @@ async function domain() {
 }
 
 async function access() {
-  const policy = { name: 'Only Casper', decision: 'allow', include: emails.split(',').map((e) => e.trim()).filter(Boolean).map((email) => ({ email: { email } })) };
+  const policy = { name: 'Only Casper', decision: 'allow', include: emailList(emails).map((email) => ({ email: { email } })) };
   const app = {
     name: 'PR review',
     type: 'self_hosted',
@@ -48,7 +50,7 @@ async function access() {
   return saved.result.aud;
 }
 
-if (!token || !account || !emails.trim()) throw new Error('Needs CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and REVIEWER_EMAILS.');
+if (!token || !account || emailList(emails).length === 0) throw new Error('Needs CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and REVIEWER_EMAILS.');
 await project();
 await domain();
 process.stdout.write(await access());
