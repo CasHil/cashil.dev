@@ -1,3 +1,4 @@
+import { inBackground, keyOf, sendAway } from './actions.js';
 import { buildId, isNewBuild } from './update.js';
 
 const SWIPE = 110;
@@ -211,7 +212,6 @@ async function post(pr, body, url = `/api/prs/${pr.number}`) {
 }
 
 const pending = new Set();
-const keyOf = (pr) => `${pr.repo}#${pr.number}`;
 
 function setAside(node) {
   const place = { parent: node.parentNode, next: node.nextSibling };
@@ -225,14 +225,12 @@ function setAside(node) {
   };
 }
 
-async function inBackground(pr, body, bringBack) {
-  pending.add(keyOf(pr));
-  const result = await post(pr, body).catch(() => ({ ok: false, message: 'No connection. Try again.' }));
-  pending.delete(keyOf(pr));
+function report(result) {
   say(result.message, null, result.ok ? UNDO_MS : 3 * UNDO_MS);
   if (result.ok) buzz(15);
-  else bringBack();
 }
+
+const background = (pr, body, bringBack) => inBackground({ pr, body, bringBack }, { post, say: report, pending });
 
 function approve(node, pr) {
   const name = `${pr.repo.split('/')[1]} #${pr.number}`;
@@ -242,7 +240,7 @@ function approve(node, pr) {
   const aside = setTimeout(() => { bringBack = setAside(node); }, 250);
   const timer = setTimeout(() => {
     say(`Merging ${name}`);
-    void inBackground(pr, { action: 'merge', sha: pr.sha }, () => bringBack?.());
+    void background(pr, { action: 'merge', sha: pr.sha }, () => bringBack?.());
   }, UNDO_MS);
   say(`Merging ${name}`, () => {
     clearTimeout(aside);
@@ -279,9 +277,8 @@ function reject(node, pr) {
     }
     const reason = reasonEl.value.trim() ? about(slide) + reasonEl.value : '';
     fling(node, -1);
-    const bringBack = setAside(node);
     say(`Sending ${pr.repo.split('/')[1]} #${pr.number} back`);
-    void inBackground(pr, { action: 'sendback', reason }, bringBack);
+    sendAway(() => setAside(node), (bringBack) => background(pr, { action: 'sendback', reason }, bringBack));
   }, { once: true });
   dialog.showModal();
   reasonEl.focus();

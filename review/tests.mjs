@@ -6,6 +6,7 @@ import { gate } from './lib/gate.js';
 import { changesManifest } from '../scripts/proof-changes.mjs';
 import { changedAgain, pixelDiff } from '../scripts/proof-diff.mjs';
 import { buildId, isNewBuild } from './public/update.js';
+import { inBackground, keyOf, sendAway } from './public/actions.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
@@ -385,4 +386,55 @@ void test('a write the token may not do says which repo and which permission', (
   assert.match(refusal('CasHil/blog', { status: 403, needs: null, data: null }).message, /^The review token may not write to CasHil\/blog\. Add/);
   assert.equal(refusal('CasHil/blog', { status: 405, data: { message: 'Pull Request is not mergeable' } }).message, 'Pull Request is not mergeable');
   assert.equal(refusal('CasHil/blog', { status: 500, data: null }).message, 'GitHub answered 500');
+});
+
+const blogPr = { repo: 'CasHil/blog', number: 2 };
+const offline = async () => { throw new TypeError('Failed to fetch'); };
+const merged = async () => ({ ok: true, message: 'Merged #2.' });
+const refused = async () => ({ ok: false, message: 'The review token may not write to CasHil/blog.' });
+const never = () => new Promise(() => {});
+
+function cardInFeed() {
+  const feedCards = ['blog #2', 'home #9'];
+  const setAside = () => {
+    feedCards.splice(feedCards.indexOf('blog #2'), 1);
+    return () => feedCards.unshift('blog #2');
+  };
+  return { feedCards, setAside };
+}
+
+void test('a swipe takes the card away at once while GitHub is still answering', () => {
+  const { feedCards, setAside } = cardInFeed();
+  const pending = new Set();
+  const said = [];
+  sendAway(setAside, (bringBack) => inBackground({ pr: blogPr, body: {}, bringBack }, { post: never, say: (r) => said.push(r), pending }));
+  assert.deepEqual(feedCards, ['home #9']);
+  assert.ok(pending.has(keyOf(blogPr)));
+  assert.deepEqual(said, []);
+});
+
+void test('a refused swipe puts the card back and shows the reason', async () => {
+  const { feedCards, setAside } = cardInFeed();
+  const pending = new Set();
+  const said = [];
+  const runs = [];
+  sendAway(setAside, (bringBack) => {
+    const run = inBackground({ pr: blogPr, body: {}, bringBack }, { post: refused, say: (r) => said.push(r.message), pending });
+    runs.push(run);
+    return run;
+  });
+  await Promise.all(runs);
+  assert.deepEqual(feedCards, ['blog #2', 'home #9']);
+  assert.deepEqual(said, ['The review token may not write to CasHil/blog.']);
+  assert.equal(pending.size, 0);
+});
+
+void test('a swipe that went through keeps the card away', async () => {
+  const { feedCards, setAside } = cardInFeed();
+  const said = [];
+  await inBackground({ pr: blogPr, body: {}, bringBack: setAside() }, { post: merged, say: (r) => said.push(r.message), pending: new Set() });
+  assert.deepEqual(feedCards, ['home #9']);
+  const result = await inBackground({ pr: blogPr, body: {}, bringBack: () => said.push('back') }, { post: offline, say: (r) => said.push(r.message), pending: new Set() });
+  assert.equal(result.ok, false);
+  assert.deepEqual(said, ['Merged #2.', 'No connection. Try again.', 'back']);
 });
