@@ -1,0 +1,83 @@
+name: Send back
+
+# Swiping a PR left on review.cashil.dev posts a "Sent back from review" comment as
+# Casper. Claude picks it up here, fixes the PR on its own branch and pushes, so CI
+# records new proof and the PR comes back to the feed. Commits are authored as
+# Casper (bot_id / bot_name), never as a bot. Runs on Casper's Claude subscription
+# (secret CLAUDE_CODE_OAUTH_TOKEN); without it the job skips.
+
+on:
+  issue_comment:
+    types: [created]
+
+concurrency:
+  group: send-back-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  fix:
+    if: >-
+      github.event.issue.pull_request &&
+      github.event.comment.user.login == 'CasHil' &&
+      startsWith(github.event.comment.body, '**Sent back from review**')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
+      id-token: write
+    steps:
+      - name: Is the fixer set up?
+        id: pr
+        env:
+          TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          PUSH_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$PUSH_TOKEN" ]; then
+            echo "::notice::Needs CLAUDE_CODE_OAUTH_TOKEN and REVIEW_GITHUB_TOKEN, so nobody fixes sent-back PRs."
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '"sha=\(.head.sha)\nref=\(.head.ref)\nsame=\(.head.repo.full_name == .base.repo.full_name)"' >> "$GITHUB_OUTPUT"
+          echo "set=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        if: steps.pr.outputs.set == 'true' && steps.pr.outputs.same == 'true'
+        with:
+          fetch-depth: 0
+
+      # Claude may only read, edit and commit. It can't run code or push: the next
+      # step pushes, and only when no check, workflow or baseline changed.
+      - uses: anthropics/claude-code-action@v1
+        if: steps.pr.outputs.set == 'true' && steps.pr.outputs.same == 'true'
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          trigger_phrase: "**Sent back from review**"
+          bot_id: "42659828"
+          bot_name: "CasHil"
+          claude_args: |
+            --max-turns 60
+            --allowedTools "Edit,Write,Read,Glob,Grep,Bash(git add:*),Bash(git commit:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*)"
+            --disallowedTools "Bash(git push:*)"
+            --append-system-prompt "Casper sent this PR back from his phone review. Change the PR so the quoted feedback is met, following AGENTS.md: update the Criteria in the description when the feedback changes what a visitor should see. Commit on the PR branch; do not push, the workflow pushes after you. Commit messages describe the change only: no Co-Authored-By, no Claude-Session, no 'Generated with' line, no links. Reply in one short comment with what you changed. Never touch .github, lint/baseline.json or the checks themselves (scripts/merge-gate.mjs lists them); if the feedback needs that, say so in the comment instead, because such a commit is not pushed."
+
+      - name: Push the fix, unless it touches the checks
+        if: steps.pr.outputs.set == 'true' && steps.pr.outputs.same == 'true'
+        env:
+          BEFORE: ${{ steps.pr.outputs.sha }}
+          REF: ${{ steps.pr.outputs.ref }}
+          PUSH_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          if [ "$(git rev-parse HEAD)" = "$BEFORE" ]; then echo "No commit to push."; exit 0; fi
+          git merge-base --is-ancestor "$BEFORE" HEAD || { echo "::error::The fix isn't on top of the PR."; exit 1; }
+          mapfile -t changed < <(git diff --name-only "$BEFORE" HEAD)
+          doors=$(node scripts/merge-gate.mjs --doors "${changed[@]}")
+          if [ -n "$doors" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments" -f body="The fix changed checks or workflows, so it was not pushed: $(echo "$doors" | tr '\n' ' ')"
+            exit 1
+          fi
+          git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${REF}"

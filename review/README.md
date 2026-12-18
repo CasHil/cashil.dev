@@ -11,7 +11,9 @@ left to send it back with a reason. Only Casper can open it.
   says the PR is clean (required checks green) and every criterion held. GitHub
   doesn't let you approve your own PR, so merging is the approval.
 - **Send back** (swipe left) posts the reason as a PR comment, quoted under
-  "Sent back from review", for the agent working on the PR.
+  "Sent back from review". On cashil.dev that comment starts
+  `.github/workflows/send-back.yml`: Claude fixes the PR, pushes as Casper, and the
+  new commit's proof brings the PR back to the feed.
 - Ready PRs come first, then PRs still running checks, then failing ones. Drafts
   are left out.
 
