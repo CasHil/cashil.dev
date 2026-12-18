@@ -59,7 +59,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
 .card[data-hint="SEND BACK"]::after { color: var(--bg); background: var(--bad); left: auto; right: 24px; rotate: 12deg; }
 .card[data-hint^="NOT READY"]::after { color: var(--bg); background: var(--wait); }
 
-header { display: flex; gap: 8px; align-items: baseline; }
+header { display: flex; flex-direction: column; gap: 2px; }
 header a { color: var(--muted); text-decoration: none; font-variant-numeric: tabular-nums; }
 h1 { font-size: 1.15rem; margin: 0; line-height: 1.3; }
 

@@ -24,13 +24,13 @@ function clip(c) {
 function proof(pr) {
   const notes = pr.problems.map((p) => el('p', { className: 'error', textContent: p }));
   if (pr.none) notes.push(el('p', { className: 'note', textContent: `Nothing visible changes: ${pr.none}` }));
-  if (pr.state === 'waiting' && pr.criteria.length === 0) notes.push(el('p', { className: 'note', textContent: 'Clips are still recording.' }));
-  const preview = el('a', { className: 'preview', href: pr.preview, target: '_blank', rel: 'noopener', textContent: 'Open the preview' });
-  return el('div', { className: 'clips' }, [...pr.criteria.map(clip), ...notes, el('p', {}, [preview])]);
+  if (pr.state === 'waiting' && pr.preview && pr.criteria.length === 0) notes.push(el('p', { className: 'note', textContent: 'Clips are still recording.' }));
+  const preview = pr.preview ? [el('p', {}, [el('a', { className: 'preview', href: pr.preview, target: '_blank', rel: 'noopener', textContent: 'Open the preview' })])] : [];
+  return el('div', { className: 'clips' }, [...pr.criteria.map(clip), ...notes, ...preview]);
 }
 
 function card(pr) {
-  const link = el('a', { href: pr.url, target: '_blank', rel: 'noopener', textContent: `#${pr.number}` });
+  const link = el('a', { href: pr.url, target: '_blank', rel: 'noopener', textContent: `${pr.repo.split('/')[1]} #${pr.number}` });
   const mergeBtn = el('button', { type: 'button', className: 'merge', textContent: 'Merge', disabled: pr.state !== 'ready' });
   const backBtn = el('button', { type: 'button', className: 'back', textContent: 'Send back' });
   const node = el('article', { className: 'card' }, [
@@ -97,7 +97,7 @@ async function post(pr, body) {
   const response = await fetch(`/api/prs/${pr.number}`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
+    body: JSON.stringify({ ...body, repo: pr.repo }),
   });
   return response.json().catch(() => ({ ok: false, message: `The server answered ${response.status}` }));
 }

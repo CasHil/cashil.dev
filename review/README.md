@@ -1,7 +1,9 @@
 # Review feed (review.cashil.dev)
 
-A private, phone-first feed of the open PRs in this repo: one full-screen card per
-PR with its summary and the criteria clips from `proof/`. Swipe right to merge,
+A private, phone-first feed of the open PRs in cashil.dev and home: one
+full-screen card per PR with its summary and, for cashil.dev, the criteria clips
+from `proof/`. Home PRs have no clips yet, so their card shows the summary and a
+link, and is ready once GitHub says the checks are green. Swipe right to merge,
 left to send it back with a reason. Only Casper can open it.
 
 - **Merge** (swipe right or the button) waits 4 seconds for Undo, then merges the
@@ -20,7 +22,7 @@ left to send it back with a reason. Only Casper can open it.
 | `public/` | The feed: plain HTML, CSS and one module, no build. |
 | `functions/_middleware.js` | Refuses every request without a valid Cloudflare Access token for `REVIEWER_EMAIL` (`lib/access.js` checks the signature, audience, issuer and expiry), and cross-site POSTs. |
 | `functions/api/prs.js` | Open PRs from GitHub plus each one's `results.json` from the `proof-clips` branch (`lib/feed.js`). |
-| `functions/api/prs/[number].js` | `POST {action: "merge", sha}` or `{action: "sendback", reason}`. |
+| `functions/api/prs/[number].js` | `POST {action: "merge", repo, sha}` or `{action: "sendback", repo, reason}`; any repo outside the two is refused. |
 | `setup.mjs` | Idempotent Cloudflare setup: the `cashil-review` Pages project, the `review.cashil.dev` domain and DNS record, and the Access app (email code login, only `REVIEWER_EMAIL`). Prints the Access audience tag. |
 | `.github/workflows/review-site.yml` | Runs `setup.mjs`, sets the Pages secrets and deploys, on every push to `main` that touches `review/`, or by hand. |
 
@@ -32,8 +34,8 @@ left to send it back with a reason. Only Casper can open it.
 2. A Cloudflare API token with Account · Cloudflare Pages · Edit, Account ·
    Access: Apps and Policies · Edit and Zone · DNS · Edit on cashil.dev:
    `gh secret set CLOUDFLARE_REVIEW_TOKEN -R CasHil/cashil.dev`.
-3. A fine-grained GitHub token for this repo only, with Pull requests and
-   Contents read and write: `gh secret set REVIEW_GITHUB_TOKEN -R CasHil/cashil.dev`.
+3. A fine-grained GitHub token for CasHil/cashil.dev and CasHil/home, with Pull
+   requests and Contents read and write: `gh secret set REVIEW_GITHUB_TOKEN -R CasHil/cashil.dev`.
 
 Then run the **Review site** workflow (or merge a change to `review/`). Log in
 with `hello@cashil.dev`; Access mails a code there.

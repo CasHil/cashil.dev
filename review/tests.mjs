@@ -77,18 +77,20 @@ await test('verdict: ready only when clean and every criterion holds', () => {
 });
 
 await test('card links clips by commit folder on proof-clips', () => {
-  const c = card(pr(), held);
+  const c = card('CasHil/cashil.dev', pr(), held);
   assert.equal(c.criteria[0].clip, 'https://raw.githubusercontent.com/CasHil/cashil.dev/proof-clips/pr-7/abcdef1/1.gif');
   assert.equal(c.criteria[0].phone, true);
   assert.equal(c.preview, 'https://pr-7.casperhildebrand.pages.dev');
-  assert.equal(card(pr(), { ...held, criteria: [{ n: 1, title: 't', ok: false, error: 'x' }] }).criteria[0].clip, null);
-  assert.deepEqual(card(pr(), null).criteria, []);
+  assert.equal(card('CasHil/cashil.dev', pr(), { ...held, criteria: [{ n: 1, title: 't', ok: false, error: 'x' }] }).criteria[0].clip, null);
+  assert.deepEqual(card('CasHil/cashil.dev', pr(), null).criteria, []);
+  assert.equal(card('CasHil/home', pr(), null).preview, null);
 });
 
-function fakeApi(prs) {
+function fakeApi(prs, homePrs = []) {
   const calls = [];
-  const api = async (path, init = {}) => {
-    calls.push(`${init.method ?? 'GET'} ${path}`);
+  const api = async (repo, path, init = {}) => {
+    calls.push(`${init.method ?? 'GET'} ${repo === 'CasHil/home' ? 'home' : 'site'}${path}`);
+    if (repo === 'CasHil/home') return { ok: true, status: 200, data: path.startsWith('/pulls?') ? homePrs : homePrs[0] };
     if (path.startsWith('/pulls?')) return { ok: true, status: 200, data: prs.map(({ number }) => ({ number })) };
     const n = /^\/pulls\/(\d+)$/.exec(path);
     if (n) return { ok: true, status: 200, data: prs.find((p) => p.number === Number(n[1])) };
@@ -98,28 +100,46 @@ function fakeApi(prs) {
 }
 const clips = (results) => async () => (results ? { ok: true, json: async () => results } : { ok: false });
 
-await test('feed drops drafts and puts ready PRs first', async () => {
-  const { api } = fakeApi([pr({ number: 1, mergeable_state: 'blocked' }), pr({ number: 2 }), pr({ number: 3, draft: true })]);
+await test('feed covers both repos, drops drafts and puts ready PRs first', async () => {
+  const home = pr({ number: 9, head: { sha: 'h', ref: 'kb/x', repo: { full_name: 'CasHil/home' } } });
+  const { api } = fakeApi([pr({ number: 1, mergeable_state: 'blocked' }), pr({ number: 2 }), pr({ number: 3, draft: true })], [home]);
   const cards = await feed(api, clips(held));
-  assert.deepEqual(cards.map((c) => c.number), [2, 1]);
+  assert.deepEqual(cards.map((c) => `${c.repo} ${c.number}`), ['CasHil/cashil.dev 2', 'CasHil/home 9', 'CasHil/cashil.dev 1']);
+});
+
+await test('home PRs have no clips and are ready when GitHub says clean', async () => {
+  const home = pr({ number: 9, head: { sha: 'h', ref: 'kb/x', repo: { full_name: 'CasHil/home' } } });
+  const { api, calls } = fakeApi([], [home]);
+  assert.equal((await merge(api, { repo: 'CasHil/home', number: 9, sha: 'h' }, clips(null))).ok, true);
+  assert.deepEqual(calls.slice(1), ['PUT home/pulls/9/merge', 'DELETE home/git/refs/heads/kb/x']);
+});
+
+await test('only the two repos can be merged or sent back', async () => {
+  const { api, calls } = fakeApi([pr()]);
+  assert.equal((await merge(api, { repo: 'CasHil/other', number: 7, sha: 'abcdef1234' }, clips(held))).ok, false);
+  assert.equal((await sendBack(api, { repo: 'CasHil/other', number: 7, reason: 'x' })).ok, false);
+  assert.deepEqual(calls, []);
 });
 
 await test('merge refuses a PR that changed or is not ready', async () => {
-  assert.equal((await merge(fakeApi([pr()]).api, 7, 'other', clips(held))).ok, false);
+  const site = { repo: 'CasHil/cashil.dev', number: 7, sha: 'abcdef1234' };
+  assert.equal((await merge(fakeApi([pr()]).api, { ...site, sha: 'other' }, clips(held))).ok, false);
   const notReady = fakeApi([pr({ mergeable_state: 'blocked' })]);
-  assert.match((await merge(notReady.api, 7, 'abcdef1234', clips(held))).message, /waiting/);
+  assert.match((await merge(notReady.api, site, clips(held))).message, /waiting/);
+  assert.match((await merge(fakeApi([pr()]).api, site, clips(null))).message, /waiting/);
   assert.ok(!notReady.calls.some((c) => c.startsWith('PUT')));
 });
 
 await test('merge merges the seen commit and deletes the branch', async () => {
   const { api, calls } = fakeApi([pr()]);
-  assert.deepEqual(await merge(api, 7, 'abcdef1234', clips(held)), { ok: true, message: 'Merged #7.' });
-  assert.deepEqual(calls.slice(1), ['PUT /pulls/7/merge', 'DELETE /git/refs/heads/feat/copy']);
+  assert.deepEqual(await merge(api, { repo: 'CasHil/cashil.dev', number: 7, sha: 'abcdef1234' }, clips(held)), { ok: true, message: 'Merged #7.' });
+  assert.deepEqual(calls.slice(1), ['PUT site/pulls/7/merge', 'DELETE site/git/refs/heads/feat/copy']);
 });
 
 await test('send back needs a reason and quotes it', async () => {
   const { api, calls } = fakeApi([]);
-  assert.equal((await sendBack(api, 7, '  ')).ok, false);
-  assert.equal((await sendBack(api, 7, 'Make it bigger')).ok, true);
-  assert.deepEqual(calls, ['POST /issues/7/comments']);
+  const target = { repo: 'CasHil/cashil.dev', number: 7 };
+  assert.equal((await sendBack(api, { ...target, reason: '  ' })).ok, false);
+  assert.equal((await sendBack(api, { ...target, reason: 'Make it bigger' })).ok, true);
+  assert.deepEqual(calls, ['POST site/issues/7/comments']);
 });
