@@ -36,14 +36,21 @@ export function subscription(body) {
 
 const seenKey = (card) => `${card.repo}#${card.number}@${card.sha}`;
 
+const GONE = new Set([404, 410]);
+const transient = (status) => status === 0 || status === 429 || status >= 500;
+
+async function tryAll(subs, send) {
+  return Promise.all(subs.map(async ({ key, value }) => ({ key, status: await send(JSON.parse(value).endpoint).catch(() => 0) })));
+}
+
 export async function announce({ cards, kv, send }) {
   const seen = new Set(JSON.parse((await kv.get('announced')) ?? '[]'));
-  const fresh = cards.filter((c) => c.state === 'ready' && !seen.has(seenKey(c)));
-  if (fresh.length === 0) return { sent: 0, fresh: 0 };
-  const subs = await kv.list('sub:');
-  const results = await Promise.all(subs.map(async ({ key, value }) => ({ key, status: await send(JSON.parse(value).endpoint) })));
-  await Promise.all(results.filter((r) => r.status === 404 || r.status === 410).map((r) => kv.delete(r.key)));
   const ready = cards.filter((c) => c.state === 'ready').map(seenKey);
-  await kv.put('announced', JSON.stringify(ready));
-  return { sent: results.filter((r) => r.status < 300).length, fresh: fresh.length };
+  const fresh = ready.filter((k) => !seen.has(k));
+  if (fresh.length === 0) return { sent: 0, fresh: 0, retry: false };
+  const results = await tryAll(await kv.list('sub:'), send);
+  await Promise.all(results.filter((r) => GONE.has(r.status)).map((r) => kv.delete(r.key)));
+  const retry = results.length === 0 || results.some((r) => transient(r.status));
+  if (!retry) await kv.put('announced', JSON.stringify(ready));
+  return { sent: results.filter((r) => r.status > 0 && r.status < 300).length, fresh: fresh.length, retry };
 }
