@@ -3,7 +3,10 @@
   "entry": [
     "scripts/merge-gate.mjs",
     "scripts/strip-comments.mjs",
-    "scripts/site-data.ts"
+    "scripts/site-data.ts",
+    "review/functions/**/*.js",
+    "review/public/app.js"
   ],
-  "ignoreBinaries": ["vale", "tectonic", "ffmpeg"]
+  "ignoreBinaries": ["vale", "tectonic", "ffmpeg"],
+  "ignore": ["review/public/style.css"]
 }

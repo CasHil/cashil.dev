@@ -1,0 +1,54 @@
+const { CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account, REVIEWER_EMAIL: email } = process.env;
+const PROJECT = 'cashil-review';
+const HOST = 'review.cashil.dev';
+const ZONE = 'cashil.dev';
+const API = 'https://api.cloudflare.com/client/v4';
+
+async function cf(path, method = 'GET', body) {
+  const response = await fetch(`${API}${path}`, {
+    method,
+    headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+    body: body && JSON.stringify(body),
+  });
+  const data = await response.json();
+  if (!data.success && method !== 'GET') throw new Error(`${method} ${path}: ${JSON.stringify(data.errors)}`);
+  return data;
+}
+
+async function project() {
+  const found = await cf(`/accounts/${account}/pages/projects/${PROJECT}`);
+  if (!found.success) await cf(`/accounts/${account}/pages/projects`, 'POST', { name: PROJECT, production_branch: 'main' });
+}
+
+async function domain() {
+  const { result = [] } = await cf(`/accounts/${account}/pages/projects/${PROJECT}/domains`);
+  if (!result.some((d) => d.name === HOST)) await cf(`/accounts/${account}/pages/projects/${PROJECT}/domains`, 'POST', { name: HOST });
+  const zone = (await cf(`/zones?name=${ZONE}`)).result?.[0]?.id;
+  if (!zone) throw new Error(`The token can't see the ${ZONE} zone: give it Zone · DNS · Edit on ${ZONE}.`);
+  const records = (await cf(`/zones/${zone}/dns_records?name=${HOST}`)).result ?? [];
+  const cname = { type: 'CNAME', name: HOST, content: `${PROJECT}.pages.dev`, proxied: true };
+  if (records.length === 0) await cf(`/zones/${zone}/dns_records`, 'POST', cname);
+}
+
+async function access() {
+  const policy = { name: 'Only Casper', decision: 'allow', include: [{ email: { email } }] };
+  const app = {
+    name: 'PR review',
+    type: 'self_hosted',
+    domain: HOST,
+    self_hosted_domains: [HOST, `${PROJECT}.pages.dev`, `*.${PROJECT}.pages.dev`],
+    session_duration: '720h',
+    app_launcher_visible: false,
+    policies: [policy],
+  };
+  const { result = [] } = await cf(`/accounts/${account}/access/apps`);
+  const existing = result.find((a) => a.domain === HOST);
+  const path = existing ? `/accounts/${account}/access/apps/${existing.id}` : `/accounts/${account}/access/apps`;
+  const saved = await cf(path, existing ? 'PUT' : 'POST', app);
+  return saved.result.aud;
+}
+
+if (!token || !account || !email) throw new Error('Needs CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID and REVIEWER_EMAIL.');
+await project();
+await domain();
+process.stdout.write(await access());

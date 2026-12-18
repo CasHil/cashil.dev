@@ -89,5 +89,6 @@ node --test proof/tests.mjs
 
 - A before clip from `main`, only for criteria whose behaviour changed.
 - One summary comment instead of two (this one and the screenshot proof).
-- A review page with a swipe feed (right to approve, left to send back), reading
-  `results.json` from `proof-clips`.
+
+The swipe feed that reads `results.json` from `proof-clips` lives in
+[`review/`](../review/README.md).

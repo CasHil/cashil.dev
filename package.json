@@ -25,7 +25,7 @@
     "screenshot": "node scripts/screenshot.mjs",
     "check:pages": "node scripts/page-check.mjs",
     "check:deps": "node scripts/dependency-check.mjs",
-    "check": "node scripts/lint-ratchet.mjs && node scripts/dependency-check.mjs && pnpm run lint:deps && node scripts/lint-copy.js && node scripts/lint-prose.mjs && vitest run && node --test proof/tests.mjs && pnpm run build && node scripts/page-check.mjs",
+    "check": "node scripts/lint-ratchet.mjs && node scripts/dependency-check.mjs && pnpm run lint:deps && node scripts/lint-copy.js && node scripts/lint-prose.mjs && vitest run && node --test proof/tests.mjs review/tests.mjs && pnpm run build && node scripts/page-check.mjs",
     "deploy": "wrangler pages deploy dist --project-name casperhildebrand",
     "stats": "node scripts/stats.mjs"
   },
