@@ -190,6 +190,7 @@ function groupMarkdown([name, [lead, ...rest]]) {
 
 function commentFor(groups, changed) {
   const links = `<sub>${escape(title)} · [Open the preview]({URL})${changed ? ' · [Slide between before and after]({URL}/_proof/)' : ''} · [All ${shots.length} screenshots]({URL}/_proof/all.html)</sub>`;
+  if (!fs.existsSync(beforeDir)) return [`### No main to compare with`, `Main could not be built with this PR's build command, so all ${shots.length} views are new. See the "Build and shoot main" step for why.`, '', links].join('\n');
   if (changed === 0) return [`### No visible change`, `All ${shots.length} views look the same as on main.`, '', links].join('\n');
   return [`### ${changed} of ${shots.length} views changed`,
     `On ${listed(groups.map(([name]) => name))}. Yellow boxes mark what changed; each page shows one view.`,
