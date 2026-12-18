@@ -10,7 +10,7 @@
   "scripts/screenshot.mjs eslint(max-lines-per-function)": 1,
   "src/App.test.tsx tsc(TS2345)": 1,
   "src/App.test.tsx typescript(no-non-null-assertion)": 2,
-  "src/App.tsx tsc(TS2375)": 2,
+  "src/App.tsx tsc(TS2375)": 1,
   "src/components/common/CopyEmail.tsx eslint(max-lines-per-function)": 1,
   "src/components/common/head.ts tsc(TS2538)": 1,
   "src/components/common/pager.test.ts jscpd(duplicate)": 2,

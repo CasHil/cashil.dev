@@ -1,5 +1,4 @@
-import { ReactNode } from "react";
-import { BrowserRouter, StaticRouter } from "react-router-dom";
+import { Router } from "./platform/router";
 import Masthead from "./components/layout/Masthead";
 import Body from "./components/Body/Body";
 import Footer from "./components/layout/Footer";
@@ -30,14 +29,6 @@ function AppContent({ url }: { url?: string }) {
         </div>
       </Router>
     </div>
-  );
-}
-
-function Router({ url, children }: { url?: string; children: ReactNode }) {
-  return url === undefined ? (
-    <BrowserRouter>{children}</BrowserRouter>
-  ) : (
-    <StaticRouter location={url}>{children}</StaticRouter>
   );
 }
 
