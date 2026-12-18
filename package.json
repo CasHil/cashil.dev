@@ -6,8 +6,7 @@
   "packageManager": "pnpm@12.11.2",
   "dependencies": {
     "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "react-router-dom": "^7.18.8"
+    "react-dom": "^18.2.0"
   },
   "scripts": {
     "start": "vite",

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect as useClientLayoutEffect, useState } from "react";
-import { NavigateFunction } from "react-router-dom";
+import { NavigateFunction } from "./router";
 import { headFor, setHead } from "../components/common/head";
 import { reset, setNavigate, sync } from "../components/common/pager";
 import { TranslationDictionary } from "../i18n/translations";
