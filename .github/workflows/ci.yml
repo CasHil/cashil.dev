@@ -103,10 +103,14 @@ jobs:
           # Before: main, built and shot here the same way, so only the PR differs.
           git fetch --depth=1 origin "$BASE_REF"
           git worktree add "$RUNNER_TEMP/base" FETCH_HEAD
+          # Each side is shot twice: a view counts as changed only when both pairs differ,
+          # so a font or animation that settles late can't show up as a change.
           (cd "$RUNNER_TEMP/base" && pnpm install --frozen-lockfile && pnpm run build \
-            && SCREENSHOT_OUT="$GITHUB_WORKSPACE/screenshots-before" node "$GITHUB_WORKSPACE/scripts/screenshot.mjs")
+            && SCREENSHOT_OUT="$GITHUB_WORKSPACE/screenshots-before" node "$GITHUB_WORKSPACE/scripts/screenshot.mjs" \
+            && SCREENSHOT_OUT="$GITHUB_WORKSPACE/screenshots-before-2" node "$GITHUB_WORKSPACE/scripts/screenshot.mjs")
           pnpm run screenshot
-          node scripts/proof-page.mjs "PR #$PR at ${SHA:0:7}" screenshots-before proof-comment.md
+          SCREENSHOT_OUT=screenshots-2 node scripts/screenshot.mjs
+          node scripts/proof-page.mjs "PR #$PR at ${SHA:0:7}" screenshots-before proof-comment.md screenshots-before-2 screenshots-2
           # The clips job checks this to know the preview is this commit.
           echo "$SHA" > dist/_proof/sha.txt
 

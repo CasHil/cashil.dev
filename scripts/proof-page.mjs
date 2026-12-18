@@ -7,9 +7,10 @@ import { chromium } from 'playwright';
 import { changesManifest } from './proof-changes.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const [title = 'Proof', beforeArg = 'screenshots-before', commentArg = 'proof-comment.md'] = process.argv.slice(2);
+const [title = 'Proof', beforeArg = 'screenshots-before', commentArg = 'proof-comment.md', ...recheckArgs] = process.argv.slice(2);
 const afterDir = path.join(root, 'screenshots');
 const beforeDir = path.resolve(root, beforeArg);
+const [recheckBefore, recheckAfter] = recheckArgs.map((dir) => path.resolve(root, dir));
 const out = path.join(root, 'dist', '_proof');
 
 const TIMING_DEPENDENT = new Set(['23_mobile_nav_sliding.png']);
@@ -108,18 +109,31 @@ function regions(mask, width) {
   return found;
 }
 
-function compare(file) {
-  const after = PNG.sync.read(fs.readFileSync(path.join(afterDir, file)));
-  const beforePath = path.join(beforeDir, file);
-  if (!fs.existsSync(beforePath)) return { file, isNew: true, after: PNG.sync.write(after), width: after.width };
-  const before = PNG.sync.read(fs.readFileSync(beforePath));
+const readPng = (file) => PNG.sync.read(fs.readFileSync(file));
+
+function pixelDiff(before, after) {
   const width = Math.max(before.width, after.width);
   const height = Math.max(before.height, after.height);
   const a = onCanvas(before, width, height);
   const b = onCanvas(after, width, height);
   const diff = new PNG({ width, height });
-  const changed = pixelmatch(a.data, b.data, diff.data, width, height, { threshold: 0.1 });
-  if (changed / (width * height) <= MIN_CHANGED) return null;
+  const share = pixelmatch(a.data, b.data, diff.data, width, height, { threshold: 0.1 }) / (width * height);
+  return { a, b, diff, width, height, changed: share > MIN_CHANGED };
+}
+
+function changedAgain(file) {
+  if (!recheckBefore || !recheckAfter) return true;
+  const [before, after] = [recheckBefore, recheckAfter].map((dir) => path.join(dir, file));
+  if (!fs.existsSync(before) || !fs.existsSync(after)) return true;
+  return pixelDiff(readPng(before), readPng(after)).changed;
+}
+
+function compare(file) {
+  const after = readPng(path.join(afterDir, file));
+  const beforePath = path.join(beforeDir, file);
+  if (!fs.existsSync(beforePath)) return { file, isNew: true, after: PNG.sync.write(after), width: after.width };
+  const { a, b, diff, width, height, changed } = pixelDiff(readPng(beforePath), after);
+  if (!changed || !changedAgain(file)) return null;
 
   const { mask, box: d } = changedPixels(diff, width);
   const x = Math.max(0, d.x0 - PAD_X);
