@@ -1,0 +1,125 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { reviewer } from './lib/access.js';
+import { card, feed, merge, sendBack, summary, verdict } from './lib/feed.js';
+
+const TEAM = 'cashil';
+const AUD = 'aud-123';
+const EMAIL = 'hello@cashil.dev';
+
+const keys = await crypto.subtle.generateKey(
+  { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+  true,
+  ['sign', 'verify'],
+);
+const certs = { keys: [{ ...(await crypto.subtle.exportKey('jwk', keys.publicKey)), kid: 'k1' }] };
+
+function part(value) {
+  return Buffer.from(JSON.stringify(value)).toString('base64url');
+}
+
+async function jwt(claims, kid = 'k1') {
+  const unsigned = `${part({ alg: 'RS256', kid })}.${part(claims)}`;
+  const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', keys.privateKey, new TextEncoder().encode(unsigned));
+  return `${unsigned}.${Buffer.from(signature).toString('base64url')}`;
+}
+
+const good = { aud: [AUD], email: EMAIL, iss: `https://${TEAM}.cloudflareaccess.com`, exp: Date.now() / 1000 + 60 };
+const opts = { team: TEAM, aud: AUD, email: EMAIL, certs };
+
+await test('Access: a valid token for Casper passes', async () => {
+  assert.equal(await reviewer(await jwt(good), opts), EMAIL);
+});
+
+await test('Access: anything else is refused', async () => {
+  const refused = [
+    await jwt({ ...good, aud: ['other'] }),
+    await jwt({ ...good, email: 'someone@example.com' }),
+    await jwt({ ...good, exp: Date.now() / 1000 - 1 }),
+    await jwt({ ...good, iss: 'https://evil.cloudflareaccess.com' }),
+    await jwt(good, 'unknown-kid'),
+    (await jwt(good)).replace(/\.[^.]+$/, '.AAAA'),
+    'not-a-token',
+    null,
+  ];
+  for (const token of refused) assert.equal(await reviewer(token, opts), null);
+  assert.equal(await reviewer(await jwt(good), { ...opts, aud: '' }), null);
+});
+
+const body = '## Summary\n\n<!-- hint -->\nThe copy button says Copied.\n\nMore detail.\n\n## Criteria\n\n1. x';
+const pr = (extra = {}) => ({
+  number: 7,
+  title: 'Copy button',
+  body,
+  draft: false,
+  mergeable_state: 'clean',
+  html_url: 'https://github.com/CasHil/cashil.dev/pull/7',
+  head: { sha: 'abcdef1234', ref: 'feat/copy', repo: { full_name: 'CasHil/cashil.dev' } },
+  ...extra,
+});
+const held = { problems: [], none: null, criteria: [{ n: 1, title: 'Copied', ok: true, clip: '1.gif', options: { phone: true } }] };
+
+await test('summary takes the first paragraph without comments', () => {
+  assert.equal(summary(body), 'The copy button says Copied.');
+  assert.equal(summary('## Summary\nLast section only'), 'Last section only');
+  assert.equal(summary(null), '');
+});
+
+await test('verdict: ready only when clean and every criterion holds', () => {
+  assert.equal(verdict(pr(), held), 'ready');
+  assert.equal(verdict(pr(), null), 'waiting');
+  assert.equal(verdict(pr({ draft: true }), held), 'draft');
+  assert.equal(verdict(pr({ mergeable_state: 'blocked' }), held), 'waiting');
+  assert.equal(verdict(pr({ mergeable_state: 'unknown' }), held), 'waiting');
+  assert.equal(verdict(pr({ mergeable_state: 'unstable' }), held), 'failing');
+  assert.equal(verdict(pr(), { ...held, problems: ['no criteria'] }), 'failing');
+  assert.equal(verdict(pr(), { ...held, criteria: [{ ok: false }] }), 'failing');
+});
+
+await test('card links clips by commit folder on proof-clips', () => {
+  const c = card(pr(), held);
+  assert.equal(c.criteria[0].clip, 'https://raw.githubusercontent.com/CasHil/cashil.dev/proof-clips/pr-7/abcdef1/1.gif');
+  assert.equal(c.criteria[0].phone, true);
+  assert.equal(c.preview, 'https://pr-7.casperhildebrand.pages.dev');
+  assert.equal(card(pr(), { ...held, criteria: [{ n: 1, title: 't', ok: false, error: 'x' }] }).criteria[0].clip, null);
+  assert.deepEqual(card(pr(), null).criteria, []);
+});
+
+function fakeApi(prs) {
+  const calls = [];
+  const api = async (path, init = {}) => {
+    calls.push(`${init.method ?? 'GET'} ${path}`);
+    if (path.startsWith('/pulls?')) return { ok: true, status: 200, data: prs.map(({ number }) => ({ number })) };
+    const n = /^\/pulls\/(\d+)$/.exec(path);
+    if (n) return { ok: true, status: 200, data: prs.find((p) => p.number === Number(n[1])) };
+    return { ok: true, status: 200, data: {} };
+  };
+  return { api, calls };
+}
+const clips = (results) => async () => (results ? { ok: true, json: async () => results } : { ok: false });
+
+await test('feed drops drafts and puts ready PRs first', async () => {
+  const { api } = fakeApi([pr({ number: 1, mergeable_state: 'blocked' }), pr({ number: 2 }), pr({ number: 3, draft: true })]);
+  const cards = await feed(api, clips(held));
+  assert.deepEqual(cards.map((c) => c.number), [2, 1]);
+});
+
+await test('merge refuses a PR that changed or is not ready', async () => {
+  assert.equal((await merge(fakeApi([pr()]).api, 7, 'other', clips(held))).ok, false);
+  const notReady = fakeApi([pr({ mergeable_state: 'blocked' })]);
+  assert.match((await merge(notReady.api, 7, 'abcdef1234', clips(held))).message, /waiting/);
+  assert.ok(!notReady.calls.some((c) => c.startsWith('PUT')));
+});
+
+await test('merge merges the seen commit and deletes the branch', async () => {
+  const { api, calls } = fakeApi([pr()]);
+  assert.deepEqual(await merge(api, 7, 'abcdef1234', clips(held)), { ok: true, message: 'Merged #7.' });
+  assert.deepEqual(calls.slice(1), ['PUT /pulls/7/merge', 'DELETE /git/refs/heads/feat/copy']);
+});
+
+await test('send back needs a reason and quotes it', async () => {
+  const { api, calls } = fakeApi([]);
+  assert.equal((await sendBack(api, 7, '  ')).ok, false);
+  assert.equal((await sendBack(api, 7, 'Make it bigger')).ok, true);
+  assert.deepEqual(calls, ['POST /issues/7/comments']);
+});

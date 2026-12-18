@@ -1,0 +1,43 @@
+# Review feed (review.cashil.dev)
+
+A private, phone-first feed of the open PRs in this repo: one full-screen card per
+PR with its summary and the criteria clips from `proof/`. Swipe right to merge,
+left to send it back with a reason. Only Casper can open it.
+
+- **Merge** (swipe right or the button) waits 4 seconds for Undo, then merges the
+  commit the card showed and deletes the branch. The server refuses unless GitHub
+  says the PR is clean (required checks green) and every criterion held. GitHub
+  doesn't let you approve your own PR, so merging is the approval.
+- **Send back** (swipe left) posts the reason as a PR comment, quoted under
+  "Sent back from review", for the agent working on the PR.
+- Ready PRs come first, then PRs still running checks, then failing ones. Drafts
+  are left out.
+
+## Parts
+
+| Part | Does |
+| --- | --- |
+| `public/` | The feed: plain HTML, CSS and one module, no build. |
+| `functions/_middleware.js` | Refuses every request without a valid Cloudflare Access token for `REVIEWER_EMAIL` (`lib/access.js` checks the signature, audience, issuer and expiry), and cross-site POSTs. |
+| `functions/api/prs.js` | Open PRs from GitHub plus each one's `results.json` from the `proof-clips` branch (`lib/feed.js`). |
+| `functions/api/prs/[number].js` | `POST {action: "merge", sha}` or `{action: "sendback", reason}`. |
+| `setup.mjs` | Idempotent Cloudflare setup: the `cashil-review` Pages project, the `review.cashil.dev` domain and DNS record, and the Access app (email code login, only `REVIEWER_EMAIL`). Prints the Access audience tag. |
+| `.github/workflows/review-site.yml` | Runs `setup.mjs`, sets the Pages secrets and deploys, on every push to `main` that touches `review/`, or by hand. |
+
+## One-time setup (laptop)
+
+1. Zero Trust on: [one.dash.cloudflare.com](https://one.dash.cloudflare.com/), team
+   name `cashil`, Free plan. If you pick another name, change `ACCESS_TEAM` in
+   the workflow.
+2. A Cloudflare API token with Account · Cloudflare Pages · Edit, Account ·
+   Access: Apps and Policies · Edit and Zone · DNS · Edit on cashil.dev:
+   `gh secret set CLOUDFLARE_REVIEW_TOKEN -R CasHil/cashil.dev`.
+3. A fine-grained GitHub token for this repo only, with Pull requests and
+   Contents read and write: `gh secret set REVIEW_GITHUB_TOKEN -R CasHil/cashil.dev`.
+
+Then run the **Review site** workflow (or merge a change to `review/`). Log in
+with `hello@cashil.dev`; Access mails a code there.
+
+## Tests
+
+`node --test review/tests.mjs` (part of `pnpm run check`).
