@@ -4,7 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
-    <meta name="theme-color" content="#14131a" />
+    <meta name="theme-color" content="#0b0a10" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="text-scale" content="scale" />
     <title>Review</title>
     <link rel="manifest" href="/pwa/manifest.webmanifest" crossorigin="use-credentials" />
     <link rel="apple-touch-icon" href="/pwa/apple-touch-icon.png" />
@@ -15,21 +17,25 @@
   </head>
   <body>
     <main id="feed" aria-live="polite">
-      <p class="empty">Loading the open PRs…</p>
+      <article class="card skeleton" aria-label="Loading the open PRs">
+        <div class="sheet"><div class="media"></div><div class="info"><span></span><span></span><span></span></div></div>
+      </article>
     </main>
-    <dialog id="send-back">
+    <dialog id="send-back" closedby="any">
       <form method="dialog">
+        <span class="grabber" aria-hidden="true"></span>
         <label for="reason">What needs to change?</label>
-        <textarea id="reason" rows="5" placeholder="Tap the mic on your keyboard to say it"></textarea>
+        <p class="hint">Claude reads this and pushes a fix. Tap the mic on your keyboard to say it.</p>
+        <textarea id="reason" rows="4"></textarea>
         <div class="row">
-          <button value="cancel" type="submit" class="ghost">Cancel</button>
-          <button value="send" type="submit" class="back">Send back</button>
+          <button value="cancel" type="submit" class="pillbutton">Cancel</button>
+          <button value="send" type="submit" class="pillbutton danger">Send back</button>
         </div>
       </form>
     </dialog>
     <div id="toast" role="status" hidden>
       <span></span>
-      <button type="button" class="ghost">Undo</button>
+      <button type="button">Undo</button>
     </div>
   </body>
 </html>

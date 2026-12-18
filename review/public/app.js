@@ -1,7 +1,16 @@
 const SWIPE = 110;
 const TAP = 10;
 const UNDO_MS = 4000;
-const LABELS = { ready: 'Ready to merge', waiting: 'Checks still running', failing: 'Something fails' };
+const LABELS = { ready: 'Ready', waiting: 'Checks running', failing: 'Failing' };
+const ICONS = {
+  back: 'M6 6l12 12M18 6L6 18',
+  merge: 'M5 12.5l4.5 4.5L19 7.5',
+  open: 'M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4',
+  bell: 'M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0',
+  done: 'M4 12.5l5 5L20 6.5',
+};
+const SVG = 'http://www.w3.org/2000/svg';
+const buzz = (ms) => navigator.vibrate?.(ms);
 
 const feedEl = document.querySelector('#feed');
 const dialog = document.querySelector('#send-back');
@@ -12,6 +21,23 @@ function el(tag, props = {}, children = []) {
   const node = Object.assign(document.createElement(tag), props);
   node.append(...children);
   return node;
+}
+
+function icon(name) {
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(SVG, 'path');
+  path.setAttribute('d', ICONS[name]);
+  svg.append(path);
+  return svg;
+}
+
+function roundButton(kind, label, disabled = false) {
+  return el('button', { type: 'button', className: `round ${kind}`, disabled, ariaLabel: label }, [
+    el('span', { className: 'disc' }, [icon(kind)]),
+    el('span', { className: 'label', textContent: label }),
+  ]);
 }
 
 function slidesOf(pr) {
@@ -34,40 +60,56 @@ function slideNode(slide) {
 
 function stepper(node, slides) {
   const bars = slides.map(() => el('span'));
-  const stage = el('div', { className: 'stage' });
+  const content = el('div', { className: 'content' });
   const caption = el('p', { className: 'caption' });
   let at = 0;
   const show = (i) => {
     at = Math.max(0, Math.min(slides.length - 1, i));
     const slide = slides[at];
     bars.forEach((b, n) => b.classList.toggle('on', n <= at));
-    stage.replaceChildren(slideNode(slide));
+    content.replaceChildren(slideNode(slide));
+    content.style.setProperty('--shot', slide.src ? `url("${slide.src}")` : 'none');
     caption.className = `caption ${slide.mark}`;
     caption.textContent = slide.caption;
     node.classList.toggle('summary-slide', Boolean(slide.summary));
+    node.classList.toggle('text-slide', !slide.src);
   };
   show(0);
-  node.step = (x) => show(x < node.clientWidth / 3 ? at - 1 : at + 1);
-  return [el('div', { className: 'bars', hidden: slides.length < 2 }, bars), stage, caption];
+  node.step = (x) => {
+    const before = at;
+    show(x < node.clientWidth / 3 ? at - 1 : at + 1);
+    if (at !== before) buzz(4);
+  };
+  return el('div', { className: 'media' }, [
+    el('div', { className: 'bars', hidden: slides.length < 2 }, bars),
+    content,
+    el('div', { className: 'scrim' }, [caption]),
+  ]);
 }
 
-function card(pr) {
-  const link = el('a', { href: pr.url, target: '_blank', rel: 'noopener', textContent: `${pr.repo.split('/')[1]} #${pr.number}` });
-  const preview = pr.preview ? [el('a', { href: pr.preview, target: '_blank', rel: 'noopener', className: 'preview', textContent: 'Preview' })] : [];
-  const mergeBtn = el('button', { type: 'button', className: 'merge', textContent: 'Merge', disabled: pr.state !== 'ready' });
-  const backBtn = el('button', { type: 'button', className: 'back', textContent: 'Send back' });
+function card(pr, index, total) {
+  const repo = el('a', { className: 'repo', href: pr.url, target: '_blank', rel: 'noopener', textContent: `${pr.repo.split('/')[1]} #${pr.number}` });
+  const preview = pr.preview ? [el('a', { href: pr.preview, target: '_blank', rel: 'noopener', className: 'open', ariaLabel: 'Open the preview' }, [icon('open')])] : [];
+  const mergeBtn = roundButton('merge', pr.state === 'ready' ? 'Merge' : 'Not ready', pr.state !== 'ready');
+  const backBtn = roundButton('back', 'Send back');
   const node = el('article', { className: 'card' });
-  const [bars, stage, caption] = stepper(node, slidesOf(pr));
+  node.dataset.state = pr.state;
   node.append(
-    bars,
-    el('header', {}, [
-      el('div', { className: 'meta' }, [link, el('span', { className: `state ${pr.state}`, textContent: LABELS[pr.state] ?? pr.state }), ...preview]),
-      el('h1', { textContent: pr.title }),
+    el('div', { className: 'sheet' }, [
+      stepper(node, slidesOf(pr)),
+      el('div', { className: 'info' }, [
+        el('div', { className: 'meta' }, [
+          el('span', { className: 'pill', textContent: LABELS[pr.state] ?? pr.state }),
+          repo,
+          el('span', { className: 'count', textContent: `${index + 1} of ${total}` }),
+          ...preview,
+        ]),
+        el('h1', { textContent: pr.title }),
+        el('p', { className: 'summary', textContent: pr.summary }),
+      ]),
+      el('div', { className: 'stamp', ariaHidden: 'true' }),
     ]),
-    stage,
-    caption,
-    el('p', { className: 'summary', textContent: pr.summary }),
-    el('div', { className: 'row' }, [backBtn, mergeBtn]),
+    el('div', { className: 'actions' }, [backBtn, mergeBtn]),
   );
   mergeBtn.addEventListener('click', () => approve(node, pr));
   backBtn.addEventListener('click', () => reject(node, pr));
@@ -76,16 +118,26 @@ function card(pr) {
 }
 
 function hint(node, dx, pr) {
-  const right = pr.state === 'ready' ? 'MERGE' : `NOT READY: ${LABELS[pr.state] ?? pr.state}`;
-  node.dataset.hint = dx > 0 ? right : 'SEND BACK';
+  const right = pr.state === 'ready' ? 'merge' : 'blocked';
+  const side = dx > 0 ? right : 'back';
+  const sheet = node.querySelector('.sheet');
+  const past = Math.abs(dx) > SWIPE;
+  if (past && !node.classList.contains('armed')) buzz(10);
+  node.classList.toggle('armed', past);
+  node.dataset.hint = side;
+  node.querySelector('.stamp').textContent = { merge: 'Merge', back: 'Send back', blocked: 'Not ready' }[side];
   node.style.setProperty('--hint', String(Math.min(Math.abs(dx) / SWIPE, 1)));
-  node.style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)`;
+  sheet.style.transform = `translateX(${dx}px) rotate(${dx / 30}deg)`;
 }
 
 function reset(node) {
-  node.classList.remove('dragging');
-  node.style.transform = '';
+  node.classList.remove('dragging', 'armed');
+  node.querySelector('.sheet').style.transform = '';
   node.style.setProperty('--hint', '0');
+}
+
+function fling(node, direction) {
+  node.querySelector('.sheet').style.transform = direction ? `translateX(${direction * 120}%) rotate(${direction * 18}deg)` : '';
 }
 
 function swipeable(node, pr) {
@@ -105,7 +157,7 @@ function swipeable(node, pr) {
     const tapped = start && Math.hypot(dx, e.clientY - start.y) < TAP;
     start = null;
     reset(node);
-    if (tapped) node.step(e.clientX - node.getBoundingClientRect().left);
+    if (tapped && e.target.closest('.media')) node.step(e.clientX - node.getBoundingClientRect().left);
     if (dx > SWIPE && pr.state === 'ready') approve(node, pr);
     if (dx < -SWIPE) reject(node, pr);
   };
@@ -136,36 +188,45 @@ async function post(pr, body, url = `/api/prs/${pr.number}`) {
 function done(node, result) {
   say(result.message);
   if (!result.ok) {
-    node.style.transform = '';
+    fling(node, 0);
     return;
   }
-  node.style.opacity = '0';
-  setTimeout(() => { node.remove(); emptyCheck(); }, 250);
+  buzz(15);
+  node.classList.add('gone');
+  setTimeout(() => { node.remove(); emptyCheck(); }, 350);
 }
 
 function approve(node, pr) {
-  node.style.transform = 'translateX(110%)';
+  fling(node, 1);
   const timer = setTimeout(async () => done(node, await post(pr, { action: 'merge', sha: pr.sha })), UNDO_MS);
   say(`Merging #${pr.number}…`, () => {
     clearTimeout(timer);
-    node.style.transform = '';
+    fling(node, 0);
     toast.hidden = true;
   });
 }
 
 function reject(node, pr) {
+  fling(node, -0.2);
   reasonEl.value = '';
   dialog.returnValue = '';
   dialog.addEventListener('close', async () => {
-    if (dialog.returnValue !== 'send') return;
+    if (dialog.returnValue !== 'send') {
+      fling(node, 0);
+      return;
+    }
     done(node, await post(pr, { action: 'sendback', reason: reasonEl.value }));
   }, { once: true });
   dialog.showModal();
   reasonEl.focus();
 }
 
+function message(iconName, title, text) {
+  return el('div', { className: 'empty' }, [el('span', { className: 'badge' }, [icon(iconName)]), el('h2', { textContent: title }), el('p', { textContent: text })]);
+}
+
 function emptyCheck() {
-  if (!feedEl.querySelector('.card')) feedEl.replaceChildren(el('p', { className: 'empty', textContent: 'Nothing left to review.' }));
+  if (!feedEl.querySelector('.card')) feedEl.replaceChildren(message('done', 'All clear', 'Nothing left to review. You get a notification when the next PR is ready.'));
 }
 
 async function subscribe(registration) {
@@ -177,10 +238,10 @@ async function subscribe(registration) {
 }
 
 function askCard(registration) {
-  const yes = el('button', { type: 'button', className: 'merge', textContent: 'Turn on' });
-  const no = el('button', { type: 'button', className: 'ghost', textContent: 'Not now' });
+  const yes = el('button', { type: 'button', className: 'pillbutton primary', textContent: 'Turn on' });
+  const no = el('button', { type: 'button', className: 'pillbutton', textContent: 'Not now' });
   const node = el('article', { className: 'card ask' }, [
-    el('div', { className: 'stage' }, [el('p', { className: 'text', textContent: 'Get a notification on this phone when a PR is ready to swipe.' })]),
+    message('bell', 'Know when to swipe', 'Get a notification on this phone when a PR is ready to review.'),
     el('div', { className: 'row' }, [no, yes]),
   ]);
   const close = () => { node.remove(); emptyCheck(); };
@@ -206,11 +267,11 @@ async function notifications() {
 async function load() {
   const response = await fetch('/api/prs');
   if (!response.ok) {
-    feedEl.replaceChildren(el('p', { className: 'empty', textContent: `Could not load PRs (${response.status}).` }));
+    feedEl.replaceChildren(message('back', 'Could not load', `GitHub or the login answered ${response.status}. Reopen the app to try again.`));
     return;
   }
   const [prs, ask] = await Promise.all([response.json(), notifications().catch(() => null)]);
-  feedEl.replaceChildren(...(ask ? [ask] : []), ...prs.map(card));
+  feedEl.replaceChildren(...(ask ? [ask] : []), ...prs.map((pr, i) => card(pr, i, prs.length)));
   emptyCheck();
 }
 
