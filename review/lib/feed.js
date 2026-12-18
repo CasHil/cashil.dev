@@ -65,7 +65,7 @@ export function github(token, fetcher = fetch) {
       },
     });
     const data = response.status === 204 ? null : await response.json();
-    return { ok: response.ok, status: response.status, data };
+    return { ok: response.ok, status: response.status, data, needs: response.headers.get('x-accepted-github-permissions') };
   };
 }
 
@@ -117,12 +117,18 @@ async function mergeable(api, { repo, number, sha }, fetcher) {
   return state === 'ready' ? { pr } : { refused: { ok: false, message: `Not ready to merge: ${state}.` } };
 }
 
+export function refusal(repo, answer) {
+  if (answer.status !== 403) return { ok: false, message: answer.data?.message ?? `GitHub answered ${answer.status}` };
+  const needs = answer.needs ? ` It needs ${answer.needs.replaceAll(',', ', ')}.` : '';
+  return { ok: false, message: `The review token may not write to ${repo}.${needs} Add the repo to REVIEW_GITHUB_TOKEN at github.com/settings/personal-access-tokens.` };
+}
+
 export async function merge(api, target, fetcher = fetch) {
   const { repo, number, sha } = target;
   const { pr, refused } = await mergeable(api, target, fetcher);
   if (refused) return refused;
   const merged = await api(repo, `/pulls/${number}/merge`, { method: 'PUT', body: JSON.stringify({ sha, merge_method: 'merge' }) });
-  if (!merged.ok) return { ok: false, message: merged.data?.message ?? `GitHub answered ${merged.status}` };
+  if (!merged.ok) return refusal(repo, merged);
   if (pr.head.repo?.full_name === repo) await api(repo, `/git/refs/heads/${pr.head.ref}`, { method: 'DELETE' });
   return { ok: true, message: `Merged #${number}.` };
 }
@@ -134,5 +140,5 @@ export async function sendBack(api, { repo, number, reason }) {
   if (!text) return { ok: false, message: 'Say what needs to change.' };
   const body = `**Sent back from review**\n\n${text.replace(/^/gm, '> ')}`;
   const posted = await api(repo, `/issues/${number}/comments`, { method: 'POST', body: JSON.stringify({ body }) });
-  return posted.ok ? { ok: true, message: repo === SITE ? `Sent #${number} back. Claude is on it.` : `Sent #${number} back.` } : { ok: false, message: `GitHub answered ${posted.status}` };
+  return posted.ok ? { ok: true, message: repo === SITE ? `Sent #${number} back. Claude is on it.` : `Sent #${number} back.` } : refusal(repo, posted);
 }

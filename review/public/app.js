@@ -1,3 +1,4 @@
+import { inBackground, keyOf, sendAway } from './actions.js';
 import { buildId, isNewBuild } from './update.js';
 
 const SWIPE = 110;
@@ -10,6 +11,8 @@ const ICONS = {
   merge: 'M5 12.5l4.5 4.5L19 7.5',
   ok: 'M5 12.5l4.5 4.5L19 7.5',
   bad: 'M7 7l10 10M17 7L7 17',
+  prev: 'M15 5l-7 7 7 7',
+  next: 'M9 5l7 7-7 7',
   open: 'M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4',
 };
 const SVG = 'http://www.w3.org/2000/svg';
@@ -55,7 +58,7 @@ function slidesOf(pr) {
 }
 
 function slideNode(slide) {
-  if (slide.src) return el('img', { src: slide.src, alt: slide.caption, draggable: false });
+  if (slide.src) return el('img', { src: slide.src, alt: slide.caption, draggable: false, decoding: 'async' });
   return el('p', { className: `text ${slide.mark}`, textContent: slide.text ?? '' });
 }
 
@@ -65,30 +68,47 @@ function markNode(slide, n, total) {
   return el('span', { className: `mark ${slide.mark}` }, [...kind, `${MARKS[slide.mark]}${where}`]);
 }
 
+function navButton(kind, label, onClick) {
+  const button = el('button', { type: 'button', className: `nav ${kind}`, ariaLabel: label }, [icon(kind)]);
+  button.addEventListener('click', onClick);
+  return button;
+}
+
 function stepper(node, slides) {
   const bars = slides.map(() => el('span'));
-  const media = el('div', { className: 'media' });
+  const views = slides.map(slideNode);
+  const frame = el('div', { className: 'frame' });
+  const counter = el('span', { className: 'counter', ariaHidden: 'true' });
   const caption = el('div', { className: 'caption' });
   const criteria = slides.filter((s) => s.mark === 'ok' || s.mark === 'bad').length;
   let at = 0;
   const show = (i) => {
-    at = Math.max(0, Math.min(slides.length - 1, i));
+    at = (i + slides.length) % slides.length;
     const slide = slides[at];
     bars.forEach((b, n) => b.classList.toggle('on', n <= at));
-    media.replaceChildren(slideNode(slide));
+    frame.replaceChildren(views[at]);
+    counter.textContent = `${at + 1} / ${slides.length}`;
     caption.hidden = Boolean(slide.summary);
     node.classList.toggle('summary-slide', Boolean(slide.summary));
     caption.replaceChildren(markNode(slide, Math.min(at + 1, criteria), criteria), el('p', { textContent: slide.caption }));
   };
+  const move = (by) => {
+    show(at + by);
+    buzz(4);
+  };
+  const many = slides.length > 1;
+  const media = el('div', { className: `media${many ? ' many' : ''}` }, [
+    frame,
+    ...(many ? [counter, navButton('prev', 'Previous proof', () => move(-1)), navButton('next', 'Next proof', () => move(1))] : []),
+  ]);
   show(0);
   node.slide = () => slides[at];
   node.step = (x) => {
-    const before = at;
+    if (!many) return;
     const box = media.getBoundingClientRect();
-    show(x - box.left < box.width / 3 ? at - 1 : at + 1);
-    if (at !== before) buzz(4);
+    move(x - box.left < box.width / 3 ? -1 : 1);
   };
-  return { bars: el('div', { className: 'bars', hidden: slides.length < 2 }, bars), proof: el('div', { className: 'proof' }, [media, caption]) };
+  return { bars: el('div', { className: 'bars', hidden: !many }, bars), proof: el('div', { className: 'proof' }, [media, caption]) };
 }
 
 function card(pr, index, total) {
@@ -168,7 +188,10 @@ function swipeable(node, pr) {
   node.addEventListener('pointercancel', () => { start = null; reset(node); });
 }
 
-function say(text, undo) {
+let toastTimer = 0;
+
+function say(text, undo, ms = UNDO_MS) {
+  clearTimeout(toastTimer);
   toast.querySelector('span').textContent = text;
   const old = toast.querySelector('button');
   const button = old.cloneNode(true);
@@ -176,7 +199,7 @@ function say(text, undo) {
   button.hidden = !undo;
   if (undo) button.addEventListener('click', undo, { once: true });
   toast.hidden = false;
-  if (!undo) setTimeout(() => { toast.hidden = true; }, UNDO_MS);
+  if (!undo) toastTimer = setTimeout(() => { toast.hidden = true; }, ms);
 }
 
 async function post(pr, body, url = `/api/prs/${pr.number}`) {
@@ -188,23 +211,43 @@ async function post(pr, body, url = `/api/prs/${pr.number}`) {
   return response.json().catch(() => ({ ok: false, message: `The server answered ${response.status}` }));
 }
 
-function done(node, result) {
-  say(result.message);
-  if (!result.ok) {
+const pending = new Set();
+
+function setAside(node) {
+  const place = { parent: node.parentNode, next: node.nextSibling };
+  node.remove();
+  emptyCheck();
+  return () => {
+    feedEl.querySelector('.empty')?.remove();
+    place.parent.insertBefore(node, place.next?.isConnected ? place.next : null);
     fling(node, 0);
-    return;
-  }
-  buzz(15);
-  node.classList.add('gone');
-  setTimeout(() => { node.remove(); emptyCheck(); }, 350);
+    node.scrollIntoView({ block: 'start' });
+  };
 }
 
+function report(result) {
+  say(result.message, null, result.ok ? UNDO_MS : 3 * UNDO_MS);
+  if (result.ok) buzz(15);
+}
+
+const background = (pr, body, bringBack) => inBackground({ pr, body, bringBack }, { post, say: report, pending });
+
 function approve(node, pr) {
+  const name = `${pr.repo.split('/')[1]} #${pr.number}`;
+  let bringBack = null;
   fling(node, 1);
-  const timer = setTimeout(async () => done(node, await post(pr, { action: 'merge', sha: pr.sha })), UNDO_MS);
-  say(`Merging #${pr.number}…`, () => {
+  pending.add(keyOf(pr));
+  const aside = setTimeout(() => { bringBack = setAside(node); }, 250);
+  const timer = setTimeout(() => {
+    say(`Merging ${name}`);
+    void background(pr, { action: 'merge', sha: pr.sha }, () => bringBack?.());
+  }, UNDO_MS);
+  say(`Merging ${name}`, () => {
+    clearTimeout(aside);
     clearTimeout(timer);
-    fling(node, 0);
+    pending.delete(keyOf(pr));
+    if (bringBack) bringBack();
+    else fling(node, 0);
     toast.hidden = true;
   });
 }
@@ -227,12 +270,15 @@ function reject(node, pr) {
   showAbout(slide);
   reasonEl.value = '';
   dialog.returnValue = '';
-  dialog.addEventListener('close', async () => {
+  dialog.addEventListener('close', () => {
     if (dialog.returnValue !== 'send') {
       fling(node, 0);
       return;
     }
-    done(node, await post(pr, { action: 'sendback', reason: reasonEl.value.trim() ? about(slide) + reasonEl.value : '' }));
+    const reason = reasonEl.value.trim() ? about(slide) + reasonEl.value : '';
+    fling(node, -1);
+    say(`Sending ${pr.repo.split('/')[1]} #${pr.number} back`);
+    sendAway(() => setAside(node), (bringBack) => background(pr, { action: 'sendback', reason }, bringBack));
   }, { once: true });
   dialog.showModal();
   reasonEl.focus();
@@ -287,7 +333,8 @@ async function load() {
     return;
   }
   const [prs, ask] = await Promise.all([response.json(), notifications().catch(() => null)]);
-  feedEl.replaceChildren(...(ask ? [ask] : []), ...prs.map((pr, i) => card(pr, i, prs.length)));
+  const open = prs.filter((pr) => !pending.has(keyOf(pr)));
+  feedEl.replaceChildren(...(ask ? [ask] : []), ...open.map((pr, i) => card(pr, i, open.length)));
   emptyCheck();
 }
 
