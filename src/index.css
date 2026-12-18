@@ -3,7 +3,8 @@
 @tailwind utilities;
 
 /* Served from this site, so the first paint waits on no other host. Bricolage is
-   only ever drawn at 800, so its file keeps the optical-size axis and drops weight.
+   only drawn at 800 (headings) and 500 (CV role titles), so each weight is its own
+   file that keeps the optical-size axis; a page only downloads the weights it uses.
    The fallback faces are Arial scaled to the same width and line height, so the
    text doesn't jump when the real font arrives. */
 @font-face {
@@ -17,6 +18,13 @@
   font-family: "Bricolage Grotesque";
   src: url("/fonts/bricolage-grotesque-800-latin-v1.woff2") format("woff2");
   font-weight: 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("/fonts/bricolage-grotesque-500-latin-v1.woff2") format("woff2");
+  font-weight: 500;
   font-display: swap;
 }
 
