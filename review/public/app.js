@@ -1,3 +1,5 @@
+import { buildId, isNewBuild } from './update.js';
+
 const SWIPE = 110;
 const TAP = 10;
 const UNDO_MS = 4000;
@@ -289,7 +291,18 @@ async function load() {
   emptyCheck();
 }
 
+const build = () => buildId((file, init) => fetch(file, init)).catch(() => null);
+const running = build();
+
+async function resume() {
+  if (isNewBuild(await running, await build())) {
+    location.reload();
+    return;
+  }
+  if (toast.hidden) await load();
+}
+
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && toast.hidden) void load();
+  if (document.visibilityState === 'visible') void resume();
 });
 void load();

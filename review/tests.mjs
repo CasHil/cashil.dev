@@ -5,6 +5,7 @@ import { emailList, reviewer } from './lib/access.js';
 import { gate } from './lib/gate.js';
 import { changesManifest } from '../scripts/proof-changes.mjs';
 import { changedAgain, pixelDiff } from '../scripts/proof-diff.mjs';
+import { buildId, isNewBuild } from './public/update.js';
 import fs from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
@@ -350,4 +351,29 @@ void test('without a second capture pair, a changed view stays changed', () => {
   const root = fs.mkdtempSync(join(os.tmpdir(), 'proof-'));
   assert.equal(changedAgain('v.png', null), true);
   assert.equal(changedAgain('missing.png', { before: root, after: root }), true);
+});
+
+function served(files) {
+  return async (file) => ({ ok: true, redirected: false, text: async () => files[file] ?? '' });
+}
+
+void test('the open app reloads only when the live page, script or stylesheet changed', async () => {
+  const files = { '/': '<html>', '/app.js': 'a', '/style.css': 'b' };
+  const running = await buildId(served(files));
+  assert.equal(isNewBuild(running, await buildId(served(files))), false);
+  assert.equal(isNewBuild(running, await buildId(served({ ...files, '/style.css': 'c' }))), true);
+  assert.equal(isNewBuild(running, await buildId(served({ ...files, '/app.js': 'z' }))), true);
+});
+
+const down = async () => ({ ok: false, redirected: false, status: 503, text: async () => 'Service unavailable' });
+const login = async () => ({ ok: true, redirected: true, status: 200, text: async () => '<form>Sign in</form>' });
+
+void test('an error or login page is not a new build', async () => {
+  await assert.rejects(buildId(down));
+  await assert.rejects(buildId(login));
+});
+
+void test('a failed check never reloads the app', () => {
+  assert.equal(isNewBuild(null, 'abc'), false);
+  assert.equal(isNewBuild('abc', null), false);
 });
