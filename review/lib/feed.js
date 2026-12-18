@@ -4,6 +4,7 @@ const OWN_REPO = new RegExp(`^${OWNER}/(?!\\.\\.?$)[\\w.-]+$`);
 const OPEN_PRS = `/search/issues?per_page=100&q=${encodeURIComponent(`is:pr is:open archived:false user:${OWNER}`)}`;
 const RANK = ['ready', 'waiting', 'failing'];
 const NO_CLIPS = { problems: [], none: null, criteria: [] };
+const FAILED = new Set(['failure', 'cancelled', 'timed_out', 'action_required', 'startup_failure']);
 
 function clipsDir(pr) {
   return `https://raw.githubusercontent.com/${SITE}/proof-clips/pr-${pr.number}/${pr.head.sha.slice(0, 7)}`;
@@ -19,11 +20,19 @@ export function summary(body) {
   return text.split(/\n\s*\n/)[0]?.trim() ?? '';
 }
 
-export function verdict(pr, proof) {
+export function checksFailed(runs) {
+  return (runs ?? []).some((run) => run.status === 'completed' && FAILED.has(run.conclusion));
+}
+
+function holds(proof) {
+  return (proof.problems ?? []).length === 0 && proof.criteria.every((c) => c.ok);
+}
+
+export function verdict(pr, proof, failed = false) {
   if (pr.draft) return 'draft';
+  if (failed) return 'failing';
   if (!proof) return 'waiting';
-  const held = (proof.problems ?? []).length === 0 && proof.criteria.every((c) => c.ok);
-  if (!held) return 'failing';
+  if (!holds(proof)) return 'failing';
   if (pr.mergeable_state === 'clean') return 'ready';
   return pr.mergeable_state === 'blocked' || pr.mergeable_state === 'unknown' ? 'waiting' : 'failing';
 }
@@ -92,8 +101,12 @@ async function shotsOf(repo, pr, fetcher) {
 
 async function cardFor(api, repo, number, fetcher) {
   const pr = (await api(repo, `/pulls/${number}`)).data;
-  const [proof, shots] = await Promise.all([proofOf(repo, pr, fetcher), shotsOf(repo, pr, fetcher)]);
-  return card(repo, pr, proof, shots);
+  const [proof, shots, checks] = await Promise.all([
+    proofOf(repo, pr, fetcher),
+    shotsOf(repo, pr, fetcher),
+    api(repo, `/commits/${pr.head.sha}/check-runs?per_page=100`),
+  ]);
+  return { ...card(repo, pr, proof, shots), state: verdict(pr, proof, checksFailed(checks.data?.check_runs)) };
 }
 
 export async function feed(api, fetcher = fetch) {

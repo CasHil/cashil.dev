@@ -13,7 +13,7 @@ import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { kvStore } from './lib/kv.js';
 import { announce, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.js';
-import { card, feed, merge, refusal, sendBack, summary, verdict } from './lib/feed.js';
+import { card, checksFailed, feed, merge, refusal, sendBack, summary, verdict } from './lib/feed.js';
 
 const TEAM = 'cashil';
 const AUD = 'aud-123';
@@ -94,6 +94,7 @@ await test('verdict: ready only when clean and every criterion holds', () => {
   assert.equal(verdict(pr({ mergeable_state: 'unstable' }), held), 'failing');
   assert.equal(verdict(pr(), { ...held, problems: ['no criteria'] }), 'failing');
   assert.equal(verdict(pr(), { ...held, criteria: [{ ok: false }] }), 'failing');
+  assert.equal(verdict(pr({ mergeable_state: 'blocked' }), null, true), 'failing');
 });
 
 await test('card links clips by commit folder on proof-clips', () => {
@@ -144,6 +145,19 @@ await test('feed covers both main repos, drops drafts and puts ready PRs first',
   const { api } = fakeApi([pr({ number: 1, mergeable_state: 'blocked' }), pr({ number: 2 }), pr({ number: 3, draft: true })], [home]);
   const cards = await feed(api, clips(held));
   assert.deepEqual(cards.map((c) => `${c.repo} ${c.number}`), ['CasHil/cashil.dev 2', 'CasHil/home 9', 'CasHil/cashil.dev 1']);
+});
+
+await test('a failed check marks the card failing, not waiting', async () => {
+  assert.equal(checksFailed([{ status: 'completed', conclusion: 'failure' }, { status: 'completed', conclusion: 'skipped' }]), true);
+  assert.equal(checksFailed([{ status: 'completed', conclusion: 'timed_out' }]), true);
+  assert.equal(checksFailed([{ status: 'in_progress', conclusion: null }, { status: 'completed', conclusion: 'success' }]), false);
+  assert.equal(checksFailed([{ status: 'completed', conclusion: 'skipped' }, { status: 'completed', conclusion: 'neutral' }]), false);
+  assert.equal(checksFailed(undefined), false);
+  const { api, calls } = fakeApi([pr({ mergeable_state: 'blocked' })]);
+  const failing = async (repo, path, init) => (path.includes('/check-runs') ? { ok: true, status: 200, data: { check_runs: [{ status: 'completed', conclusion: 'failure' }] } } : api(repo, path, init));
+  assert.equal((await feed(failing, clips(null)))[0].state, 'failing');
+  assert.equal((await feed(api, clips(null)))[0].state, 'waiting');
+  assert.ok(calls.includes('GET site/commits/abcdef1234/check-runs?per_page=100'));
 });
 
 await test('cards show the before/after pairs only when the preview is this commit', async () => {
