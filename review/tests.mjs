@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { emailList, reviewer } from './lib/access.js';
+import { gate } from './lib/gate.js';
 import { card, feed, merge, sendBack, summary, verdict } from './lib/feed.js';
 
 const TEAM = 'cashil';
@@ -150,4 +151,39 @@ await test('send back needs a reason and quotes it', async () => {
   assert.equal((await sendBack(api, { ...target, reason: '  ' })).ok, false);
   assert.equal((await sendBack(api, { ...target, reason: 'Make it bigger' })).ok, true);
   assert.deepEqual(calls, ['POST site/issues/7/comments']);
+});
+
+const env = { ACCESS_TEAM: TEAM, ACCESS_AUD: AUD, REVIEWER_EMAILS: EMAIL };
+const certsFetch = async () => ({ json: async () => certs });
+const req = (path, init = {}) => new Request(`https://review.cashil.dev${path}`, init);
+
+await test('gate: the app manifest and icons load without a login', async () => {
+  assert.equal(await gate(req('/pwa/manifest.webmanifest'), env, certsFetch), null);
+  assert.equal(await gate(req('/pwa/icon-192.png'), {}, certsFetch), null);
+});
+
+await test('gate: everything else needs the login', async () => {
+  const refused = [
+    req('/pwa/x', { method: 'POST', headers: { origin: 'https://review.cashil.dev' } }),
+    req('/pwa/../api/prs'),
+    req('/api/prs'),
+    req('/'),
+    req('/pwa'),
+  ];
+  for (const r of refused) assert.equal((await gate(r, env, certsFetch))?.status, 403);
+  const token = await jwt(good);
+  assert.equal(await gate(req('/api/prs', { headers: { 'cf-access-jwt-assertion': token } }), env, certsFetch), null);
+});
+
+await test('gate: a cross-site POST is refused even with a login', async () => {
+  const headers = { 'cf-access-jwt-assertion': await jwt(good), origin: 'https://evil.example' };
+  assert.equal((await gate(req('/api/prs/1', { method: 'POST', headers }), env, certsFetch))?.status, 403);
+  const same = { ...headers, origin: 'https://review.cashil.dev' };
+  assert.equal(await gate(req('/api/prs/1', { method: 'POST', headers: same }), env, certsFetch), null);
+});
+
+await test('gate: not set up means nobody gets in', async () => {
+  assert.equal((await gate(req('/'), { ...env, REVIEWER_EMAILS: '' }, certsFetch))?.status, 503);
+  assert.equal((await gate(req('/'), { ...env, ACCESS_AUD: '' }, certsFetch))?.status, 503);
+  assert.equal((await gate(req('/'), { ...env, ACCESS_TEAM: '' }, certsFetch))?.status, 503);
 });

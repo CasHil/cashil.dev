@@ -1,5 +1,5 @@
 {
-  "name": "PR review",
+  "name": "Review",
   "short_name": "Review",
   "description": "Swipe through open PRs: right to merge, left to send back.",
   "start_url": "/",
