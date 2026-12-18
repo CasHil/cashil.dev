@@ -4,6 +4,11 @@ import assert from 'node:assert/strict';
 import { emailList, reviewer } from './lib/access.js';
 import { gate } from './lib/gate.js';
 import { changesManifest } from '../scripts/proof-changes.mjs';
+import { changedAgain, pixelDiff } from '../scripts/proof-diff.mjs';
+import fs from 'node:fs';
+import os from 'node:os';
+import { join } from 'node:path';
+import { PNG } from 'pngjs';
 import { kvStore } from './lib/kv.js';
 import { announce, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.js';
 import { card, feed, merge, sendBack, summary, verdict } from './lib/feed.js';
@@ -319,4 +324,30 @@ await test('kv: finds the namespace by title, reads, writes and fails loudly', a
   await assert.rejects(kv.put('broken', 'x'), /Workers KV put broken: 403/);
   assert.deepEqual(kvCalls, ['GET ?per_page=100', 'GET /ns/values/vapid%3Apublic', 'GET /ns/values/missing', 'PUT /ns/values/broken']);
   await assert.rejects(kvStore({ account: 'acc', token: 't', title: 'other' }, kvFetch), /No other namespace/);
+});
+
+function shot(dir, file, red) {
+  const png = new PNG({ width: 40, height: 40, fill: true });
+  png.data.fill(255);
+  if (red) for (let i = 0; i < 400 * 4; i += 4) png.data.set([255, 0, 0, 255], i);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(join(dir, file), PNG.sync.write(png));
+  return PNG.sync.read(fs.readFileSync(join(dir, file)));
+}
+
+void test('a view that differs in one capture pair but not the other is not a change', () => {
+  const root = fs.mkdtempSync(join(os.tmpdir(), 'proof-'));
+  const dirs = { before: join(root, 'b2'), after: join(root, 'a2') };
+  assert.equal(pixelDiff(shot(join(root, 'b1'), 'v.png', false), shot(join(root, 'a1'), 'v.png', true)).changed, true);
+  shot(dirs.before, 'v.png', false);
+  shot(dirs.after, 'v.png', false);
+  assert.equal(changedAgain('v.png', dirs), false);
+  shot(dirs.after, 'v.png', true);
+  assert.equal(changedAgain('v.png', dirs), true);
+});
+
+void test('without a second capture pair, a changed view stays changed', () => {
+  const root = fs.mkdtempSync(join(os.tmpdir(), 'proof-'));
+  assert.equal(changedAgain('v.png', null), true);
+  assert.equal(changedAgain('missing.png', { before: root, after: root }), true);
 });
