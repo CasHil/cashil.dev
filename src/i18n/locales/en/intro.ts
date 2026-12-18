@@ -24,6 +24,11 @@ export const enIntro: IntroTranslations = {
       text: "254 free lessons in Dutch for secondary schools, each with slides, a lesson plan and a worksheet.",
       button: "See the lessons",
     },
+    fractals: {
+      title: "Fractal Drawer",
+      text: "Five famous fractals to build, zoom into and play with, each with its recipe, maths and history.",
+      button: "Explore the fractals",
+    },
   },
   workHeading: "The short version",
   timeline: shortVersion(

@@ -1,5 +1,7 @@
 import { useLanguage } from "../../context/LanguageContext";
-import { BLOG_URL, LESSONS_URL, secondaryButton } from "../common/links";
+import { BLOG_URL, FRACTALS_URL, LESSONS_URL, secondaryButton } from "../common/links";
+
+const swapTurns = ["", "swap-picture-late", "swap-picture-later"];
 
 export default function Highlights() {
   const { t } = useLanguage();
@@ -18,6 +20,13 @@ export default function Highlights() {
       visual: "bg-[url(/images/highlights/lessons-visual.jpg)] dark:bg-[url(/images/highlights/lessons-visual-dark.jpg)]",
       hrefLang: "nl",
     },
+    {
+      ...t.intro.highlights.fractals,
+      href: FRACTALS_URL,
+      slide: "/images/highlights/fractals-slide.jpg",
+      visual: "bg-[url(/images/highlights/fractals-visual.jpg)]",
+      hrefLang: "en",
+    },
   ];
 
   return (
@@ -29,7 +38,7 @@ export default function Highlights() {
         {t.intro.highlightsHeading}
       </h2>
 
-      <div className="grid gap-10 sm:grid-cols-2 sm:gap-8">
+      <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3 sm:gap-8">
         {items.map((item, index) => (
           <div key={item.href} className="flex flex-col">
             <a
@@ -42,7 +51,7 @@ export default function Highlights() {
               <div className="relative w-full aspect-video overflow-hidden rounded-3xl bg-track border border-border-subtle group-hover:border-text-primary/40 transition-colors">
                 <img src={item.slide} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
                 <div
-                  className={`swap-picture ${index === 1 ? "swap-picture-late" : ""} ${item.visual} absolute inset-0 bg-cover bg-center`}
+                  className={`swap-picture ${swapTurns[index] ?? ""} ${item.visual} absolute inset-0 bg-cover bg-center`}
                 />
               </div>
             </a>
