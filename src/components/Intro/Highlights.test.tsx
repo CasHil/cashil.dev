@@ -16,14 +16,15 @@ function figureClasses() {
 
 test("each highlight figure has a cream picture for light and a navy one for dark", () => {
   const [blog, lessons] = figureClasses();
-  expect(blog).toEqual(
-    expect.arrayContaining([
-      "bg-[url(/images/highlights/blog-visual.jpg)]",
-      "dark:bg-[url(/images/highlights/blog-visual-dark.jpg)]",
-      "bg-cover",
-      "bg-center",
-    ]),
-  );
+  expect(blog).toEqual([
+    "swap-picture",
+    "bg-[url(/images/highlights/blog-visual.jpg)]",
+    "dark:bg-[url(/images/highlights/blog-visual-dark.jpg)]",
+    "absolute",
+    "inset-0",
+    "bg-cover",
+    "bg-center",
+  ]);
   expect(lessons).toEqual(
     expect.arrayContaining([
       "swap-picture-late",
@@ -31,7 +32,6 @@ test("each highlight figure has a cream picture for light and a navy one for dar
       "dark:bg-[url(/images/highlights/lessons-visual-dark.jpg)]",
     ]),
   );
-  expect(blog).not.toContain("swap-picture-late");
 });
 
 test("every highlight picture exists in public/", () => {
