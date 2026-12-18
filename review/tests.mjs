@@ -147,17 +147,17 @@ await test('feed covers both main repos, drops drafts and puts ready PRs first',
   assert.deepEqual(cards.map((c) => `${c.repo} ${c.number}`), ['CasHil/cashil.dev 2', 'CasHil/home 9', 'CasHil/cashil.dev 1']);
 });
 
-await test('a failed check marks the card failing, not waiting', async () => {
+await test('a failed workflow run marks the card failing, not waiting', async () => {
   assert.equal(checksFailed([{ status: 'completed', conclusion: 'failure' }, { status: 'completed', conclusion: 'skipped' }]), true);
   assert.equal(checksFailed([{ status: 'completed', conclusion: 'timed_out' }]), true);
   assert.equal(checksFailed([{ status: 'in_progress', conclusion: null }, { status: 'completed', conclusion: 'success' }]), false);
   assert.equal(checksFailed([{ status: 'completed', conclusion: 'skipped' }, { status: 'completed', conclusion: 'neutral' }]), false);
   assert.equal(checksFailed(undefined), false);
   const { api, calls } = fakeApi([pr({ mergeable_state: 'blocked' })]);
-  const failing = async (repo, path, init) => (path.includes('/check-runs') ? { ok: true, status: 200, data: { check_runs: [{ status: 'completed', conclusion: 'failure' }] } } : api(repo, path, init));
+  const failing = async (repo, path, init) => (path.startsWith('/actions/runs?') ? { ok: true, status: 200, data: { workflow_runs: [{ status: 'completed', conclusion: 'failure' }] } } : api(repo, path, init));
   assert.equal((await feed(failing, clips(null)))[0].state, 'failing');
   assert.equal((await feed(api, clips(null)))[0].state, 'waiting');
-  assert.ok(calls.includes('GET site/commits/abcdef1234/check-runs?per_page=100'));
+  assert.ok(calls.includes('GET site/actions/runs?head_sha=abcdef1234&per_page=100'));
 });
 
 await test('cards show the before/after pairs only when the preview is this commit', async () => {

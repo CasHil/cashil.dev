@@ -104,9 +104,9 @@ async function cardFor(api, repo, number, fetcher) {
   const [proof, shots, checks] = await Promise.all([
     proofOf(repo, pr, fetcher),
     shotsOf(repo, pr, fetcher),
-    api(repo, `/commits/${pr.head.sha}/check-runs?per_page=100`),
+    api(repo, `/actions/runs?head_sha=${pr.head.sha}&per_page=100`),
   ]);
-  return { ...card(repo, pr, proof, shots), state: verdict(pr, proof, checksFailed(checks.data?.check_runs)) };
+  return { ...card(repo, pr, proof, shots), state: verdict(pr, proof, checksFailed(checks.data?.workflow_runs)) };
 }
 
 export async function feed(api, fetcher = fetch) {
