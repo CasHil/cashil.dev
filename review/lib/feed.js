@@ -110,5 +110,5 @@ export async function sendBack(api, { repo, number, reason }) {
   if (!text) return { ok: false, message: 'Say what needs to change.' };
   const body = `**Sent back from review**\n\n${text.replace(/^/gm, '> ')}`;
   const posted = await api(repo, `/issues/${number}/comments`, { method: 'POST', body: JSON.stringify({ body }) });
-  return posted.ok ? { ok: true, message: `Sent #${number} back.` } : { ok: false, message: `GitHub answered ${posted.status}` };
+  return posted.ok ? { ok: true, message: repo === SITE ? `Sent #${number} back. Claude is on it.` : `Sent #${number} back.` } : { ok: false, message: `GitHub answered ${posted.status}` };
 }
