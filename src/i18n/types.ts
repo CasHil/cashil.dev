@@ -1,4 +1,4 @@
-import type { Entry } from "./career";
+import type { Entry, ShortVersionPage } from "./career";
 
 export type Language = "en" | "nl";
 
@@ -43,6 +43,7 @@ interface SkillGroup {
 interface TimelineRow {
   period: string;
   what: string;
+  page: ShortVersionPage;
 }
 
 interface Highlight {

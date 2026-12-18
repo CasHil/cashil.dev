@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import App from "../App";
-import { degrees, roles, yearsOf } from "./career";
+import { degrees, roles, shortVersion, yearsOf } from "./career";
 import { enDates } from "./locales/en/dates";
 import { nlDates } from "./locales/nl/dates";
 import { translations } from "./translations";
@@ -20,6 +20,25 @@ test("the short version derives its years from the facts", () => {
   expect(yearsOf(["lageWaard"], enDates)).toBe("2025");
   expect(yearsOf(["mscComputerScience", "mscEducation"], enDates)).toBe("2021 to 2025");
   expect(yearsOf(["bexter", "netcompany"], nlDates)).toBe("2019 tot 2022");
+});
+
+test("each short version row links to the page that has its details", () => {
+  const rows = shortVersion(
+    [
+      { from: ["bexter", "netcompany"], what: "jobs" },
+      { from: ["bsc"], what: "degree" },
+      { from: ["mscComputerScience", "mscEducation"], what: "masters" },
+    ],
+    enDates,
+  );
+  expect(rows.map((row) => row.page)).toEqual(["/work-experience", "/education", "/education"]);
+});
+
+test("clicking a short version row opens its page", async () => {
+  window.history.pushState({}, "", "/");
+  render(<App />);
+  screen.getByRole("link", { name: "Co-founder of Bitsized" }).click();
+  expect(await screen.findByRole("heading", { level: 1, name: "Work experience" })).toBeInTheDocument();
 });
 
 test("both languages show the same dates in their own words", () => {

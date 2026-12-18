@@ -18,10 +18,17 @@ export default function WorkHighlights() {
         {t.intro.timeline.map((row) => (
           <div
             key={row.what}
-            className="py-4 grid gap-1 sm:gap-10 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-baseline"
+            className="group relative py-4 grid gap-1 sm:gap-10 sm:grid-cols-[9rem_minmax(0,1fr)] sm:items-baseline"
           >
             <dt className="text-base text-text-muted tabular-nums">{row.period}</dt>
-            <dd className="text-lg sm:text-xl font-semibold text-text-primary">{row.what}</dd>
+            <dd className="text-lg sm:text-xl font-semibold text-text-primary">
+              <Link
+                to={row.page}
+                className="underline decoration-transparent underline-offset-4 transition-colors group-hover:decoration-current focus-visible:decoration-current after:absolute after:inset-0"
+              >
+                {row.what}
+              </Link>
+            </dd>
           </div>
         ))}
       </dl>

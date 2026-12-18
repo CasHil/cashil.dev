@@ -103,6 +103,15 @@ export interface ShortVersionRow {
   what: string;
 }
 
-export function shortVersion(rows: readonly ShortVersionRow[], words: DateWords): { period: string; what: string }[] {
-  return rows.map((row) => ({ period: yearsOf(row.from, words), what: row.what }));
+export type ShortVersionPage = "/work-experience" | "/education";
+
+function pageOf(ids: readonly (RoleId | DegreeId)[]): ShortVersionPage {
+  return ids.every((id) => roles.some((role) => role.id === id)) ? "/work-experience" : "/education";
+}
+
+export function shortVersion(
+  rows: readonly ShortVersionRow[],
+  words: DateWords,
+): { period: string; what: string; page: ShortVersionPage }[] {
+  return rows.map((row) => ({ period: yearsOf(row.from, words), what: row.what, page: pageOf(row.from) }));
 }
