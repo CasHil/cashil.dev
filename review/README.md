@@ -29,7 +29,7 @@ left to send it back with a reason. Only Casper can open it.
 ## One-time setup (laptop)
 
 1. Zero Trust on: [one.dash.cloudflare.com](https://one.dash.cloudflare.com/), team
-   name `cashil`, Free plan. If you pick another name, change `ACCESS_TEAM` in
+   name `steep-block-e89f`, Free plan. If you pick another name, change `ACCESS_TEAM` in
    the workflow.
 2. A Cloudflare API token with Account · Cloudflare Pages · Edit, Account ·
    Access: Apps and Policies · Edit and Zone · DNS · Edit on cashil.dev:

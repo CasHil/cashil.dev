@@ -20,7 +20,7 @@ jobs:
       # Access sends the login code here; it forwards to Casper.
       REVIEWER_EMAIL: hello@cashil.dev
       # The Zero Trust team name: <team>.cloudflareaccess.com.
-      ACCESS_TEAM: cashil
+      ACCESS_TEAM: steep-block-e89f
     steps:
       - name: Wait for the tokens
         id: ready
