@@ -1,3 +1,5 @@
+import { buildId, isNewBuild } from './update.js';
+
 const SWIPE = 110;
 const TAP = 10;
 const UNDO_MS = 4000;
@@ -289,19 +291,11 @@ async function load() {
   emptyCheck();
 }
 
-const APP_FILES = ['/', '/app.js', '/style.css'];
-
-async function build() {
-  const texts = await Promise.all(APP_FILES.map(async (file) => (await fetch(file, { cache: 'no-store' })).text()));
-  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texts.join('\n')));
-  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
-}
-
-const running = build().catch(() => null);
+const build = () => buildId((file, init) => fetch(file, init)).catch(() => null);
+const running = build();
 
 async function resume() {
-  const [was, now] = await Promise.all([running, build().catch(() => null)]);
-  if (was && now && was !== now) {
+  if (isNewBuild(await running, await build())) {
     location.reload();
     return;
   }
