@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { emailList, reviewer } from './lib/access.js';
 import { gate } from './lib/gate.js';
@@ -149,8 +150,9 @@ await test('send back needs a reason and quotes it', async () => {
   const { api, calls } = fakeApi([]);
   const target = { repo: 'CasHil/cashil.dev', number: 7 };
   assert.equal((await sendBack(api, { ...target, reason: '  ' })).ok, false);
-  assert.equal((await sendBack(api, { ...target, reason: 'Make it bigger' })).ok, true);
-  assert.deepEqual(calls, ['POST site/issues/7/comments']);
+  assert.deepEqual(await sendBack(api, { ...target, reason: 'Make it bigger' }), { ok: true, message: 'Sent #7 back. Claude is on it.' });
+  assert.deepEqual(await sendBack(api, { repo: 'CasHil/home', number: 7, reason: 'x' }), { ok: true, message: 'Sent #7 back.' });
+  assert.deepEqual(calls, ['POST site/issues/7/comments', 'POST home/issues/7/comments']);
 });
 
 const env = { ACCESS_TEAM: TEAM, ACCESS_AUD: AUD, REVIEWER_EMAILS: EMAIL };
@@ -186,4 +188,11 @@ await test('gate: not set up means nobody gets in', async () => {
   assert.equal((await gate(req('/'), { ...env, REVIEWER_EMAILS: '' }, certsFetch))?.status, 503);
   assert.equal((await gate(req('/'), { ...env, ACCESS_AUD: '' }, certsFetch))?.status, 503);
   assert.equal((await gate(req('/'), { ...env, ACCESS_TEAM: '' }, certsFetch))?.status, 503);
+});
+
+const doors = (...files) => execFileSync('node', ['scripts/merge-gate.mjs', '--doors', ...files], { encoding: 'utf8' }).trim();
+
+await test('send back: a fix that touches checks, workflows or the baseline is not pushed', () => {
+  assert.equal(doors('src/App.tsx', 'review/public/app.js'), '');
+  assert.equal(doors('src/App.tsx', '.github/workflows/ci.yml', 'lint/baseline.json', 'proof/record.mjs'), '.github/workflows/ci.yml\nlint/baseline.json\nproof/record.mjs');
 });

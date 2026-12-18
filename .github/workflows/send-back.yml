@@ -23,38 +23,35 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
-      contents: write
+      contents: read
       pull-requests: write
       issues: write
       id-token: write
     steps:
       - name: Is the fixer set up?
-        id: token
+        id: pr
         env:
           TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          PUSH_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
         run: |
-          if [ -n "$TOKEN" ]; then echo "set=true" >> "$GITHUB_OUTPUT"; else echo "::notice::No CLAUDE_CODE_OAUTH_TOKEN secret, so nobody fixes sent-back PRs."; fi
+          if [ -z "$TOKEN" ] || [ -z "$PUSH_TOKEN" ]; then
+            echo "::notice::Needs CLAUDE_CODE_OAUTH_TOKEN and REVIEW_GITHUB_TOKEN, so nobody fixes sent-back PRs."
+            exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '"sha=\(.head.sha)\nref=\(.head.ref)\nsame=\(.head.repo.full_name == .base.repo.full_name)"' >> "$GITHUB_OUTPUT"
+          echo "set=true" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v7
-        if: steps.token.outputs.set == 'true'
+        if: steps.pr.outputs.set == 'true' && steps.pr.outputs.same == 'true'
         with:
           fetch-depth: 0
 
-      - uses: pnpm/action-setup@v6
-        if: steps.token.outputs.set == 'true'
-
-      - uses: actions/setup-node@v7
-        if: steps.token.outputs.set == 'true'
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-
-      - name: Install
-        if: steps.token.outputs.set == 'true'
-        run: pnpm install --frozen-lockfile
-
+      # Claude may only read, edit and commit. It can't run code or push: the next
+      # step pushes, and only when no check, workflow or baseline changed.
       - uses: anthropics/claude-code-action@v1
-        if: steps.token.outputs.set == 'true'
+        if: steps.pr.outputs.set == 'true' && steps.pr.outputs.same == 'true'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           trigger_phrase: "**Sent back from review**"
@@ -62,5 +59,25 @@ jobs:
           bot_name: "CasHil"
           claude_args: |
             --max-turns 60
-            --allowedTools "Edit,Write,Read,Glob,Grep,Bash(pnpm:*),Bash(node:*),Bash(git:*)"
-            --append-system-prompt "Casper sent this PR back from his phone review. Change the PR so the quoted feedback is met, following AGENTS.md: update the Criteria in the description when the feedback changes what a visitor should see, run the lint ratchet and tests you touched, then commit and push to the PR branch. Commit messages describe the change only: no Co-Authored-By, no Claude-Session, no 'Generated with' line, no links. Reply in one short comment with what you changed. Never merge, and never touch .github, lint/baseline.json or the checks themselves; if the feedback needs that, say so in the comment instead."
+            --allowedTools "Edit,Write,Read,Glob,Grep,Bash(git add:*),Bash(git commit:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*)"
+            --disallowedTools "Bash(git push:*)"
+            --append-system-prompt "Casper sent this PR back from his phone review. Change the PR so the quoted feedback is met, following AGENTS.md: update the Criteria in the description when the feedback changes what a visitor should see. Commit on the PR branch; do not push, the workflow pushes after you. Commit messages describe the change only: no Co-Authored-By, no Claude-Session, no 'Generated with' line, no links. Reply in one short comment with what you changed. Never touch .github, lint/baseline.json or the checks themselves (scripts/merge-gate.mjs lists them); if the feedback needs that, say so in the comment instead, because such a commit is not pushed."
+
+      - name: Push the fix, unless it touches the checks
+        if: steps.pr.outputs.set == 'true' && steps.pr.outputs.same == 'true'
+        env:
+          BEFORE: ${{ steps.pr.outputs.sha }}
+          REF: ${{ steps.pr.outputs.ref }}
+          PUSH_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: |
+          if [ "$(git rev-parse HEAD)" = "$BEFORE" ]; then echo "No commit to push."; exit 0; fi
+          git merge-base --is-ancestor "$BEFORE" HEAD || { echo "::error::The fix isn't on top of the PR."; exit 1; }
+          mapfile -t changed < <(git diff --name-only "$BEFORE" HEAD)
+          doors=$(node scripts/merge-gate.mjs --doors "${changed[@]}")
+          if [ -n "$doors" ]; then
+            gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments" -f body="The fix changed checks or workflows, so it was not pushed: $(echo "$doors" | tr '\n' ' ')"
+            exit 1
+          fi
+          git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${REF}"

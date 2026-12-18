@@ -132,7 +132,10 @@ export function check(command) {
   return null;
 }
 
-if (process.argv[2] === '--pr') {
+if (process.argv[2] === '--doors') {
+  const doors = process.argv.slice(3).filter((f) => f === BASELINE || ONE_WAY_DOORS.some((re) => re.test(f)));
+  if (doors.length) console.log(doors.join('\n'));
+} else if (process.argv[2] === '--pr') {
   const reason = verdict(REPO, process.argv[3]);
   console.log(reason ? `Blocked: ${reason}` : 'OK to merge.');
   process.exit(reason ? 1 : 0);
