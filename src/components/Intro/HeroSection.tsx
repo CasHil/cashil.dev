@@ -37,7 +37,7 @@ export default function HeroSection() {
 
         <div className="order-first lg:order-none h-24 w-24 sm:h-32 sm:w-32 lg:h-56 lg:w-56 lg:mt-3 rounded-full overflow-hidden">
           <img
-            src="/images/profile.webp"
+            src="/images/profile.jpg"
             alt="Casper Hildebrand"
             width={400}
             height={400}
