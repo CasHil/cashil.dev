@@ -354,7 +354,7 @@ void test('without a second capture pair, a changed view stays changed', () => {
 });
 
 function served(files) {
-  return async (file) => ({ text: async () => files[file] ?? '' });
+  return async (file) => ({ ok: true, redirected: false, text: async () => files[file] ?? '' });
 }
 
 void test('the open app reloads only when the live page, script or stylesheet changed', async () => {
@@ -363,6 +363,13 @@ void test('the open app reloads only when the live page, script or stylesheet ch
   assert.equal(isNewBuild(running, await buildId(served(files))), false);
   assert.equal(isNewBuild(running, await buildId(served({ ...files, '/style.css': 'c' }))), true);
   assert.equal(isNewBuild(running, await buildId(served({ ...files, '/app.js': 'z' }))), true);
+});
+
+void test('an error or login page is not a new build', async () => {
+  const down = async () => ({ ok: false, redirected: false, status: 503, text: async () => 'Service unavailable' });
+  const login = async () => ({ ok: true, redirected: true, status: 200, text: async () => '<form>Sign in</form>' });
+  await assert.rejects(buildId(down));
+  await assert.rejects(buildId(login));
 });
 
 void test('a failed check never reloads the app', () => {
