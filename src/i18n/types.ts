@@ -57,7 +57,7 @@ export interface IntroTranslations {
   heroFacts: string;
   story: string[];
   highlightsHeading: string;
-  highlights: { blog: Highlight; lessons: Highlight };
+  highlights: { blog: Highlight; lessons: Highlight; fractals: Highlight };
   workHeading: string;
   timeline: TimelineRow[];
   workLink: string;

@@ -9,6 +9,7 @@ export default function Highlights() {
       href: BLOG_URL,
       slide: "/images/highlights/blog-slide.jpg",
       visual: "bg-[url(/images/highlights/blog-visual.jpg)] dark:bg-[url(/images/highlights/blog-visual-dark.jpg)]",
+      turn: "",
       hrefLang: "en",
     },
     {
@@ -16,7 +17,16 @@ export default function Highlights() {
       href: LESSONS_URL,
       slide: "/images/highlights/lessons-slide.jpg",
       visual: "bg-[url(/images/highlights/lessons-visual.jpg)] dark:bg-[url(/images/highlights/lessons-visual-dark.jpg)]",
+      turn: "swap-picture-late",
       hrefLang: "nl",
+    },
+    {
+      ...t.intro.highlights.fractals,
+      href: "https://fractals.cashil.dev",
+      slide: "/images/highlights/fractals-slide.jpg",
+      visual: "bg-[url(/images/highlights/fractals-visual.jpg)]",
+      turn: "swap-picture-later",
+      hrefLang: "en",
     },
   ];
 
@@ -29,8 +39,8 @@ export default function Highlights() {
         {t.intro.highlightsHeading}
       </h2>
 
-      <div className="grid gap-10 sm:grid-cols-2 sm:gap-8">
-        {items.map((item, index) => (
+      <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3 sm:gap-8">
+        {items.map((item) => (
           <div key={item.href} className="flex flex-col">
             <a
               href={item.href}
@@ -42,7 +52,7 @@ export default function Highlights() {
               <div className="relative w-full aspect-video overflow-hidden rounded-3xl bg-track border border-border-subtle group-hover:border-text-primary/40 transition-colors">
                 <img src={item.slide} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
                 <div
-                  className={`swap-picture ${index === 1 ? "swap-picture-late" : ""} ${item.visual} absolute inset-0 bg-cover bg-center`}
+                  className={`swap-picture ${item.turn} ${item.visual} absolute inset-0 bg-cover bg-center`}
                 />
               </div>
             </a>
