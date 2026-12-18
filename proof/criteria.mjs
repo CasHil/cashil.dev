@@ -72,6 +72,7 @@ const STEPS = {
   press: { args: 1, example: 'press "Enter"' },
   'scroll to': { args: 1, example: 'scroll to "Get in touch"' },
   see: { args: 1, example: 'see "Copied"' },
+  'see picture': { args: 1, example: 'see picture "blog-visual-dark"' },
   'not see': { args: 1, example: 'not see "Copied"' },
   wait: { args: 0, example: 'wait 1s' },
 };

@@ -79,6 +79,23 @@ async function mark(locator) {
   });
 }
 
+const PICTURE_MARK = 'data-proof-picture';
+
+async function findPicture(page, name) {
+  const found = await page.evaluate(([part, attr]) => {
+    for (const old of document.querySelectorAll(`[${attr}]`)) old.removeAttribute(attr);
+    const el = [...document.querySelectorAll('body *')].find(
+      (candidate) =>
+        candidate.checkVisibility({ visibilityProperty: true }) &&
+        `${getComputedStyle(candidate).backgroundImage} ${candidate.currentSrc ?? ''}`.includes(part),
+    );
+    el?.setAttribute(attr, '');
+    return Boolean(el);
+  }, [name, PICTURE_MARK]);
+  if (!found) throw new Error(`Expected to see a picture named "${name}", but no visible picture on the page has it in its file name.`);
+  return page.locator(`[${PICTURE_MARK}]`).first();
+}
+
 async function run(page, step, origin) {
   const [a, b] = step.args;
   switch (step.verb) {
@@ -109,6 +126,11 @@ async function run(page, step, origin) {
       await el.waitFor({ state: 'visible', timeout: TIMEOUT }).catch(() => {
         throw new Error(`Expected to see "${a}", but it isn't on the page.`);
       });
+      await glide(el);
+      return mark(el);
+    }
+    case 'see picture': {
+      const el = await findPicture(page, a);
       await glide(el);
       return mark(el);
     }
