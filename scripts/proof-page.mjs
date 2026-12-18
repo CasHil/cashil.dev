@@ -8,11 +8,11 @@ import { changedAgain, pixelDiff, readPng } from './proof-diff.mjs';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const [title = 'Proof', beforeArg = 'screenshots-before', commentArg = 'proof-comment.md', ...recheckArgs] = process.argv.slice(2);
-const afterDir = path.join(root, 'screenshots');
+const afterDir = process.env.PROOF_AFTER ? path.resolve(process.env.PROOF_AFTER) : path.join(root, 'screenshots');
 const beforeDir = path.resolve(root, beforeArg);
 const [recheckBefore, recheckAfter] = recheckArgs.map((dir) => path.resolve(root, dir));
 const recheck = recheckBefore && recheckAfter ? { before: recheckBefore, after: recheckAfter } : null;
-const out = path.join(root, 'dist', '_proof');
+const out = process.env.PROOF_OUT ? path.resolve(process.env.PROOF_OUT) : path.join(root, 'dist', '_proof');
 
 const TIMING_DEPENDENT = new Set(['23_mobile_nav_sliding.png']);
 const [PAD, PAD_X] = [48, 120];
@@ -211,4 +211,4 @@ const headline = changes.length ? `${changes.length} of ${shots.length} views ch
 writePages(groups, headline);
 fs.writeFileSync(path.join(out, 'changes.json'), JSON.stringify(changesManifest(groups, (file) => describe(file).variant)));
 fs.writeFileSync(path.resolve(root, commentArg), commentFor(groups, changes.length) + '\n');
-console.log(`${headline}; proof page in dist/_proof/, comment in ${commentArg}`);
+console.log(`${headline}; proof page in ${out}, comment in ${commentArg}`);

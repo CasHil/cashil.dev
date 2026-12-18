@@ -1,0 +1,258 @@
+name: Proof
+
+# The PR proof of cashil.dev, for any other *.cashil.dev site: a preview deploy,
+# a comment with only the views that changed (before on main next to after), and
+# a clip per acceptance criterion in the PR description (proof/README.md).
+#
+# A site repo calls it from its own workflow:
+#
+#   on:
+#     pull_request:
+#       types: [opened, synchronize, reopened, edited]
+#   jobs:
+#     proof:
+#       if: github.event.pull_request.head.repo.full_name == github.repository
+#       uses: CasHil/cashil.dev/.github/workflows/proof.yml@main
+#       with:
+#         build: pnpm install --frozen-lockfile && pnpm run build
+#         dist: dist
+#         routes: '["/", "/about"]'
+#         pages-project: mysite
+#         pages-host: mysite.pages.dev
+#         production-url: https://mysite.cashil.dev
+#       secrets: inherit
+#       permissions:
+#         contents: write
+#         pull-requests: write
+#         deployments: write
+#
+# The site repo needs the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets,
+# and a "## Criteria" section in its PR template.
+
+on:
+  workflow_call:
+    inputs:
+      build:
+        description: Shell command that builds the site, run in working-directory.
+        type: string
+        required: true
+      working-directory:
+        description: Folder of the site in its repo.
+        type: string
+        default: .
+      dist:
+        description: The built site, relative to working-directory.
+        type: string
+        default: dist
+      routes:
+        description: JSON list of the paths to shoot, like '["/", "/#/about"]'.
+        type: string
+        default: '["/"]'
+      pages-project:
+        description: The Cloudflare Pages project the preview goes to.
+        type: string
+        required: true
+      pages-host:
+        description: >-
+          The project's pages.dev host, like mysite.pages.dev. Optional: without it the
+          preview address comes from the deploy, and an edited description waits for the next push.
+        type: string
+        default: ""
+      production-url:
+        description: The live site, built from main. A criterion that already holds there fails.
+        type: string
+        required: true
+      node-version:
+        type: string
+        default: "26"
+      timeout-minutes:
+        description: For the job that builds main and the PR; raise it for a slow build.
+        type: number
+        default: 30
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: true
+      CLOUDFLARE_ACCOUNT_ID:
+        required: true
+
+jobs:
+  views:
+    if: github.event.action != 'edited'
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.timeout-minutes }}
+    concurrency:
+      group: proof-views-${{ github.repository }}-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      pull-requests: write
+      deployments: write
+    outputs:
+      preview: ${{ steps.preview.outputs.url }}
+    env:
+      TOOLS: ${{ github.workspace }}/.proof-tools
+      SITE: ${{ github.workspace }}/site/${{ inputs.working-directory }}
+      BASE: ${{ github.workspace }}/base/${{ inputs.working-directory }}
+      SHOTS: ${{ github.workspace }}/.proof-shots
+    steps:
+      - name: Checkout the PR
+        uses: actions/checkout@v7
+        with:
+          path: site
+          submodules: recursive
+
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.base_ref }}
+          path: base
+          submodules: recursive
+
+      - name: Checkout the proof tools
+        uses: actions/checkout@v7
+        with:
+          repository: CasHil/cashil.dev
+          ref: main
+          path: .proof-tools
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          package_json_file: .proof-tools/package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ inputs.node-version }}
+
+      - name: Install the proof tools
+        working-directory: .proof-tools
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+
+      - name: Build and shoot main
+        working-directory: base/${{ inputs.working-directory }}
+        env:
+          BUILD: ${{ inputs.build }}
+          DIST: ${{ inputs.dist }}
+          ROUTES: ${{ inputs.routes }}
+        run: |
+          bash -c "$BUILD"
+          node "$TOOLS/proof/shoot.mjs" "$DIST" "$ROUTES" "$SHOTS/before"
+          node "$TOOLS/proof/shoot.mjs" "$DIST" "$ROUTES" "$SHOTS/before-2"
+
+      - name: Build and shoot this PR
+        working-directory: site/${{ inputs.working-directory }}
+        env:
+          BUILD: ${{ inputs.build }}
+          DIST: ${{ inputs.dist }}
+          ROUTES: ${{ inputs.routes }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          bash -c "$BUILD"
+          node "$TOOLS/proof/shoot.mjs" "$DIST" "$ROUTES" "$SHOTS/after"
+          node "$TOOLS/proof/shoot.mjs" "$DIST" "$ROUTES" "$SHOTS/after-2"
+          PROOF_AFTER="$SHOTS/after" PROOF_OUT="$PWD/$DIST/_proof" node "$TOOLS/scripts/proof-page.mjs" \
+            "PR #$PR at ${SHA:0:7}" "$SHOTS/before" "$SHOTS/comment.md" "$SHOTS/before-2" "$SHOTS/after-2"
+          # The clips job checks this to know the preview is this commit.
+          echo "$SHA" > "$DIST/_proof/sha.txt"
+
+      - name: Deploy the PR preview
+        id: deploy
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: site/${{ inputs.working-directory }}
+          command: pages deploy ${{ inputs.dist }} --project-name=${{ inputs.pages-project }} --branch=pr-${{ github.event.pull_request.number }}
+
+      - name: Preview address
+        id: preview
+        env:
+          ALIAS: ${{ steps.deploy.outputs.pages-deployment-alias-url }}
+          URL: ${{ steps.deploy.outputs.deployment-url }}
+        run: echo "url=${ALIAS:-$URL}" >> "$GITHUB_OUTPUT"
+
+      - name: Put the proof on the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          PREVIEW: ${{ steps.preview.outputs.url }}
+        run: |
+          marker='<!-- pr-proof -->'
+          body="$marker
+          $(sed "s|{URL}|$PREVIEW|g" "$SHOTS/comment.md")"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
+            --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty")
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" > /dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" > /dev/null
+          fi
+
+  clips:
+    needs: views
+    if: >-
+      always()
+      && (needs.views.result == 'success'
+          || (needs.views.result == 'skipped' && github.event.changes.body != null && inputs.pages-host != ''))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: proof-clips-${{ github.repository }}-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      PREVIEW: ${{ needs.views.outputs.preview || format('https://pr-{0}.{1}', github.event.pull_request.number, inputs.pages-host) }}
+    steps:
+      - name: Checkout the proof tools
+        uses: actions/checkout@v7
+        with:
+          repository: CasHil/cashil.dev
+          ref: main
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install Playwright
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm exec playwright install --with-deps chromium
+          command -v ffmpeg || sudo apt-get install -y ffmpeg
+
+      - name: Record a clip per criterion on the preview
+        id: record
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+          MAIN: ${{ inputs.production-url }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          ACTION: ${{ github.event.action }}
+        run: |
+          # An edited description can arrive before this commit's preview is up.
+          # Then the run after the deploy records the clips, with the new description.
+          live=$(curl -fsS "$PREVIEW/_proof/sha.txt" 2>/dev/null || true)
+          if [ "$live" != "$SHA" ]; then
+            echo "The preview isn't at ${SHA:0:7} yet (it serves '${live:0:7}')."
+            if [ "$ACTION" = edited ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+            exit 1
+          fi
+          printf '%s' "$BODY" > "$RUNNER_TEMP/pr-body.md"
+          node proof/record.mjs "$PREVIEW" "$RUNNER_TEMP/pr-body.md" "$RUNNER_TEMP/clips" "$MAIN"
+
+      - name: Post the clips on the PR
+        if: steps.record.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: proof/publish.sh "$RUNNER_TEMP/clips" "$PREVIEW"
