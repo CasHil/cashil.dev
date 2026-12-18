@@ -12,7 +12,7 @@ import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { kvStore } from './lib/kv.js';
 import { announce, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.js';
-import { card, feed, merge, sendBack, summary, verdict } from './lib/feed.js';
+import { card, feed, merge, refusal, sendBack, summary, verdict } from './lib/feed.js';
 
 const TEAM = 'cashil';
 const AUD = 'aud-123';
@@ -376,4 +376,13 @@ void test('an error or login page is not a new build', async () => {
 void test('a failed check never reloads the app', () => {
   assert.equal(isNewBuild(null, 'abc'), false);
   assert.equal(isNewBuild('abc', null), false);
+});
+
+void test('a write the token may not do says which repo and which permission', () => {
+  const blocked = refusal('CasHil/blog', { status: 403, needs: 'contents=write,pull_requests=write', data: { message: 'Resource not accessible by personal access token' } });
+  assert.equal(blocked.ok, false);
+  assert.match(blocked.message, /may not write to CasHil\/blog\. It needs contents=write, pull_requests=write\./);
+  assert.match(refusal('CasHil/blog', { status: 403, needs: null, data: null }).message, /^The review token may not write to CasHil\/blog\. Add/);
+  assert.equal(refusal('CasHil/blog', { status: 405, data: { message: 'Pull Request is not mergeable' } }).message, 'Pull Request is not mergeable');
+  assert.equal(refusal('CasHil/blog', { status: 500, data: null }).message, 'GitHub answered 500');
 });
