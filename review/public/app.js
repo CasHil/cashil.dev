@@ -215,7 +215,7 @@ function showAbout(slide) {
   aboutEl.hidden = Boolean(slide.summary);
   aboutEl.classList.toggle('textonly', !slide.src);
   aboutEl.querySelector('.thumb').replaceChildren(...(slide.src ? [el('img', { src: slide.src, alt: '' })] : []));
-  aboutEl.querySelector('span').textContent = MARKS[slide.mark];
+  aboutEl.querySelector('.kind').textContent = MARKS[slide.mark];
   aboutEl.querySelector('b').textContent = slide.caption;
 }
 

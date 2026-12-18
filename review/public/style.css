@@ -314,7 +314,7 @@ dialog label { font: 800 1.5rem/1.15 var(--display); color: var(--ink); }
 .about .thumb { display: block; }
 .about img { display: block; width: 64px; height: 48px; object-fit: cover; object-position: top; border-radius: 8px; background: var(--sheet); }
 .about p { margin: 0; font-size: 0.9375rem; line-height: 1.35; color: var(--ink); }
-.about p span { display: block; font-size: 0.8125rem; color: var(--muted); }
+.about .kind { display: block; font-size: 0.8125rem; color: var(--muted); }
 .about.textonly { grid-template-columns: 1fr; padding: 10px 14px; }
 .about.textonly .thumb { display: none; }
 
