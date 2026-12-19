@@ -1,0 +1,5 @@
+{
+  "problems": [],
+  "none": "tooling only. The built CSS is byte-identical to main's (Tailwind and PostCSS now load from `.ts` configs).",
+  "criteria": []
+}
