@@ -1,0 +1,47 @@
+{
+  "problems": [],
+  "none": null,
+  "criteria": [
+    {
+      "n": 1,
+      "title": "The English CV doesn't list Kotlin",
+      "path": "/cv",
+      "options": {},
+      "steps": [
+        "Then see \"Programming languages\"",
+        "And not see \"Kotlin\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "1.gif"
+    },
+    {
+      "n": 2,
+      "title": "The Dutch CV doesn't list Kotlin",
+      "path": "/cv",
+      "options": {
+        "nl": true
+      },
+      "steps": [
+        "Then see \"Programmeertalen\"",
+        "And not see \"Kotlin\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "2.gif"
+    },
+    {
+      "n": 3,
+      "title": "The Tikkie role doesn't list Kotlin",
+      "path": "/work-experience",
+      "options": {},
+      "steps": [
+        "Then see \"TypeScript, React, AWS, Java\"",
+        "And not see \"Kotlin\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "3.gif"
+    }
+  ]
+}
