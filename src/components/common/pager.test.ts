@@ -136,4 +136,30 @@ describe("the pager", () => {
     sync(-1);
     expect(slots()).toEqual(["off", "off", "off", "off"]);
   });
+
+  test("the pill follows the finger without easing while a page is held", () => {
+    sync(0);
+    const pill = document.querySelector("[data-nav-pill]");
+    const start = startDrag();
+    assert.exists(start);
+    drag(-0.2 * start.width, start.width);
+    expect(pill?.getAttribute("data-dragging")).toBe("");
+    endDrag(0);
+    expect(pill?.hasAttribute("data-dragging")).toBe(false);
+    vi.runAllTimers();
+  });
+
+  test.each([
+    ["matrix(1, 0, 0, 1, -40, 0)", "translate3d(-40.0px, 0, 0)"],
+    ["matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -25, 0, 0, 1)", "translate3d(-25.0px, 0, 0)"],
+  ])("a page caught mid-glide stays where it is drawn (%s)", (drawn, held) => {
+    sync(0);
+    sync(1);
+    const style = document.createElement("div").style;
+    style.transform = drawn;
+    vi.spyOn(window, "getComputedStyle").mockReturnValue(style);
+    expect(grab()).toBe(true);
+    expect(document.querySelector<HTMLElement>("[data-pager-track]")?.style.transform).toBe(held);
+    vi.runAllTimers();
+  });
 });

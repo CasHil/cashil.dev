@@ -39,8 +39,8 @@ function width(el: HTMLElement) {
 function drawnX(el: HTMLElement) {
   const transform = getComputedStyle(el).transform;
   if (!transform || transform === "none") return 0;
-  const values = transform.slice(transform.indexOf("(") + 1, -1).split(",");
-  return parseFloat(values[transform.startsWith("matrix3d") ? 12 : 4]) || 0;
+  const values = transform.split(",").map(parseFloat);
+  return values[transform.startsWith("matrix3d") ? 12 : 4] || 0;
 }
 
 function scrollNow(top: number) {
@@ -70,9 +70,9 @@ function setPill(position: number, ms: number | null) {
     el.style.removeProperty("--pos");
     return;
   }
-  if (ms === null) el.dataset.dragging = "";
+  if (ms === null) el.dataset["dragging"] = "";
   else {
-    delete el.dataset.dragging;
+    delete el.dataset["dragging"];
     el.style.setProperty("--move-time", `${ms}ms`);
   }
   el.style.setProperty("--pos", position.toFixed(4));
@@ -92,7 +92,7 @@ function place(el: HTMLElement) {
           : index === state.right
             ? "right"
             : "off";
-    item.dataset.slot = slot;
+    item.dataset["slot"] = slot;
     if (slot === "active") {
       item.removeAttribute("aria-hidden");
       item.removeAttribute("inert");
@@ -311,5 +311,7 @@ export function endDrag(speed: number) {
   else if (x > w * 0.3 && left >= 0) to = left;
 
   head(el, to);
-  if (routeIndex(window.location.pathname) !== to) state.navigate(ROUTES[to]);
+  const path = ROUTES[to];
+  // Stryker disable next-line ConditionalExpression: to is always a page index here, so path is never undefined
+  if (path !== undefined && routeIndex(window.location.pathname) !== to) state.navigate(path);
 }
