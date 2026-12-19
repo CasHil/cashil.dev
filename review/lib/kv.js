@@ -1,6 +1,10 @@
 const API = 'https://api.cloudflare.com/client/v4/accounts';
 const PUSH_STORE = 'cashil-review-push';
 
+export function withPushBinding(config, id) {
+  return { ...config, kv_namespaces: [{ binding: 'PUSH', id }] };
+}
+
 async function checked(response, what) {
   if (!response.ok) throw new Error(`Workers KV ${what}: ${response.status}. The token needs Account · Workers KV Storage · Edit.`);
   return response;
