@@ -11,7 +11,7 @@ interface Fact {
 }
 
 export const roles = [
-  { id: "tikkie", start: "2026-03", skills: ["TypeScript", "React", "AWS", "Java", "Kotlin"] },
+  { id: "tikkie", start: "2026-03", skills: ["TypeScript", "React", "AWS", "Java"] },
   { id: "lageWaard", start: "2025-02", end: "2025-07", url: "https://informatica.cashil.dev" },
   { id: "bitsized", start: "2023-01", end: "2025-02", skills: ["Vue.js", "Meteor", "JavaScript", "MongoDB"] },
   { id: "netcompany", start: "2021-09", end: "2022-06", skills: ["C#", ".NET", "React", "TypeScript"] },

@@ -12,7 +12,7 @@ export const nlCv: CvTranslations = {
   educationHeading: "Opleiding",
   skillsHeading: "Vaardigheden",
   skills: [
-    { category: "Programmeertalen", items: "TypeScript, JavaScript, Java, Kotlin, Python, C#, SQL, HTML en CSS" },
+    { category: "Programmeertalen", items: "TypeScript, JavaScript, Java, Python, C#, SQL, HTML en CSS" },
     { category: "Frontend", items: "React, Vue.js, Nuxt.js, Vite, Tailwind CSS" },
     { category: "Backend en data", items: "AWS (Lambda, DynamoDB, S3), .NET, Meteor, PostgreSQL, SQL Server, MongoDB, Docker" },
     { category: "Werkwijze", items: "Agentic engineering, Git, GitHub Actions, CI/CD, unit tests met Vitest en Jest" },
