@@ -28,7 +28,7 @@ left to send it back with a reason. Only Casper can open it.
 | `functions/api/prs/[number].js` | `POST {action: "merge", repo, sha}` or `{action: "sendback", repo, reason}`; any repo outside the two is refused. |
 | `functions/api/push.js`, `public/sw.js` | The phone's push subscription, stored in Workers KV (`cashil-review-push`); the service worker shows "Ready to review" with the PR's title. |
 | `notify.mjs`, `.github/workflows/review-notify.yml` | After every CI run and every 15 minutes: one push per PR commit that turned ready (`lib/push.js`, VAPID signed, no payload). Phones that unsubscribed are dropped. |
-| `setup.mjs` | Idempotent Cloudflare setup: the `cashil-review` Pages project, the `review.cashil.dev` domain and DNS record, the Access app (email code login, only `REVIEWER_EMAILS`), and the KV namespace with the VAPID keys, bound to the project as `PUSH`. Prints the Access audience tag. |
+| `setup.mjs` | Idempotent Cloudflare setup: the `cashil-review` Pages project, the `review.cashil.dev` domain and DNS record, the Access app (email code login, only `REVIEWER_EMAILS`), and the KV namespace with the VAPID keys, bound as `PUSH` by writing its id into `wrangler.json` just before the deploy (a Pages project with a `wrangler.json` ignores bindings set on the project). Prints the Access audience tag. |
 | `.github/workflows/review-site.yml` | Runs `setup.mjs`, sets the Pages secrets and deploys, on every push to `main` that touches `review/`, or by hand. |
 
 ## One-time setup (laptop)
