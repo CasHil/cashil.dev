@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect as useClientLayoutEffect, useState } from "react";
-import { NavigateFunction } from "./router";
+import type { NavigateFunction } from "./router";
 import { headFor, setHead } from "../components/common/head";
 import { reset, setNavigate, sync } from "../components/common/pager";
-import { TranslationDictionary } from "../i18n/translations";
+import type { TranslationDictionary } from "../i18n/translations";
 
 const onServer = typeof window === "undefined";
 const useLayoutEffect = onServer ? useEffect : useClientLayoutEffect;

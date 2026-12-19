@@ -1,4 +1,4 @@
-import { MetaTranslations } from "../../types";
+import type { MetaTranslations } from "../../types";
 
 export const enMeta: MetaTranslations = {
   home: "Casper Hildebrand, software engineer in Amsterdam",

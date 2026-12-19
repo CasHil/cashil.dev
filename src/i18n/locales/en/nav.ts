@@ -1,4 +1,4 @@
-import { NavTranslations } from "../../types";
+import type { NavTranslations } from "../../types";
 
 export const enNav: NavTranslations = {
   overview: "Overview",

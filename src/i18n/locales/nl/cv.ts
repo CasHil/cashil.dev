@@ -1,4 +1,4 @@
-import { CvTranslations } from "../../types";
+import type { CvTranslations } from "../../types";
 
 export const nlCv: CvTranslations = {
   title: "CV",

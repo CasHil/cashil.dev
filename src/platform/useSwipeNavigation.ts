@@ -1,4 +1,4 @@
-import { RefObject, useEffect, useRef } from "react";
+import { type RefObject, useEffect, useRef } from "react";
 import { drag, endDrag, grab, letGo, startDrag } from "../components/common/pager";
 
 type Mode = "idle" | "pending" | "horizontal" | "ignored";
