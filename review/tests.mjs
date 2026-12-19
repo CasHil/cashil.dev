@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
-import { kvStore } from './lib/kv.js';
+import { kvStore, withPushBinding } from './lib/kv.js';
 import { announce, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.js';
 import { card, checksFailed, feed, merge, refusal, sendBack, summary, verdict } from './lib/feed.js';
 
@@ -451,4 +451,12 @@ void test('a swipe that went through keeps the card away', async () => {
   const result = await inBackground({ pr: blogPr, body: {}, bringBack: () => said.push('back') }, { post: offline, say: (r) => said.push(r.message), pending: new Set() });
   assert.equal(result.ok, false);
   assert.deepEqual(said, ['Merged #2.', 'No connection. Try again.', 'back']);
+});
+
+await test('the deploy config binds the push store, because wrangler.json overrides bindings set on the project', () => {
+  const config = JSON.parse(fs.readFileSync(new URL('./wrangler.json', import.meta.url), 'utf8'));
+  const bound = withPushBinding(config, 'abc123');
+  assert.deepEqual(bound.kv_namespaces, [{ binding: 'PUSH', id: 'abc123' }]);
+  assert.equal(bound.pages_build_output_dir, config.pages_build_output_dir);
+  assert.deepEqual(withPushBinding(bound, 'def456').kv_namespaces, [{ binding: 'PUSH', id: 'def456' }]);
 });

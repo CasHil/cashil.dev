@@ -1,5 +1,6 @@
 import { emailList } from './lib/access.js';
-import { kvStore } from './lib/kv.js';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { kvStore, withPushBinding } from './lib/kv.js';
 import { newVapidKeys } from './lib/push.js';
 
 const { CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account, REVIEWER_EMAILS: emails = '' } = process.env;
@@ -74,8 +75,8 @@ async function pushStore() {
     await kv.put('vapid:private', JSON.stringify(keys.privateJwk));
     await kv.put('vapid:public', keys.publicKey);
   }
-  const binding = { kv_namespaces: { PUSH: { namespace_id: kv.id } } };
-  await cf(`/accounts/${account}/pages/projects/${PROJECT}`, 'PATCH', { deployment_configs: { production: binding, preview: binding } });
+  const config = new URL('./wrangler.json', import.meta.url);
+  writeFileSync(config, `${JSON.stringify(withPushBinding(JSON.parse(readFileSync(config, 'utf8')), kv.id), null, 2)}\n`);
   return kv.id;
 }
 
