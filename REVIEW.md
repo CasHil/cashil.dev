@@ -24,7 +24,7 @@ say nothing about style a linter would own.
 - A bug fix comes with a test that fails without the fix.
 - No test was weakened, skipped or deleted to get green, and no threshold, baseline,
   limit or rule was loosened. If the diff touches `lint/`, `.oxlintrc.json`,
-  `.jscpd.json`, `.dependency-cruiser.cjs`, `stryker.config.json`, the design-rule
+  `.jscpd.json`, `.dependency-cruiser.ts`, `stryker.config.json`, the design-rule
   tests or `.github/`, say so at the top: Casper merges those.
 
 ## Code a stranger can change

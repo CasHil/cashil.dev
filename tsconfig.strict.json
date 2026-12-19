@@ -9,5 +9,5 @@
     "allowUnreachableCode": false,
     "allowUnusedLabels": false
   },
-  "include": ["src", "functions", "vite.config.ts"]
+  "include": ["src", "functions", "vite.config.ts", "tailwind.config.ts", "postcss.config.ts", ".dependency-cruiser.ts"]
 }

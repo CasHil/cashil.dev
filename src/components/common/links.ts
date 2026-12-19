@@ -1,4 +1,4 @@
-import { Language } from "../../i18n/types";
+import type { Language } from "../../i18n/types";
 
 export const EMAIL = "hello@cashil.dev";
 export const LINKEDIN_URL = "https://www.linkedin.com/in/casper-hildebrand/";

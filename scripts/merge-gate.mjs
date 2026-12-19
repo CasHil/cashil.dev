@@ -10,15 +10,15 @@ const ONE_WAY_DOORS = [
   /^scripts\/(lint-copy|lint-prose|merge-gate|proof-page|screenshot)\./,
   /^proof\//,
   /^src\/(design-language|unslop-design-rules)\.test\.tsx$/,
-  /^\.(oxlintrc\.json|jscpd\.json|dependency-cruiser\.cjs)$/,
-  /^lint\/guardrails\.mjs$/,
-  /^scripts\/(lint-ratchet|mutate-changed|crap|knip)\./,
+  /^\.(oxlintrc\.json|jscpd\.json|dependency-cruiser\.ts)$/,
+  /^lint\/guardrails\.ts$/,
+  /^scripts\/(lint-ratchet|findings|mutate-changed|crap|knip)\./,
   /^knip\.json$/,
   /^budgets\.json$/,
   /^scripts\/(page-check|dependency-check|pr-size)\./,
   /^stryker\.config\.json$/,
   /^REVIEW\.md$/,
-  /^tsconfig(\.strict)?\.json$/,
+  /^(.+\/)?tsconfig(\.strict|\.node)?\.json$/,
 ];
 const BASELINE = 'lint/baseline.json';
 const GREEN = new Set(['success', 'skipped', 'neutral']);

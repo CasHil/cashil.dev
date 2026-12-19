@@ -172,13 +172,13 @@ describe("Anti-slop design guardrails", () => {
   });
 
   test("Colour tokens accept opacity modifiers", () => {
-    const content = fs.readFileSync(path.resolve(__dirname, "../tailwind.config.js"), "utf-8");
+    const content = fs.readFileSync(path.resolve(__dirname, "../tailwind.config.ts"), "utf-8");
     expect(content).toContain("<alpha-value>");
     expect(content).not.toMatch(/"var\(--/);
   });
 
-  test("Rule 31: genuine monospace configuration in tailwind.config.js", () => {
-    const content = fs.readFileSync(path.resolve(__dirname, "../tailwind.config.js"), "utf-8");
+  test("Rule 31: genuine monospace configuration in tailwind.config.ts", () => {
+    const content = fs.readFileSync(path.resolve(__dirname, "../tailwind.config.ts"), "utf-8");
     expect(content).not.toMatch(/mono:\s*\[\s*["']system-ui["']/);
     expect(content).toContain("ui-monospace");
     expect(content).toContain("monospace");

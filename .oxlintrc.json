@@ -10,7 +10,7 @@
     "vitest"
   ],
   "jsPlugins": [
-    "./lint/guardrails.mjs"
+    "./lint/guardrails.ts"
   ],
   "categories": {
     "correctness": "error",

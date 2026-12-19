@@ -1,6 +1,6 @@
 import { enLocale } from "./locales/en";
 import { nlLocale } from "./locales/nl";
-import { Language, TranslationDictionary } from "./types";
+import type { Language, TranslationDictionary } from "./types";
 
 export type { Language, TranslationDictionary } from "./types";
 

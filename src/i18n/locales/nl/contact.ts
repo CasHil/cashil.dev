@@ -1,4 +1,4 @@
-import { ContactTranslations } from "../../types";
+import type { ContactTranslations } from "../../types";
 
 export const nlContact: ContactTranslations = {
   heading: "Neem contact op",
