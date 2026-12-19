@@ -1,4 +1,4 @@
-import { AnchorHTMLAttributes, MouseEvent, ReactNode, createContext, useContext, useSyncExternalStore } from "react";
+import { type AnchorHTMLAttributes, type MouseEvent, type ReactNode, createContext, useContext, useSyncExternalStore } from "react";
 
 export type NavigateFunction = (path: string) => void;
 

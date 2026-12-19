@@ -1,17 +1,20 @@
 import fs from "node:fs";
 import path from "node:path";
-import { loadSiteData, root } from "./load-translations.mjs";
+import { loadSiteData, root } from "./load-translations.ts";
 
-const tex = (text) =>
+type Site = Awaited<ReturnType<typeof loadSiteData>>;
+type Language = keyof Site["translations"];
+
+const tex = (text: string): string =>
   text
     .replace(/\\/g, "\\textbackslash{}")
     .replace(/([&%$#_{}])/g, "\\$1")
     .replace(/~/g, "\\textasciitilde{}")
     .replace(/\^/g, "\\textasciicircum{}");
 
-const cvLine = (line) => tex(line.replace(/\*\*(.+?)\*\*/g, "$1"));
+const cvLine = (line: string): string => tex(line.replace(/\*\*(.+?)\*\*/g, "$1"));
 
-function entry(heading, dates, subheading, lines) {
+function entry(heading: string, dates: string, subheading: string, lines: string[]): string {
   const items = lines.map((line) => `      \\item ${cvLine(line)}`).join("\n");
   return [
     "  \\resumeSubheading",
@@ -23,12 +26,48 @@ function entry(heading, dates, subheading, lines) {
   ].join("\n");
 }
 
-const bare = (url) => url.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "");
+const bare = (url: string): string => url.replace(/^https:\/\/(www\.)?/, "").replace(/\/$/, "");
 
-function document(site, language) {
+const PREAMBLE = String.raw`\documentclass[10pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage{titlesec}
+\usepackage[usenames,dvipsnames]{xcolor}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage[margin=0.55in, top=0.5in, bottom=0.5in]{geometry}
+\usepackage{tabularx}
+
+\definecolor{primary}{RGB}{17, 24, 39}
+\definecolor{accent}{RGB}{74, 107, 86}
+\definecolor{subtle}{RGB}{75, 85, 99}
+\definecolor{rulecolor}{RGB}{229, 231, 235}
+
+\urlstyle{same}
+\pagestyle{empty}
+
+\titleformat{\section}{
+  \vspace{-2pt}\raggedright\normalsize\bfseries\color{primary}
+}{}{0em}{}[\color{rulecolor}\titlerule \vspace{-2pt}]
+
+\newcommand{\resumeSubheading}[3]{
+  \vspace{1pt}
+  \item[]
+  \begin{tabular*}{\linewidth}{@{}l@{\extracolsep{\fill}}r@{}}
+    \textbf{#1} & \footnotesize \color{subtle} #2 \\
+    \small #3 & \\
+  \end{tabular*}\vspace{-2pt}
+}
+
+\newcommand{\resumeItemListStart}{\begin{itemize}[leftmargin=1.1em, label=\textcolor{accent}{\scriptsize$\bullet$}, itemsep=1.5pt, topsep=1.5pt]\footnotesize}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-2pt}}
+
+`;
+
+function document(site: Site, language: Language): string {
   const t = site.translations[language];
   const { EMAIL, GITHUB_URL, LINKEDIN_URL, SITE_URL } = site;
-  const dates = (item) => `${item.startDate} ${t.workExperience.to} ${item.endDate}`;
+  const dates = (item: { startDate: string; endDate: string }): string => `${item.startDate} ${t.workExperience.to} ${item.endDate}`;
 
   const experience = t.workExperience.items
     .map((role) => entry(role.title, dates(role), role.subtitle, role.text.split("\n")))
@@ -52,41 +91,7 @@ function document(site, language) {
 % Regenerate and compile with: pnpm run build:cv
 % CONSTRAINT: this document must compile to exactly one page.
 % -----------------------------------------------------------------------------
-\\documentclass[10pt,a4paper]{article}
-
-\\usepackage[utf8]{inputenc}
-\\usepackage{titlesec}
-\\usepackage[usenames,dvipsnames]{xcolor}
-\\usepackage{enumitem}
-\\usepackage[hidelinks]{hyperref}
-\\usepackage[margin=0.55in, top=0.5in, bottom=0.5in]{geometry}
-\\usepackage{tabularx}
-
-\\definecolor{primary}{RGB}{17, 24, 39}
-\\definecolor{accent}{RGB}{74, 107, 86}
-\\definecolor{subtle}{RGB}{75, 85, 99}
-\\definecolor{rulecolor}{RGB}{229, 231, 235}
-
-\\urlstyle{same}
-\\pagestyle{empty}
-
-\\titleformat{\\section}{
-  \\vspace{-2pt}\\raggedright\\normalsize\\bfseries\\color{primary}
-}{}{0em}{}[\\color{rulecolor}\\titlerule \\vspace{-2pt}]
-
-\\newcommand{\\resumeSubheading}[3]{
-  \\vspace{1pt}
-  \\item[]
-  \\begin{tabular*}{\\linewidth}{@{}l@{\\extracolsep{\\fill}}r@{}}
-    \\textbf{#1} & \\footnotesize \\color{subtle} #2 \\\\
-    \\small #3 & \\\\
-  \\end{tabular*}\\vspace{-2pt}
-}
-
-\\newcommand{\\resumeItemListStart}{\\begin{itemize}[leftmargin=1.1em, label=\\textcolor{accent}{\\scriptsize$\\bullet$}, itemsep=1.5pt, topsep=1.5pt]\\footnotesize}
-\\newcommand{\\resumeItemListEnd}{\\end{itemize}\\vspace{-2pt}}
-
-\\begin{document}
+${PREAMBLE}\\begin{document}
 
 \\begin{center}
   {\\LARGE \\textbf{${tex(t.sidebar.name)}}} \\\\ \\vspace{3pt}
@@ -128,10 +133,11 @@ ${skills}
 `;
 }
 
-export async function writeCvTex() {
+export async function writeCvTex(): Promise<string[]> {
   const site = await loadSiteData();
   fs.mkdirSync(path.join(root, "cv"), { recursive: true });
-  return ["en", "nl"].map((language) => {
+  const languages: Language[] = ["en", "nl"];
+  return languages.map((language) => {
     const file = path.join(root, "cv", site.cvPdf(language).fileName.replace(/\.pdf$/, ".tex"));
     fs.writeFileSync(file, document(site, language), "utf-8");
     return file;

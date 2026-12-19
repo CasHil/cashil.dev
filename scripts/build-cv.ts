@@ -2,8 +2,8 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { writeCvTex } from "./generate-cv-tex.mjs";
-import { root } from "./load-translations.mjs";
+import { writeCvTex } from "./generate-cv-tex.ts";
+import { root } from "./load-translations.ts";
 
 const probe = spawnSync("tectonic", ["--version"], { encoding: "utf-8" });
 if (probe.error) {

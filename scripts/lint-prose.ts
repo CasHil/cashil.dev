@@ -1,13 +1,13 @@
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { loadTranslations, root } from "./load-translations.mjs";
+import { loadTranslations, root } from "./load-translations.ts";
 
 const translations = await loadTranslations();
 
 const SKIP_KEYS = new Set(["repositoryLink", "uri", "stack", "skills", "items", "year"]);
 
-function collect(value, key, out) {
+function collect(value: unknown, key: string, out: string[]): void {
   if (typeof value === "string") {
     if (!SKIP_KEYS.has(key) && /\s/.test(value)) out.push(value);
   } else if (Array.isArray(value)) {
@@ -17,17 +17,16 @@ function collect(value, key, out) {
   }
 }
 
-const files = [];
+fs.mkdirSync(path.join(root, ".vale-copy"), { recursive: true });
+const files: string[] = [];
 for (const [language, dictionary] of Object.entries(translations)) {
-  const lines = [];
+  const lines: string[] = [];
   for (const [section, content] of Object.entries(dictionary)) {
-    const strings = [];
+    const strings: string[] = [];
     collect(content, section, strings);
     if (strings.length === 0) continue;
     lines.push(`<!-- ${section} -->`, "");
-    for (const text of strings) {
-      for (const part of text.split("\n")) lines.push(part.replace(/\*\*(.+?)\*\*/g, "$1"), "");
-    }
+    for (const part of strings.flatMap((text) => text.split("\n"))) lines.push(part.replace(/\*\*(.+?)\*\*/g, "$1"), "");
   }
   const file = `.vale-copy/site.${language}.md`;
   fs.writeFileSync(path.join(root, file), lines.join("\n"), "utf-8");
