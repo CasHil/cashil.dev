@@ -1,3 +1,4 @@
+import { assert } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import App from "./App";
 import { translations } from "./i18n/translations";
@@ -264,11 +265,11 @@ test("the page bar holds only this site's pages; the blog sits apart, marked as 
   const links = [...container.querySelectorAll("header nav ul a")];
   expect(links.map((a) => a.textContent)).toEqual(["Overview", "Work", "Education", "CV"]);
   const blog = container.querySelector("header a[data-external-link]");
-  expect(blog).not.toBeNull();
-  expect(blog!.closest("nav")).toBeNull();
+  assert.exists(blog);
+  expect(blog.closest("nav")).toBeNull();
   expect(blog).toHaveAttribute("href", "https://blog.cashil.dev");
   expect(blog).toHaveAccessibleName("Blog (another site)");
-  expect(blog!.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+  expect(blog.querySelector("svg[aria-hidden='true']")).not.toBeNull();
 });
 
 test("home page keeps hobbies plain and shows no stack counters", () => {
@@ -285,6 +286,7 @@ test("clicking the email address copies it and says so", async () => {
   Object.assign(navigator, { clipboard: { writeText } });
   render(<App />);
   const [address] = screen.getAllByRole("button", { name: /hello@cashil\.dev/ });
+  assert.exists(address);
   fireEvent.click(address);
   expect(writeText).toHaveBeenCalledWith("hello@cashil.dev");
   expect((await screen.findAllByRole("status")).some((s) => s.textContent === "Copied")).toBe(true);

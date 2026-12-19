@@ -1,9 +1,8 @@
+import { assert } from "vitest";
 import { describeDownload, onRequest } from "../functions/cv/[file].ts";
 
 function request(path: string, headers: Record<string, string> = {}, country?: string) {
-  const r = new Request(`https://cashil.dev${path}`, { headers }) as Request & { cf?: { country?: string } };
-  r.cf = country ? { country } : undefined;
-  return r;
+  return Object.assign(new Request(`https://cashil.dev${path}`, { headers }), country ? { cf: { country } } : {});
 }
 
 const assets = { fetch: async () => new Response("%PDF", { status: 200 }) };
@@ -47,7 +46,8 @@ test("counts a download once and still serves the file", async () => {
   });
   expect(response.status).toBe(200);
   expect(writeDataPoint).toHaveBeenCalledOnce();
-  const point = writeDataPoint.mock.calls[0][0];
+  const point = writeDataPoint.mock.lastCall?.[0];
+  assert.exists(point);
   expect(point.indexes).toEqual(["cv_download"]);
   expect(JSON.stringify(point)).not.toMatch(/Mozilla|\d+\.\d+\.\d+\.\d+/);
 });

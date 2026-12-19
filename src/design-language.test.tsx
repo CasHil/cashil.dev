@@ -14,7 +14,7 @@ function limit(name: string): number {
 }
 
 const words = (text: string) => stripMarkers(text).trim().split(/\s+/).filter(Boolean).length;
-const markers = (text: string) => [...text.matchAll(/\*\*(.+?)\*\*/g)].map((m) => m[1]);
+const markers = (text: string) => [...text.matchAll(/\*\*(.+?)\*\*/g)].flatMap((m) => m[1] ?? []);
 
 describe.each(Object.entries(translations))("design language limits (%s)", (_language, t) => {
   test("clarity: the hero fits its budget", () => {
@@ -88,7 +88,7 @@ describe("the marker", () => {
     const { container } = render(<Marked text="I built the **frontend** in Vue.js." />);
     const marks = container.querySelectorAll("mark.marker");
     expect(marks.length).toBe(1);
-    expect(marks[0].textContent).toBe("frontend");
+    expect(marks[0]?.textContent).toBe("frontend");
     expect(container.textContent).toBe("I built the frontend in Vue.js.");
     expect(container.querySelector("strong, b, em, i")).toBeNull();
   });
