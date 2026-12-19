@@ -61,7 +61,12 @@ jobs:
             --max-turns 60
             --allowedTools "Edit,Write,Read,Glob,Grep,Bash(git add:*),Bash(git commit:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*)"
             --disallowedTools "Bash(git push:*)"
-            --append-system-prompt "Casper sent this PR back from his phone review. Change the PR so the quoted feedback is met, following AGENTS.md: update the Criteria in the description when the feedback changes what a visitor should see. Commit on the PR branch; do not push, the workflow pushes after you. Commit messages describe the change only: no Co-Authored-By, no Claude-Session, no 'Generated with' line, no links. Reply in one short comment with what you changed. Never touch .github, lint/baseline.json or the checks themselves (scripts/merge-gate.mjs lists them); if the feedback needs that, say so in the comment instead, because such a commit is not pushed."
+            --append-system-prompt "Casper sent this PR back from his phone review. Change the PR so the quoted feedback is met, following AGENTS.md: update the Criteria in the description when the feedback changes what a visitor should see. Commit on the PR branch; do not push, the workflow pushes after you. Commit messages describe the change only: no Co-Authored-By, no Claude-Session, no 'Generated with' line, no links. Reply in one short comment with what you changed. Never touch .github, lint/baseline.json or the checks themselves (scripts/doors.ts lists them); if the feedback needs that, say so in the comment instead, because such a commit is not pushed."
+
+      - uses: actions/setup-node@v7
+        if: steps.pr.outputs.set == 'true' && steps.pr.outputs.same == 'true'
+        with:
+          node-version-file: .node-version
 
       - name: Push the fix, unless it touches the checks
         if: steps.pr.outputs.set == 'true' && steps.pr.outputs.same == 'true'
@@ -75,7 +80,7 @@ jobs:
           if [ "$(git rev-parse HEAD)" = "$BEFORE" ]; then echo "No commit to push."; exit 0; fi
           git merge-base --is-ancestor "$BEFORE" HEAD || { echo "::error::The fix isn't on top of the PR."; exit 1; }
           mapfile -t changed < <(git diff --name-only "$BEFORE" HEAD)
-          doors=$(node scripts/merge-gate.mjs --doors "${changed[@]}")
+          doors=$(node scripts/doors.ts "${changed[@]}")
           if [ -n "$doors" ]; then
             gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments" -f body="The fix changed checks or workflows, so it was not pushed: $(echo "$doors" | tr '\n' ' ')"
             exit 1
