@@ -42,8 +42,8 @@ const BANNED_PATTERNS = [
   /\bpivotal\b/i,
 ];
 
-function getAllTsFiles(dir) {
-  let results = [];
+function getAllTsFiles(dir: string): string[] {
+  let results: string[] = [];
   const list = fs.readdirSync(dir);
   list.forEach((file) => {
     const fullPath = path.join(dir, file);

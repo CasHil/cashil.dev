@@ -1,23 +1,27 @@
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
+import { runnerImport } from "vite";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const dist = path.join(root, "dist");
-const { render, ROUTES } = await import(pathToFileURL(path.join(root, "dist-ssr", "render.js")).href);
+const { module } = await runnerImport<typeof import("../src/server/render.tsx")>(path.join(root, "src", "server", "render.tsx"), {
+  logLevel: "silent",
+});
+const { render, ROUTES } = module;
 
 const template = fs.readFileSync(path.join(dist, "index.html"), "utf8");
 const SITE = "https://cashil.dev";
 
-const escape = (text) =>
+const escape = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-function swap(html, pattern, value, what) {
+function swap(html: string, pattern: string | RegExp, value: string, what: string): string {
   if (!(typeof pattern === "string" ? html.includes(pattern) : pattern.test(html))) throw new Error(`prerender: index.html has no ${what}`);
   return html.replace(pattern, value);
 }
 
-function page(url) {
+function page(url: string): string {
   const { html, head } = render(url);
   let out = template;
   out = swap(out, /<title>[^<]*<\/title>/, `<title>${escape(head.title)}</title>`, "<title>");
@@ -35,7 +39,7 @@ function page(url) {
   return swap(out, '<div id="root"></div>', `<div id="root">${html}</div>`, '<div id="root">');
 }
 
-const fileFor = (route) => (route === "/" ? "index.html" : `${route.slice(1)}.html`);
+const fileFor = (route: string): string => (route === "/" ? "index.html" : `${route.slice(1)}.html`);
 
 for (const route of ROUTES) {
   fs.writeFileSync(path.join(dist, fileFor(route)), page(route));
