@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && node scripts/merge-gate.mjs"
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && node scripts/merge-gate.ts"
           }
         ]
       }

@@ -257,7 +257,7 @@ await test('gate: not set up means nobody gets in', async () => {
   assert.equal((await gate(req('/'), { ...env, ACCESS_TEAM: '' }, certsFetch))?.status, 503);
 });
 
-const doors = (...files) => execFileSync('node', ['scripts/merge-gate.mjs', '--doors', ...files], { encoding: 'utf8' }).trim();
+const doors = (...files) => execFileSync('node', ['scripts/doors.ts', ...files], { encoding: 'utf8' }).trim();
 
 await test('send back: a fix that touches checks, workflows or the baseline is not pushed', () => {
   assert.equal(doors('src/App.tsx', 'review/public/app.js'), '');
