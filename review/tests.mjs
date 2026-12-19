@@ -453,7 +453,7 @@ void test('a swipe that went through keeps the card away', async () => {
   assert.deepEqual(said, ['Merged #2.', 'No connection. Try again.', 'back']);
 });
 
-test('the deploy config binds the push store, because wrangler.json overrides bindings set on the project', () => {
+await test('the deploy config binds the push store, because wrangler.json overrides bindings set on the project', () => {
   const config = JSON.parse(fs.readFileSync(new URL('./wrangler.json', import.meta.url), 'utf8'));
   const bound = withPushBinding(config, 'abc123');
   assert.deepEqual(bound.kv_namespaces, [{ binding: 'PUSH', id: 'abc123' }]);
