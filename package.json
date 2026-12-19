@@ -21,7 +21,7 @@
     "lint:docs": "vale --glob=\"!{node_modules,dist,styles,.claude,.cursor,.vale-copy}/**\" .",
     "build:cv": "node scripts/build-cv.ts",
     "audit:ux": "npx -y impeccable detect dist",
-    "screenshot": "node scripts/screenshot.mjs",
+    "screenshot": "node scripts/screenshot.ts",
     "check:pages": "node scripts/page-check.ts",
     "check:deps": "node scripts/dependency-check.ts",
     "check": "node scripts/lint-ratchet.ts && node scripts/dependency-check.ts && pnpm run lint:deps && node scripts/lint-copy.ts && node scripts/lint-prose.ts && vitest run && node --test proof/tests.mjs review/tests.mjs && pnpm run build && node scripts/page-check.ts",

@@ -28,7 +28,7 @@ Added for cashil.dev. The upstream skill lives in the home repo under `skills/re
 - Touch targets under 44px on small toggles and footer links.
 - The same links twice within one screen (contact block and footer).
 - A middle dot between every pair of facts (`A · B · C`), and an arrow on every link.
-- Screenshots that claim to show Dutch but do not. Set `localStorage.lang` before navigation, as `scripts/screenshot.mjs` does.
+- Screenshots that claim to show Dutch but do not. Set `localStorage.lang` before navigation, as `scripts/screenshot.ts` does.
 
 **Verify.** Run `pnpm run screenshot` and look at the images in light, dark, 390px and 360px Dutch before saying a change is done. Then run `pnpm run check`.
 
