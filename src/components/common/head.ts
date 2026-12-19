@@ -14,16 +14,12 @@ export interface Head {
 }
 
 export function headFor(index: number, t: TranslationDictionary): Head {
-  const titles: Record<string, string> = {
-    "/": t.meta.home,
-    "/work-experience": t.meta.work,
-    "/education": t.meta.education,
-    "/cv": t.meta.cv,
-  };
+  const titles = [t.meta.home, t.meta.work, t.meta.education, t.meta.cv];
+  const route = ROUTES[index];
   return {
-    title: index < 0 ? t.meta.notFoundTitle : titles[ROUTES[index]],
+    title: titles[index] ?? t.meta.notFoundTitle,
     description: t.meta.description,
-    url: index < 0 ? null : `${SITE_URL}${ROUTES[index]}`,
+    url: route === undefined ? null : `${SITE_URL}${route}`,
   };
 }
 

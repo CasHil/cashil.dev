@@ -6,7 +6,7 @@ import SwipeNavigationWrapper from "./components/common/SwipeNavigationWrapper";
 import { ThemeProvider } from "./context/ThemeContext";
 import { LanguageProvider, useLanguage } from "./context/LanguageContext";
 
-function AppContent({ url }: { url?: string }) {
+function AppContent({ url }: { url?: string | undefined }) {
   const { t } = useLanguage();
 
   return (

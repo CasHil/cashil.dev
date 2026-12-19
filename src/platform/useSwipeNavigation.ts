@@ -29,12 +29,13 @@ export function useSwipeNavigation(): RefObject<HTMLDivElement> {
 
     const onStart = (event: TouchEvent) => {
       const target = event.target instanceof Element ? event.target : null;
-      const startX = event.touches[0].clientX;
+      const [point, other] = event.touches;
       if (
-        event.touches.length !== 1 ||
+        !point ||
+        other ||
         (window.visualViewport?.scale ?? 1) > 1.01 ||
-        startX < 20 ||
-        startX > window.innerWidth - 20 ||
+        point.clientX < 20 ||
+        point.clientX > window.innerWidth - 20 ||
         target?.closest("[data-swipe-ignore], [data-carousel], .overflow-x-auto, pre, code")
       ) {
         if (touch.mode === "horizontal") endDrag(0);
@@ -44,20 +45,21 @@ export function useSwipeNavigation(): RefObject<HTMLDivElement> {
       }
       touch.mode = "pending";
       touch.caught = grab();
-      touch.x = touch.lastX = startX;
-      touch.y = event.touches[0].clientY;
+      touch.x = touch.lastX = point.clientX;
+      touch.y = point.clientY;
       touch.lastTime = event.timeStamp;
       touch.speed = 0;
     };
 
     const onMove = (event: TouchEvent) => {
-      if (touch.mode === "idle" || touch.mode === "ignored") return;
+      const [point] = event.touches;
+      if (touch.mode === "idle" || touch.mode === "ignored" || !point) return;
 
-      const x = event.touches[0].clientX;
+      const x = point.clientX;
 
       if (touch.mode === "pending") {
         const dx = x - touch.x;
-        const dy = event.touches[0].clientY - touch.y;
+        const dy = point.clientY - touch.y;
         if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
         const start =
           Math.abs(dx) < Math.abs(dy) * 1.2 || !event.cancelable ? null : startDrag();
