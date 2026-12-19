@@ -1,3 +1,4 @@
+import { assert } from "vitest";
 import {
   ROUTES,
   drag,
@@ -19,11 +20,24 @@ function build(pages = ROUTES) {
       .join("")}</div></main>`;
 }
 
-const slot = (route: string) =>
-  document.querySelector<HTMLElement>(`[data-page="${route}"]`)?.dataset.slot;
-const slots = () => ROUTES.map(slot);
+const slot = (index: number) =>
+  document.querySelector<HTMLElement>(`[data-page="${ROUTES[index]}"]`)?.dataset["slot"];
+const slots = () => ROUTES.map((_, index) => slot(index));
 const pillAt = () =>
   Number(document.querySelector<HTMLElement>("[data-nav-pill]")?.style.getPropertyValue("--pos"));
+
+function swipe(from: number, share: number, speed: number) {
+  const navigate = vi.fn<(path: string) => void>();
+  setNavigate(navigate);
+  window.history.pushState({}, "", ROUTES[from]);
+  sync(from);
+  const start = startDrag();
+  assert.exists(start);
+  drag(share * start.width, start.width);
+  endDrag(speed);
+  vi.runAllTimers();
+  return navigate;
+}
 
 describe("the pager", () => {
   beforeEach(() => {
@@ -53,7 +67,8 @@ describe("the pager", () => {
   test("only the active page is open to the keyboard and screen readers", () => {
     sync(1);
     for (const route of ROUTES) {
-      const page = document.querySelector<HTMLElement>(`[data-page="${route}"]`)!;
+      const page = document.querySelector<HTMLElement>(`[data-page="${route}"]`);
+      assert.exists(page);
       const active = route === ROUTES[1];
       expect(page.hasAttribute("inert")).toBe(!active);
       expect(page.getAttribute("aria-hidden")).toBe(active ? null : "true");
@@ -63,7 +78,7 @@ describe("the pager", () => {
   test("going to another page ends with that page active and the pill on it", () => {
     sync(0);
     sync(2);
-    expect(slot(ROUTES[2])).toBe("right");
+    expect(slot(2)).toBe("right");
     vi.runAllTimers();
     expect(slots()).toEqual(["off", "left", "active", "right"]);
     expect(pillAt()).toBe(2);
@@ -85,70 +100,33 @@ describe("the pager", () => {
   });
 
   test("a drag past the threshold goes to the next page and sets the URL", () => {
-    const navigate = vi.fn<(path: string) => void>();
-    setNavigate(navigate);
-    window.history.pushState({}, "", ROUTES[0]);
-    sync(0);
-
-    const start = startDrag();
-    expect(start).not.toBeNull();
-    drag(-0.6 * start!.width, start!.width);
-    endDrag(0);
-    vi.runAllTimers();
-
+    const navigate = swipe(0, -0.6, 0);
     expect(navigate).toHaveBeenCalledWith("/work-experience");
-    expect(slot(ROUTES[1])).toBe("active");
+    expect(slot(1)).toBe("active");
   });
 
   test("a short drag glides back and leaves the URL alone", () => {
-    const navigate = vi.fn<(path: string) => void>();
-    setNavigate(navigate);
-    window.history.pushState({}, "", ROUTES[1]);
-    sync(1);
-
-    const start = startDrag()!;
-    drag(-0.1 * start.width, start.width);
-    endDrag(0);
-    vi.runAllTimers();
-
+    const navigate = swipe(1, -0.1, 0);
     expect(navigate).not.toHaveBeenCalled();
-    expect(slot(ROUTES[1])).toBe("active");
+    expect(slot(1)).toBe("active");
   });
 
   test("a flick goes the way it was flicked, however short", () => {
-    const navigate = vi.fn<(path: string) => void>();
-    setNavigate(navigate);
-    window.history.pushState({}, "", ROUTES[1]);
-    sync(1);
-
-    const start = startDrag()!;
-    drag(0.05 * start.width, start.width);
-    endDrag(1);
-    vi.runAllTimers();
-
+    const navigate = swipe(1, 0.05, 1);
     expect(navigate).toHaveBeenCalledWith("/");
   });
 
   test("there is nothing to drag to before the first page", () => {
-    const navigate = vi.fn<(path: string) => void>();
-    setNavigate(navigate);
-    window.history.pushState({}, "", ROUTES[0]);
-    sync(0);
-
-    const start = startDrag()!;
-    drag(start.width, start.width);
-    endDrag(1);
-    vi.runAllTimers();
-
+    const navigate = swipe(0, 1, 1);
     expect(navigate).not.toHaveBeenCalled();
-    expect(slot(ROUTES[0])).toBe("active");
+    expect(slot(0)).toBe("active");
   });
 
   test("the URL does not move the row while a finger holds it", () => {
     sync(0);
     startDrag();
     sync(3);
-    expect(slot(ROUTES[0])).toBe("active");
+    expect(slot(0)).toBe("active");
     endDrag(0);
     vi.runAllTimers();
   });

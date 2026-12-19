@@ -1,3 +1,4 @@
+import { assert } from "vitest";
 import { render, screen } from "@testing-library/react";
 import App from "../App";
 import { degrees, roles, shortVersion, yearsOf } from "./career";
@@ -55,15 +56,16 @@ test("both languages show the same dates in their own words", () => {
     ["mscComputerScience", "sep 2021", "jun 2024"],
     ["bsc", "sep 2018", "jun 2021"],
   ]);
-  expect(translations.en.workExperience.items[0].endDate).toBe("now");
-  expect(translations.nl.workExperience.items[0].endDate).toBe("heden");
+  expect(translations.en.workExperience.items[0]?.endDate).toBe("now");
+  expect(translations.nl.workExperience.items[0]?.endDate).toBe("heden");
 });
 
 test("the education page shows the KTH exchange as part of the computer science master's", () => {
   localStorage.setItem("lang", "en");
   window.history.pushState({}, "", "/education");
   render(<App />);
-  const master = screen.getByRole("heading", { name: "MSc Computer Science" }).closest("article")!;
+  const master = screen.getByRole("heading", { name: "MSc Computer Science" }).closest("article");
+  assert.exists(master);
   expect(master.textContent).toContain("Sep 2021 to Jun 2024");
   expect(master.textContent).toContain("KTH");
   expect(screen.queryByRole("heading", { name: /KTH|exchange/i })).toBeNull();
