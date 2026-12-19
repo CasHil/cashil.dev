@@ -1,3 +1,4 @@
+import { assert } from "vitest";
 import { render, screen } from "@testing-library/react";
 import App from "./App";
 import Intro from "./components/Intro/Intro";
@@ -93,6 +94,7 @@ describe("Anti-slop design guardrails", () => {
     expect(emailLinks.length).toBeGreaterThan(0);
 
     const primaryBtn = emailLinks[0];
+    assert.exists(primaryBtn);
     expect(primaryBtn.className).toContain("active:opacity-");
     expect(primaryBtn.className).toMatch(/min-h-\[(4[4-9]|5\d)px\]/);
   });
@@ -133,7 +135,8 @@ describe("Anti-slop design guardrails", () => {
       path.resolve(__dirname, "../src/components/Intro/HeroSection.tsx"),
       "utf-8"
     );
-    const beforeH1 = heroContent.split("<h1")[0].split("return (")[1];
+    const beforeH1 = heroContent.split("<h1")[0]?.split("return (")[1];
+    assert.exists(beforeH1);
     expect(beforeH1).not.toContain("<img");
     expect(beforeH1).not.toContain("<p");
     expect(beforeH1).not.toContain("<span");
@@ -195,7 +198,7 @@ describe("Anti-slop design guardrails", () => {
     for (const heading of headings) {
       const laterWords = heading.split(" ").slice(1);
       for (const word of laterWords) {
-        expect(word[0]).toBe(word[0].toLowerCase());
+        expect(word[0]).toBe(word[0]?.toLowerCase());
       }
     }
   });
