@@ -20,20 +20,19 @@ interface ProjectLinks {
 }
 
 function projectLinks(): ProjectLinks[] {
-  const github = (repo: string) => `https://github.com/CasHil/${repo}`;
   return [
     { id: "blog", site: BLOG_URL },
     { id: "lessons", site: LESSONS_URL },
     { id: "fractals", site: "https://fractals.cashil.dev" },
     { id: "chords", site: "https://chords.cashil.dev" },
-    { id: "olafRs", code: github("olaf-rs") },
-    { id: "cashilDev", code: github("cashil.dev") },
-    { id: "slidevBrand", code: github("slidev-brand") },
-    { id: "paymentRequests", code: github("payment-request-application") },
-    { id: "cvInAnHour", site: "https://cashil.github.io/harvest-ai-hackathon/", code: github("harvest-ai-hackathon") },
+    { id: "olafRs", code: "https://github.com/CasHil/olaf-rs" },
+    { id: "cashilDev", code: "https://github.com/CasHil/cashil.dev" },
+    { id: "slidevBrand", code: "https://github.com/CasHil/slidev-brand" },
+    { id: "paymentRequests", code: "https://github.com/CasHil/payment-request-application" },
+    { id: "cvInAnHour", site: "https://cashil.github.io/harvest-ai-hackathon/", code: "https://github.com/CasHil/harvest-ai-hackathon" },
     { id: "escapeRoom", site: "https://cashil.github.io/digitale_escaperoom_binaire_getallen" },
-    { id: "target", code: github("tARget") },
-    { id: "floorPlans", code: github("FML-downloader-chrome-extension") },
+    { id: "target", code: "https://github.com/CasHil/tARget" },
+    { id: "floorPlans", code: "https://github.com/CasHil/FML-downloader-chrome-extension" },
   ];
 }
 
