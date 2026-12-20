@@ -903,3 +903,11 @@ await test('evidence: each workflow shows its latest run, as passed, failed or r
   assert.deepEqual(checksOf(list), [{ name: 'Attribution', state: 'fail' }, { name: 'Check and deploy', state: 'pass' }, { name: 'Review', state: 'running' }]);
   assert.deepEqual(checksOf(undefined), []);
 });
+
+await test('a before and after pair is one slide, side by side, and either opens full width with a switch to the other', () => {
+  assert.match(siteFile('index.html'), /<dialog id="zoom"[\s\S]*data-flip[\s\S]*Close[\s\S]*<img/);
+  const css = rules(siteFile('style.css'));
+  assert.match(blockOf(css, '.pair'), /grid-template-columns:\s*1fr 1fr/);
+  assert.match(blockOf(css, '#zoom img'), /width:\s*100%/);
+  assert.match(siteFile('app.ts'), /mark: 'pair', pair: \{ before: s\.before, after: s\.after \}/);
+});

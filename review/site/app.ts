@@ -9,7 +9,7 @@ const SWIPE = 110;
 const TAP = 10;
 const UNDO_MS = 4000;
 const STATUS: Partial<Record<State, string>> = { ready: 'Ready', waiting: 'Checks running', failing: 'Failing' };
-const MARKS = { ok: 'Holds', bad: 'Fails', before: 'Before', after: 'After', new: 'New', note: 'Note' };
+const MARKS = { ok: 'Holds', bad: 'Fails', pair: 'Before and after', new: 'New', note: 'Note' };
 type Mark = keyof typeof MARKS;
 const ICONS = {
   back: 'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
@@ -27,6 +27,7 @@ interface Slide {
   caption: string;
   mark: Mark;
   src?: string | null;
+  pair?: { before: string; after: string };
   phone?: boolean;
   text?: string | null;
   chart?: () => HTMLElement;
@@ -58,6 +59,7 @@ const dialog = find(document, '#send-back', HTMLDialogElement);
 const reasonEl = find(document, '#reason', HTMLTextAreaElement);
 const aboutEl = find(dialog, '.about', HTMLElement);
 const toast = find(document, '#toast', HTMLElement);
+const zoomEl = find(document, '#zoom', HTMLDialogElement);
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, children: (Node | string)[] = []): HTMLElementTagNameMap[K] {
   const node = Object.assign(document.createElement(tag), props);
@@ -81,10 +83,9 @@ function pill(kind: 'primary' | 'back', label: string, disabled = false): HTMLBu
 
 function slidesOf(pr: Card): Slide[] {
   const clips = pr.criteria.map((c): Slide => ({ caption: c.title ?? '', mark: c.ok ? 'ok' : 'bad', src: c.clip, phone: c.phone, text: c.error }));
-  const shots = pr.shots.flatMap((s): Slide[] => {
+  const shots = pr.shots.map((s): Slide => {
     const caption = `${s.page}, ${s.variant}`;
-    const after: Slide = { caption, mark: s.before ? 'after' : 'new', src: s.after };
-    return s.before ? [{ caption, mark: 'before', src: s.before }, after] : [after];
+    return s.before ? { caption, mark: 'pair', pair: { before: s.before, after: s.after } } : { caption, mark: 'new', src: s.after };
   });
   const notes = pr.problems.map((p): Slide => ({ caption: 'The proof has a problem', mark: 'bad', text: p }));
   if (pr.state === 'waiting' && pr.preview && pr.criteria.length === 0) notes.push({ caption: 'Clips are still recording', mark: 'note', text: 'The clips show up here once CI has recorded them.' });
@@ -120,8 +121,54 @@ function chartOf(pr: Card): HTMLElement {
   ]);
 }
 
+interface Shown {
+  label: string;
+  src: string;
+}
+
+const zoomed: { sides: Shown[]; at: number; caption: string } = { sides: [], at: 0, caption: '' };
+const flipEl = find(zoomEl, '[data-flip]', HTMLButtonElement);
+
+function showZoomed(): void {
+  const { sides, at, caption } = zoomed;
+  const side = sides[at];
+  if (!side) return;
+  const img = find(zoomEl, 'img', HTMLImageElement);
+  img.src = side.src;
+  img.alt = `${side.label}: ${caption}`;
+  find(zoomEl, '.label', HTMLElement).textContent = side.label;
+  flipEl.textContent = `Show ${sides[1 - at]?.label.toLowerCase() ?? ''}`;
+  flipEl.hidden = sides.length < 2;
+}
+
+flipEl.addEventListener('click', () => {
+  zoomed.at = 1 - zoomed.at;
+  showZoomed();
+});
+
+function zoom(sides: Shown[], at: number, caption: string): void {
+  Object.assign(zoomed, { sides, at, caption });
+  showZoomed();
+  zoomEl.showModal();
+  zoomEl.scrollTo(0, 0);
+}
+
+function shot(sides: Shown[], index: number, caption: string): HTMLButtonElement {
+  const side = sides[index] ?? { label: '', src: '' };
+  const button = el('button', { type: 'button', className: 'shot', ariaLabel: `${side.label}, enlarge` }, [
+    el('span', { className: 'tag', textContent: side.label }),
+    el('img', { src: side.src, alt: `${side.label}: ${caption}`, draggable: false, decoding: 'async' }),
+  ]);
+  button.addEventListener('click', () => zoom(sides, index, caption));
+  return button;
+}
+
 function slideNode(slide: Slide): HTMLElement {
   if (slide.chart) return slide.chart();
+  if (slide.pair) {
+    const sides = [{ label: 'Before', src: slide.pair.before }, { label: 'After', src: slide.pair.after }];
+    return el('div', { className: 'pair' }, [shot(sides, 0, slide.caption), shot(sides, 1, slide.caption)]);
+  }
   if (slide.src) return el('img', { src: slide.src, alt: slide.caption, draggable: false, decoding: 'async' });
   return el('p', { className: `text ${slide.mark}`, textContent: slide.text ?? '' });
 }
@@ -153,6 +200,7 @@ function stepper(slides: Slide[]): { bars: HTMLDivElement; proof: HTMLDivElement
     if (!slide || !view) return;
     bars.forEach((b, n) => b.classList.toggle('on', n <= at));
     frame.replaceChildren(view);
+    media.classList.toggle('paired', Boolean(slide.pair));
     counter.textContent = `${at + 1} / ${slides.length}`;
     caption.replaceChildren(markNode(slide, Math.min(at + 1, criteria), criteria), el('p', { textContent: slide.caption }));
   };
@@ -236,12 +284,18 @@ function fling(node: HTMLElement, direction: number): void {
 
 const within = (e: Event, selector: string): boolean => e.target instanceof Element && Boolean(e.target.closest(selector));
 
+function tap(picture: HTMLElement | null, otherwise: () => void): void {
+  if (picture) picture.click();
+  else otherwise();
+}
+
 function swipeable(view: View, pr: Card): void {
   const { node, step } = view;
-  let start: { x: number; y: number; media: boolean } | null = null;
+  let start: { x: number; y: number; media: boolean; shot: HTMLElement | null } | null = null;
   node.addEventListener('pointerdown', (e) => {
-    if (within(e, 'button, a')) return;
-    start = { x: e.clientX, y: e.clientY, media: within(e, '.media') };
+    if (within(e, 'button:not(.shot), a')) return;
+    const picture = e.target instanceof Element ? e.target.closest<HTMLElement>('.shot') : null;
+    start = { x: e.clientX, y: e.clientY, media: within(e, '.media'), shot: picture };
     node.setPointerCapture(e.pointerId);
   });
   node.addEventListener('pointermove', (e) => {
@@ -252,9 +306,10 @@ function swipeable(view: View, pr: Card): void {
   const end = (e: PointerEvent): void => {
     const dx = start ? e.clientX - start.x : 0;
     const tapped = start?.media && Math.hypot(dx, e.clientY - start.y) < TAP;
+    const picture = start?.shot ?? null;
     start = null;
     reset(node);
-    if (tapped) step(e.clientX);
+    if (tapped) tap(picture, () => step(e.clientX));
     if (dx > SWIPE && pr.state === 'ready') approve(node, pr);
     if (dx < -SWIPE) reject(view, pr);
   };
@@ -335,8 +390,9 @@ function about(slide: Slide): string {
 }
 
 function showAbout(slide: Slide): void {
-  aboutEl.classList.toggle('textonly', !slide.src);
-  find(aboutEl, '.thumb', HTMLElement).replaceChildren(...(slide.src ? [el('img', { src: slide.src, alt: '' })] : []));
+  const thumb = slide.src ?? slide.pair?.after;
+  aboutEl.classList.toggle('textonly', !thumb);
+  find(aboutEl, '.thumb', HTMLElement).replaceChildren(...(thumb ? [el('img', { src: thumb, alt: '' })] : []));
   find(aboutEl, '.kind', HTMLElement).textContent = MARKS[slide.mark];
   find(aboutEl, 'b', HTMLElement).textContent = slide.caption;
 }

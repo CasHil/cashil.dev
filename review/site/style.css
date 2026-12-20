@@ -187,6 +187,23 @@ h1 {
   animation: show var(--quick) var(--ease);
 }
 
+.pair { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 52px 8px 64px; align-content: center; align-items: start; }
+
+.shot { display: grid; gap: 6px; padding: 0; color: var(--ink); background: none; border: 0; text-align: start; cursor: zoom-in; }
+.shot:active { scale: 0.98; }
+.shot .tag { font-size: 0.875rem; font-weight: 700; }
+.pair .shot img { width: 100%; max-height: none; height: auto; background: var(--sheet); border-radius: 8px; box-shadow: 0 0 0 1px var(--rule); animation: none; }
+
+.media.paired .nav { top: auto; bottom: 10px; translate: none; }
+.media.paired { overflow: hidden auto; touch-action: pan-y; }
+
+#zoom { max-width: none; width: 100%; height: 100%; max-height: none; margin: 0; padding: 0; background: var(--frame); border-radius: 0; translate: none; transition: none; overflow: hidden auto; touch-action: pan-y pinch-zoom; }
+#zoom .zoombar { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 12px 10px; background: var(--sheet); border-bottom: 1px solid var(--rule); }
+#zoom .label { flex: 1; font: 800 1.125rem/1.2 var(--display); color: var(--ink); }
+#zoom .pill { flex: 0 0 auto; min-height: 44px; padding: 0 16px; }
+#zoom .pill[hidden] { display: none; }
+#zoom img { display: block; width: 100%; height: auto; }
+
 .media .text {
   align-self: center;
   margin: 0;
