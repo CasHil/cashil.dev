@@ -30,11 +30,7 @@ const results = z.object({
   none: z.string().nullable().default(null),
 });
 
-interface Results {
-  problems?: string[];
-  criteria: CriterionResult[];
-  none?: string | null;
-}
+type Results = z.input<typeof results>;
 
 function given(c: CriterionResult): string {
   const set = Object.entries(c.options).filter(([, on]) => on).map(([name]) => name);
