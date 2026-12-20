@@ -1,5 +1,5 @@
 import { roleEntries } from "../../career";
-import { WorkExperienceTranslations } from "../../types";
+import type { WorkExperienceTranslations } from "../../types";
 import { nlDates } from "./dates";
 
 export const nlExperience: WorkExperienceTranslations = {

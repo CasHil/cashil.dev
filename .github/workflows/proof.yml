@@ -160,7 +160,7 @@ jobs:
           bash -c "$BUILD"
           node "$TOOLS/proof/shoot.mjs" "$DIST" "$ROUTES" "$SHOTS/after"
           node "$TOOLS/proof/shoot.mjs" "$DIST" "$ROUTES" "$SHOTS/after-2"
-          PROOF_AFTER="$SHOTS/after" PROOF_OUT="$PWD/$DIST/_proof" node "$TOOLS/scripts/proof-page.mjs" \
+          PROOF_AFTER="$SHOTS/after" PROOF_OUT="$PWD/$DIST/_proof" node "$TOOLS/scripts/proof-page.ts" \
             "PR #$PR at ${SHA:0:7}" "$SHOTS/before" "$SHOTS/comment.md" "$SHOTS/before-2" "$SHOTS/after-2"
           # The clips job checks this to know the preview is this commit.
           echo "$SHA" > "$DIST/_proof/sha.txt"

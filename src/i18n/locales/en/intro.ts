@@ -1,5 +1,5 @@
 import { shortVersion } from "../../career";
-import { IntroTranslations } from "../../types";
+import type { IntroTranslations } from "../../types";
 import { enDates } from "./dates";
 
 export const enIntro: IntroTranslations = {

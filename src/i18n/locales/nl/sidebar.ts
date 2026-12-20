@@ -1,4 +1,4 @@
-import { SidebarTranslations } from "../../types";
+import type { SidebarTranslations } from "../../types";
 
 export const nlSidebar: SidebarTranslations = {
   name: "Casper Hildebrand",

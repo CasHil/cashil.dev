@@ -3,8 +3,8 @@ import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { emailList, reviewer } from './lib/access.js';
 import { gate } from './lib/gate.js';
-import { changesManifest } from '../scripts/proof-changes.mjs';
-import { changedAgain, pixelDiff } from '../scripts/proof-diff.mjs';
+import { changesManifest } from '../scripts/proof-changes.ts';
+import { changedAgain, pixelDiff } from '../scripts/proof-diff.ts';
 import { buildId, isNewBuild } from './public/update.js';
 import { inBackground, keyOf, loadCards, sendAway, within } from './public/actions.js';
 import { onRequestGet as cardRoute } from './functions/api/prs/[number].js';
@@ -278,7 +278,7 @@ await test('gate: not set up means nobody gets in', async () => {
   assert.equal((await gate(req('/'), { ...env, ACCESS_TEAM: '' }, certsFetch))?.status, 503);
 });
 
-const doors = (...files) => execFileSync('node', ['scripts/merge-gate.mjs', '--doors', ...files], { encoding: 'utf8' }).trim();
+const doors = (...files) => execFileSync('node', ['scripts/doors.ts', ...files], { encoding: 'utf8' }).trim();
 
 await test('send back: a fix that touches checks, workflows or the baseline is not pushed', () => {
   assert.equal(doors('src/App.tsx', 'review/public/app.js'), '');

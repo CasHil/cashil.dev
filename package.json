@@ -10,23 +10,23 @@
   },
   "scripts": {
     "start": "vite",
-    "build": "node scripts/build-cv.mjs && tsc && vite build && vite build --ssr src/server/render.tsx --outDir dist-ssr && node scripts/prerender.mjs",
+    "build": "node scripts/build-cv.ts && tsc && vite build && node scripts/prerender.ts",
     "preview": "vite preview",
     "test": "vitest",
-    "lint:copy": "node scripts/lint-copy.js",
-    "lint:ratchet": "node scripts/lint-ratchet.mjs",
-    "mutate": "node scripts/mutate-changed.mjs",
-    "lint:deps": "depcruise src functions scripts proof --config .dependency-cruiser.cjs",
-    "lint:prose": "node scripts/lint-prose.mjs",
+    "lint:copy": "node scripts/lint-copy.ts",
+    "lint:ratchet": "node scripts/lint-ratchet.ts",
+    "mutate": "node scripts/mutate-changed.ts",
+    "lint:deps": "depcruise src functions scripts proof --config .dependency-cruiser.ts",
+    "lint:prose": "node scripts/lint-prose.ts",
     "lint:docs": "vale --glob=\"!{node_modules,dist,styles,.claude,.cursor,.vale-copy}/**\" .",
-    "build:cv": "node scripts/build-cv.mjs",
+    "build:cv": "node scripts/build-cv.ts",
     "audit:ux": "npx -y impeccable detect dist",
     "screenshot": "node scripts/screenshot.mjs",
-    "check:pages": "node scripts/page-check.mjs",
-    "check:deps": "node scripts/dependency-check.mjs",
-    "check": "node scripts/lint-ratchet.mjs && node scripts/dependency-check.mjs && pnpm run lint:deps && node scripts/lint-copy.js && node scripts/lint-prose.mjs && vitest run && node --test proof/tests.mjs review/tests.mjs && pnpm run build && node scripts/page-check.mjs",
+    "check:pages": "node scripts/page-check.ts",
+    "check:deps": "node scripts/dependency-check.ts",
+    "check": "node scripts/lint-ratchet.ts && node scripts/dependency-check.ts && pnpm run lint:deps && node scripts/lint-copy.ts && node scripts/lint-prose.ts && vitest run && node --test proof/tests.mjs review/tests.mjs && pnpm run build && node scripts/page-check.ts",
     "deploy": "wrangler pages deploy dist --project-name casperhildebrand",
-    "stats": "node scripts/stats.mjs"
+    "stats": "node scripts/stats.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
@@ -35,6 +35,7 @@
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
     "@types/node": "^26.6.5",
+    "@types/pngjs": "^6.0.5",
     "@types/react": "^18.3.31",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^6.1.2",
@@ -55,7 +56,8 @@
     "typescript": "^5.9.3",
     "vite": "^8.4.4",
     "vitest": "^4.1.12",
-    "wrangler": "^4.175.0"
+    "wrangler": "^4.175.0",
+    "zod": "^4.6.7"
   },
   "engines": {
     "node": ">=26"

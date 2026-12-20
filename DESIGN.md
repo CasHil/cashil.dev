@@ -112,7 +112,7 @@ The copy is Casper talking, not a résumé and not a brand.
 - **Rule** `#E6DEC9`: hairlines.
 - In dark mode the page is a darker indigo `#12112B` and text is cream.
 
-The CSS variables live in `src/index.css` as RGB channels so Tailwind opacity modifiers work. Tailwind's own palettes are switched off in `tailwind.config.js`: a colour that is not listed here does not exist.
+The CSS variables live in `src/index.css` as RGB channels so Tailwind opacity modifiers work. Tailwind's own palettes are switched off in `tailwind.config.ts`: a colour that is not listed here does not exist.
 
 ## Type
 
