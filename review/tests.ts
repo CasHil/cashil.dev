@@ -323,9 +323,9 @@ const decision = (payload: string): Promise<Response> => decide({ request: req('
 
 await test('a merge or send back without a repo is a bad request', async () => {
   for (const payload of ['{}', 'not json', JSON.stringify({ action: 'merge' })]) {
-    const answer = await decision(payload);
-    assert.equal(answer.status, 400);
-    assert.equal((await outcomeOf(answer)).ok, false);
+    const refusedReply = await decision(payload);
+    assert.equal(refusedReply.status, 400);
+    assert.equal((await outcomeOf(refusedReply)).ok, false);
   }
   const outside = await decision(JSON.stringify({ action: 'merge', repo: 'someone/else' }));
   assert.equal(outside.status, 409);
