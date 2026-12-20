@@ -305,3 +305,18 @@ test("the teaching role links to the lessons site", () => {
   const links = screen.getAllByRole("link", { name: /lessons, free online/i });
   expect(links[0]).toHaveAttribute("href", "https://informatica.cashil.dev");
 });
+
+test("the page bar's five labels shrink on phones under 420px so they fit on one line", async () => {
+  vi.resetModules();
+  const { default: FreshApp } = await import("./App");
+  localStorage.setItem("lang", "nl");
+  render(<FreshApp />);
+  const labels = [...document.querySelectorAll("header nav ul a")];
+  expect(labels.map((a) => a.textContent)).toEqual(["Overzicht", "Werk", "Projecten", "Opleiding", "CV"]);
+  for (const label of labels) {
+    expect([...label.classList]).toEqual(
+      expect.arrayContaining(["text-[13px]", "min-[420px]:text-[15px]", "px-0.5", "min-[420px]:px-1", "whitespace-nowrap"]),
+    );
+  }
+  localStorage.setItem("lang", "en");
+});

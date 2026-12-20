@@ -163,3 +163,9 @@ describe("the pager", () => {
     vi.runAllTimers();
   });
 });
+
+test("the pages lie in navigation order, the projects between work and education", async () => {
+  vi.resetModules();
+  const fresh = await import("./pager");
+  expect(fresh.ROUTES).toEqual(["/", "/work-experience", "/projects", "/education", "/cv"]);
+});
