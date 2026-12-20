@@ -94,9 +94,12 @@ async function shootNavigation(desktop: Page, phone: Page, base: string): Promis
   await phone.evaluate(() => window.scrollTo(0, 900));
   await settle(phone, 300);
   await phone.screenshot({ path: path.join(OUT, '22_mobile_scrolled.png') });
-  await phone.click('header button[aria-expanded]');
-  await settle(phone, 300);
-  await phone.screenshot({ path: path.join(OUT, '23_mobile_menu_open.png') });
+  const menu = phone.locator('header button[aria-expanded]');
+  if (await menu.isVisible()) {
+    await menu.click();
+    await settle(phone, 300);
+    await phone.screenshot({ path: path.join(OUT, '23_mobile_menu_open.png') });
+  }
   await phone.click('nav a[href="/education"]');
   await settle(phone, 700);
   await phone.screenshot({ path: path.join(OUT, '24_mobile_menu_followed.png') });
