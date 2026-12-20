@@ -9,7 +9,7 @@ const NONE = /^None[:.]\s*([^\n]+)/i;
 const NONE_EXAMPLE = 'None: <why nothing a visitor sees changes>';
 const KEYWORD = /^(?:when|then|and)\s+/i;
 
-interface Criterion {
+export interface Criterion {
   title: string;
   path: string | null;
   options: Partial<Record<PageOption, boolean>>;

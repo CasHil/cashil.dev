@@ -1,11 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCriteria, parseStep, ALLOW_MORE } from './criteria.ts';
-import { comment } from './comment.mjs';
-import { VIEWS, fileFor, resolveFile, slugFor } from './shoot.mjs';
+import { parseCriteria, parseStep, ALLOW_MORE, type Criterion, type Step } from './criteria.ts';
+import { comment } from './comment.ts';
+import { VIEWS, fileFor, resolveFile, slugFor } from './shoot.ts';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+
+function at<T>(items: T[], index: number): T {
+  const item = items[index];
+  assert.ok(item !== undefined);
+  return item;
+}
+
+function stepOf(source: string): Step {
+  const step = parseStep(source);
+  assert.ok(!('error' in step));
+  return step;
+}
+
+function errorOf(source: string): string {
+  const step = parseStep(source);
+  assert.ok('error' in step);
+  return step.error;
+}
+
+const errors = (criteria: Criterion[]): string[] => criteria.map((c) => c.error ?? '');
 
 const body = `## Summary
 
@@ -32,33 +52,35 @@ await test('reads titles, pages, options and steps, and stops at the next headin
   const { criteria, problems } = parseCriteria(body);
   assert.deepEqual(problems, []);
   assert.equal(criteria.length, 2);
-  assert.equal(criteria[0].title, 'The copy button confirms the copy');
-  assert.equal(criteria[0].path, '/');
-  assert.deepEqual(criteria[0].steps.map((s) => [s.verb, s.args]), [['click', ['Copy']], ['see', ['Copied']]]);
-  assert.equal(criteria[1].path, '/work-experience');
-  assert.deepEqual(criteria[1].options, { phone: true, nl: true });
-  assert.deepEqual(criteria[1].steps.map((s) => [s.verb, s.args]), [['scroll to', ['Werkervaring']], ['wait', [1000]]]);
-  assert.equal(criteria[1].error, null);
+  const first = at(criteria, 0);
+  const second = at(criteria, 1);
+  assert.equal(first.title, 'The copy button confirms the copy');
+  assert.equal(first.path, '/');
+  assert.deepEqual(first.steps.map((s) => [s.verb, s.args]), [['click', ['Copy']], ['see', ['Copied']]]);
+  assert.equal(second.path, '/work-experience');
+  assert.deepEqual(second.options, { phone: true, nl: true });
+  assert.deepEqual(second.steps.map((s) => [s.verb, s.args]), [['scroll to', ['Werkervaring']], ['wait', [1000]]]);
+  assert.equal(second.error, null);
 });
 
 await test('more than three criteria is a problem, unless the description allows it', () => {
   const many = '## Criteria\n' + [1, 2, 3, 4].map((n) => `${n}. C${n}\n   Page: /\n   - see "x"`).join('\n');
-  assert.match(parseCriteria(many).problems[0], /looks like two changes/);
+  assert.match(at(parseCriteria(many).problems, 0), /looks like two changes/);
   assert.deepEqual(parseCriteria(many + '\n' + ALLOW_MORE).problems, []);
 });
 
 await test('no section, or a section without numbered criteria, is a problem', () => {
   const { criteria, problems } = parseCriteria('## Summary\nx');
   assert.equal(criteria.length, 0);
-  assert.match(problems[0], /No "## Criteria"/);
-  assert.match(parseCriteria('## Criteria\n\nSee the tests.\n').problems[0], /no numbered criteria/);
+  assert.match(at(problems, 0), /No "## Criteria"/);
+  assert.match(at(parseCriteria('## Criteria\n\nSee the tests.\n').problems, 0), /no numbered criteria/);
 });
 
 await test('"None:" with a reason is a choice, not a problem, and the comment shows the reason', () => {
   const parsed = parseCriteria('## Criteria\n\nNone: nothing on the site changes.\n\n## Evidence\n');
   assert.deepEqual(parsed.problems, []);
   assert.equal(parsed.none, 'nothing on the site changes.');
-  const { markdown, ok } = comment(parsed, 'https://clips', 'https://preview', 'abcdef123');
+  const { markdown, ok } = comment({ ...parsed, criteria: [] }, 'https://clips', 'https://preview', 'abcdef123');
   assert.equal(ok, true);
   assert.match(markdown, /### No criteria\nNothing on the site changes\./);
 });
@@ -73,15 +95,16 @@ await test('a problem fails the comment even when every criterion holds', () => 
 
 await test('a broken criterion carries its error instead of failing the rest', () => {
   const { criteria } = parseCriteria('## Criteria\n1. A\n   - see "x"\n2. B\n   Page: /\n   - dance "x"\n3. C\n   Page: / (tablet)\n   - see "x"');
-  assert.match(criteria[0].error, /No "Page:"/);
-  assert.match(criteria[1].error, /Unknown step/);
-  assert.match(criteria[2].error, /Unknown page option "tablet"/);
+  const [noPage = '', unknownStep = '', unknownOption = ''] = errors(criteria);
+  assert.match(noPage, /No "Page:"/);
+  assert.match(unknownStep, /Unknown step/);
+  assert.match(unknownOption, /Unknown page option "tablet"/);
 });
 
 await test('steps need their text in quotes', () => {
-  assert.deepEqual(parseStep('type "hi" into "Search"').args, ['hi', 'Search']);
-  assert.match(parseStep('click Copy').error, /in quotes/);
-  assert.equal(parseStep('not see "Copied"').verb, 'not see');
+  assert.deepEqual(stepOf('type "hi" into "Search"').args, ['hi', 'Search']);
+  assert.match(errorOf('click Copy'), /in quotes/);
+  assert.equal(stepOf('not see "Copied"').verb, 'not see');
 });
 
 await test('the comment shows each clip and fails when one does not hold', () => {
@@ -110,25 +133,26 @@ await test('reads Given, When and Then as the page and the steps', () => {
    - Then see "Copied"
    - And not see "Error"
 `);
-  assert.equal(criteria[0].error, null);
-  assert.equal(criteria[0].path, '/');
-  assert.deepEqual(criteria[0].options, { phone: true, kept: true });
-  assert.deepEqual(criteria[0].steps.map((s) => [s.verb, s.args]), [['click', ['Copy']], ['see', ['Copied']], ['not see', ['Error']]]);
+  const first = at(criteria, 0);
+  assert.equal(first.error, null);
+  assert.equal(first.path, '/');
+  assert.deepEqual(first.options, { phone: true, kept: true });
+  assert.deepEqual(first.steps.map((s) => [s.verb, s.args]), [['click', ['Copy']], ['see', ['Copied']], ['not see', ['Error']]]);
 });
 
 await test('"see picture" names a picture by part of its file name, so picture-only changes get a criterion', () => {
-  const step = parseStep('Then see picture "blog-visual-dark"');
+  const step = stepOf('Then see picture "blog-visual-dark"');
   assert.equal(step.verb, 'see picture');
   assert.deepEqual(step.args, ['blog-visual-dark']);
-  assert.equal(parseStep('see "picture"').verb, 'see');
-  assert.match(parseStep('see picture blog').error, /in quotes/);
+  assert.equal(stepOf('see "picture"').verb, 'see');
+  assert.match(errorOf('see picture blog'), /in quotes/);
 });
 
 await test('shoot: a route names its screenshot by its words, hash routes included', () => {
   assert.equal(slugFor('/'), 'home');
   assert.equal(slugFor('/work-experience'), 'work-experience');
   assert.equal(slugFor('/#/mandelbrot'), 'mandelbrot');
-  assert.equal(fileFor(0, '/#/julia', VIEWS[2]), '01_julia_mobile_light.png');
+  assert.equal(fileFor(0, '/#/julia', at(VIEWS, 2)), '01_julia_mobile_light.png');
 });
 
 await test('shoot: a path finds its file, its .html or its folder index, and nothing outside dist', () => {
