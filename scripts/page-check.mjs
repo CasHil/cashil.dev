@@ -5,7 +5,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { preview } from "vite";
 
 const BUDGETS = JSON.parse(readFileSync("budgets.json", "utf8"));
-const ROUTES = ["/", "/work-experience", "/education", "/cv"];
+const ROUTES = ["/", "/work-experience", "/projects", "/education", "/cv"];
 const VARIANTS = [
   { lang: "en", dark: false, width: 1280 },
   { lang: "nl", dark: true, width: 1280 },

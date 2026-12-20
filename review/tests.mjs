@@ -584,3 +584,13 @@ await test('a summary over 50 words fails the card and says why, so a PR stays s
   assert.equal(verdict(pr(), held), 'ready');
   assert.deepEqual(card('CasHil/home', pr({ body: long }), null).problems, [longSummary(long)]);
 });
+
+await test('a PR stacked on another branch waits and cannot be merged until its base is main', async () => {
+  const stacked = { base: { ref: 'chore/below', repo: { default_branch: 'main' } } };
+  assert.equal(verdict(pr(stacked), held), 'waiting');
+  assert.equal(verdict(pr({ base: { ref: 'main', repo: { default_branch: 'main' } } }), held), 'ready');
+  const { api, calls } = fakeApi([pr(stacked)]);
+  const stackedMerge = await merge(api, { repo: 'CasHil/cashil.dev', number: 7, sha: 'abcdef1234' }, clips(held));
+  assert.deepEqual(stackedMerge, { ok: false, message: '#7 sits on chore/below, not main. Merge the PR below it first.' });
+  assert.ok(!calls.some((c) => c.startsWith('PUT')));
+});
