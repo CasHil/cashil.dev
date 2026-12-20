@@ -77,13 +77,13 @@ when the description is edited (without rebuilding):
    whatever shows the clips.
 2. `publish.sh <out-dir> <preview-url>` commits the GIFs and `results.json` to the
    orphan branch `proof-clips` under `pr-<n>/<sha>/`, then writes or updates one PR
-   comment (`comment.mjs`) that shows them by commit URL.
+   comment (`comment.ts`) that shows them by commit URL.
 
 Run it locally against `pnpm exec vite preview`:
 
 ```sh
 node proof/record.mjs http://localhost:4173 body.md /tmp/clips
-node --test proof/tests.mjs
+node --test proof/tests.ts
 ```
 
 ## Not yet
@@ -98,7 +98,7 @@ The swipe feed that reads `results.json` from `proof-clips` lives in
 
 `.github/workflows/proof.yml` is the same proof as a reusable workflow, for any
 site repo: it builds main and the PR, shoots the routes it is given with
-`proof/shoot.mjs` (desktop light and dark, phone light), writes the before/after
+`proof/shoot.ts` (desktop light and dark, phone light), writes the before/after
 comment with `scripts/proof-page.ts`, deploys the PR to its Cloudflare Pages
 project as `pr-<n>` and plays the criteria there against the live site. Its header
 shows the caller. Sites in the private home repo don't run it in Actions: they
