@@ -1,9 +1,6 @@
 {
   "functions/cv/[file].ts eslint(complexity)": 1,
   "proof/comment.mjs typescript(js-file)": 1,
-  "proof/criteria.mjs eslint(complexity)": 1,
-  "proof/criteria.mjs eslint(max-depth)": 1,
-  "proof/criteria.mjs typescript(js-file)": 1,
   "proof/record.mjs eslint(complexity)": 1,
   "proof/record.mjs eslint(max-depth)": 1,
   "proof/record.mjs typescript(js-file)": 1,

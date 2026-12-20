@@ -139,7 +139,7 @@ jobs:
           ROUTES: ${{ inputs.routes }}
         # The PR that moves a site into its own repo, or changes how it builds, has a
         # main that this build command can't build. Then there are no "before" shots,
-        # and proof-page.mjs says so at the top of the PR comment.
+        # and proof-page.ts says so at the top of the PR comment.
         run: |
           if ! bash -c "$BUILD"; then
             echo "::notice::main does not build with this PR's build command, so every view is shown as new."

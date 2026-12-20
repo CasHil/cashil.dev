@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseCriteria, parseStep, ALLOW_MORE } from './criteria.mjs';
+import { parseCriteria, parseStep, ALLOW_MORE } from './criteria.ts';
 import { comment } from './comment.mjs';
 import { VIEWS, fileFor, resolveFile, slugFor } from './shoot.mjs';
 import fs from 'node:fs';
