@@ -37,7 +37,7 @@ test("following the link to the page you are on still closes the menu", () => {
   expect(menu).toHaveAttribute("aria-expanded", "false");
 });
 
-test("the menu icon turns into a cross, and the theme row shows the icon of the theme it switches to", () => {
+test("the menu icon turns into a cross, and the theme button shows the icon of the theme it switches to", () => {
   const { menu } = openOn("/");
   const closedIcon = pathOf(menu);
   fireEvent.click(menu);
@@ -82,4 +82,52 @@ test("on desktop the sunflower pill sits on the current page, over a copy of the
 test("on the home page the pill sits on Overview", () => {
   const { container } = openOn("/");
   expect(container.querySelector<HTMLElement>("[data-nav-pill]")?.style.getPropertyValue("--at")).toBe("0");
+});
+
+test("the menu keeps three kinds apart: this site's pages in the nav, other sites in their own group, settings in theirs", () => {
+  const { container, menu } = openOn("/");
+  fireEvent.click(menu);
+  const nav = screen.getByRole("navigation", { name: "Main navigation" });
+  expect([...nav.querySelectorAll("a")].every((a) => a.getAttribute("href")?.startsWith("/"))).toBe(true);
+  expect(nav.querySelectorAll("button, [data-external-link]")).toHaveLength(0);
+  const otherSites = screen.getByRole("group", { name: "Other sites" });
+  const blog = otherSites.querySelector("a[data-external-link]");
+  assert.exists(blog);
+  expect(blog).toHaveAccessibleName("Blog (another site)");
+  expect(blog.querySelector("svg[aria-hidden='true']")).not.toBeNull();
+  expect(otherSites.querySelectorAll("button")).toHaveLength(0);
+  const settings = screen.getByRole("group", { name: "Settings" });
+  expect([...settings.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Nederlands", "Dark theme"]);
+  expect(settings.querySelectorAll("a")).toHaveLength(0);
+  expect(container.querySelectorAll("#site-menu [role=group]")).toHaveLength(2);
+});
+
+test("the current page is marked by weight and a quiet fill, with aria-current, and no decorative dot", () => {
+  const { menu } = openOn("/education");
+  fireEvent.click(menu);
+  const nav = screen.getByRole("navigation", { name: "Main navigation" });
+  const current = [...nav.querySelectorAll("a[aria-current=page]")];
+  expect(current.map((a) => a.textContent)).toEqual(["Education"]);
+  for (const link of nav.querySelectorAll("a")) {
+    expect(link.className).toContain("max-md:aria-[current=page]:font-extrabold");
+    expect(link.className).toContain("max-md:aria-[current=page]:bg-border-subtle");
+    expect(link.className).not.toMatch(/before:|after:|bg-accent/);
+  }
+  window.history.pushState({}, "", "/");
+});
+
+test("the Dutch menu names its groups and settings in Dutch", () => {
+  localStorage.setItem("lang", "nl");
+  window.history.pushState({}, "", "/");
+  render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Menu" }));
+  expect(screen.getByRole("group", { name: "Andere sites" })).toBeInTheDocument();
+  const settings = screen.getByRole("group", { name: "Instellingen" });
+  expect([...settings.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["English", "Donkere modus"]);
+  expect(screen.getByRole("button", { name: "Donkere modus aanzetten" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Donkere modus aanzetten" }));
+  expect(screen.getByRole("button", { name: "Lichte modus aanzetten" })).toHaveTextContent("Lichte modus");
+  document.documentElement.classList.remove("dark");
+  localStorage.setItem("theme", "light");
+  localStorage.setItem("lang", "en");
 });

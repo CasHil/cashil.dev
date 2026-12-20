@@ -88,13 +88,26 @@ async function closedProblems(page: Page, button: Locator): Promise<string[]> {
   return [...small, ...shown];
 }
 
+async function groupingProblems(page: Page): Promise<string[]> {
+  const mixed = await page.locator("#site-menu nav").locator("button, [data-external-link]").count();
+  const external = page.locator("#site-menu [role=group] a[data-external-link]");
+  const settings = page.locator("#site-menu [role=group]").filter({ has: page.locator("button") }).filter({ hasNot: page.locator("a") });
+  const dot = await page.locator("#site-menu nav a[aria-current=page]").evaluate((el) => getComputedStyle(el, "::before").content !== "none");
+  return [
+    ...(mixed > 0 ? ["the page list also holds settings or links to other sites; give each kind its own group"] : []),
+    ...((await external.count()) === 0 ? ["links to other sites are not in their own labelled group"] : []),
+    ...((await settings.count()) !== 1 ? ["language and theme are not in one labelled settings group of their own"] : []),
+    ...(dot ? ["the current page is marked with a decorative dot; use weight, aria-current and the quiet fill"] : []),
+  ];
+}
+
 async function openMenuProblems(page: Page): Promise<string[]> {
   const button = page.locator("header button[aria-expanded]");
   if (!(await button.isVisible())) return ["no visible menu button (header button[aria-expanded]) on a phone"];
   const problems = await closedProblems(page, button);
   await button.click();
   if ((await button.getAttribute("aria-expanded")) !== "true") problems.push("the menu button does not set aria-expanded=true");
-  problems.push(...(await rowProblems(page)));
+  problems.push(...(await rowProblems(page)), ...(await groupingProblems(page)));
   const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   problems.push(...violations.map((v) => `open phone menu: ${v.id} ${v.help}`));
   if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) problems.push("the open menu scrolls sideways");

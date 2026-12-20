@@ -15,4 +15,12 @@ export const enNav: NavTranslations = {
   // Stryker disable next-line all: static copy: the test runner loads translations once, so this mutant never reaches a test; App.test.tsx fails when it is emptied
   close: "Close",
   main: "Main navigation",
+  // Stryker disable next-line all: static copy: the test runner loads translations once, so this mutant never reaches a test; App.test.tsx fails when it is emptied
+  otherSites: "Other sites",
+  // Stryker disable next-line all: static copy: the test runner loads translations once, so this mutant never reaches a test; App.test.tsx fails when it is emptied
+  settings: "Settings",
+  // Stryker disable next-line all: static copy: the test runner loads translations once, so this mutant never reaches a test; App.test.tsx fails when it is emptied
+  dark: "Dark theme",
+  // Stryker disable next-line all: static copy: the test runner loads translations once, so this mutant never reaches a test; App.test.tsx fails when it is emptied
+  light: "Light theme",
 };

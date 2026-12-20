@@ -15,4 +15,12 @@ export const nlNav: NavTranslations = {
   close: "Sluiten",
   main: "Hoofdnavigatie",
   toLight: "Lichte modus aanzetten",
+  // Stryker disable next-line all: static copy: the test runner loads translations once, so this mutant never reaches a test; App.test.tsx fails when it is emptied
+  otherSites: "Andere sites",
+  // Stryker disable next-line all: static copy: the test runner loads translations once, so this mutant never reaches a test; App.test.tsx fails when it is emptied
+  settings: "Instellingen",
+  // Stryker disable next-line all: static copy: the test runner loads translations once, so this mutant never reaches a test; App.test.tsx fails when it is emptied
+  dark: "Donkere modus",
+  // Stryker disable next-line all: static copy: the test runner loads translations once, so this mutant never reaches a test; App.test.tsx fails when it is emptied
+  light: "Lichte modus",
 };

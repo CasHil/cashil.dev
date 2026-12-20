@@ -22,7 +22,7 @@ function MenuIcon({ open }: { open: boolean }) {
 
 function ThemeIcon({ isDark }: { isDark: boolean }) {
   return (
-    <svg className="h-5 w-5 max-md:order-first max-md:mr-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+    <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
       <path
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -36,10 +36,33 @@ function ThemeIcon({ isDark }: { isDark: boolean }) {
   );
 }
 
-function Preferences() {
-  const phoneRow =
-    "max-md:w-full max-md:min-h-[48px] max-md:px-0 max-md:text-lg max-md:text-text-primary max-md:border-t max-md:border-border-subtle max-md:rounded-none";
-  const utility = `inline-flex items-center gap-1 min-h-[44px] px-2 md:px-3 text-[15px] ${quiet} ${phoneRow}`;
+const groupHeading = "md:hidden pt-4 pb-1 text-sm font-semibold text-text-muted";
+const phoneGroup = "flex items-center max-md:flex-col max-md:items-stretch max-md:border-t max-md:border-border-subtle md:contents";
+
+function OtherSites() {
+  const { t } = useLanguage();
+  return (
+    <div role="group" aria-labelledby="menu-other-sites" data-menu-group="other-sites" className={phoneGroup}>
+      <p id="menu-other-sites" className={groupHeading}>
+        {t.nav.otherSites}
+      </p>
+      <a
+        href={BLOG_URL}
+        data-external-link
+        aria-label={`${t.nav.blog} ${t.nav.otherSite}`}
+        className={`inline-flex items-center gap-1 min-h-[44px] px-2 md:px-3 text-[15px] ${quiet} max-md:min-h-[48px] max-md:px-0 max-md:text-lg max-md:font-medium`}
+      >
+        {t.nav.blog}
+        <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
+          <path strokeLinecap="round" strokeLinejoin="round" d="M7 17L17 7M8 7h9v9" />
+        </svg>
+      </a>
+    </div>
+  );
+}
+
+function Settings() {
+  const setting = `inline-flex items-center gap-2 min-h-[44px] px-2 md:px-3 text-[15px] ${quiet} max-md:min-h-[48px] max-md:px-0 max-md:text-lg max-md:font-medium`;
   const { t, language, setLanguage } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
@@ -49,20 +72,24 @@ function Preferences() {
       : ({ code: "en", label: "English" } as const);
 
   return (
-    <div className="flex items-center -mr-3 max-md:flex-col max-md:items-stretch max-md:mr-0">
-      <a href={BLOG_URL} data-external-link aria-label={`${t.nav.blog} ${t.nav.otherSite}`} className={utility}>
-        {t.nav.blog}
-        <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M7 17L17 7M8 7h9v9" />
-        </svg>
-      </a>
-      <button type="button" lang={other.code} onClick={() => setLanguage(other.code)} className={utility}>
-        {other.label}
-      </button>
-      <button type="button" onClick={toggleTheme} className={`${utility} md:justify-center md:h-11 md:w-11 md:px-0`}>
-        <span className="md:sr-only">{isDark ? t.nav.toLight : t.nav.toDark}</span>
-        <ThemeIcon isDark={isDark} />
-      </button>
+    <div role="group" aria-labelledby="menu-settings" data-menu-group="settings" className={`${phoneGroup} max-md:pb-1`}>
+      <p id="menu-settings" className={groupHeading}>
+        {t.nav.settings}
+      </p>
+      <div className="flex items-center gap-x-8 md:contents">
+        <button type="button" lang={other.code} onClick={() => setLanguage(other.code)} className={setting}>
+          {other.label}
+        </button>
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={isDark ? t.nav.toLight : t.nav.toDark}
+          className={`${setting} md:justify-center md:h-11 md:w-11 md:px-0`}
+        >
+          <ThemeIcon isDark={isDark} />
+          <span className="md:sr-only">{isDark ? t.nav.light : t.nav.dark}</span>
+        </button>
+      </div>
     </div>
   );
 }
@@ -71,7 +98,7 @@ function Preferences() {
 const matchesOnlyItself = (to: string) => to === "/";
 
 function PageLinks({ onFollow }: { onFollow: () => void }) {
-  const navItemClass = `${navLabel} max-md:justify-start max-md:min-h-[48px] max-md:px-0 max-md:text-lg max-md:text-text-primary max-md:aria-[current=page]:font-extrabold max-md:aria-[current=page]:before:mr-2.5 max-md:aria-[current=page]:before:h-2.5 max-md:aria-[current=page]:before:w-2.5 max-md:aria-[current=page]:before:rounded-full max-md:aria-[current=page]:before:bg-accent max-md:aria-[current=page]:before:content-[''] rounded-full md:text-text-secondary md:hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand touch-manipulation`;
+  const navItemClass = `${navLabel} max-md:justify-start max-md:min-h-[48px] max-md:-mx-3 max-md:px-3 max-md:text-lg max-md:text-text-primary max-md:aria-[current=page]:font-extrabold max-md:aria-[current=page]:bg-border-subtle rounded-full md:text-text-secondary md:hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand touch-manipulation`;
   const { t } = useLanguage();
   const { pathname } = useLocation();
   const labels: Record<string, string> = {
@@ -90,7 +117,7 @@ function PageLinks({ onFollow }: { onFollow: () => void }) {
         {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari drops list semantics from a list without bullets */}
         <ul role="list" className="md:grid md:grid-cols-[repeat(var(--count),minmax(0,1fr))]">
           {navItems.map((item) => (
-            <li key={item.to} className="max-md:border-t max-md:border-border-subtle">
+            <li key={item.to}>
               <NavLink to={item.to} end={matchesOnlyItself(item.to)} onClick={onFollow} className={navItemClass}>
                 {item.label}
               </NavLink>
@@ -159,10 +186,13 @@ export default function Masthead() {
           id="site-menu"
           data-menu
           data-open={open}
-          className="max-md:basis-full max-md:max-h-[calc(100dvh-4rem)] max-md:overflow-y-auto max-md:pt-2 max-md:pb-2 md:contents"
+          className="max-md:basis-full max-md:-mx-3 max-md:px-3 max-md:max-h-[calc(100dvh-4rem)] max-md:overflow-y-auto max-md:pt-1 max-md:pb-2 md:contents"
         >
           <PageLinks onFollow={() => setOpenAt(null)} />
-          <Preferences />
+          <div className="flex items-center -mr-3 max-md:flex-col max-md:items-stretch max-md:mr-0">
+            <OtherSites />
+            <Settings />
+          </div>
         </div>
       </div>
     </header>
