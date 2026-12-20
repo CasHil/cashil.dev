@@ -1,6 +1,6 @@
-import { feed, github } from './lib/feed.js';
-import { kvStore } from './lib/kv.js';
-import { announce, vapidHeaders } from './lib/push.js';
+import { feed, github } from './lib/feed.ts';
+import { kvStore } from './lib/kv.ts';
+import { announce, vapidHeaders } from './lib/push.ts';
 
 const { CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account, REVIEW_GITHUB_TOKEN: githubToken } = process.env;
 const kv = await kvStore({ account, token });

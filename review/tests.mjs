@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { emailList, reviewer } from './lib/access.js';
-import { gate } from './lib/gate.js';
+import { emailList, reviewer } from './lib/access.ts';
+import { gate } from './lib/gate.ts';
 import { changesManifest } from '../scripts/proof-changes.ts';
 import { changedAgain, pixelDiff } from '../scripts/proof-diff.ts';
 import { buildId, isNewBuild } from './public/update.js';
@@ -11,9 +11,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
-import { kvStore, withPushBinding } from './lib/kv.js';
-import { announce, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.js';
-import { card, checksFailed, feed, merge, refusal, sendBack, summary, verdict } from './lib/feed.js';
+import { kvStore, withPushBinding } from './lib/kv.ts';
+import { announce, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.ts';
+import { card, checksFailed, feed, merge, refusal, sendBack, summary, verdict } from './lib/feed.ts';
 
 const TEAM = 'cashil';
 const AUD = 'aud-123';
@@ -170,6 +170,14 @@ await test('cards show the before/after pairs only when the preview is this comm
   assert.deepEqual((await feed(api, preview({ 'sha.txt': 'older', 'changes.json': pairs })))[0].shots, []);
   assert.deepEqual((await feed(api, preview({ 'sha.txt': 'abcdef1234' })))[0].shots, []);
   assert.deepEqual((await feed(api, preview({})))[0].shots, []);
+});
+
+const broken = async (url) => (url.endsWith('/results.json') ? Response.json({ criteria: 'nope' }) : new Response(null, { status: 404 }));
+
+await test('a malformed proof file or PR leaves the rest of the feed standing', async () => {
+  assert.deepEqual((await feed(fakeApi([pr()]).api, broken)).map((c) => c.state), ['waiting']);
+  const odd = fakeApi([pr({ number: 1 }), { number: 2 }]);
+  assert.deepEqual((await feed(odd.api, clips(held))).map((c) => c.number), [1]);
 });
 
 await test('home PRs have no clips and are ready when GitHub says clean', async () => {
