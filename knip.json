@@ -4,10 +4,10 @@
     "scripts/merge-gate.ts",
     "scripts/strip-comments.ts",
     "scripts/site-data.ts",
-    "review/functions/**/*.js",
-    "review/public/app.js",
-    "review/public/sw.js"
+    "review/functions/**/*.ts",
+    "review/site/app.ts",
+    "review/site/worker/sw.ts"
   ],
   "ignoreBinaries": ["vale", "tectonic", "ffmpeg"],
-  "ignore": ["review/public/style.css"]
+  "ignore": ["review/site/style.css"]
 }

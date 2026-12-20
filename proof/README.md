@@ -71,7 +71,7 @@ the reason. Captions are CSS, so `see` and `not see` never match them.
 The `clips` job in `.github/workflows/ci.yml` runs after the preview deploy, and again
 when the description is edited (without rebuilding):
 
-1. `record.mjs <preview-url> <body-file> <out-dir> [<main-url>]` plays each criterion with
+1. `record.ts <preview-url> <body-file> <out-dir> [<main-url>]` plays each criterion with
    Playwright, records a video, trims it to start once the page has loaded and turns
    it into a GIF (12 fps, 720 px wide). It writes `results.json` (`criteria`, `problems`, `none`), the contract with
    whatever shows the clips.
@@ -82,7 +82,7 @@ when the description is edited (without rebuilding):
 Run it locally against `pnpm exec vite preview`:
 
 ```sh
-node proof/record.mjs http://localhost:4173 body.md /tmp/clips
+node proof/record.ts http://localhost:4173 body.md /tmp/clips
 node --test proof/tests.ts
 ```
 
