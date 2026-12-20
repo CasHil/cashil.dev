@@ -299,7 +299,22 @@
   animation-delay: -2.5s;
 }
 
+/* The copy button's label slides in when it changes to "Copied" and back. */
+@keyframes label-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+.label-in {
+  display: inline-block;
+  animation: label-in 200ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .label-in {
+    animation: none;
+  }
+
   .swap-picture {
     animation: none;
     opacity: 0;

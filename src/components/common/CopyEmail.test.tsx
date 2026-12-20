@@ -1,0 +1,38 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { LanguageProvider } from "../../context/LanguageContext";
+import CopyEmail from "./CopyEmail";
+import { EMAIL } from "./links";
+
+function renderButton() {
+  return render(
+    <LanguageProvider>
+      <CopyEmail />
+    </LanguageProvider>,
+  );
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+test("the copy button says Copied, then goes back to Copy two seconds later", async () => {
+  vi.useFakeTimers();
+  const writeText = vi.fn<(text: string) => Promise<void>>(async () => undefined);
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  renderButton();
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button"));
+  });
+  expect(writeText).toHaveBeenCalledWith(EMAIL);
+  expect(screen.getByRole("status").textContent).toBe("Copied");
+  expect(screen.queryByText("Copy")).toBeNull();
+  await act(async () => {
+    vi.advanceTimersByTime(1999);
+  });
+  expect(screen.getByRole("status").textContent).toBe("Copied");
+  await act(async () => {
+    vi.advanceTimersByTime(1);
+  });
+  expect(screen.getByRole("status").textContent).toBe("");
+  expect(screen.getByText("Copy")).toBeTruthy();
+});

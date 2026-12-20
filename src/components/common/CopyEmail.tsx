@@ -4,6 +4,7 @@ import { EMAIL } from "./links";
 
 const copyIcon = "M9 9h10v10H9zM5 15V5h10";
 const checkIcon = "M5 12.5l4.5 4.5L19 7.5";
+const COPIED_FOR_MS = 2000;
 
 export default function CopyEmail() {
   const { t } = useLanguage();
@@ -19,20 +20,13 @@ export default function CopyEmail() {
     }
     window.clearTimeout(timer.current);
     setCopied(true);
-  }
-
-  function leave() {
-    if (!copied) return;
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setCopied(false), 600);
+    timer.current = window.setTimeout(() => setCopied(false), COPIED_FOR_MS);
   }
 
   return (
     <button
       type="button"
       onClick={copy}
-      onPointerLeave={leave}
-      onBlur={leave}
       className="group inline-flex items-center gap-3 min-h-[44px] text-left rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
     >
       <span className="text-lg sm:text-xl font-semibold text-text-primary underline decoration-2 underline-offset-4 decoration-text-primary/30 dark:decoration-accent group-hover:decoration-text-primary transition-colors">
@@ -48,7 +42,7 @@ export default function CopyEmail() {
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className={`absolute inset-0 h-5 w-5 transition-opacity duration-100 ${copied ? "opacity-0" : "opacity-100"}`}
+            className={`absolute inset-0 h-5 w-5 transition-opacity duration-200 ${copied ? "opacity-0" : "opacity-100"}`}
           >
             <path d={copyIcon} />
           </svg>
@@ -59,21 +53,13 @@ export default function CopyEmail() {
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className={`absolute inset-0 h-5 w-5 text-text-primary transition-opacity duration-100 ${copied ? "opacity-100" : "opacity-0"}`}
+            className={`absolute inset-0 h-5 w-5 text-text-primary transition-opacity duration-200 ${copied ? "opacity-100" : "opacity-0"}`}
           >
             <path d={checkIcon} />
           </svg>
         </span>
-        <span className="relative">
-          <span className={`transition-opacity duration-100 ${copied ? "opacity-0" : "opacity-100"}`}>
-            {t.contact.copyHint}
-          </span>
-          <span
-            aria-hidden="true"
-            className={`absolute left-0 top-0 whitespace-nowrap text-text-primary transition-opacity duration-100 ${copied ? "opacity-100" : "opacity-0"}`}
-          >
-            {t.contact.copied}
-          </span>
+        <span key={copied ? "copied" : "copy"} className={`label-in ${copied ? "text-text-primary" : ""}`}>
+          {copied ? t.contact.copied : t.contact.copyHint}
         </span>
       </span>
       <output className="sr-only">
