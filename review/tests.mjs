@@ -6,7 +6,7 @@ import { gate } from './lib/gate.js';
 import { changesManifest } from '../scripts/proof-changes.mjs';
 import { changedAgain, pixelDiff } from '../scripts/proof-diff.mjs';
 import { buildId, isNewBuild } from './public/update.js';
-import { inBackground, keyOf, loadCards, sendAway } from './public/actions.js';
+import { inBackground, keyOf, loadCards, sendAway, within } from './public/actions.js';
 import { onRequestGet as cardRoute } from './functions/api/prs/[number].js';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -482,6 +482,9 @@ await test('the deploy config binds the push store, because wrangler.json overri
   assert.deepEqual(withPushBinding(bound, 'def456').kv_namespaces, [{ binding: 'PUSH', id: 'def456' }]);
 });
 
+const offlineServer = async () => {
+  throw new TypeError('Failed to fetch');
+};
 const listed = [{ repo: 'CasHil/cashil.dev', number: 1 }, { repo: 'CasHil/home', number: 2 }, { repo: 'CasHil/blog', number: 3 }, { repo: 'CasHil/x', number: 4 }];
 const cardsById = { 1: { number: 1, state: 'waiting' }, 2: { number: 2, state: 'ready' }, 3: { number: 3, state: 'draft' } };
 const cardServer = (listStatus = 200) => async (url) => {
@@ -491,8 +494,22 @@ const cardServer = (listStatus = 200) => async (url) => {
 };
 
 await test('the app loads each card on its own, drops drafts and broken cards, ready first', async () => {
-  assert.deepEqual((await loadCards(cardServer())).cards.map((c) => c.number), [2, 1]);
-  assert.deepEqual(await loadCards(cardServer(503)), { status: 503, cards: null });
+  const progress = [];
+  const loaded = await loadCards(cardServer(), (done, total) => progress.push(`${done}/${total}`));
+  assert.deepEqual(loaded.cards.map((c) => c.number), [2, 1]);
+  assert.equal(loaded.missing, 1);
+  assert.deepEqual(progress, ['0/4', '1/4', '2/4', '3/4', '4/4']);
+  assert.deepEqual(await loadCards(cardServer(503)), { status: 503, cards: null, missing: 0 });
+  assert.deepEqual(await loadCards(offlineServer), { status: 0, cards: null, missing: 0 });
+});
+
+await test('every request the app makes has a time limit, so a stuck one cannot hang the feed', async () => {
+  const signals = [];
+  await loadCards(async (url, init) => {
+    signals.push(init?.signal instanceof AbortSignal);
+    return cardServer()(url);
+  });
+  assert.deepEqual(signals, [true, true, true, true, true]);
 });
 
 await test('one card is one request set, and only for Casper\'s repos', async () => {
@@ -507,8 +524,29 @@ await test('one card is one request set, and only for Casper\'s repos', async ()
 });
 
 const unavailable = async () => new Response('Service Unavailable\n', { status: 503 });
+const notJson = async () => new Response('not json', { status: 200 });
+const stuckPreview = async (url, init) => {
+  assert.ok(init?.signal instanceof AbortSignal);
+  throw new DOMException('The operation timed out.', 'TimeoutError');
+};
 
 await test('a GitHub page that is not JSON leaves that one PR out instead of breaking the feed', async () => {
   assert.deepEqual(await github('t', unavailable)('CasHil/cashil.dev', '/pulls/7'), { ok: false, status: 503, data: null, needs: null });
   assert.equal(await cardFor(github('t', unavailable), { repo: 'CasHil/cashil.dev', number: 7 }), null);
+});
+
+await test('a preview or proof host that times out still gives the card, without clips or pictures', async () => {
+  const { api } = fakeApi([pr()]);
+  const stuck = await cardFor(api, { repo: 'CasHil/cashil.dev', number: 7 }, stuckPreview);
+  assert.equal(stuck.number, 7);
+  assert.deepEqual(stuck.shots, []);
+  const garbled = await cardFor(api, { repo: 'CasHil/cashil.dev', number: 7 }, notJson);
+  assert.equal(garbled.number, 7);
+  assert.equal(garbled.state, 'waiting');
+});
+
+await test('the notification prompt can never hold the feed back', async () => {
+  assert.equal(await within(new Promise(() => {}), 10), null);
+  assert.equal(await within(Promise.reject(new Error('denied')), 10), null);
+  assert.equal(await within(Promise.resolve('ask'), 10), 'ask');
 });

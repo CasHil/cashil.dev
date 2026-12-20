@@ -4,6 +4,7 @@ const OWN_REPO = new RegExp(`^${OWNER}/(?!\\.\\.?$)[\\w.-]+$`);
 const OPEN_PRS = `/search/issues?per_page=100&q=${encodeURIComponent(`is:pr is:open archived:false user:${OWNER}`)}`;
 const RANK = ['ready', 'waiting', 'failing'];
 const NO_CLIPS = { problems: [], none: null, criteria: [] };
+const UPSTREAM_TIMEOUT_MS = 8000;
 const FAILED = new Set(['failure', 'cancelled', 'timed_out', 'action_required', 'startup_failure']);
 
 function clipsDir(pr) {
@@ -83,6 +84,7 @@ export function card(repo, pr, proof, shots = []) {
 export function github(token, fetcher = fetch) {
   return async (repo, path, init = {}) => {
     const response = await fetcher(`https://api.github.com${repo ? `/repos/${repo}` : ''}${path}`, {
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
       ...init,
       headers: {
         accept: 'application/vnd.github+json',
@@ -99,7 +101,7 @@ export function github(token, fetcher = fetch) {
 async function proofOf(repo, pr, fetcher) {
   if (repo !== SITE) return NO_CLIPS;
   const response = await fetcher(`${clipsDir(pr)}/results.json`);
-  return response.ok ? response.json() : null;
+  return response.ok ? response.json().catch(() => null) : null;
 }
 
 async function shotsOf(repo, pr, fetcher) {
@@ -117,13 +119,20 @@ async function shotsOf(repo, pr, fetcher) {
   }));
 }
 
+const UNREACHABLE = () => new Response(null, { status: 504 });
+
+function patient(fetcher) {
+  return (url) => fetcher(url, { signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) }).catch(UNREACHABLE);
+}
+
 export async function cardFor(api, { repo, number }, fetcher = fetch) {
   if (!OWN_REPO.test(repo)) return null;
+  const proofFetch = patient(fetcher);
   const pr = (await api(repo, `/pulls/${number}`)).data;
   if (!pr?.head?.sha) return null;
   const [proof, shots, checks] = await Promise.all([
-    proofOf(repo, pr, fetcher),
-    shotsOf(repo, pr, fetcher),
+    proofOf(repo, pr, proofFetch),
+    shotsOf(repo, pr, proofFetch),
     api(repo, `/actions/runs?head_sha=${pr.head.sha}&per_page=100`),
   ]);
   const jobsOf = async (id) => (await api(repo, `/actions/runs/${id}/jobs?filter=latest&per_page=100`)).data?.jobs ?? [];

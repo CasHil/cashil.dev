@@ -1,4 +1,4 @@
-import { inBackground, keyOf, loadCards, sendAway } from './actions.js';
+import { inBackground, keyOf, loadCards, within, sendAway } from './actions.js';
 import { buildId, isNewBuild } from './update.js';
 
 const SWIPE = 110;
@@ -326,14 +326,26 @@ async function notifications() {
   return Notification.permission === 'default' && localStorage.getItem('push') !== 'no' ? askCard(registration) : null;
 }
 
+function showProgress(done, total) {
+  const note = feedEl.querySelector('.skeleton .loading');
+  if (note) note.textContent = total === 0 ? 'No open PRs' : `Loaded ${done} of ${total} PRs`;
+}
+
+function failedText(status) {
+  return status ? `GitHub or the login answered ${status}. Reopen the app to try again.` : 'The connection failed or took too long. Reopen the app to try again.';
+}
+
+const ASK_WAIT_MS = 3000;
+
 async function load() {
-  const [{ status, cards: prs }, ask] = await Promise.all([loadCards((url) => fetch(url)), notifications().catch(() => null)]);
+  const [{ status, cards: prs, missing }, ask] = await Promise.all([loadCards((url, init) => fetch(url, init), showProgress), within(notifications(), ASK_WAIT_MS)]);
   if (!prs) {
-    feedEl.replaceChildren(message('Could not load the PRs', `GitHub or the login answered ${status}. Reopen the app to try again.`));
+    feedEl.replaceChildren(message('Could not load the PRs', failedText(status)));
     return;
   }
   const open = prs.filter((pr) => !pending.has(keyOf(pr)));
-  feedEl.replaceChildren(...(ask ? [ask] : []), ...open.map((pr, i) => card(pr, i, open.length)));
+  const gap = missing ? [message(`${missing} PR${missing === 1 ? '' : 's'} did not load`, 'GitHub took too long or answered with an error. Reopen the app to try again.')] : [];
+  feedEl.replaceChildren(...(ask ? [ask] : []), ...open.map((pr, i) => card(pr, i, open.length)), ...gap);
   emptyCheck();
 }
 
