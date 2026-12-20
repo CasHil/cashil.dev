@@ -1,8 +1,8 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
-    "scripts/merge-gate.mjs",
-    "scripts/strip-comments.mjs",
+    "scripts/merge-gate.ts",
+    "scripts/strip-comments.ts",
     "scripts/site-data.ts",
     "review/functions/**/*.js",
     "review/public/app.js",

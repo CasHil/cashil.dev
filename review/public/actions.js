@@ -18,6 +18,26 @@ export function sendAway(setAside, run) {
 
 const RANK = ['ready', 'waiting', 'failing'];
 
+function stackOf(card, byHead) {
+  const chain = [card];
+  for (let below = byHead.get(`${card.repo}:${card.base}`); below && !chain.includes(below); below = byHead.get(`${below.repo}:${below.base}`)) chain.unshift(below);
+  return chain;
+}
+
+export function inStackOrder(cards) {
+  const byHead = new Map(cards.filter((c) => c.head).map((c) => [`${c.repo}:${c.head}`, c]));
+  const root = new Map(cards.map((c) => [c, stackOf(c, byHead)[0]]));
+  const groups = Map.groupBy(cards, (c) => root.get(c));
+  const placed = new Set();
+  return cards.flatMap((c) => {
+    const group = groups.get(root.get(c));
+    if (placed.has(group)) return [];
+    placed.add(group);
+    const ordered = group.toSorted((a, b) => stackOf(a, byHead).length - stackOf(b, byHead).length);
+    return group.length > 1 ? ordered.map((member, i) => ({ ...member, stack: { at: i + 1, of: group.length } })) : ordered;
+  });
+}
+
 export function within(promise, ms, fallback = null) {
   return Promise.race([promise.catch(() => fallback), new Promise((resolve) => setTimeout(() => resolve(fallback), ms))]);
 }
@@ -43,5 +63,6 @@ export async function loadCards(fetcher, onProgress = () => {}) {
     return loaded;
   }));
   const missing = cards.filter((c) => !c).length;
-  return { status: list.status, cards: cards.filter((c) => c && c.state !== 'draft').toSorted((a, b) => RANK.indexOf(a.state) - RANK.indexOf(b.state)), missing };
+  const ranked = cards.filter((c) => c && c.state !== 'draft').toSorted((a, b) => RANK.indexOf(a.state) - RANK.indexOf(b.state));
+  return { status: list.status, cards: inStackOrder(ranked), missing };
 }

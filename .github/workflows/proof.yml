@@ -139,14 +139,14 @@ jobs:
           ROUTES: ${{ inputs.routes }}
         # The PR that moves a site into its own repo, or changes how it builds, has a
         # main that this build command can't build. Then there are no "before" shots,
-        # and proof-page.mjs says so at the top of the PR comment.
+        # and proof-page.ts says so at the top of the PR comment.
         run: |
           if ! bash -c "$BUILD"; then
             echo "::notice::main does not build with this PR's build command, so every view is shown as new."
             exit 0
           fi
-          node "$TOOLS/proof/shoot.mjs" "$DIST" "$ROUTES" "$SHOTS/before"
-          node "$TOOLS/proof/shoot.mjs" "$DIST" "$ROUTES" "$SHOTS/before-2"
+          node "$TOOLS/proof/shoot.ts" "$DIST" "$ROUTES" "$SHOTS/before"
+          node "$TOOLS/proof/shoot.ts" "$DIST" "$ROUTES" "$SHOTS/before-2"
 
       - name: Build and shoot this PR
         working-directory: site/${{ inputs.working-directory }}
@@ -158,9 +158,9 @@ jobs:
           SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           bash -c "$BUILD"
-          node "$TOOLS/proof/shoot.mjs" "$DIST" "$ROUTES" "$SHOTS/after"
-          node "$TOOLS/proof/shoot.mjs" "$DIST" "$ROUTES" "$SHOTS/after-2"
-          PROOF_AFTER="$SHOTS/after" PROOF_OUT="$PWD/$DIST/_proof" node "$TOOLS/scripts/proof-page.mjs" \
+          node "$TOOLS/proof/shoot.ts" "$DIST" "$ROUTES" "$SHOTS/after"
+          node "$TOOLS/proof/shoot.ts" "$DIST" "$ROUTES" "$SHOTS/after-2"
+          PROOF_AFTER="$SHOTS/after" PROOF_OUT="$PWD/$DIST/_proof" node "$TOOLS/scripts/proof-page.ts" \
             "PR #$PR at ${SHA:0:7}" "$SHOTS/before" "$SHOTS/comment.md" "$SHOTS/before-2" "$SHOTS/after-2"
           # The clips job checks this to know the preview is this commit.
           echo "$SHA" > "$DIST/_proof/sha.txt"

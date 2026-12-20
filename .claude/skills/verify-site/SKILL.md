@@ -14,7 +14,7 @@ A green test run says the code does what the tests ask. This says the page looks
 
 ## Drive
 
-`scripts/screenshot.mjs` captures every route on desktop (1280px, light and dark), on a 390px phone, and in Dutch on a 360px phone, plus the header and the phone navigation mid-slide. If your change touches something it does not capture, add that capture to the script in the same change, so the next agent gets it for free.
+`scripts/screenshot.ts` captures every route on desktop (1280px, light and dark), on a 390px phone, and in Dutch on a 360px phone, plus the header and the phone navigation mid-slide. If your change touches something it does not capture, add that capture to the script in the same change, so the next agent gets it for free.
 
 What to look at, per feature:
 

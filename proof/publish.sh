@@ -40,7 +40,7 @@ commit=$(git -C "$work" rev-parse HEAD)
 base="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$commit/$dir"
 
 set +e
-body=$(node "$here/comment.mjs" "$clips/results.json" "$base" "$preview" "$SHA")
+body=$(node "$here/comment.ts" "$clips/results.json" "$base" "$preview" "$SHA")
 held=$?
 set -e
 

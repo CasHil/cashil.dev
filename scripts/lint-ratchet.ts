@@ -1,9 +1,15 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
-import { crapFindings } from "./crap.mjs";
-import { unusedCode } from "./knip.mjs";
+import { readFileSync, writeFileSync, existsSync, globSync } from "node:fs";
+import { z } from "zod";
+import { crapFindings } from "./crap.ts";
+import { oxlintReport, type Finding } from "./findings.ts";
+import { unusedCode } from "./knip.ts";
 
 const BASELINE = "lint/baseline.json";
+const jscpdFile = z.object({ name: z.string(), start: z.number() });
+const jscpdReport = z.object({
+  duplicates: z.array(z.object({ firstFile: jscpdFile, secondFile: jscpdFile, lines: z.number() })),
+});
 const update = process.argv.includes("--update");
 
 const run = spawnSync("pnpm", ["exec", "oxlint", "--type-aware", "-f", "json", "."], {
@@ -14,26 +20,45 @@ if (!run.stdout) {
   console.error(run.stderr || "oxlint printed nothing");
   process.exit(2);
 }
-const { diagnostics } = JSON.parse(run.stdout);
-diagnostics.push(...duplicates(), ...strictTypes(), ...crapFindings(), ...unusedCode());
+const { diagnostics } = oxlintReport.parse(JSON.parse(run.stdout));
+diagnostics.push(...duplicates(), ...strictTypes(), ...crapFindings(), ...unusedCode(), ...javaScriptFiles());
 
-function strictTypes() {
-  const check = spawnSync("pnpm", ["exec", "tsc", "-p", "tsconfig.strict.json", "--pretty", "false"], {
-    encoding: "utf8",
-    maxBuffer: 64 * 1024 * 1024,
-  });
-  const help =
-    "WHY: tsconfig.strict.json turns on the checks that catch undefined values, missing returns and loose optional props before a visitor does. FIX: handle the undefined case (an early return, a default, a guard), never a cast or `!`.";
-  return [...check.stdout.matchAll(/^(.+?)\((\d+),\d+\): error (TS\d+): (.*)$/gm)].map(([, filename, line, code, message]) => ({
-    filename,
-    code: `tsc(${code})`,
-    message,
-    help,
-    labels: [{ span: { line: Number(line) } }],
-  }));
+function typeProjects(): string[] {
+  const folders = globSync("**/tsconfig.json", { exclude: (path) => path.includes("node_modules") }).filter(
+    (path) => path !== "tsconfig.json",
+  );
+  return ["tsconfig.strict.json", ...folders.toSorted()];
 }
 
-function duplicates() {
+function strictTypes(): Finding[] {
+  const help =
+    "WHY: tsconfig.strict.json turns on the checks that catch undefined values, missing returns and loose optional props before a visitor does. FIX: handle the undefined case (an early return, a default, a guard), never a cast or `!`.";
+  return typeProjects().flatMap((project) => {
+    const check = spawnSync("pnpm", ["exec", "tsc", "-p", project, "--pretty", "false"], {
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    return [...check.stdout.matchAll(/^(.+?)\((\d+),\d+\): error (TS\d+): (.*)$/gm)].map(([, filename = "", line, code = "", message = ""]) => ({
+      filename,
+      code: `tsc(${code})`,
+      message,
+      help,
+      labels: [{ span: { line: Number(line) } }],
+    }));
+  });
+}
+
+function javaScriptFiles(): Finding[] {
+  const files = spawnSync("git", ["ls-files", "*.js", "*.mjs", "*.cjs", "*.jsx"], { encoding: "utf8" }).stdout;
+  const help =
+    "WHY: the tooling is TypeScript, so the strict checks and the no-cast rules see every file. FIX: rename it to .ts (Node 26 runs .ts directly; erasable syntax only, `import type` for types, `.ts` in import paths) and type it.";
+  return files
+    .split("\n")
+    .filter(Boolean)
+    .map((filename) => ({ filename, code: "typescript(js-file)", message: "a JavaScript file", help, labels: [{ span: { line: 1 } }] }));
+}
+
+function duplicates(): Finding[] {
   const report = "node_modules/.cache/jscpd/jscpd-report.json";
   const scan = spawnSync("pnpm", ["exec", "jscpd", "."], { encoding: "utf8" });
   if (scan.status !== 0 || !existsSync(report)) {
@@ -42,11 +67,11 @@ function duplicates() {
   }
   const help =
     "WHY: a copy drifts from its original, and the next fix lands in only one of them. FIX: extract the shared part into one function, component or test helper and call it from both places.";
-  return JSON.parse(readFileSync(report, "utf8")).duplicates.flatMap(({ firstFile, secondFile, lines }) =>
+  return jscpdReport.parse(JSON.parse(readFileSync(report, "utf8"))).duplicates.flatMap(({ firstFile, secondFile, lines }) =>
     [
       [firstFile, secondFile],
       [secondFile, firstFile],
-    ].map(([here, there]) => ({
+    ].map(([here = firstFile, there = secondFile]) => ({
       filename: here.name,
       code: "jscpd(duplicate)",
       message: `${lines} lines duplicated in ${there.name}:${there.start}`,
@@ -56,7 +81,7 @@ function duplicates() {
   );
 }
 
-const counts = {};
+const counts: Record<string, number> = {};
 for (const d of diagnostics) {
   const key = `${d.filename} ${d.code}`;
   counts[key] = (counts[key] ?? 0) + 1;
@@ -69,9 +94,9 @@ if (update) {
   process.exit(0);
 }
 
-const baseline = existsSync(BASELINE) ? JSON.parse(readFileSync(BASELINE, "utf8")) : {};
-const grew = [];
-const shrank = [];
+const baseline = existsSync(BASELINE) ? z.record(z.string(), z.number()).parse(JSON.parse(readFileSync(BASELINE, "utf8"))) : {};
+const grew: { key: string; was: number; now: number }[] = [];
+const shrank: { key: string; was: number; now: number }[] = [];
 for (const key of new Set([...Object.keys(baseline), ...Object.keys(sorted)])) {
   const was = baseline[key] ?? 0;
   const now = sorted[key] ?? 0;
@@ -85,7 +110,7 @@ if (grew.length) {
     const [file, code] = key.split(" ");
     console.error(`${file}  ${code}  ${was} -> ${now}`);
     for (const d of diagnostics.filter((x) => x.filename === file && x.code === code)) {
-      console.error(`  line ${d.labels?.[0]?.span?.line ?? "?"}: ${d.message}${d.help ? `\n    ${d.help}` : ""}`);
+      console.error(`  line ${d.labels?.[0]?.span.line ?? "?"}: ${d.message}${d.help ? `\n    ${d.help}` : ""}`);
     }
   }
   process.exit(1);

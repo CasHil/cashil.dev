@@ -1,10 +1,12 @@
-import { spawnSync } from "node:child_process";
+import { spawnSync, type SpawnSyncReturns } from "node:child_process";
+import { z } from "zod";
 
 const SHIPPED_LICENCES = new Set(["MIT", "MIT-0", "ISC", "0BSD", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "MIT OR Apache-2.0", "CC0-1.0", "BlueOak-1.0.0"]);
 const NEVER = /\b(AGPL|SSPL|GPL-[23]|EUPL)/i;
-const problems = [];
+const problems: string[] = [];
+const licenceList = z.record(z.string(), z.array(z.object({ name: z.string() })));
 
-function pnpm(args) {
+function pnpm(args: string[]): SpawnSyncReturns<string> {
   return spawnSync("pnpm", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 }
 
@@ -15,9 +17,9 @@ if (audit.status !== 0) {
   );
 }
 
-function licences(args) {
+function licences(args: string[]): [string, { name: string }[]][] {
   const run = pnpm(["licenses", "list", "--json", ...args]);
-  return Object.entries(JSON.parse(run.stdout || "{}"));
+  return Object.entries(licenceList.parse(JSON.parse(run.stdout || "{}")));
 }
 
 for (const [licence, packages] of licences(["--prod"])) {

@@ -1,7 +1,9 @@
+import type { IConfiguration } from "dependency-cruiser";
+
 const TESTS = "\\.test\\.tsx?$";
 const PAGES = "src/components/(Cv|Education|Intro|NotFound|WorkExperience)/";
 
-module.exports = {
+export default {
   forbidden: [
     {
       name: "no-circular",
@@ -29,7 +31,7 @@ module.exports = {
           "^proof/",
           "^lint/",
           "\\.config\\.(js|ts|cjs|mjs)$",
-          "^\\.dependency-cruiser\\.cjs$",
+          "^\\.dependency-cruiser\\.ts$",
         ],
       },
       to: {},
@@ -100,4 +102,4 @@ module.exports = {
       conditionNames: ["import", "require", "node", "default", "types"],
     },
   },
-};
+} satisfies IConfiguration;

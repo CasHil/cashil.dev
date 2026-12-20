@@ -1,16 +1,19 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
+import { oxlintReport } from "./findings.ts";
 
 const run = spawnSync("pnpm", ["exec", "oxlint", "-A", "all", "-D", "guardrails/no-comments", "-f", "json", "."], {
   encoding: "utf8",
   maxBuffer: 64 * 1024 * 1024,
 });
-const { diagnostics } = JSON.parse(run.stdout);
+const { diagnostics } = oxlintReport.parse(JSON.parse(run.stdout));
 
-const spansByFile = new Map();
+const spansByFile = new Map<string, [number, number][]>();
 for (const d of diagnostics) {
   if (d.code !== "guardrails(no-comments)") continue;
-  const { offset, length } = d.labels[0].span;
+  const span = d.labels?.[0]?.span;
+  if (span?.offset === undefined || span.length === undefined) continue;
+  const { offset, length } = span;
   const spans = spansByFile.get(d.filename) ?? [];
   spans.push([offset, offset + length]);
   spansByFile.set(d.filename, spans);

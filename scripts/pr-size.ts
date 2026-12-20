@@ -11,7 +11,7 @@ const files = numstat
   .split("\n")
   .filter(Boolean)
   .map((line) => {
-    const [added, removed, file] = line.split("\t");
+    const [added, removed, file = ""] = line.split("\t");
     return { file, lines: (Number(added) || 0) + (Number(removed) || 0) };
   })
   .filter(({ file }) => !NOT_COUNTED.some((pattern) => pattern.test(file)));
@@ -21,7 +21,7 @@ if (total <= CAP) {
   console.log(`PR size: ${total} changed lines (cap ${CAP}).`);
   process.exit(0);
 }
-if (WAIVER.test(process.env.BODY ?? "")) {
+if (WAIVER.test(process.env["BODY"] ?? "")) {
   console.log(`PR size: ${total} changed lines, over the cap of ${CAP}; the description says why it can't be split.`);
   process.exit(0);
 }

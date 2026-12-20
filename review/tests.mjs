@@ -3,10 +3,10 @@ import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { emailList, reviewer } from './lib/access.js';
 import { gate } from './lib/gate.js';
-import { changesManifest } from '../scripts/proof-changes.mjs';
-import { changedAgain, pixelDiff } from '../scripts/proof-diff.mjs';
+import { changesManifest } from '../scripts/proof-changes.ts';
+import { changedAgain, pixelDiff } from '../scripts/proof-diff.ts';
 import { buildId, isNewBuild } from './public/update.js';
-import { inBackground, keyOf, loadCards, sendAway, within } from './public/actions.js';
+import { inBackground, inStackOrder, keyOf, loadCards, sendAway, within } from './public/actions.js';
 import { onRequestGet as cardRoute } from './functions/api/prs/[number].js';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -76,6 +76,7 @@ const pr = (extra = {}) => ({
   mergeable_state: 'clean',
   html_url: 'https://github.com/CasHil/cashil.dev/pull/7',
   head: { sha: 'abcdef1234', ref: 'feat/copy', repo: { full_name: 'CasHil/cashil.dev' } },
+  base: { ref: 'main' },
   ...extra,
 });
 const held = { problems: [], none: null, criteria: [{ n: 1, title: 'Copied', ok: true, clip: '1.gif', options: { phone: true } }] };
@@ -278,7 +279,7 @@ await test('gate: not set up means nobody gets in', async () => {
   assert.equal((await gate(req('/'), { ...env, ACCESS_TEAM: '' }, certsFetch))?.status, 503);
 });
 
-const doors = (...files) => execFileSync('node', ['scripts/merge-gate.mjs', '--doors', ...files], { encoding: 'utf8' }).trim();
+const doors = (...files) => execFileSync('node', ['scripts/doors.ts', ...files], { encoding: 'utf8' }).trim();
 
 await test('send back: a fix that touches checks, workflows or the baseline is not pushed', () => {
   assert.equal(doors('src/App.tsx', 'review/public/app.js'), '');
@@ -583,6 +584,16 @@ await test('a summary over 50 words fails the card and says why, so a PR stays s
   assert.equal(verdict(pr({ body: long }), held), 'failing');
   assert.equal(verdict(pr(), held), 'ready');
   assert.deepEqual(card('CasHil/home', pr({ body: long }), null).problems, [longSummary(long)]);
+});
+
+const stackCard = (number, head, base, state = 'waiting') => ({ repo: 'CasHil/cashil.dev', number, head, base, state });
+
+await test('a stack shows bottom first, together, where its first card would be, each marked with its place', () => {
+  const cards = [stackCard(9, 'top', 'mid'), stackCard(5, 'solo', 'main'), stackCard(7, 'mid', 'low'), stackCard(6, 'low', 'main', 'ready'), stackCard(3, 'other', 'main', 'failing')];
+  const ordered = inStackOrder(cards);
+  assert.deepEqual(ordered.map((c) => c.number), [6, 7, 9, 5, 3]);
+  assert.deepEqual(ordered.map((c) => c.stack ?? null), [{ at: 1, of: 3 }, { at: 2, of: 3 }, { at: 3, of: 3 }, null, null]);
+  assert.deepEqual(inStackOrder([stackCard(1, 'a', 'b'), stackCard(2, 'b', 'a')]).map((c) => c.number).toSorted(), [1, 2]);
 });
 
 const rules = (css) => [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, selector, block]) => ({ selector: selector.trim(), block }));

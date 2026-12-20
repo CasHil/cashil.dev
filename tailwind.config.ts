@@ -1,4 +1,6 @@
-module.exports = {
+import type { Config } from "tailwindcss";
+
+export default {
   darkMode: "class",
   content: ["./src/**/!(*.test).{js,jsx,ts,tsx}", "./index.html"],
   theme: {
@@ -53,4 +55,4 @@ module.exports = {
     },
   },
   plugins: [],
-};
+} satisfies Config;

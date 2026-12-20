@@ -1,5 +1,5 @@
 import { degreeEntries } from "../../career";
-import { EducationTranslations } from "../../types";
+import type { EducationTranslations } from "../../types";
 import { nlDates } from "./dates";
 
 export const nlEducation: EducationTranslations = {

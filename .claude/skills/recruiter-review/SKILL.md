@@ -22,7 +22,7 @@ Start all four at once as subagents on the Opus model, and ask each to state its
 | Agency tech recruiter, not an engineer | Home and work screenshots on desktop and phone, English copy, English PDF, `index.html` | What a 30-second scan yields. Role, stack, city, seniority. Whether the PDF they would forward matches the site. A contact action on every page. |
 | Hiring engineering manager | English copy, work, education and CV screenshots, the PDF | Inflated or uncheckable claims. Whether it is clear what he built. Dates that contradict each other. Sentences that read as generated. |
 | Dutch-native corporate recruiter | Dutch copy next to the English, the 360px Dutch screenshots, the Dutch PDF | Translated English, Title Case, spelling of compounds, differences in meaning from the English. Reports in English and quotes Dutch literally. |
-| Designer and slop critic | Every screenshot, the components, `src/index.css`, `tailwind.config.js`, `AGENTS.md` | Clutter, cards, badges, duplicated links, broken hierarchy, dark mode, 360px, touch targets, the guardrails in `AGENTS.md`. |
+| Designer and slop critic | Every screenshot, the components, `src/index.css`, `tailwind.config.ts`, `AGENTS.md` | Clutter, cards, badges, duplicated links, broken hierarchy, dark mode, 360px, touch targets, the guardrails in `AGENTS.md`. |
 
 ## Owner's requirements, to quote to each reviewer
 
