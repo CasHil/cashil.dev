@@ -23,7 +23,7 @@
         if (note && !document.documentElement.dataset.started) note.textContent = `The app did not start: ${window.bootError ?? 'its script did not load'}. Reopen the app to try again.`;
       }, 8000);
     </script>
-    <script type="module" src="/app.js?v=8" onerror="window.bootError = 'app.js did not load'"></script>
+    <script type="module" src="/app.js" onerror="window.bootError = 'app.js did not load'"></script>
   </head>
   <body>
     <main id="feed" aria-live="polite">

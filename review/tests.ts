@@ -15,6 +15,7 @@ import { PNG } from 'pngjs';
 import { kvStore, withPushBinding } from './lib/kv.ts';
 import { audience, onlyLowered } from './lib/audience.ts';
 import { areaOf, areasOf, checksOf } from './lib/evidence.ts';
+import { stamp } from './lib/stamp.ts';
 import { announce, loadVapidKeys, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.ts';
 import { onRequestGet as cardRoute, onRequestPost as decide } from './functions/api/prs/[number].ts';
 import { card, cardFor, checksFailed, feed, github, longSummary, merge, mergeUnreviewed, openPrs, refusal, sendBack, summary, verdict, type Answer, type Api, type Approvals } from './lib/feed.ts';
@@ -634,6 +635,15 @@ const siteFile = (name: string): string => fs.readFileSync(new URL(`./site/${nam
 
 await test('the app\'s files are served no-cache, so a phone always checks for a newer copy', () => {
   assert.match(siteFile('_headers'), /^\/\*\n\s+Cache-Control: no-cache$/m);
+});
+
+await test('the page asks for app.js and style.css by their content, so a phone never pairs new code with an old stylesheet', () => {
+  const html = '<link href="/style.css" /><script src="/app.js"></script>';
+  const first = stamp(html, { 'app.js': 'a', 'style.css': 'b' });
+  assert.match(first, /href="\/style\.css\?v=[0-9a-f]{10}"/);
+  assert.match(first, /src="\/app\.js\?v=[0-9a-f]{10}"/);
+  assert.notEqual(stamp(html, { 'app.js': 'a', 'style.css': 'c' }), first);
+  assert.doesNotMatch(siteFile('index.html'), /\?v=/);
 });
 
 await test('a page that never starts says why instead of loading forever', () => {
