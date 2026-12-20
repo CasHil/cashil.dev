@@ -128,6 +128,7 @@ h1 {
 }
 
 .proof { min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.proof:has(.chart) { justify-content: flex-start; }
 
 .media {
   position: relative;
@@ -379,10 +380,10 @@ textarea:focus { outline: none; border-color: var(--ink); }
 .skeleton .actions span { flex: 1; min-height: 56px; border: 0; border-radius: 999px; --bone: color-mix(in oklab, var(--ink) 10%, var(--page)); --shine: color-mix(in oklab, var(--ink) 3%, var(--page)); }
 
 .chart {
-  align-self: center;
+  align-self: start;
   width: 100%;
   display: grid;
-  gap: 10px;
+  gap: 12px;
   padding: 20px;
   color: var(--ink);
   overflow: hidden auto;
@@ -390,23 +391,26 @@ textarea:focus { outline: none; border-color: var(--ink); }
   animation: show var(--quick) var(--ease);
 }
 .media.many .chart { padding: 52px 56px 20px; }
-.chart h2 { margin: 8px 0 0; font: 700 0.8125rem/1.2 var(--display); color: var(--muted); }
-.chart ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.checks li { display: flex; align-items: center; gap: 6px; font-weight: 600; }
-.checks i { width: 12px; height: 12px; border-radius: 50%; background: var(--ink); }
-.checks .fail i { background: var(--fail); }
-.checks .fail { color: var(--fail); }
-.checks .running i { background: none; box-shadow: inset 0 0 0 2px var(--muted); }
+.verdict { display: flex; align-items: center; gap: 10px; margin: 0; font: 700 1.125rem/1.25 var(--display); }
+.verdict svg { flex: none; width: 28px; height: 28px; padding: 5px; border-radius: 50%; background: var(--ink); fill: none; stroke: var(--sheet); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.verdict.fail { color: var(--fail); }
+.verdict.fail svg { background: var(--fail); }
+.verdict.running, .verdict.quiet { color: var(--muted); }
+.verdict.running i { flex: none; width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 3px var(--muted); }
+.verdict.size { margin-top: 8px; }
+.verdict.size.over { color: var(--fail); }
+.chart ul { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: -4px 0 0 38px; padding: 0; list-style: none; }
+.checks li { display: flex; align-items: center; gap: 4px; font-size: 0.875rem; color: var(--body); }
+.checks svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.checks .fail { color: var(--fail); font-weight: 700; }
 .checks .running { color: var(--muted); }
-.ticks li { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); }
-.ticks li.fail { background: var(--fail); }
-.ticks svg { width: 18px; height: 18px; fill: none; stroke: var(--sheet); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.checks .running i { width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--muted); }
 .bar { display: grid; grid-template-columns: minmax(0, 7.5rem) 1fr 2.5rem; align-items: center; gap: 8px; font-size: 0.875rem; }
 .bar .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--body); }
 .bar .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
-.track { display: flex; height: 12px; border-radius: 6px; background: var(--rule); overflow: hidden; }
-.track .add { width: var(--add); background: var(--ink); }
-.track .del { width: var(--del); background: var(--sun); }
+.track { height: 10px; border-radius: 5px; background: var(--rule); overflow: hidden; }
+.track i { display: block; width: var(--share); height: 100%; background: var(--ink); }
+.caption[hidden] { display: none; }
 
 .pair { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; }
 .tile { position: relative; min-height: 0; padding: 0; overflow: hidden; background: var(--sheet); border: 0; border-radius: 12px; box-shadow: 0 0 0 1px var(--rule); cursor: zoom-in; }
