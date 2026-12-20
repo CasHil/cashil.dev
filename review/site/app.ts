@@ -1,6 +1,6 @@
 import { z } from 'zod/mini';
 import type { Card, State } from '../lib/card.ts';
-import { inBackground, keyOf, loadCards, atMost, sendAway, type Outcome, type PrRef } from './actions.ts';
+import { inBackground, keyOf, tapAt, loadCards, atMost, sendAway, type Outcome, type PrRef } from './actions.ts';
 import { buildId, isNewBuild } from './update.ts';
 
 document.documentElement.dataset['started'] = 'yes';
@@ -273,11 +273,6 @@ const within = (e: Event, selector: string): boolean => e.target instanceof Elem
 function tileAt(e: Event): HTMLElement | null {
   const hit = e.target instanceof Element ? e.target.closest('.tile') : null;
   return hit instanceof HTMLElement ? hit : null;
-}
-
-function tapAt(opened: HTMLElement | null, x: number, step: (x: number) => void): void {
-  if (opened) setTimeout(() => opened.click());
-  else step(x);
 }
 
 function swipeable(view: View, pr: Card): void {
