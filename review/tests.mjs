@@ -580,7 +580,7 @@ const rules = (css) => [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, selecto
 
 await test('a swipe can start anywhere on a card: nothing that scrolls inside it takes the sideways drag', () => {
   for (const { selector, block } of rules(publicFile('style.css'))) {
-    if (/overflow(-x)?:\s*(auto|scroll)/.test(block) && selector !== '#feed') assert.match(block, /touch-action:\s*pan-y/, `${selector} scrolls but lets the browser take a sideways drag, so a swipe that starts there is cancelled`);
+    if (/overflow(-[xy])?:[^;]*\b(auto|scroll)/.test(block) && selector !== '#feed') assert.match(block, /touch-action:\s*pan-y/, `${selector} scrolls but lets the browser take a sideways drag, so a swipe that starts there is cancelled`);
   }
 });
 
