@@ -758,6 +758,7 @@ await test('site code counts as unseen only when this commit\'s preview changed 
   assert.equal((await cardFor(code, target, show({ 'sha.txt': 'abcdef1234', 'changes.json': pairs }, none)))?.audience, 'casper');
   assert.equal((await cardFor(code, target, show({ 'sha.txt': 'older', 'changes.json': [] }, none)))?.audience, 'casper');
   assert.equal((await cardFor(code, target, show({ 'sha.txt': 'abcdef1234' }, none)))?.audience, 'casper');
+  assert.equal((await cardFor(code, target, show({ 'sha.txt': 'abcdef1234', 'changes.json': 'not json' }, none)))?.audience, 'casper');
   assert.equal((await cardFor(code, target, show({ 'sha.txt': 'abcdef1234', 'changes.json': [] }, held)))?.audience, 'casper');
 });
 
