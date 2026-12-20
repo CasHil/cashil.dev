@@ -90,16 +90,16 @@ test("the menu keeps three kinds apart: this site's pages in the nav, other site
   const nav = screen.getByRole("navigation", { name: "Main navigation" });
   expect([...nav.querySelectorAll("a")].every((a) => a.getAttribute("href")?.startsWith("/"))).toBe(true);
   expect(nav.querySelectorAll("button, [data-external-link]")).toHaveLength(0);
-  const otherSites = screen.getByRole("group", { name: "Other sites" });
+  const otherSites = screen.getByRole("region", { name: "Other sites" });
   const blog = otherSites.querySelector("a[data-external-link]");
   assert.exists(blog);
   expect(blog).toHaveAccessibleName("Blog (another site)");
   expect(blog.querySelector("svg[aria-hidden='true']")).not.toBeNull();
   expect(otherSites.querySelectorAll("button")).toHaveLength(0);
-  const settings = screen.getByRole("group", { name: "Settings" });
+  const settings = screen.getByRole("region", { name: "Settings" });
   expect([...settings.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Nederlands", "Dark theme"]);
   expect(settings.querySelectorAll("a")).toHaveLength(0);
-  expect(container.querySelectorAll("#site-menu [role=group]")).toHaveLength(2);
+  expect(container.querySelectorAll("#site-menu section")).toHaveLength(2);
 });
 
 test("the current page is marked by weight and a quiet fill, with aria-current, and no decorative dot", () => {
@@ -121,8 +121,8 @@ test("the Dutch menu names its groups and settings in Dutch", () => {
   window.history.pushState({}, "", "/");
   render(<App />);
   fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-  expect(screen.getByRole("group", { name: "Andere sites" })).toBeInTheDocument();
-  const settings = screen.getByRole("group", { name: "Instellingen" });
+  expect(screen.getByRole("region", { name: "Andere sites" })).toBeInTheDocument();
+  const settings = screen.getByRole("region", { name: "Instellingen" });
   expect([...settings.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["English", "Donkere modus"]);
   expect(screen.getByRole("button", { name: "Donkere modus aanzetten" })).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Donkere modus aanzetten" }));

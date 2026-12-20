@@ -42,7 +42,7 @@ const phoneGroup = "flex items-center max-md:flex-col max-md:items-stretch max-m
 function OtherSites() {
   const { t } = useLanguage();
   return (
-    <div role="group" aria-labelledby="menu-other-sites" data-menu-group="other-sites" className={phoneGroup}>
+    <section aria-labelledby="menu-other-sites" data-menu-group="other-sites" className={phoneGroup}>
       <p id="menu-other-sites" className={groupHeading}>
         {t.nav.otherSites}
       </p>
@@ -57,7 +57,7 @@ function OtherSites() {
           <path strokeLinecap="round" strokeLinejoin="round" d="M7 17L17 7M8 7h9v9" />
         </svg>
       </a>
-    </div>
+    </section>
   );
 }
 
@@ -72,7 +72,7 @@ function Settings() {
       : ({ code: "en", label: "English" } as const);
 
   return (
-    <div role="group" aria-labelledby="menu-settings" data-menu-group="settings" className={`${phoneGroup} max-md:pb-1`}>
+    <section aria-labelledby="menu-settings" data-menu-group="settings" className={`${phoneGroup} max-md:pb-1`}>
       <p id="menu-settings" className={groupHeading}>
         {t.nav.settings}
       </p>
@@ -90,7 +90,7 @@ function Settings() {
           <span className="md:sr-only">{isDark ? t.nav.light : t.nav.dark}</span>
         </button>
       </div>
-    </div>
+    </section>
   );
 }
 

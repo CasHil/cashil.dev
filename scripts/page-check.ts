@@ -90,8 +90,8 @@ async function closedProblems(page: Page, button: Locator): Promise<string[]> {
 
 async function groupingProblems(page: Page): Promise<string[]> {
   const mixed = await page.locator("#site-menu nav").locator("button, [data-external-link]").count();
-  const external = page.locator("#site-menu [role=group] a[data-external-link]");
-  const settings = page.locator("#site-menu [role=group]").filter({ has: page.locator("button") }).filter({ hasNot: page.locator("a") });
+  const external = page.locator("#site-menu section a[data-external-link]");
+  const settings = page.locator("#site-menu section").filter({ has: page.locator("button") }).filter({ hasNot: page.locator("a") });
   const dot = await page.locator("#site-menu nav a[aria-current=page]").evaluate((el) => getComputedStyle(el, "::before").content !== "none");
   return [
     ...(mixed > 0 ? ["the page list also holds settings or links to other sites; give each kind its own group"] : []),
