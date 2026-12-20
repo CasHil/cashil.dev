@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { z } from 'zod';
 import { emailList, parseCerts, reviewer } from './lib/access.ts';
 import { gate } from './lib/gate.ts';
-import { changesManifest } from '../scripts/proof-changes.ts';
+import { changesManifest, cropBox } from '../scripts/proof-changes.ts';
 import { changedAgain, pixelDiff } from '../scripts/proof-diff.ts';
 import { buildId, isNewBuild } from './site/update.ts';
 import { inBackground, inStackOrder, keyOf, loadCards, sendAway, atMost } from './site/actions.ts';
@@ -902,4 +902,13 @@ await test('evidence: each workflow shows its latest run, as passed, failed or r
   ];
   assert.deepEqual(checksOf(list), [{ name: 'Attribution', state: 'fail' }, { name: 'Check and deploy', state: 'pass' }, { name: 'Review', state: 'running' }]);
   assert.deepEqual(checksOf(undefined), []);
+});
+
+await test('a proof crop shows the first change, never taller than it is wide, so a whole page never shrinks into one picture', () => {
+  const pad = { x: 120, y: 48 };
+  const size = { width: 780, height: 6000 };
+  assert.deepEqual(cropBox({ x0: 0, y0: 100, x1: 779, y1: 5000 }, size, pad), { x: 0, y: 52, w: 780, h: 780 });
+  assert.deepEqual(cropBox({ x0: 300, y0: 200, x1: 340, y1: 230 }, size, pad), { x: 180, y: 152, w: 281, h: 127 });
+  assert.deepEqual(cropBox({ x0: 10, y0: 10, x1: 20, y1: 5990 }, { width: 780, height: 6000 }, pad), { x: 0, y: 0, w: 141, h: 141 });
+  assert.deepEqual(cropBox({ x0: 0, y0: 5950, x1: 779, y1: 5999 }, size, pad), { x: 0, y: 5902, w: 780, h: 98 });
 });

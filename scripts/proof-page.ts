@@ -3,15 +3,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PNG } from 'pngjs';
 import { chromium } from 'playwright';
-import { changesManifest } from './proof-changes.ts';
+import { changesManifest, cropBox, type Box } from './proof-changes.ts';
 import { changedAgain, pixelDiff, readPng } from './proof-diff.ts';
-
-interface Box {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
 
 interface NewView {
   file: string;
@@ -139,9 +132,7 @@ function compare(file: string): View | null {
   if (!changed || !changedAgain(file, recheck)) return null;
 
   const { mask, box: d } = changedPixels(diff, width);
-  const x = Math.max(0, d.x0 - PAD_X);
-  const y = Math.max(0, d.y0 - PAD);
-  const box = { x, y, w: Math.min(width, d.x1 + PAD_X + 1) - x, h: Math.min(height, d.y1 + PAD + 1) - y };
+  const box = cropBox(d, { width, height }, { x: PAD_X, y: PAD });
   return { file, isNew: false, before: crop(a, box), after: crop(b, box), marks: regions(cropMask(mask, width, box), box.w), width: box.w, height: box.h };
 }
 
