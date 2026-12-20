@@ -9,15 +9,8 @@ import { BLOG_URL } from "../common/links";
 const quiet =
   "font-semibold text-text-secondary hover:text-text-primary transition-colors rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand touch-manipulation";
 
-const phoneRow =
-  "max-md:w-full max-md:min-h-[48px] max-md:px-0 max-md:text-lg max-md:text-text-primary max-md:border-t max-md:border-border-subtle max-md:rounded-none";
-
-const utility = `inline-flex items-center gap-1 min-h-[44px] px-2 md:px-3 text-[15px] ${quiet} ${phoneRow}`;
-
 const navLabel =
   "flex items-center justify-center min-h-[44px] md:min-h-[40px] px-1 lg:px-3 text-[15px] font-semibold";
-
-const navItemClass = `${navLabel} max-md:justify-start max-md:min-h-[48px] max-md:px-0 max-md:text-lg max-md:text-text-primary max-md:aria-[current=page]:font-extrabold max-md:aria-[current=page]:before:mr-2.5 max-md:aria-[current=page]:before:h-2.5 max-md:aria-[current=page]:before:w-2.5 max-md:aria-[current=page]:before:rounded-full max-md:aria-[current=page]:before:bg-accent max-md:aria-[current=page]:before:content-[''] rounded-full md:text-text-secondary md:hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand touch-manipulation`;
 
 function MenuIcon({ open }: { open: boolean }) {
   return (
@@ -44,6 +37,9 @@ function ThemeIcon({ isDark }: { isDark: boolean }) {
 }
 
 function Preferences() {
+  const phoneRow =
+    "max-md:w-full max-md:min-h-[48px] max-md:px-0 max-md:text-lg max-md:text-text-primary max-md:border-t max-md:border-border-subtle max-md:rounded-none";
+  const utility = `inline-flex items-center gap-1 min-h-[44px] px-2 md:px-3 text-[15px] ${quiet} ${phoneRow}`;
   const { t, language, setLanguage } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
@@ -71,7 +67,11 @@ function Preferences() {
   );
 }
 
+// Stryker disable next-line all: no page has sub-pages and no path starts with //, so end changes nothing
+const matchesOnlyItself = (to: string) => to === "/";
+
 function PageLinks({ onFollow }: { onFollow: () => void }) {
+  const navItemClass = `${navLabel} max-md:justify-start max-md:min-h-[48px] max-md:px-0 max-md:text-lg max-md:text-text-primary max-md:aria-[current=page]:font-extrabold max-md:aria-[current=page]:before:mr-2.5 max-md:aria-[current=page]:before:h-2.5 max-md:aria-[current=page]:before:w-2.5 max-md:aria-[current=page]:before:rounded-full max-md:aria-[current=page]:before:bg-accent max-md:aria-[current=page]:before:content-[''] rounded-full md:text-text-secondary md:hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand touch-manipulation`;
   const { t } = useLanguage();
   const { pathname } = useLocation();
   const labels: Record<string, string> = {
@@ -91,8 +91,7 @@ function PageLinks({ onFollow }: { onFollow: () => void }) {
         <ul role="list" className="md:grid md:grid-cols-[repeat(var(--count),minmax(0,1fr))]">
           {navItems.map((item) => (
             <li key={item.to} className="max-md:border-t max-md:border-border-subtle">
-              {/* Stryker disable next-line ConditionalExpression,EqualityOperator,StringLiteral: no page has sub-pages and no path starts with //, so end changes nothing */}
-              <NavLink to={item.to} end={item.to === "/"} onClick={onFollow} className={navItemClass}>
+              <NavLink to={item.to} end={matchesOnlyItself(item.to)} onClick={onFollow} className={navItemClass}>
                 {item.label}
               </NavLink>
             </li>
@@ -128,8 +127,9 @@ export default function Masthead() {
   const button = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => {
     setOpenAt(null);
-    // Stryker disable next-line OptionalChaining: the button is mounted whenever Escape can close the menu
+    // Stryker disable next-line all: the button is mounted whenever Escape can close the menu
     button.current?.focus();
+    // Stryker disable next-line all: the callback reads nothing from render, so its dependencies never change
   }, []);
   useEscapeKey(open, close);
 

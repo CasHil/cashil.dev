@@ -23,6 +23,18 @@ test("on a phone every menu row is at least 48px tall with 18px text", () => {
   }
   const theme = screen.getByRole("button", { name: "Switch to dark theme" });
   expect(theme.className).toContain("md:w-11");
+  const menu = screen.getByRole("button", { name: "Menu" });
+  expect(menu.className).toContain("md:hidden");
+  expect(menu.className).toContain("min-h-[48px]");
+});
+
+test("following the link to the page you are on still closes the menu", () => {
+  const { menu } = openOn("/");
+  fireEvent.click(menu);
+  const overview = screen.getAllByRole("link", { name: "Overview" })[0];
+  assert.exists(overview);
+  fireEvent.click(overview);
+  expect(menu).toHaveAttribute("aria-expanded", "false");
 });
 
 test("the menu icon turns into a cross, and the theme row shows the icon of the theme it switches to", () => {
