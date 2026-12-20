@@ -4,13 +4,13 @@
   "criteria": [
     {
       "n": 1,
-      "title": "Every page's footer leads to the projects",
-      "path": "/education",
+      "title": "The home highlights lead to the full list on a phone",
+      "path": "/",
       "options": {
         "phone": true
       },
       "steps": [
-        "When click \"Projects\"",
+        "When click \"All my projects\"",
         "Then see \"olaf-rs\""
       ],
       "ok": true,
@@ -40,7 +40,7 @@
         "dark": true
       },
       "steps": [
-        "Then see \"Plattegronden van Funda\""
+        "Then see \"Binaire escaperoom\""
       ],
       "ok": true,
       "error": null,
