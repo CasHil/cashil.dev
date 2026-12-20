@@ -1,5 +1,5 @@
 
-export const ROUTES = ["/", "/work-experience", "/education", "/cv"];
+export const ROUTES = ["/", "/work-experience", "/projects", "/education", "/cv"];
 
 export function routeIndex(pathname: string) {
   const path = pathname.toLowerCase().replace(/\/+$/, "") || "/";

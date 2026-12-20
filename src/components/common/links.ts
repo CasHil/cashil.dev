@@ -1,11 +1,11 @@
 import { Language } from "../../i18n/types";
 
+export { BLOG_URL, FRACTALS_URL, LESSONS_URL } from "../../i18n/projects";
+
 export const EMAIL = "hello@cashil.dev";
 export const LINKEDIN_URL = "https://www.linkedin.com/in/casper-hildebrand/";
 export const GITHUB_URL = "https://github.com/CasHil";
 export const SITE_URL = "https://cashil.dev";
-export const BLOG_URL = "https://blog.cashil.dev";
-export const LESSONS_URL = "https://informatica.cashil.dev";
 
 export function cvPdf(language: Language) {
   const fileName =

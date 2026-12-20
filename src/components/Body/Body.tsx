@@ -4,6 +4,7 @@ import Intro from "../Intro/Intro";
 import Education from "../Education/Education";
 import WorkExperience from "../WorkExperience/WorkExperience";
 import Cv from "../Cv/Cv";
+import Projects from "../Projects/Projects";
 import NotFound from "../NotFound/NotFound";
 import { useLanguage } from "../../context/LanguageContext";
 import { ROUTES, routeIndex } from "../common/pager";
@@ -14,6 +15,7 @@ const onServer = typeof window === "undefined";
 const PAGES: Record<string, JSX.Element> = {
   "/": <Intro />,
   "/work-experience": <WorkExperience />,
+  "/projects": <Projects />,
   "/education": <Education />,
   "/cv": <Cv />,
 };

@@ -6,7 +6,7 @@ import { translations } from "../i18n/translations";
 const en = translations.en;
 
 test("every page renders its own text and address without a browser", () => {
-  const titles = [en.meta.home, en.meta.work, en.meta.education, en.meta.cv];
+  const titles = [en.meta.home, en.meta.work, en.meta.projects, en.meta.education, en.meta.cv];
   ROUTES.forEach((route, at) => {
     const { html, head } = render(route);
     expect(head.title).toBe(titles[at]);

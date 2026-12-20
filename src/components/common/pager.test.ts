@@ -53,14 +53,14 @@ describe("the pager", () => {
 
   test("a path is the same page with a trailing slash or capitals", () => {
     expect(routeIndex("/")).toBe(0);
-    expect(routeIndex("/cv/")).toBe(3);
-    expect(routeIndex("/Education")).toBe(2);
+    expect(routeIndex("/cv/")).toBe(4);
+    expect(routeIndex("/Education")).toBe(3);
     expect(routeIndex("/nothing")).toBe(-1);
   });
 
   test("the first page is put in place with its neighbour parked beside it", () => {
     sync(0);
-    expect(slots()).toEqual(["active", "right", "off", "off"]);
+    expect(slots()).toEqual(["active", "right", "off", "off", "off"]);
     expect(pillAt()).toBe(0);
   });
 
@@ -80,7 +80,7 @@ describe("the pager", () => {
     sync(2);
     expect(slot(2)).toBe("right");
     vi.runAllTimers();
-    expect(slots()).toEqual(["off", "left", "active", "right"]);
+    expect(slots()).toEqual(["off", "left", "active", "right", "off"]);
     expect(pillAt()).toBe(2);
   });
 
@@ -89,7 +89,7 @@ describe("the pager", () => {
     sync(1);
     sync(0);
     vi.runAllTimers();
-    expect(slots()).toEqual(["active", "right", "off", "off"]);
+    expect(slots()).toEqual(["active", "right", "off", "off", "off"]);
   });
 
   test("a finger can catch a moving row, and not a resting one", () => {
@@ -134,7 +134,7 @@ describe("the pager", () => {
   test("a path outside the navigation shows no page", () => {
     sync(1);
     sync(-1);
-    expect(slots()).toEqual(["off", "off", "off", "off"]);
+    expect(slots()).toEqual(["off", "off", "off", "off", "off"]);
   });
 
   test("the pill follows the finger without easing while a page is held", () => {

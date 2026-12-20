@@ -1,10 +1,12 @@
 import type { Entry, ShortVersionPage } from "./career";
+import type { FeaturedProjectId, ProjectId } from "./projects";
 
 export type Language = "en" | "nl";
 
 export interface NavTranslations {
   overview: string;
   work: string;
+  projects: string;
   education: string;
   cv: string;
   blog: string;
@@ -57,10 +59,24 @@ export interface IntroTranslations {
   heroFacts: string;
   story: string[];
   highlightsHeading: string;
-  highlights: { blog: Highlight; lessons: Highlight; fractals: Highlight };
+  highlights: Record<FeaturedProjectId, Highlight>;
+  projectsLink: string;
   workHeading: string;
   timeline: TimelineRow[];
   workLink: string;
+}
+
+interface Project {
+  name: string;
+  text: string;
+}
+
+export interface ProjectsTranslations {
+  title: string;
+  intro: string;
+  site: string;
+  code: string;
+  items: Record<Exclude<ProjectId, FeaturedProjectId>, Project>;
 }
 
 export interface WorkExperienceTranslations {
@@ -99,6 +115,7 @@ export interface ContactTranslations {
 export interface MetaTranslations {
   home: string;
   work: string;
+  projects: string;
   education: string;
   cv: string;
   description: string;
@@ -113,6 +130,7 @@ export interface TranslationDictionary {
   cv: CvTranslations;
   intro: IntroTranslations;
   workExperience: WorkExperienceTranslations;
+  projects: ProjectsTranslations;
   education: EducationTranslations;
   contact: ContactTranslations;
 }

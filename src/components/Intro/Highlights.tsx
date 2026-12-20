@@ -1,5 +1,6 @@
 import { useLanguage } from "../../context/LanguageContext";
-import { BLOG_URL, LESSONS_URL, secondaryButton } from "../common/links";
+import { Link } from "../../platform/router";
+import { BLOG_URL, FRACTALS_URL, LESSONS_URL, secondaryButton, textLink } from "../common/links";
 
 export default function Highlights() {
   const { t } = useLanguage();
@@ -22,7 +23,7 @@ export default function Highlights() {
     },
     {
       ...t.intro.highlights.fractals,
-      href: "https://fractals.cashil.dev",
+      href: FRACTALS_URL,
       slide: "/images/highlights/fractals-slide.webp",
       visual: "bg-[url(/images/highlights/fractals-visual.webp)]",
       turn: "swap-picture-later",
@@ -75,6 +76,10 @@ export default function Highlights() {
           </div>
         ))}
       </div>
+
+      <Link to="/projects" className={`${textLink} text-base inline-flex items-center min-h-[44px]`}>
+        {t.intro.projectsLink}
+      </Link>
     </section>
   );
 }

@@ -14,7 +14,7 @@ export interface Head {
 }
 
 export function headFor(index: number, t: TranslationDictionary): Head {
-  const titles = [t.meta.home, t.meta.work, t.meta.education, t.meta.cv];
+  const titles = [t.meta.home, t.meta.work, t.meta.projects, t.meta.education, t.meta.cv];
   const route = ROUTES[index];
   return {
     title: titles[index] ?? t.meta.notFoundTitle,
