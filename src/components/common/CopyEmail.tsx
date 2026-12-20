@@ -42,7 +42,7 @@ export default function CopyEmail() {
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className={`absolute inset-0 h-5 w-5 transition-opacity duration-200 ${copied ? "opacity-0" : "opacity-100"}`}
+            className={`absolute inset-0 h-5 w-5 transition-opacity duration-100 ${copied ? "opacity-0" : "opacity-100"}`}
           >
             <path d={copyIcon} />
           </svg>
@@ -53,12 +53,12 @@ export default function CopyEmail() {
             strokeWidth="2.5"
             strokeLinecap="round"
             strokeLinejoin="round"
-            className={`absolute inset-0 h-5 w-5 text-text-primary transition-opacity duration-200 ${copied ? "opacity-100" : "opacity-0"}`}
+            className={`absolute inset-0 h-5 w-5 text-text-primary transition-opacity duration-100 ${copied ? "opacity-100" : "opacity-0"}`}
           >
             <path d={checkIcon} />
           </svg>
         </span>
-        <span key={copied ? "copied" : "copy"} className={`label-in ${copied ? "text-text-primary" : ""}`}>
+        <span key={String(copied)} className={`label-in ${copied ? "text-text-primary" : ""}`}>
           {copied ? t.contact.copied : t.contact.copyHint}
         </span>
       </span>
