@@ -91,6 +91,7 @@ function PageLinks({ onFollow }: { onFollow: () => void }) {
         <ul role="list" className="md:grid md:grid-cols-[repeat(var(--count),minmax(0,1fr))]">
           {navItems.map((item) => (
             <li key={item.to} className="max-md:border-t max-md:border-border-subtle">
+              {/* Stryker disable next-line ConditionalExpression,EqualityOperator,StringLiteral: no page has sub-pages and no path starts with //, so end changes nothing */}
               <NavLink to={item.to} end={item.to === "/"} onClick={onFollow} className={navItemClass}>
                 {item.label}
               </NavLink>
@@ -127,6 +128,7 @@ export default function Masthead() {
   const button = useRef<HTMLButtonElement>(null);
   const close = useCallback(() => {
     setOpenAt(null);
+    // Stryker disable next-line OptionalChaining: the button is mounted whenever Escape can close the menu
     button.current?.focus();
   }, []);
   useEscapeKey(open, close);
