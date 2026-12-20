@@ -73,6 +73,10 @@ interface Pair {
 function showSide(side: Side): void {
   zoomEl.dataset['side'] = side;
   for (const b of flipButtons) b.ariaPressed = String(b.dataset['side'] === side);
+}
+
+function flipTo(side: Side): void {
+  showSide(side);
   buzz(4);
 }
 
@@ -83,8 +87,8 @@ function zoom(pair: Pair, side: Side): void {
   if (!zoomEl.open) zoomEl.showModal();
 }
 
-for (const b of flipButtons) b.addEventListener('click', () => showSide(b.dataset['side'] === 'before' ? 'before' : 'after'));
-find(zoomEl, '.stack', HTMLElement).addEventListener('click', () => showSide(zoomEl.dataset['side'] === 'before' ? 'after' : 'before'));
+for (const b of flipButtons) b.addEventListener('click', () => flipTo(b.dataset['side'] === 'before' ? 'before' : 'after'));
+find(zoomEl, '.stack', HTMLElement).addEventListener('click', () => flipTo(zoomEl.dataset['side'] === 'before' ? 'after' : 'before'));
 find(zoomEl, '.close', HTMLButtonElement).addEventListener('click', () => zoomEl.close());
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, children: (Node | string)[] = []): HTMLElementTagNameMap[K] {
