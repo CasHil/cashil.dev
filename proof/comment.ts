@@ -22,7 +22,7 @@ const result = z.object({
   clip: z.string().nullable(),
 });
 
-type CriterionResult = z.infer<typeof result>;
+export type CriterionResult = z.infer<typeof result>;
 
 const results = z.object({
   problems: z.array(z.string()).default([]),

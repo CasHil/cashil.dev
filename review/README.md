@@ -22,14 +22,14 @@ left to send it back with a reason. Only Casper can open it.
 
 | Part | Does |
 | --- | --- |
-| `public/` | The feed: plain HTML, CSS and one module, no build. |
-| `functions/_middleware.js` | Refuses every request without a valid Cloudflare Access token for an address in `REVIEWER_EMAILS` (`lib/access.js` checks the signature, audience, issuer and expiry), and cross-site POSTs. |
-| `functions/api/prs.js` | The open PRs (repo and number) from one GitHub search (`lib/feed.js`). The app then asks for each card separately, because a Pages Function on the free plan may make at most 50 GitHub calls per request and a full feed needs about five per PR. |
-| `functions/api/prs/[number].js` | `GET ?repo=` gives one card: the PR, its proof `results.json`, preview crops and CI state, where a failed job counts only while the latest run of that workflow on the commit has not passed it. `POST {action: "merge", repo, sha}` or `{action: "sendback", repo, reason}`; any repo outside the two is refused. |
-| `functions/api/push.js`, `public/sw.js` | The phone's push subscription, stored in Workers KV (`cashil-review-push`); the service worker shows "Ready to review" with the PR's title. |
-| `notify.mjs`, `.github/workflows/review-notify.yml` | After every CI run and every 15 minutes: one push per PR commit that turned ready (`lib/push.js`, VAPID signed, no payload). Phones that unsubscribed are dropped. |
-| `setup.mjs` | Idempotent Cloudflare setup: the `cashil-review` Pages project, the `review.cashil.dev` domain and DNS record, the Access app (email code login, only `REVIEWER_EMAILS`), and the KV namespace with the VAPID keys, bound as `PUSH` by writing its id into `wrangler.json` just before the deploy (a Pages project with a `wrangler.json` ignores bindings set on the project). Prints the Access audience tag. |
-| `.github/workflows/review-site.yml` | Runs `setup.mjs`, sets the Pages secrets and deploys, on every push to `main` that touches `review/`, or by hand. |
+| `site/` | The feed: plain HTML and CSS, plus TypeScript that `build.ts` bundles into `public/` (`app.js`, and `sw.js` from `site/worker/`). |
+| `functions/_middleware.ts` | Refuses every request without a valid Cloudflare Access token for an address in `REVIEWER_EMAILS` (`lib/access.ts` checks the signature, audience, issuer and expiry), and cross-site POSTs. |
+| `functions/api/prs.ts` | The open PRs (repo and number) from one GitHub search (`lib/feed.ts`). The app then asks for each card separately, because a Pages Function on the free plan may make at most 50 GitHub calls per request and a full feed needs about five per PR. |
+| `functions/api/prs/[number].ts` | `GET ?repo=` gives one card: the PR, its proof `results.json`, preview crops and CI state, where a failed job counts only while the latest run of that workflow on the commit has not passed it. A PR stacked on another branch waits and can't be merged. `POST {action: "merge", repo, sha}` or `{action: "sendback", repo, reason}`; any repo outside the two is refused. |
+| `functions/api/push.ts`, `site/worker/sw.ts` | The phone's push subscription, stored in Workers KV (`cashil-review-push`); the service worker shows "Ready to review" with the PR's title. |
+| `notify.ts`, `.github/workflows/review-notify.yml` | After every CI run and every 15 minutes: one push per PR commit that turned ready (`lib/push.ts`, VAPID signed, no payload). Phones that unsubscribed are dropped. |
+| `setup.ts` | Idempotent Cloudflare setup: the `cashil-review` Pages project, the `review.cashil.dev` domain and DNS record, the Access app (email code login, only `REVIEWER_EMAILS`), and the KV namespace with the VAPID keys, bound as `PUSH` by writing its id into `wrangler.json` just before the deploy (a Pages project with a `wrangler.json` ignores bindings set on the project). Prints the Access audience tag. |
+| `.github/workflows/review-site.yml` | Runs `setup.ts`, sets the Pages secrets, builds and deploys, on every push to `main` that touches `review/`, or by hand. |
 
 ## One-time setup (laptop)
 
@@ -52,4 +52,4 @@ with an allowed address; Access mails a code there.
 
 ## Tests
 
-`node --test review/tests.mjs` (part of `pnpm run check`).
+`node --test review/tests.ts` (part of `pnpm run check`).

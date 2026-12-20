@@ -50,7 +50,7 @@ jobs:
         if: steps.ready.outputs.skip != 'true'
         run: |
           pnpm install --frozen-lockfile
-          setup=$(node review/setup.mjs)
+          setup=$(node review/setup.ts)
           aud=${setup%% *}
           cd review
           printf '%s' "$REVIEW_GITHUB_TOKEN" | pnpm exec wrangler pages secret put GITHUB_TOKEN --project-name cashil-review
@@ -61,4 +61,6 @@ jobs:
       - name: Deploy
         if: steps.ready.outputs.skip != 'true'
         working-directory: review
-        run: pnpm exec wrangler pages deploy --project-name cashil-review --branch main
+        run: |
+          node build.ts
+          pnpm exec wrangler pages deploy --project-name cashil-review --branch main

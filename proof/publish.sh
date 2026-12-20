@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Puts the clips from proof/record.mjs where a PR comment can show them, and
+# Puts the clips from proof/record.ts where a PR comment can show them, and
 # writes or updates that one comment.
 #
 #   proof/publish.sh <clips-dir> <preview-url>

@@ -35,6 +35,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .node-version
+      - name: Install zod
+        run: npm install --prefix review --no-save --no-package-lock "zod@$(node -p 'require("./package.json").devDependencies.zod')"
       - name: Notify
         if: env.CLOUDFLARE_API_TOKEN != '' && env.REVIEW_GITHUB_TOKEN != ''
-        run: node review/notify.mjs
+        run: node review/notify.ts
