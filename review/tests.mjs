@@ -524,6 +524,7 @@ await test('one card is one request set, and only for Casper\'s repos', async ()
 });
 
 const unavailable = async () => new Response('Service Unavailable\n', { status: 503 });
+const notJson = async () => new Response('not json', { status: 200 });
 const stuckPreview = async (url, init) => {
   assert.ok(init?.signal instanceof AbortSignal);
   throw new DOMException('The operation timed out.', 'TimeoutError');
@@ -539,4 +540,7 @@ await test('a preview or proof host that times out still gives the card, without
   const stuck = await cardFor(api, { repo: 'CasHil/cashil.dev', number: 7 }, stuckPreview);
   assert.equal(stuck.number, 7);
   assert.deepEqual(stuck.shots, []);
+  const garbled = await cardFor(api, { repo: 'CasHil/cashil.dev', number: 7 }, notJson);
+  assert.equal(garbled.number, 7);
+  assert.equal(garbled.state, 'waiting');
 });
