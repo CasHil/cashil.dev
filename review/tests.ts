@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { emailList, reviewer } from './lib/access.ts';
+import { z } from 'zod';
+import { emailList, parseCerts, reviewer } from './lib/access.ts';
 import { gate } from './lib/gate.ts';
 import { changesManifest } from '../scripts/proof-changes.ts';
 import { changedAgain, pixelDiff } from '../scripts/proof-diff.ts';
@@ -14,7 +15,17 @@ import { PNG } from 'pngjs';
 import { kvStore, withPushBinding } from './lib/kv.ts';
 import { announce, loadVapidKeys, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.ts';
 import { onRequestPost as decide } from './functions/api/prs/[number].ts';
-import { card, checksFailed, feed, merge, refusal, sendBack, summary, verdict } from './lib/feed.ts';
+import { card, checksFailed, feed, merge, refusal, sendBack, summary, verdict, type Answer, type Api } from './lib/feed.ts';
+import type { Fetcher } from './lib/gate.ts';
+import type { Store } from './lib/push.ts';
+import type { Outcome } from './site/actions.ts';
+
+type Pull = Parameters<typeof verdict>[0];
+type Proof = NonNullable<Parameters<typeof verdict>[1]>;
+interface Found {
+  number: number;
+  repository_url: string;
+}
 
 const TEAM = 'cashil';
 const AUD = 'aud-123';
@@ -25,13 +36,13 @@ const keys = await crypto.subtle.generateKey(
   true,
   ['sign', 'verify'],
 );
-const certs = { keys: [{ ...(await crypto.subtle.exportKey('jwk', keys.publicKey)), kid: 'k1' }] };
+const certs = parseCerts({ keys: [{ ...(await crypto.subtle.exportKey('jwk', keys.publicKey)), kid: 'k1' }] });
 
-function part(value) {
+function part(value: unknown): string {
   return Buffer.from(JSON.stringify(value)).toString('base64url');
 }
 
-async function jwt(claims, kid = 'k1') {
+async function jwt(claims: object, kid = 'k1'): Promise<string> {
   const unsigned = `${part({ alg: 'RS256', kid })}.${part(claims)}`;
   const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', keys.privateKey, new TextEncoder().encode(unsigned));
   return `${unsigned}.${Buffer.from(signature).toString('base64url')}`;
@@ -68,7 +79,7 @@ await test('Access: anything else is refused', async () => {
 });
 
 const body = '## Summary\n\n<!-- hint -->\nThe copy button says Copied.\n\nMore detail.\n\n## Criteria\n\n1. x';
-const pr = (extra = {}) => ({
+const pr = (extra: Partial<Pull> = {}): Pull => ({
   number: 7,
   title: 'Copy button',
   body,
@@ -78,7 +89,7 @@ const pr = (extra = {}) => ({
   head: { sha: 'abcdef1234', ref: 'feat/copy', repo: { full_name: 'CasHil/cashil.dev' } },
   ...extra,
 });
-const held = { problems: [], none: null, criteria: [{ n: 1, title: 'Copied', ok: true, clip: '1.gif', options: { phone: true } }] };
+const held: Proof = { problems: [], none: null, criteria: [{ n: 1, title: 'Copied', ok: true, clip: '1.gif', options: { phone: true } }] };
 
 await test('summary takes the first paragraph without comments', () => {
   assert.equal(summary(body), 'The copy button says Copied.');
@@ -100,17 +111,19 @@ await test('verdict: ready only when clean and every criterion holds', () => {
 
 await test('card links clips by commit folder on proof-clips', () => {
   const c = card('CasHil/cashil.dev', pr(), held);
-  assert.equal(c.criteria[0].clip, 'https://raw.githubusercontent.com/CasHil/cashil.dev/proof-clips/pr-7/abcdef1/1.gif');
-  assert.equal(c.criteria[0].phone, true);
+  assert.equal(c.criteria[0]?.clip, 'https://raw.githubusercontent.com/CasHil/cashil.dev/proof-clips/pr-7/abcdef1/1.gif');
+  assert.equal(c.criteria[0]?.phone, true);
   assert.equal(c.preview, 'https://pr-7.casperhildebrand.pages.dev');
-  assert.equal(card('CasHil/cashil.dev', pr(), { ...held, criteria: [{ n: 1, title: 't', ok: false, error: 'x' }] }).criteria[0].clip, null);
+  assert.equal(card('CasHil/cashil.dev', pr(), { ...held, criteria: [{ n: 1, title: 't', ok: false, error: 'x' }] }).criteria[0]?.clip, null);
   assert.deepEqual(card('CasHil/cashil.dev', pr(), null).criteria, []);
   assert.equal(card('CasHil/home', pr(), null).preview, null);
 });
 
-function fakeApi(prs, homePrs = [], others = []) {
-  const calls = [];
-  const api = async (repo, path, init = {}) => {
+const answer = (data: unknown): Answer => ({ ok: true, status: 200, data, needs: null });
+
+function fakeApi(prs: Pull[], homePrs: Pull[] = [], others: Found[] = []): { api: Api; calls: string[] } {
+  const calls: string[] = [];
+  const api: Api = async (repo, path, init = {}) => {
     if (repo === '') {
       calls.push(`GET search`);
       const items = [
@@ -118,25 +131,27 @@ function fakeApi(prs, homePrs = [], others = []) {
         ...homePrs.map(({ number }) => ({ number, repository_url: 'https://api.github.com/repos/CasHil/home' })),
         ...others,
       ];
-      return { ok: true, status: 200, data: { items } };
+      return answer({ items });
     }
-    if (repo === 'CasHil/olaf-rs') return { ok: true, status: 200, data: pr({ number: 4, head: { sha: 'o', ref: 'fix', repo: { full_name: repo } } }) };
+    if (repo === 'CasHil/olaf-rs') return answer(pr({ number: 4, head: { sha: 'o', ref: 'fix', repo: { full_name: repo } } }));
     calls.push(`${init.method ?? 'GET'} ${repo === 'CasHil/home' ? 'home' : 'site'}${path}`);
-    if (repo === 'CasHil/home') return { ok: true, status: 200, data: path.startsWith('/pulls?') ? homePrs : homePrs[0] };
-    if (path.startsWith('/pulls?')) return { ok: true, status: 200, data: prs.map(({ number }) => ({ number })) };
+    if (repo === 'CasHil/home') return answer(path.startsWith('/pulls?') ? homePrs : homePrs[0]);
+    if (path.startsWith('/pulls?')) return answer(prs.map(({ number }) => ({ number })));
     const n = /^\/pulls\/(\d+)$/.exec(path);
-    if (n) return { ok: true, status: 200, data: prs.find((p) => p.number === Number(n[1])) };
-    return { ok: true, status: 200, data: {} };
+    if (n) return answer(prs.find((p) => p.number === Number(n[1])));
+    return answer({});
   };
   return { api, calls };
 }
-const clips = (results) => async (url) => (results && url.endsWith('/results.json') ? { ok: true, json: async () => results } : { ok: false });
-const preview = (files) => async (url) => {
-  const name = url.split('/').pop();
-  return name in files ? { ok: true, text: async () => files[name], json: async () => files[name] } : clips(held)(url);
+const clips = (results: Proof | null): Fetcher => async (url) => (results && url.endsWith('/results.json') ? Response.json(results) : new Response(null, { status: 404 }));
+const preview = (files: Record<string, unknown>): Fetcher => async (url) => {
+  const name = url.split('/').pop() ?? '';
+  const file = files[name];
+  if (file === undefined) return clips(held)(url);
+  return new Response(typeof file === 'string' ? file : JSON.stringify(file));
 };
 const pairs = changesManifest(
-  [['Home', [{ file: '02_mobile.png', isNew: false }, { file: '03_mobile_dark.png' }]], ['CV', [{ file: '09_cv.png', isNew: true }]]],
+  [['Home', [{ file: '02_mobile.png', isNew: false }, { file: '03_mobile_dark.png', isNew: false }]], ['CV', [{ file: '09_cv.png', isNew: true }]]],
   (file) => (file.includes('mobile') ? 'phone light' : 'desktop light'),
 );
 const proofUrl = 'https://pr-7.casperhildebrand.pages.dev/_proof';
@@ -155,30 +170,31 @@ await test('a failed workflow run marks the card failing, not waiting', async ()
   assert.equal(checksFailed([{ status: 'completed', conclusion: 'skipped' }, { status: 'completed', conclusion: 'neutral' }]), false);
   assert.equal(checksFailed(undefined), false);
   const { api, calls } = fakeApi([pr({ mergeable_state: 'blocked' })]);
-  const failing = async (repo, path, init) => (path.startsWith('/actions/runs?') ? { ok: true, status: 200, data: { workflow_runs: [{ status: 'completed', conclusion: 'failure' }] } } : api(repo, path, init));
-  assert.equal((await feed(failing, clips(null)))[0].state, 'failing');
-  assert.equal((await feed(api, clips(null)))[0].state, 'waiting');
+  const failing: Api = async (repo, path, init) => (path.startsWith('/actions/runs?') ? answer({ workflow_runs: [{ status: 'completed', conclusion: 'failure' }] }) : api(repo, path, init));
+  assert.equal((await feed(failing, clips(null)))[0]?.state, 'failing');
+  assert.equal((await feed(api, clips(null)))[0]?.state, 'waiting');
   assert.ok(calls.includes('GET site/actions/runs?head_sha=abcdef1234&per_page=100'));
 });
 
 await test('cards show the before/after pairs only when the preview is this commit', async () => {
   const { api } = fakeApi([pr()]);
   const [fresh] = await feed(api, preview({ 'sha.txt': 'abcdef1234\n', 'changes.json': pairs }));
-  assert.deepEqual(fresh.shots, [
+  assert.deepEqual(fresh?.shots, [
     { page: 'Home', variant: 'phone light', before: `${proofUrl}/crops/before-02_mobile.png`, after: `${proofUrl}/crops/after-02_mobile.png` },
     { page: 'CV', variant: 'desktop light', before: null, after: `${proofUrl}/full/09_cv.png` },
   ]);
-  assert.deepEqual((await feed(api, preview({ 'sha.txt': 'older', 'changes.json': pairs })))[0].shots, []);
-  assert.deepEqual((await feed(api, preview({ 'sha.txt': 'abcdef1234' })))[0].shots, []);
-  assert.deepEqual((await feed(api, preview({})))[0].shots, []);
+  assert.deepEqual((await feed(api, preview({ 'sha.txt': 'older', 'changes.json': pairs })))[0]?.shots, []);
+  assert.deepEqual((await feed(api, preview({ 'sha.txt': 'abcdef1234' })))[0]?.shots, []);
+  assert.deepEqual((await feed(api, preview({})))[0]?.shots, []);
 });
 
-const broken = async (url) => (url.endsWith('/results.json') ? Response.json({ criteria: 'nope' }) : new Response(null, { status: 404 }));
+const broken: Fetcher = async (url) => (url.endsWith('/results.json') ? Response.json({ criteria: 'nope' }) : new Response(null, { status: 404 }));
 
 await test('a malformed proof file or PR leaves the rest of the feed standing', async () => {
   assert.deepEqual((await feed(fakeApi([pr()]).api, broken)).map((c) => c.state), ['waiting']);
-  const odd = fakeApi([pr({ number: 1 }), { number: 2 }]);
-  assert.deepEqual((await feed(odd.api, clips(held))).map((c) => c.number), [1]);
+  const { api } = fakeApi([pr({ number: 1 }), pr({ number: 2 })]);
+  const odd: Api = async (repo, path, init) => (path === '/pulls/2' ? answer({ number: 2 }) : api(repo, path, init));
+  assert.deepEqual((await feed(odd, clips(held))).map((c) => c.number), [1]);
 });
 
 await test('home PRs have no clips and are ready when GitHub says clean', async () => {
@@ -189,15 +205,15 @@ await test('home PRs have no clips and are ready when GitHub says clean', async 
 });
 
 await test('the feed lists every open PR in any of Casper\'s repos, and only his', async () => {
-  const others = [
+  const others: Found[] = [
     { number: 4, repository_url: 'https://api.github.com/repos/CasHil/olaf-rs' },
     { number: 5, repository_url: 'https://api.github.com/repos/someone/else' },
   ];
   const cards = await feed(fakeApi([pr()], [], others).api, clips(held));
   assert.deepEqual(cards.map((c) => `${c.repo} ${c.number} ${c.state}`), ['CasHil/cashil.dev 7 ready', 'CasHil/olaf-rs 4 ready']);
   const olaf = cards[1];
-  assert.equal(olaf.preview, null);
-  assert.deepEqual(olaf.criteria, []);
+  assert.equal(olaf?.preview, null);
+  assert.deepEqual(olaf?.criteria, []);
 });
 
 await test('only Casper\'s repos can be merged or sent back', async () => {
@@ -232,8 +248,8 @@ await test('send back needs a reason and quotes it', async () => {
 });
 
 const env = { ACCESS_TEAM: TEAM, ACCESS_AUD: AUD, REVIEWER_EMAILS: EMAIL };
-const certsFetch = async () => ({ json: async () => certs });
-const req = (path, init = {}) => new Request(`https://review.cashil.dev${path}`, init);
+const certsFetch: Fetcher = async () => Response.json(certs);
+const req = (path: string, init: RequestInit = {}): Request => new Request(`https://review.cashil.dev${path}`, init);
 
 await test('gate: the app manifest and icons load without a login', async () => {
   assert.equal(await gate(req('/pwa/manifest.webmanifest'), env, certsFetch), null);
@@ -266,7 +282,7 @@ await test('gate: not set up means nobody gets in', async () => {
   assert.equal((await gate(req('/'), { ...env, ACCESS_TEAM: '' }, certsFetch))?.status, 503);
 });
 
-const doors = (...files) => execFileSync('node', ['scripts/doors.ts', ...files], { encoding: 'utf8' }).trim();
+const doors = (...files: string[]): string => execFileSync('node', ['scripts/doors.ts', ...files], { encoding: 'utf8' }).trim();
 
 await test('send back: a fix that touches checks, workflows or the baseline is not pushed', () => {
   assert.equal(doors('src/App.tsx', 'review/site/app.ts'), '');
@@ -276,18 +292,20 @@ await test('send back: a fix that touches checks, workflows or the baseline is n
 await test('push: the VAPID header is an ES256 token the public key verifies', async () => {
   const vapid = await newVapidKeys();
   const headers = await vapidHeaders('https://fcm.googleapis.com/fcm/send/abc', vapid, 1_000_000);
-  const [, jwtPart, k] = /^vapid t=(\S+), k=(\S+)$/.exec(headers.authorization);
+  const match = /^vapid t=(\S+), k=(\S+)$/.exec(headers['authorization'] ?? '');
+  assert.ok(match);
+  const [, jwtPart = '', k = ''] = match;
   assert.equal(k, vapid.publicKey);
-  const [head, payload, sig] = jwtPart.split('.');
-  const claims = JSON.parse(Buffer.from(payload, 'base64url'));
+  const [head, payload = '', sig = ''] = jwtPart.split('.');
+  const claims: unknown = JSON.parse(Buffer.from(payload, 'base64url').toString());
   assert.deepEqual(claims, { aud: 'https://fcm.googleapis.com', exp: 1000 + 43_200, sub: 'mailto:hello@cashil.dev' });
   const key = await crypto.subtle.importKey('raw', Buffer.from(k, 'base64url'), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
   const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, Buffer.from(sig, 'base64url'), new TextEncoder().encode(`${head}.${payload}`));
   assert.equal(ok, true);
-  assert.equal(headers.ttl, '86400');
+  assert.equal(headers['ttl'], '86400');
 });
 
-const store = (entries) => ({ get: async (key) => entries[key] ?? null });
+const store = (entries: Record<string, string>): Pick<Store, 'get'> => ({ get: async (key) => entries[key] ?? null });
 
 await test('notify: VAPID keys load only when both halves are stored', async () => {
   const fresh = await newVapidKeys();
@@ -299,17 +317,19 @@ await test('notify: VAPID keys load only when both halves are stored', async () 
   await assert.rejects(loadVapidKeys(store({ 'vapid:public': fresh.publicKey })), /No VAPID keys yet/);
 });
 
-const decision = (payload) => decide({ request: req('/api/prs/7', { method: 'POST', body: payload }), env: {}, params: { number: '7' }, next: async () => new Response() });
+const outcomeOf = async (response: Response): Promise<Outcome> => z.object({ ok: z.boolean(), message: z.string() }).parse(await response.json());
+
+const decision = (payload: string): Promise<Response> => decide({ request: req('/api/prs/7', { method: 'POST', body: payload }), env: {}, params: { number: '7' }, next: async () => new Response() });
 
 await test('a merge or send back without a repo is a bad request', async () => {
   for (const payload of ['{}', 'not json', JSON.stringify({ action: 'merge' })]) {
-    const answer = await decision(payload);
-    assert.equal(answer.status, 400);
-    assert.equal((await answer.json()).ok, false);
+    const refusedReply = await decision(payload);
+    assert.equal(refusedReply.status, 400);
+    assert.equal((await outcomeOf(refusedReply)).ok, false);
   }
   const outside = await decision(JSON.stringify({ action: 'merge', repo: 'someone/else' }));
   assert.equal(outside.status, 409);
-  assert.match((await outside.json()).message, /Not one of CasHil's repos/);
+  assert.match((await outcomeOf(outside)).message, /Not one of CasHil's repos/);
 });
 
 await test('push: only https subscriptions are stored, under a stable key', async () => {
@@ -322,7 +342,7 @@ await test('push: only https subscriptions are stored, under a stable key', asyn
   assert.match(await subscriptionKey('x'), /^sub:[\w-]{43}$/);
 });
 
-function fakeKv(entries) {
+function fakeKv(entries: Record<string, string>): Store & { data: Map<string, string> } {
   const data = new Map(Object.entries(entries));
   return {
     data,
@@ -335,8 +355,8 @@ function fakeKv(entries) {
 
 await test('push: each ready commit is announced once, and gone phones are dropped', async () => {
   const kv = fakeKv({ 'sub:a': JSON.stringify({ endpoint: 'https://a' }), 'sub:b': JSON.stringify({ endpoint: 'https://b' }) });
-  const sent = [];
-  const send = async (endpoint) => { sent.push(endpoint); return endpoint === 'https://b' ? 410 : 201; };
+  const sent: string[] = [];
+  const send = async (endpoint: string): Promise<number> => { sent.push(endpoint); return endpoint === 'https://b' ? 410 : 201; };
   const ready = { repo: 'CasHil/cashil.dev', number: 7, sha: 's1', state: 'ready' };
   const waiting = { ...ready, number: 8, state: 'waiting' };
   assert.deepEqual(await announce({ cards: [ready, waiting], kv, send }), { sent: 1, fresh: 1, retry: false });
@@ -358,8 +378,8 @@ await test('push: a failed or impossible send is tried again on the next run', a
   assert.equal((await announce({ cards: [ready], kv, send: async () => 201 })).fresh, 0);
 });
 
-const kvCalls = [];
-async function kvFetch(url, init = {}) {
+const kvCalls: string[] = [];
+async function kvFetch(url: string, init: RequestInit = {}): Promise<Response> {
   kvCalls.push(`${init.method ?? 'GET'} ${url.replace('https://api.cloudflare.com/client/v4/accounts/acc/storage/kv/namespaces', '')}`);
   if (url.endsWith('per_page=100')) return Response.json({ result: [{ title: 'cashil-review-push', id: 'ns' }] });
   if (url.includes('missing')) return new Response('', { status: 404 });
@@ -376,7 +396,7 @@ await test('kv: finds the namespace by title, reads, writes and fails loudly', a
   await assert.rejects(kvStore({ account: 'acc', token: 't', title: 'other' }, kvFetch), /No other namespace/);
 });
 
-function shot(dir, file, red) {
+function shot(dir: string, file: string, red: boolean): PNG {
   const png = new PNG({ width: 40, height: 40, fill: true });
   png.data.fill(255);
   if (red) for (let i = 0; i < 400 * 4; i += 4) png.data.set([255, 0, 0, 255], i);
@@ -402,8 +422,8 @@ void test('without a second capture pair, a changed view stays changed', () => {
   assert.equal(changedAgain('missing.png', { before: root, after: root }), true);
 });
 
-function served(files) {
-  return async (file) => ({ ok: true, redirected: false, text: async () => files[file] ?? '' });
+function served(files: Record<string, string>): (file: string) => Promise<Response> {
+  return async (file) => new Response(files[file] ?? '');
 }
 
 void test('the open app reloads only when the live page, script or stylesheet changed', async () => {
@@ -414,8 +434,12 @@ void test('the open app reloads only when the live page, script or stylesheet ch
   assert.equal(isNewBuild(running, await buildId(served({ ...files, '/app.js': 'z' }))), true);
 });
 
-const down = async () => ({ ok: false, redirected: false, status: 503, text: async () => 'Service unavailable' });
-const login = async () => ({ ok: true, redirected: true, status: 200, text: async () => '<form>Sign in</form>' });
+const down = async (): Promise<Response> => new Response('Service unavailable', { status: 503 });
+async function login(): Promise<Response> {
+  const page = new Response('<form>Sign in</form>');
+  Object.defineProperty(page, 'redirected', { value: true });
+  return page;
+}
 
 void test('an error or login page is not a new build', async () => {
   await assert.rejects(buildId(down));
@@ -428,33 +452,33 @@ void test('a failed check never reloads the app', () => {
 });
 
 void test('a write the token may not do says which repo and which permission', () => {
-  const blocked = refusal('CasHil/blog', { status: 403, needs: 'contents=write,pull_requests=write', data: { message: 'Resource not accessible by personal access token' } });
+  const blocked = refusal('CasHil/blog', { ok: false, status: 403, needs: 'contents=write,pull_requests=write', data: { message: 'Resource not accessible by personal access token' } });
   assert.equal(blocked.ok, false);
   assert.match(blocked.message, /may not write to CasHil\/blog\. It needs contents=write, pull_requests=write\./);
-  assert.match(refusal('CasHil/blog', { status: 403, needs: null, data: null }).message, /^The review token may not write to CasHil\/blog\. Add/);
-  assert.equal(refusal('CasHil/blog', { status: 405, data: { message: 'Pull Request is not mergeable' } }).message, 'Pull Request is not mergeable');
-  assert.equal(refusal('CasHil/blog', { status: 500, data: null }).message, 'GitHub answered 500');
+  assert.match(refusal('CasHil/blog', { ok: false, status: 403, needs: null, data: null }).message, /^The review token may not write to CasHil\/blog\. Add/);
+  assert.equal(refusal('CasHil/blog', { ok: false, status: 405, needs: null, data: { message: 'Pull Request is not mergeable' } }).message, 'Pull Request is not mergeable');
+  assert.equal(refusal('CasHil/blog', { ok: false, status: 500, needs: null, data: null }).message, 'GitHub answered 500');
 });
 
 const blogPr = { repo: 'CasHil/blog', number: 2 };
-const offline = async () => { throw new TypeError('Failed to fetch'); };
-const merged = async () => ({ ok: true, message: 'Merged #2.' });
-const refused = async () => ({ ok: false, message: 'The review token may not write to CasHil/blog.' });
-const never = () => new Promise(() => {});
+const offline = async (): Promise<Outcome> => { throw new TypeError('Failed to fetch'); };
+const merged = async (): Promise<Outcome> => ({ ok: true, message: 'Merged #2.' });
+const refused = async (): Promise<Outcome> => ({ ok: false, message: 'The review token may not write to CasHil/blog.' });
+const never = (): Promise<Outcome> => new Promise(() => {});
 
-function cardInFeed() {
+function cardInFeed(): { feedCards: string[]; setAside: () => () => void } {
   const feedCards = ['blog #2', 'home #9'];
   const setAside = () => {
     feedCards.splice(feedCards.indexOf('blog #2'), 1);
-    return () => feedCards.unshift('blog #2');
+    return () => { feedCards.unshift('blog #2'); };
   };
   return { feedCards, setAside };
 }
 
 void test('a swipe takes the card away at once while GitHub is still answering', () => {
   const { feedCards, setAside } = cardInFeed();
-  const pending = new Set();
-  const said = [];
+  const pending = new Set<string>();
+  const said: unknown[] = [];
   sendAway(setAside, (bringBack) => inBackground({ pr: blogPr, body: {}, bringBack }, { post: never, say: (r) => said.push(r), pending }));
   assert.deepEqual(feedCards, ['home #9']);
   assert.ok(pending.has(keyOf(blogPr)));
@@ -463,9 +487,9 @@ void test('a swipe takes the card away at once while GitHub is still answering',
 
 void test('a refused swipe puts the card back and shows the reason', async () => {
   const { feedCards, setAside } = cardInFeed();
-  const pending = new Set();
-  const said = [];
-  const runs = [];
+  const pending = new Set<string>();
+  const said: unknown[] = [];
+  const runs: Promise<Outcome>[] = [];
   sendAway(setAside, (bringBack) => {
     const run = inBackground({ pr: blogPr, body: {}, bringBack }, { post: refused, say: (r) => said.push(r.message), pending });
     runs.push(run);
@@ -479,16 +503,16 @@ void test('a refused swipe puts the card back and shows the reason', async () =>
 
 void test('a swipe that went through keeps the card away', async () => {
   const { feedCards, setAside } = cardInFeed();
-  const said = [];
-  await inBackground({ pr: blogPr, body: {}, bringBack: setAside() }, { post: merged, say: (r) => said.push(r.message), pending: new Set() });
+  const said: unknown[] = [];
+  await inBackground({ pr: blogPr, body: {}, bringBack: setAside() }, { post: merged, say: (r) => said.push(r.message), pending: new Set<string>() });
   assert.deepEqual(feedCards, ['home #9']);
-  const result = await inBackground({ pr: blogPr, body: {}, bringBack: () => said.push('back') }, { post: offline, say: (r) => said.push(r.message), pending: new Set() });
+  const result = await inBackground({ pr: blogPr, body: {}, bringBack: () => said.push('back') }, { post: offline, say: (r) => said.push(r.message), pending: new Set<string>() });
   assert.equal(result.ok, false);
   assert.deepEqual(said, ['Merged #2.', 'No connection. Try again.', 'back']);
 });
 
 await test('the deploy config binds the push store, because wrangler.json overrides bindings set on the project', () => {
-  const config = JSON.parse(fs.readFileSync(new URL('./wrangler.json', import.meta.url), 'utf8'));
+  const config = z.looseObject({ pages_build_output_dir: z.string() }).parse(JSON.parse(fs.readFileSync(new URL('./wrangler.json', import.meta.url), 'utf8')));
   const bound = withPushBinding(config, 'abc123');
   assert.deepEqual(bound.kv_namespaces, [{ binding: 'PUSH', id: 'abc123' }]);
   assert.equal(bound.pages_build_output_dir, config.pages_build_output_dir);

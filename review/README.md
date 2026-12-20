@@ -52,4 +52,4 @@ with an allowed address; Access mails a code there.
 
 ## Tests
 
-`node --test review/tests.mjs` (part of `pnpm run check`).
+`node --test review/tests.ts` (part of `pnpm run check`).
