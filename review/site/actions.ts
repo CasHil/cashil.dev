@@ -99,5 +99,5 @@ export async function loadCards(fetcher: Fetch, onProgress: (done: number, total
     return one;
   }));
   const found = loaded.filter((c): c is Card => c !== null);
-  return { status: list.status, cards: inStackOrder(found.filter((c) => c.state !== 'draft').toSorted((a, b) => RANK.indexOf(a.state) - RANK.indexOf(b.state))), missing: loaded.length - found.length };
+  return { status: list.status, cards: inStackOrder(found.filter((c) => c.state !== 'draft' && c.audience !== 'auto').toSorted((a, b) => RANK.indexOf(a.state) - RANK.indexOf(b.state))), missing: loaded.length - found.length };
 }

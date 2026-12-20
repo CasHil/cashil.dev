@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Card, Shot, State } from './card.ts';
 import type { Fetcher } from './gate.ts';
+import { audience, MAX_FILES } from './audience.ts';
 
 const SITE = 'CasHil/cashil.dev';
 const OWNER = 'CasHil';
@@ -46,6 +47,7 @@ type Run = NonNullable<z.infer<typeof runs>['workflow_runs']>[number];
 const search = z.object({ items: z.array(z.object({ number: z.number(), repository_url: z.string() })) });
 const changes = z.array(z.object({ page: z.string(), variant: z.string(), before: z.string().nullish(), after: z.string() }));
 const message = z.object({ message: z.string() });
+const fileList = z.array(z.object({ filename: z.string(), previous_filename: z.string().optional() }));
 
 export interface Answer {
   ok: boolean;
@@ -161,6 +163,7 @@ export function card(repo: string, pr: Pull, proof: Proof | null, shots: Shot[] 
     criteria,
     shots,
     state: verdict(pr, proof),
+    audience: 'casper',
   };
 }
 
@@ -187,19 +190,25 @@ async function proofOf(repo: string, pr: Pull, fetcher: Fetcher): Promise<Proof 
   return response.ok ? (proofSchema.safeParse(await response.json().catch(() => null)).data ?? null) : null;
 }
 
-async function shotsOf(repo: string, pr: Pull, fetcher: Fetcher): Promise<Shot[]> {
-  if (repo !== SITE) return [];
+async function shotsOf(repo: string, pr: Pull, fetcher: Fetcher): Promise<Shot[] | null> {
+  if (repo !== SITE) return null;
   const base = `${previewOf(pr)}/_proof`;
   const sha = await fetcher(`${base}/sha.txt`);
-  if (!sha.ok || (await sha.text()).trim() !== pr.head.sha) return [];
+  if (!sha.ok || (await sha.text()).trim() !== pr.head.sha) return null;
   const manifest = await fetcher(`${base}/changes.json`);
-  if (!manifest.ok) return [];
-  return (changes.safeParse(await manifest.json()).data ?? []).map((c) => ({
+  if (!manifest.ok) return null;
+  const listed = changes.safeParse(await manifest.json().catch(() => null)).data;
+  return listed ? listed.map((c) => ({
     page: c.page,
     variant: c.variant,
     before: c.before ? `${base}/${c.before}` : null,
     after: `${base}/${c.after}`,
-  }));
+  })) : null;
+}
+
+async function filesOf(api: Api, repo: string, number: number): Promise<string[] | null> {
+  const listed = fileList.safeParse((await api(repo, `/pulls/${number}/files?per_page=${MAX_FILES}`)).data).data;
+  return listed ? listed.flatMap((f) => [f.filename, ...(f.previous_filename ? [f.previous_filename] : [])]) : null;
 }
 
 const UNREACHABLE = (): Response => new Response(null, { status: 504 });
@@ -213,13 +222,19 @@ export async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetch
   const proofFetch = patient(fetcher);
   const pr = pull.safeParse((await api(repo, `/pulls/${number}`)).data).data;
   if (!pr) return null;
-  const [proof, shots, checks] = await Promise.all([
+  const [proof, shots, checks, files] = await Promise.all([
     proofOf(repo, pr, proofFetch),
     shotsOf(repo, pr, proofFetch),
     api(repo, `/actions/runs?head_sha=${pr.head.sha}&per_page=100`),
+    filesOf(api, repo, number),
   ]);
   const jobsOf: JobsOf = async (id) => jobList.safeParse((await api(repo, `/actions/runs/${id}/jobs?filter=latest&per_page=100`)).data).data?.jobs ?? [];
-  return { ...card(repo, pr, proof, shots), state: verdict(pr, proof, await checksFailed(runs.safeParse(checks.data).data?.workflow_runs, jobsOf)) };
+  const unseen = typeof proof?.none === 'string' && shots?.length === 0;
+  return {
+    ...card(repo, pr, proof, shots ?? []),
+    state: verdict(pr, proof, await checksFailed(runs.safeParse(checks.data).data?.workflow_runs, jobsOf)),
+    audience: audience({ repo, files, unseen }),
+  };
 }
 
 export async function openPrs(api: Api): Promise<Target[]> {
@@ -266,6 +281,14 @@ export async function merge(api: Api, target: Target & { sha: string }, fetcher:
   if (!merged.ok) return refusal(repo, merged);
   if (pr.head.repo?.full_name === repo) await api(repo, `/git/refs/heads/${pr.head.ref}`, { method: 'DELETE' });
   return { ok: true, message: `Merged #${number}.` };
+}
+
+export async function mergeUnreviewed(api: Api, cards: Card[], fetcher: Fetcher = fetch): Promise<Outcome[]> {
+  const outcomes: Outcome[] = [];
+  for (const c of cards.filter((one) => one.audience === 'auto' && one.state === 'ready')) {
+    outcomes.push(await merge(api, { repo: c.repo, number: c.number, sha: c.sha }, fetcher));
+  }
+  return outcomes;
 }
 
 export async function sendBack(api: Api, { repo, number, reason }: Target & { reason: string }): Promise<Outcome> {

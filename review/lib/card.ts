@@ -1,6 +1,7 @@
 import { z } from 'zod/mini';
 
 const state = z.enum(['draft', 'ready', 'waiting', 'failing']);
+const audience = z.enum(['casper', 'auto']);
 export type State = z.infer<typeof state>;
 
 export const card = z.object({
@@ -27,6 +28,7 @@ export const card = z.object({
   ),
   shots: z.array(z.object({ page: z.string(), variant: z.string(), before: z.nullable(z.string()), after: z.string() })),
   state,
+  audience: z.optional(audience),
   stack: z.optional(z.object({ at: z.number(), of: z.number() })),
 });
 export type Card = z.infer<typeof card>;

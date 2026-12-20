@@ -16,6 +16,7 @@ const ONE_WAY_DOORS: RegExp[] = [
   /^scripts\/(page-check|dependency-check|pr-size)\./,
   /^stryker\.config\.json$/,
   /^REVIEW\.md$/,
+  /^review\/lib\/audience\.ts$/,
   /^(.+\/)?tsconfig(\.strict|\.node)?\.json$/,
 ];
 
