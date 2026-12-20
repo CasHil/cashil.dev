@@ -36,14 +36,19 @@ function ThemeIcon({ isDark }: { isDark: boolean }) {
   );
 }
 
-const groupHeading = "md:hidden pt-4 pb-1 text-sm font-semibold text-text-muted";
-const phoneGroup = "flex items-center max-md:flex-col max-md:items-stretch max-md:border-t max-md:border-border-subtle md:contents";
+function groupClasses() {
+  return {
+    heading: "md:hidden pt-4 pb-1 text-sm font-semibold text-text-muted",
+    group: "flex items-center max-md:flex-col max-md:items-stretch max-md:border-t max-md:border-border-subtle md:contents",
+  };
+}
 
 function OtherSites() {
   const { t } = useLanguage();
+  const { heading, group } = groupClasses();
   return (
-    <section aria-labelledby="menu-other-sites" data-menu-group="other-sites" className={phoneGroup}>
-      <p id="menu-other-sites" className={groupHeading}>
+    <section aria-labelledby="menu-other-sites" data-menu-group="other-sites" className={group}>
+      <p id="menu-other-sites" className={heading}>
         {t.nav.otherSites}
       </p>
       <a
@@ -66,14 +71,15 @@ function Settings() {
   const { t, language, setLanguage } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
+  const { heading, group } = groupClasses();
   const other =
     language === "en"
       ? ({ code: "nl", label: "Nederlands" } as const)
       : ({ code: "en", label: "English" } as const);
 
   return (
-    <section aria-labelledby="menu-settings" data-menu-group="settings" className={`${phoneGroup} max-md:pb-1`}>
-      <p id="menu-settings" className={groupHeading}>
+    <section aria-labelledby="menu-settings" data-menu-group="settings" className={`${group} max-md:pb-1`}>
+      <p id="menu-settings" className={heading}>
         {t.nav.settings}
       </p>
       <div className="flex items-center gap-x-8 md:contents">
