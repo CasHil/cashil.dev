@@ -590,7 +590,12 @@ await test('the toast lets swipes through to the card under it, except on its Un
   assert.match(css.find((r) => r.selector === '#toast button').block, /pointer-events:\s*auto/);
 });
 
-await test('a merge refused for new commits reloads the feed, since the app has no pull to refresh', () => {
-  assert.match(publicFile('app.js'), /if \(result\.stale\) void load\(\);/);
-  assert.doesNotMatch(fs.readFileSync(new URL('./lib/feed.js', import.meta.url), 'utf8'), /[Pp]ull to refresh/);
+const stalePost = async () => ({ ok: false, stale: true, message: '#7 got new commits since you saw it. It is back with them.' });
+const mergedPost = async () => ({ ok: true, message: 'Merged #7.' });
+
+await test('a merge refused for new commits brings the card back and reloads the feed', async () => {
+  const said = [];
+  await inBackground({ pr: blogPr, body: {}, bringBack: () => said.push('back') }, { post: stalePost, say: () => {}, pending: new Set(), reload: () => said.push('reload') });
+  await inBackground({ pr: blogPr, body: {}, bringBack: () => said.push('back') }, { post: mergedPost, say: () => {}, pending: new Set(), reload: () => said.push('reload') });
+  assert.deepEqual(said, ['back', 'reload']);
 });

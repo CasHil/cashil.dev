@@ -1,5 +1,5 @@
-import { inBackground, keyOf, loadCards, within, sendAway } from './actions.js?v=2';
-import { buildId, isNewBuild } from './update.js?v=2';
+import { inBackground, keyOf, loadCards, within, sendAway } from './actions.js?v=3';
+import { buildId, isNewBuild } from './update.js?v=3';
 
 document.documentElement.dataset.started = 'yes';
 
@@ -230,10 +230,9 @@ function setAside(node) {
 function report(result) {
   say(result.message, null, result.ok ? UNDO_MS : 3 * UNDO_MS);
   if (result.ok) buzz(15);
-  if (result.stale) void load();
 }
 
-const background = (pr, body, bringBack) => inBackground({ pr, body, bringBack }, { post, say: report, pending });
+const background = (pr, body, bringBack) => inBackground({ pr, body, bringBack }, { post, say: report, pending, reload: () => void load() });
 
 function approve(node, pr) {
   const name = `${pr.repo.split('/')[1]} #${pr.number}`;
