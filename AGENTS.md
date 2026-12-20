@@ -8,7 +8,7 @@ Assume you see only the files you open, copy the nearest example and take the sh
 
 - **Facts** (every date, tech list and link of a role or degree): `src/i18n/career.ts`, once, as `YYYY-MM`. Copy only mentions a year where the story needs it (the home story, the thesis year).
 - **Copy**: `src/i18n/locales/{en,nl}/`, words only, keyed by the ids in `career.ts`. The types make both languages cover every role and degree.
-- **PDF CVs**: built from the copy by `pnpm run build:cv` (`scripts/build-cv.mjs` with Tectonic) into `cv/` and `public/cv/`. Both are build output and not committed. Edit the copy, never the `.tex`.
+- **PDF CVs**: built from the copy by `pnpm run build:cv` (`scripts/build-cv.ts` with Tectonic) into `cv/` and `public/cv/`. Both are build output and not committed. Edit the copy, never the `.tex`.
 - **Blog**: its own site, blog.cashil.dev, built in the home repo (`tooling/projects/blog`). This site only links to it, from the header's utility links next to the language switch, with an arrow that marks it as another site, never in the page bar (`BLOG_URL` in `src/components/common/links.ts`). The home page also shows it, with his computer science lessons (informatica.cashil.dev, `LESSONS_URL`) and Fractal Drawer (fractals.cashil.dev), under "Things I work on" (`Highlights.tsx`).
 - **Design and content intent**: `DESIGN.md` (three rules and the word limits), `CONTENT_SPEC.md` (what each page is for), `criticisms/` (past reviews and why the rules exist).
 - **Casper's own facts and voice** live in his home repo ([CasHil/home](https://github.com/CasHil/home), usually cloned at `~/dev/home`): `me/timeline.md` for dates, `me/voice.md` for how he writes, `brand/bios.md` and `brand/linkedin.md` for approved wording. Copy may only state facts found there or in his CV and thesis record.
@@ -29,10 +29,10 @@ Assume you see only the files you open, copy the nearest example and take the sh
 | Roles and degrees are listed newest first | `src/i18n/career.test.tsx` |
 | No year typed into roles, degrees or headings | year guard in `src/i18n/career.test.tsx` |
 | English and Dutch cover the same roles, degrees and keys | `RoleCopy`, `DegreeCopy` and `TranslationDictionary` types; parity test in `src/App.test.tsx` |
-| The CV fits on one page, in both languages | `scripts/build-cv.mjs` (part of `pnpm run build`) |
-| The PDF says what the site says | `scripts/generate-cv-tex.mjs` uses the site's lines, dates and links (`scripts/site-data.ts`) unchanged |
+| The CV fits on one page, in both languages | `scripts/build-cv.ts` (part of `pnpm run build`) |
+| The PDF says what the site says | `scripts/generate-cv-tex.ts` uses the site's lines, dates and links (`scripts/site-data.ts`) unchanged |
 | Word limits per text, one `**marker**` per paragraph | `src/design-language.test.tsx`, limits in `DESIGN.md` |
-| No AI buzzwords or tropes in the copy | `scripts/lint-copy.js`, Vale (`Tropes` for English, `CasperNL` for Dutch); warnings fail |
+| No AI buzzwords or tropes in the copy | `scripts/lint-copy.ts`, Vale (`Tropes` for English, `CasperNL` for Dutch); warnings fail |
 | No dashes in copy, as bullets or punctuation | Rule 26 in `src/unslop-design-rules.test.tsx` |
 | No card except the CV sheet; the CV sheet keeps its border and `shadow-sm` | Rules 22 and "Card elevation" in `src/unslop-design-rules.test.tsx` |
 | No eyebrow above the hero heading | Rule 23 |

@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 import type { Entry } from "../../i18n/career";
 import TimelineItem from "./TimelineItem";
 
