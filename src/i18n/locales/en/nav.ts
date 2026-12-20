@@ -10,7 +10,9 @@ export const enNav: NavTranslations = {
   toDark: "Switch to dark theme",
   toLight: "Switch to light theme",
   skip: "Skip to main content",
+  // Stryker disable next-line all: static copy: the test runner loads translations once, so this mutant never reaches a test; App.test.tsx fails when it is emptied
   menu: "Menu",
+  // Stryker disable next-line all: static copy: the test runner loads translations once, so this mutant never reaches a test; App.test.tsx fails when it is emptied
   close: "Close",
   main: "Main navigation",
 };

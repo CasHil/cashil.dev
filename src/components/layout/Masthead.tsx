@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "../../platform/router";
 import { useEscapeKey } from "../../platform/useEscapeKey";
 import { useLanguage } from "../../context/LanguageContext";
@@ -125,12 +125,11 @@ export default function Masthead() {
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === pathname;
   const button = useRef<HTMLButtonElement>(null);
-  const close = useCallback(() => {
+  const close = () => {
     setOpenAt(null);
     // Stryker disable next-line all: the button is mounted whenever Escape can close the menu
     button.current?.focus();
-    // Stryker disable next-line all: the callback reads nothing from render, so its dependencies never change
-  }, []);
+  };
   useEscapeKey(open, close);
 
   return (

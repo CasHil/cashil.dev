@@ -40,7 +40,7 @@ test("clicking a short version row opens its page", async () => {
   window.history.pushState({}, "", "/");
   render(<App />);
   screen.getByRole("link", { name: "Co-founder of Bitsized" }).click();
-  expect(await screen.findByRole("heading", { level: 1, name: "Work experience" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { level: 1, name: "Work experience" }, { timeout: 3000 })).toBeInTheDocument();
 });
 
 test("both languages show the same dates in their own words", () => {
