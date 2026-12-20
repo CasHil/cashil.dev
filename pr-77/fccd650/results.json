@@ -1,0 +1,56 @@
+{
+  "problems": [],
+  "none": null,
+  "criteria": [
+    {
+      "n": 1,
+      "title": "On a phone the menu holds this site's pages and no blog",
+      "path": "/work-experience",
+      "options": {
+        "phone": true
+      },
+      "steps": [
+        "When click \"Menu\"",
+        "Then see \"Close\"",
+        "And see \"Education\"",
+        "And see \"Settings\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "1.gif"
+    },
+    {
+      "n": 2,
+      "title": "Settings sit in their own Dutch group, not among the pages",
+      "path": "/work-experience",
+      "options": {
+        "phone": true,
+        "nl": true,
+        "dark": true
+      },
+      "steps": [
+        "When click \"Menu\"",
+        "Then see \"Instellingen\"",
+        "And see \"Lichte modus\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "2.gif"
+    },
+    {
+      "n": 3,
+      "title": "Desktop keeps the plain header",
+      "path": "/work-experience",
+      "options": {
+        "kept": true
+      },
+      "steps": [
+        "Then not see \"Menu\"",
+        "And see \"Education\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "3.gif"
+    }
+  ]
+}
