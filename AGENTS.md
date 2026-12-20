@@ -39,7 +39,7 @@ Assume you see only the files you open, copy the nearest example and take the sh
 | No thick accent borders (`border-b-2`) | Rule 25 |
 | Text at least 12px; `font-mono` never in components; `mono` maps to a real monospace | Rules 15, 4 and 31 |
 | No live counters, tickers or computed years of experience | Rule 21 |
-| Navigation is not duplicated, numbered or hidden in a menu | Rules 27 and 28; header tests in `src/App.test.tsx` |
+| Navigation is not duplicated or numbered; on phones it opens from one labelled Menu button that pushes the page down (no scrim, no scroll lock), with 48px rows, Escape back to the button, and the plain header from 768px | Rules 27 and 28 and the navigation rule in `src/unslop-design-rules.test.tsx`; menu tests in `src/App.test.tsx`; the phone menu check in `scripts/page-check.ts` (320px, no JavaScript, desktop) |
 | Every page except `/cv` ends with the contact block | `src/App.test.tsx` |
 | No trailing colons on CV skill categories; sentence-case headings | Rule 30; heading test |
 | PRs and commits credit no tool: no Claude author, `Co-Authored-By: Claude`, `Claude-Session` or session links | `scripts/check_attribution.py` in CI on every PR |

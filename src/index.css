@@ -123,6 +123,14 @@
     scrollbar-gutter: stable;
   }
 
+  /* Without JavaScript the menu button does nothing, so the links stay in view. */
+  @media (max-width: 767px) {
+    html:not(.js) [data-menu-button],
+    html.js [data-menu][data-open="false"] {
+      display: none;
+    }
+  }
+
   /* The two things that move, on one curve and one duration. See DESIGN.md.
      Both move with transforms only, so they run on the compositor. */
   .nav-pill {

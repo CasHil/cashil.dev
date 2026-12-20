@@ -9,6 +9,8 @@ export const nlNav: NavTranslations = {
   otherSite: "(andere site)",
   toDark: "Donkere modus aanzetten",
   skip: "Ga naar de inhoud",
+  menu: "Menu",
+  close: "Sluiten",
   main: "Hoofdnavigatie",
   toLight: "Lichte modus aanzetten",
 };

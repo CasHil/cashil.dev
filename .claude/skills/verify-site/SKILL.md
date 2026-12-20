@@ -14,7 +14,7 @@ A green test run says the code does what the tests ask. This says the page looks
 
 ## Drive
 
-`scripts/screenshot.ts` captures every route on desktop (1280px, light and dark), on a 390px phone, and in Dutch on a 360px phone, plus the header and the phone navigation mid-slide. If your change touches something it does not capture, add that capture to the script in the same change, so the next agent gets it for free.
+`scripts/screenshot.ts` captures every route on desktop (1280px, light and dark), on a 390px phone, and in Dutch on a 360px phone, plus the header and the phone menu closed and open. If your change touches something it does not capture, add that capture to the script in the same change, so the next agent gets it for free.
 
 What to look at, per feature:
 
@@ -25,7 +25,7 @@ What to look at, per feature:
 | CV sheet and downloads | `/cv`, `public/cv/*.pdf` | The PDF matches the sheet; one page; open the PDF and look |
 | Language | `?lang=nl`, or `localStorage.lang = "nl"` | No English left on Dutch pages, nothing cut off at 360px |
 | Theme | the `dark` class on `<html>` | Contrast of muted text and markers |
-| Phone navigation | bottom bar under 768px | Pill slides to the tapped page, swipe moves between pages |
+| Phone navigation | Menu button under 768px | Opens under the header, every page and preference in a 48px row, Escape closes it; swipe moves between pages |
 | Contact | end of every page except `/cv` | Email copies on click, buttons at least 44px tall |
 
 To see a PDF: on macOS `sips -s format png public/cv/Casper_Hildebrand_CV.pdf --out cv.png`, then open the PNG.

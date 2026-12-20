@@ -14,6 +14,8 @@ export interface NavTranslations {
   toLight: string;
   skip: string;
   main: string;
+  menu: string;
+  close: string;
 }
 
 export interface SidebarTranslations {

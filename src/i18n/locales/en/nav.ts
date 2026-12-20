@@ -10,5 +10,7 @@ export const enNav: NavTranslations = {
   toDark: "Switch to dark theme",
   toLight: "Switch to light theme",
   skip: "Skip to main content",
+  menu: "Menu",
+  close: "Close",
   main: "Main navigation",
 };

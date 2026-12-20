@@ -10,7 +10,7 @@ function AppContent({ url }: { url?: string | undefined }) {
   const { t } = useLanguage();
 
   return (
-    <div className="relative min-h-[100dvh] bg-canvas text-text-primary antialiased selection:bg-accent selection:text-ink-fixed overflow-x-clip pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0 print:pb-0 print:min-h-0">
+    <div className="relative min-h-[100dvh] bg-canvas text-text-primary antialiased selection:bg-accent selection:text-ink-fixed overflow-x-clip print:min-h-0">
       <Router url={url}>
         <a
           href="#main-content"
