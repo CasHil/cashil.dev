@@ -1,5 +1,7 @@
-import { inBackground, keyOf, sendAway } from './actions.js';
-import { buildId, isNewBuild } from './update.js';
+import { inBackground, keyOf, loadCards, within, sendAway } from './actions.js?v=2';
+import { buildId, isNewBuild } from './update.js?v=2';
+
+document.documentElement.dataset.started = 'yes';
 
 const SWIPE = 110;
 const TAP = 10;
@@ -326,15 +328,26 @@ async function notifications() {
   return Notification.permission === 'default' && localStorage.getItem('push') !== 'no' ? askCard(registration) : null;
 }
 
+function showProgress(done, total) {
+  const note = feedEl.querySelector('.skeleton .loading');
+  if (note) note.textContent = total === 0 ? 'No open PRs' : `Loaded ${done} of ${total} PRs`;
+}
+
+function failedText(status) {
+  return status ? `GitHub or the login answered ${status}. Reopen the app to try again.` : 'The connection failed or took too long. Reopen the app to try again.';
+}
+
+const ASK_WAIT_MS = 3000;
+
 async function load() {
-  const response = await fetch('/api/prs');
-  if (!response.ok) {
-    feedEl.replaceChildren(message('Could not load the PRs', `GitHub or the login answered ${response.status}. Reopen the app to try again.`));
+  const [{ status, cards: prs, missing }, ask] = await Promise.all([loadCards((url, init) => fetch(url, init), showProgress), within(notifications(), ASK_WAIT_MS)]);
+  if (!prs) {
+    feedEl.replaceChildren(message('Could not load the PRs', failedText(status)));
     return;
   }
-  const [prs, ask] = await Promise.all([response.json(), notifications().catch(() => null)]);
   const open = prs.filter((pr) => !pending.has(keyOf(pr)));
-  feedEl.replaceChildren(...(ask ? [ask] : []), ...open.map((pr, i) => card(pr, i, open.length)));
+  const gap = missing ? [message(`${missing} PR${missing === 1 ? '' : 's'} did not load`, 'GitHub took too long or answered with an error. Reopen the app to try again.')] : [];
+  feedEl.replaceChildren(...(ask ? [ask] : []), ...open.map((pr, i) => card(pr, i, open.length)), ...gap);
   emptyCheck();
 }
 
