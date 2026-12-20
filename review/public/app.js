@@ -1,4 +1,4 @@
-import { inBackground, keyOf, sendAway } from './actions.js';
+import { inBackground, keyOf, loadCards, sendAway } from './actions.js';
 import { buildId, isNewBuild } from './update.js';
 
 const SWIPE = 110;
@@ -327,12 +327,11 @@ async function notifications() {
 }
 
 async function load() {
-  const response = await fetch('/api/prs');
-  if (!response.ok) {
-    feedEl.replaceChildren(message('Could not load the PRs', `GitHub or the login answered ${response.status}. Reopen the app to try again.`));
+  const [{ status, cards: prs }, ask] = await Promise.all([loadCards((url) => fetch(url)), notifications().catch(() => null)]);
+  if (!prs) {
+    feedEl.replaceChildren(message('Could not load the PRs', `GitHub or the login answered ${status}. Reopen the app to try again.`));
     return;
   }
-  const [prs, ask] = await Promise.all([response.json(), notifications().catch(() => null)]);
   const open = prs.filter((pr) => !pending.has(keyOf(pr)));
   feedEl.replaceChildren(...(ask ? [ask] : []), ...open.map((pr, i) => card(pr, i, open.length)));
   emptyCheck();
