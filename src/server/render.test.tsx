@@ -6,12 +6,12 @@ import { translations } from "../i18n/translations";
 const en = translations.en;
 
 test("every page renders its own text and address without a browser", () => {
-  const titles = [en.meta.home, en.meta.work, en.meta.projects, en.meta.education, en.meta.cv];
+  const titles = [en.meta.home, en.meta.work, en.meta.education, en.meta.cv, en.meta.projects];
   ROUTES.forEach((route, at) => {
     const { html, head } = render(route);
     expect(head.title).toBe(titles[at]);
     expect(head.url).toBe(`https://cashil.dev${route}`);
-    expect(html).toContain(`data-page="${route}"`);
+    expect(html).toContain(route === "/projects" ? en.projects.intro : `data-page="${route}"`);
   });
   expect(render("/education").html).toContain("Delft University of Technology");
 });

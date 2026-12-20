@@ -1,9 +1,16 @@
 
-export const ROUTES = ["/", "/work-experience", "/projects", "/education", "/cv"];
+export const ROUTES = ["/", "/work-experience", "/education", "/cv"];
+
+export const PAGES = [...ROUTES, "/projects"];
+
+const normal = (pathname: string) => pathname.toLowerCase().replace(/\/+$/, "") || "/";
 
 export function routeIndex(pathname: string) {
-  const path = pathname.toLowerCase().replace(/\/+$/, "") || "/";
-  return ROUTES.indexOf(path);
+  return ROUTES.indexOf(normal(pathname));
+}
+
+export function pageIndex(pathname: string) {
+  return PAGES.indexOf(normal(pathname));
 }
 
 const MOVE_MS = 560;

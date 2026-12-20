@@ -7,7 +7,7 @@ import Cv from "../Cv/Cv";
 import Projects from "../Projects/Projects";
 import NotFound from "../NotFound/NotFound";
 import { useLanguage } from "../../context/LanguageContext";
-import { ROUTES, routeIndex } from "../common/pager";
+import { ROUTES, pageIndex, routeIndex } from "../common/pager";
 import { useAwakeAfterFirstInput, useDocumentHead, usePager } from "../../platform/pager";
 
 const onServer = typeof window === "undefined";
@@ -15,7 +15,6 @@ const onServer = typeof window === "undefined";
 const PAGES: Record<string, JSX.Element> = {
   "/": <Intro />,
   "/work-experience": <WorkExperience />,
-  "/projects": <Projects />,
   "/education": <Education />,
   "/cv": <Cv />,
 };
@@ -26,7 +25,8 @@ export default function Body() {
   const index = routeIndex(pathname);
   const { t } = useLanguage();
 
-  useDocumentHead(index, t);
+  const page = pageIndex(pathname);
+  useDocumentHead(page, t);
 
   const [first] = useState(index);
   const awake = useAwakeAfterFirstInput();
@@ -40,7 +40,7 @@ export default function Body() {
       tabIndex={-1}
       className="pager relative min-h-[100dvh] print:min-h-0 pb-8 md:pb-10 -mx-4 px-4 sm:-mx-8 sm:px-8 lg:-mx-12 lg:px-12 focus:outline-none"
     >
-      {index < 0 && <NotFound />}
+      {index < 0 && (page < 0 ? <NotFound /> : <Projects />)}
       <div data-pager-track className="relative">
         {ROUTES.map((route, at) =>
           all || at === index ? (

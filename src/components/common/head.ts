@@ -1,7 +1,7 @@
 
 import type { TranslationDictionary } from "../../i18n/translations";
 import { SITE_URL } from "./links";
-import { ROUTES } from "./pager";
+import { PAGES } from "./pager";
 
 function meta(selector: string, content: string) {
   document.head.querySelector(selector)?.setAttribute("content", content);
@@ -14,8 +14,8 @@ export interface Head {
 }
 
 export function headFor(index: number, t: TranslationDictionary): Head {
-  const titles = [t.meta.home, t.meta.work, t.meta.projects, t.meta.education, t.meta.cv];
-  const route = ROUTES[index];
+  const titles = [t.meta.home, t.meta.work, t.meta.education, t.meta.cv, t.meta.projects];
+  const route = PAGES[index];
   return {
     title: titles[index] ?? t.meta.notFoundTitle,
     description: t.meta.description,

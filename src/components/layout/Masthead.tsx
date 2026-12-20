@@ -8,7 +8,7 @@ const quiet =
   "font-semibold text-text-secondary hover:text-text-primary transition-colors rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand touch-manipulation";
 
 const navLabel =
-  "flex items-center justify-center min-h-[44px] md:min-h-[40px] px-0.5 min-[420px]:px-1 lg:px-3 text-[13px] min-[420px]:text-[15px] font-semibold whitespace-nowrap";
+  "flex items-center justify-center min-h-[44px] md:min-h-[40px] px-1 lg:px-3 text-[15px] font-semibold";
 
 const navItemClass = `${navLabel} rounded-full text-on-ink md:text-text-secondary md:hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-ink md:focus-visible:ring-brand touch-manipulation`;
 
@@ -26,7 +26,6 @@ export default function Masthead() {
   const labels: Record<string, string> = {
     "/": t.nav.overview,
     "/work-experience": t.nav.work,
-    "/projects": t.nav.projects,
     "/education": t.nav.education,
     "/cv": t.nav.cv,
   };
@@ -49,7 +48,7 @@ export default function Masthead() {
           className="fixed inset-x-0 bottom-0 z-40 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-canvas md:static md:inset-auto md:ml-auto md:p-0 md:bg-transparent"
         >
           <div
-            className="relative p-1.5 rounded-full bg-ink md:p-1 md:bg-track md:w-[34rem]"
+            className="relative p-1.5 rounded-full bg-ink md:p-1 md:bg-track md:w-[27rem]"
             style={{ "--count": count }}
           >
             {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari drops list semantics from a list without bullets */}
