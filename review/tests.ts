@@ -13,7 +13,7 @@ import os from 'node:os';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { kvStore, withPushBinding } from './lib/kv.ts';
-import { audience } from './lib/audience.ts';
+import { audience, onlyLowered } from './lib/audience.ts';
 import { announce, loadVapidKeys, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.ts';
 import { onRequestGet as cardRoute, onRequestPost as decide } from './functions/api/prs/[number].ts';
 import { card, cardFor, checksFailed, feed, github, longSummary, merge, mergeUnreviewed, openPrs, refusal, sendBack, summary, verdict, type Answer, type Api } from './lib/feed.ts';
@@ -779,4 +779,36 @@ await test('the app leaves internal PRs out of the feed', async () => {
     return Response.json({ ...base, number: n, audience: n === 1 ? 'auto' : 'casper' });
   };
   assert.deepEqual((await loadCards(server)).cards?.map((c) => c.number), [2]);
+});
+
+await test('the notify job checks out only review/ and scripts/doors.ts, so doors.ts may import nothing', () => {
+  const doorList = fs.readFileSync(new URL('../scripts/doors.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(doorList, /^\s*import\b|\bfrom\s+['"]|import\(/m);
+  const workflow = fs.readFileSync(new URL('../.github/workflows/review-notify.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /^\s+scripts\/doors\.ts$/m);
+  assert.match(fs.readFileSync(new URL('../.github/workflows/review-site.yml', import.meta.url), 'utf8'), /paths:.*'scripts\/doors\.ts'/);
+});
+
+const baselines = (before: unknown, after: unknown): Fetcher => async (url) => {
+  if (url.endsWith('/base1/lint/baseline.json')) return Response.json(before);
+  if (url.endsWith('/abcdef1234/lint/baseline.json')) return Response.json(after);
+  return clips(held)(url);
+};
+
+await test('a PR that only lowers the lint baseline may skip review; one that raises or adds a finding may not', async () => {
+  assert.equal(onlyLowered({ a: 2, b: 1 }, { a: 1 }), true);
+  assert.equal(onlyLowered({ a: 1 }, { a: 2 }), false);
+  assert.equal(onlyLowered({ a: 1 }, { a: 1, b: 1 }), false);
+  const files = ['review/lib/feed.ts', 'lint/baseline.json'];
+  assert.equal(audience({ repo: 'CasHil/cashil.dev', files, unseen: false, tightened: true }), 'auto');
+  assert.equal(audience({ repo: 'CasHil/cashil.dev', files, unseen: false }), 'casper');
+  assert.equal(audience({ repo: 'CasHil/cashil.dev', files: [...files, '.oxlintrc.json'], unseen: false, tightened: true }), 'casper');
+  const { api } = fakeApi([pr({ base: { ref: 'main', sha: 'base1' } })]);
+  const both = withFiles(api, { 7: files });
+  const target = { repo: 'CasHil/cashil.dev', number: 7 };
+  assert.equal((await cardFor(both, target, baselines({ a: 2 }, { a: 1 })))?.audience, 'auto');
+  assert.equal((await cardFor(both, target, baselines({ a: 1 }, { a: 2 })))?.audience, 'casper');
+  assert.equal((await cardFor(both, target, baselines('x', { a: 1 })))?.audience, 'casper');
+  const { api: noBase } = fakeApi([pr()]);
+  assert.equal((await cardFor(withFiles(noBase, { 7: files }), target, baselines({ a: 2 }, { a: 1 })))?.audience, 'casper');
 });

@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import type { Card, Shot, State } from './card.ts';
 import type { Fetcher } from './gate.ts';
-import { audience, MAX_FILES } from './audience.ts';
+import { audience, MAX_FILES, onlyLowered } from './audience.ts';
+import { BASELINE } from '../../scripts/doors.ts';
 
 const SITE = 'CasHil/cashil.dev';
 const OWNER = 'CasHil';
@@ -20,7 +21,7 @@ const pull = z.object({
   mergeable_state: z.string().optional(),
   html_url: z.string(),
   head: z.object({ sha: z.string(), ref: z.string(), repo: z.object({ full_name: z.string() }).nullish() }),
-  base: z.object({ ref: z.string(), repo: z.object({ default_branch: z.string() }).nullish() }).optional(),
+  base: z.object({ ref: z.string(), sha: z.string().optional(), repo: z.object({ default_branch: z.string() }).nullish() }).optional(),
 });
 type Pull = z.infer<typeof pull>;
 
@@ -47,6 +48,7 @@ type Run = NonNullable<z.infer<typeof runs>['workflow_runs']>[number];
 const search = z.object({ items: z.array(z.object({ number: z.number(), repository_url: z.string() })) });
 const changes = z.array(z.object({ page: z.string(), variant: z.string(), before: z.string().nullish(), after: z.string() }));
 const message = z.object({ message: z.string() });
+const baselineCounts = z.record(z.string(), z.number());
 const fileList = z.array(z.object({ filename: z.string(), previous_filename: z.string().optional() }));
 
 export interface Answer {
@@ -206,6 +208,18 @@ async function shotsOf(repo: string, pr: Pull, fetcher: Fetcher): Promise<Shot[]
   })) : null;
 }
 
+async function baselineAt(sha: string | undefined, fetcher: Fetcher): Promise<Record<string, number> | null> {
+  if (!sha) return null;
+  const response = await fetcher(`https://raw.githubusercontent.com/${SITE}/${sha}/${BASELINE}`);
+  return response.ok ? (baselineCounts.safeParse(await response.json().catch(() => null)).data ?? null) : null;
+}
+
+async function tightened(repo: string, pr: Pull, files: string[] | null, fetcher: Fetcher): Promise<boolean> {
+  if (repo !== SITE || !files?.includes(BASELINE)) return false;
+  const [before, after] = await Promise.all([baselineAt(pr.base?.sha, fetcher), baselineAt(pr.head.sha, fetcher)]);
+  return before !== null && after !== null && onlyLowered(before, after);
+}
+
 async function filesOf(api: Api, repo: string, number: number): Promise<string[] | null> {
   const listed = fileList.safeParse((await api(repo, `/pulls/${number}/files?per_page=${MAX_FILES}`)).data).data;
   return listed ? listed.flatMap((f) => [f.filename, ...(f.previous_filename ? [f.previous_filename] : [])]) : null;
@@ -233,7 +247,7 @@ export async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetch
   return {
     ...card(repo, pr, proof, shots ?? []),
     state: verdict(pr, proof, await checksFailed(runs.safeParse(checks.data).data?.workflow_runs, jobsOf)),
-    audience: audience({ repo, files, unseen }),
+    audience: audience({ repo, files, unseen, tightened: await tightened(repo, pr, files, proofFetch) }),
   };
 }
 

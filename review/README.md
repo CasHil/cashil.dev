@@ -21,7 +21,8 @@ left to send it back with a reason. Only Casper can open it.
   merges by itself once it is ready, and never shows in the feed. That is any PR in
   cashil.dev or home that touches only internal files (this review app, tooling,
   tests, notes), plus cashil.dev site code whose proof changed no view and whose
-  criteria say `None`. A PR waits for Casper when it touches a door (the checks, or
+  criteria say `None`. Lowering `lint/baseline.json` is fine; raising or adding a
+  finding is not. A PR waits for Casper when it touches any other door (the checks, or
   `lib/audience.ts` itself), the built site's files (`public/`, `index.html`,
   `functions/`, Vite config), a project under home's `tooling/projects/`, or lives in
   any other repo (blog, informatica, profile, olaf-rs).
