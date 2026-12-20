@@ -913,3 +913,12 @@ await test('a tap on a before or after tile opens it only after the tap ends, so
   tapAt(null, 10, (x) => seen.push(`step ${x}`));
   assert.deepEqual(seen, ['open', 'step 10']);
 });
+
+const px = (block: string, prop: string): number => Number(new RegExp(`(?:^|[;\\s])${prop}:\\s*(\\d+)px`).exec(block)?.[1] ?? 0);
+
+await test('the full-size proof view keeps its controls apart and big enough to hit', () => {
+  const css = rules(siteFile('style.css'));
+  assert.ok(px(blockOf(css, '.zoom-bar'), 'gap') >= 12, 'close and the before/after switch need at least 12px between them');
+  assert.ok(px(blockOf(css, '.zoom-bar .close'), 'width') >= 44 && px(blockOf(css, '.zoom-bar .close'), 'height') >= 44);
+  assert.ok(px(blockOf(css, '.flip button'), 'min-height') >= 44);
+});

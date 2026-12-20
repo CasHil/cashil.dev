@@ -60,9 +60,9 @@ const reasonEl = find(document, '#reason', HTMLTextAreaElement);
 const aboutEl = find(dialog, '.about', HTMLElement);
 const toast = find(document, '#toast', HTMLElement);
 const zoomEl = find(document, '#zoom', HTMLDialogElement);
-const zoomImg = find(zoomEl, 'img', HTMLImageElement);
-const zoomSide = find(zoomEl, '.side', HTMLElement);
-const zoomFlip = find(zoomEl, '.flip', HTMLButtonElement);
+const zoomBefore = find(zoomEl, 'img[data-side="before"]', HTMLImageElement);
+const zoomAfter = find(zoomEl, 'img[data-side="after"]', HTMLImageElement);
+const flipButtons = [...zoomEl.querySelectorAll('.flip button')].filter((b) => b instanceof HTMLButtonElement);
 
 type Side = 'before' | 'after';
 interface Pair {
@@ -70,20 +70,21 @@ interface Pair {
   after: string;
 }
 
-let zoomed: { pair: Pair; side: Side } | null = null;
+function showSide(side: Side): void {
+  zoomEl.dataset['side'] = side;
+  for (const b of flipButtons) b.ariaPressed = String(b.dataset['side'] === side);
+  buzz(4);
+}
 
 function zoom(pair: Pair, side: Side): void {
-  zoomed = { pair, side };
-  zoomImg.src = pair[side];
-  zoomImg.alt = side === 'before' ? 'Before' : 'After';
-  zoomSide.textContent = side === 'before' ? 'Before' : 'After';
-  zoomFlip.textContent = side === 'before' ? 'Show after' : 'Show before';
+  zoomBefore.src = pair.before;
+  zoomAfter.src = pair.after;
+  showSide(side);
   if (!zoomEl.open) zoomEl.showModal();
 }
 
-zoomFlip.addEventListener('click', () => {
-  if (zoomed) zoom(zoomed.pair, zoomed.side === 'before' ? 'after' : 'before');
-});
+for (const b of flipButtons) b.addEventListener('click', () => showSide(b.dataset['side'] === 'before' ? 'before' : 'after'));
+find(zoomEl, '.stack', HTMLElement).addEventListener('click', () => showSide(zoomEl.dataset['side'] === 'before' ? 'after' : 'before'));
 find(zoomEl, '.close', HTMLButtonElement).addEventListener('click', () => zoomEl.close());
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, children: (Node | string)[] = []): HTMLElementTagNameMap[K] {
