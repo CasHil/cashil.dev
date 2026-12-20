@@ -22,14 +22,6 @@ export const enProjects: ProjectsTranslations = {
       name: "Slidev brand",
       text: "My slide design system: a Slidev theme with word limits per slide, and skills that teach coding agents to use it.",
     },
-    paymentRequests: {
-      name: "Serverless payment requests",
-      text: "A proof of concept on AWS for payment links that get clicked far more often than they get paid.",
-    },
-    cvInAnHour: {
-      name: "CV in an hour",
-      text: "An LLM turns a trainee's notes into a CV and flags every claim they don't support. Built in a one hour hackathon.",
-    },
     escapeRoom: {
       name: "Binary escape room",
       text: "A digital escape room in Dutch where my students practised binary and hexadecimal numbers, with a timer and hints.",
@@ -37,10 +29,6 @@ export const enProjects: ProjectsTranslations = {
     target: {
       name: "tARget",
       text: "An augmented reality game made at KTH: shoot missiles at targets placed in your room, by voice or by hand.",
-    },
-    floorPlans: {
-      name: "Funda floor plans",
-      text: "A Chrome extension that downloads the floor plans of houses on Funda, made while I was house hunting.",
     },
   },
 };

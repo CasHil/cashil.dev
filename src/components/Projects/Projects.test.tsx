@@ -47,8 +47,7 @@ test("each project links to its site, its code, or both", () => {
   expect(olaf.getByRole("link", { name: "See the code" })).toHaveAttribute("href", "https://github.com/CasHil/olaf-rs");
   expect(olaf.queryByRole("link", { name: "Visit the site" })).toBeNull();
 
-  expect(project("CV in an hour").getAllByRole("link")).toHaveLength(2);
-  expect(screen.getAllByRole("link").map((a) => a.getAttribute("href")).slice(0, 13)).toEqual([
+  expect(screen.getAllByRole("link").map((a) => a.getAttribute("href")).slice(0, 9)).toEqual([
     "https://blog.cashil.dev",
     "https://informatica.cashil.dev",
     "https://fractals.cashil.dev",
@@ -56,12 +55,8 @@ test("each project links to its site, its code, or both", () => {
     "https://github.com/CasHil/olaf-rs",
     "https://github.com/CasHil/cashil.dev",
     "https://github.com/CasHil/slidev-brand",
-    "https://github.com/CasHil/payment-request-application",
-    "https://cashil.github.io/harvest-ai-hackathon/",
-    "https://github.com/CasHil/harvest-ai-hackathon",
     "https://cashil.github.io/digitale_escaperoom_binaire_getallen",
     "https://github.com/CasHil/tARget",
-    "https://github.com/CasHil/FML-downloader-chrome-extension",
   ]);
 });
 
@@ -99,7 +94,7 @@ test("every project has a name and a sentence, in both languages", async () => {
   const fresh = (await import("../../i18n/translations")).translations;
   for (const language of [fresh.en, fresh.nl]) {
     const { title, intro, site, code, items } = language.projects;
-    for (const label of [title, site, code, language.nav.projects, language.meta.projects, language.intro.projectsLink]) {
+    for (const label of [title, site, code, language.meta.projects, language.intro.projectsLink]) {
       expect(label.trim().length).toBeGreaterThan(1);
     }
     expect(intro).toMatch(/^\S.{20,}\.$/);

@@ -22,14 +22,6 @@ export const nlProjects: ProjectsTranslations = {
       name: "Slidev-huisstijl",
       text: "Mijn ontwerpsysteem voor slides: een Slidev-thema met woordlimieten per slide, en instructies die codeeragents leren het te gebruiken.",
     },
-    paymentRequests: {
-      name: "Serverless betaalverzoeken",
-      text: "Een proof of concept op AWS voor betaallinks die veel vaker worden aangeklikt dan betaald.",
-    },
-    cvInAnHour: {
-      name: "Een CV in een uur",
-      text: "Een LLM maakt van aantekeningen een CV en markeert elke bewering die ze niet onderbouwen. Gebouwd in een hackathon van een uur.",
-    },
     escapeRoom: {
       name: "Binaire escaperoom",
       text: "Een digitale escaperoom waarin mijn leerlingen binaire en hexadecimale getallen oefenden, met een timer en hints.",
@@ -37,10 +29,6 @@ export const nlProjects: ProjectsTranslations = {
     target: {
       name: "tARget",
       text: "Een augmented reality game van het KTH: schiet raketten op doelen in je kamer, met je stem of je hand.",
-    },
-    floorPlans: {
-      name: "Plattegronden van Funda",
-      text: "Een extensie voor Chrome die de plattegronden van huizen op Funda downloadt, gemaakt toen ik een huis zocht.",
     },
   },
 };

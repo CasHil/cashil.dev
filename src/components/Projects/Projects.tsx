@@ -28,11 +28,8 @@ function projectLinks(): ProjectLinks[] {
     { id: "olafRs", code: "https://github.com/CasHil/olaf-rs" },
     { id: "cashilDev", code: "https://github.com/CasHil/cashil.dev" },
     { id: "slidevBrand", code: "https://github.com/CasHil/slidev-brand" },
-    { id: "paymentRequests", code: "https://github.com/CasHil/payment-request-application" },
-    { id: "cvInAnHour", site: "https://cashil.github.io/harvest-ai-hackathon/", code: "https://github.com/CasHil/harvest-ai-hackathon" },
     { id: "escapeRoom", site: "https://cashil.github.io/digitale_escaperoom_binaire_getallen" },
     { id: "target", code: "https://github.com/CasHil/tARget" },
-    { id: "floorPlans", code: "https://github.com/CasHil/FML-downloader-chrome-extension" },
   ];
 }
 

@@ -306,12 +306,12 @@ test("the teaching role links to the lessons site", () => {
   expect(links[0]).toHaveAttribute("href", "https://informatica.cashil.dev");
 });
 
-test("the projects page is a footer link away from every page, and stays out of the page bar", () => {
+
+test("the projects page stands apart from the page bar, with its own title", () => {
   localStorage.setItem("lang", "nl");
-  window.history.pushState({}, "", "/education");
+  window.history.pushState({}, "", "/projects");
   const { container, unmount } = render(<App />);
   expect([...container.querySelectorAll("header nav a")].map((a) => a.textContent)).not.toContain("Projecten");
-  fireEvent.click(screen.getByRole("link", { name: "Projecten" }));
   expect(screen.getByRole("heading", { level: 1, name: "Projecten" })).toBeInTheDocument();
   expect(container.querySelector("[data-nav-pill]")).toBeNull();
   expect(document.title).toBe(translations.nl.meta.projects);

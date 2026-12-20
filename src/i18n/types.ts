@@ -6,7 +6,6 @@ export type Language = "en" | "nl";
 export interface NavTranslations {
   overview: string;
   work: string;
-  projects: string;
   education: string;
   cv: string;
   blog: string;

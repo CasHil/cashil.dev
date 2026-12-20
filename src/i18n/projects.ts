@@ -6,8 +6,5 @@ export type ProjectId =
   | "olafRs"
   | "cashilDev"
   | "slidevBrand"
-  | "paymentRequests"
-  | "cvInAnHour"
   | "escapeRoom"
-  | "target"
-  | "floorPlans";
+  | "target";
