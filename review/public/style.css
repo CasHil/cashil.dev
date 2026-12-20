@@ -207,6 +207,7 @@ h1 {
   text-wrap: pretty;
   white-space: pre-line;
   overflow: auto;
+  touch-action: pan-y;
   animation: show var(--quick) var(--ease);
 }
 
@@ -305,17 +306,18 @@ h1 {
   align-items: center;
   gap: 12px;
   min-height: 52px;
-  padding: 0 8px 0 20px;
+  padding: 6px 8px 6px 20px;
   color: var(--sheet);
   background: var(--ink);
-  border-radius: 999px;
+  border-radius: 26px;
+  pointer-events: none;
   box-shadow: 0 12px 28px -14px rgb(18 17 43 / 0.6);
   animation: rise 260ms var(--ease);
 }
 
 #toast[hidden] { display: none; }
-#toast span { flex: 1; font-weight: 600; }
-#toast button { min-height: 44px; padding: 0 16px; font-weight: 800; color: var(--sun); background: none; border: 0; border-radius: 999px; }
+#toast span { flex: 1; padding-block: 8px; font-weight: 600; line-height: 1.35; }
+#toast button { pointer-events: auto;  min-height: 44px; padding: 0 16px; font-weight: 800; color: var(--sun); background: none; border: 0; border-radius: 999px; }
 
 dialog {
   width: 100%;

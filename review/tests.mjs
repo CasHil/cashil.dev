@@ -221,7 +221,7 @@ await test('only Casper\'s repos can be merged or sent back', async () => {
 
 await test('merge refuses a PR that changed or is not ready', async () => {
   const site = { repo: 'CasHil/cashil.dev', number: 7, sha: 'abcdef1234' };
-  assert.equal((await merge(fakeApi([pr()]).api, { ...site, sha: 'other' }, clips(held))).ok, false);
+  assert.deepEqual(await merge(fakeApi([pr()]).api, { ...site, sha: 'other' }, clips(held)), { ok: false, stale: true, message: '#7 got new commits since you saw it. It is back with them.' });
   const notReady = fakeApi([pr({ mergeable_state: 'blocked' })]);
   assert.match((await merge(notReady.api, site, clips(held))).message, /waiting/);
   assert.match((await merge(fakeApi([pr()]).api, site, clips(null))).message, /waiting/);
@@ -574,4 +574,23 @@ await test('a page that never starts says why instead of loading forever', () =>
   assert.match(html, /The app did not start: \$\{window\.bootError/);
   assert.match(html, /onerror="window\.bootError/);
   assert.match(publicFile('app.js'), /^document\.documentElement\.dataset\.started = 'yes';$/m);
+});
+
+const rules = (css) => [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, selector, block]) => ({ selector: selector.trim(), block }));
+
+await test('a swipe can start anywhere on a card: nothing that scrolls inside it takes the sideways drag', () => {
+  for (const { selector, block } of rules(publicFile('style.css'))) {
+    if (/overflow(-x)?:\s*(auto|scroll)/.test(block) && selector !== '#feed') assert.match(block, /touch-action:\s*pan-y/, `${selector} scrolls but lets the browser take a sideways drag, so a swipe that starts there is cancelled`);
+  }
+});
+
+await test('the toast lets swipes through to the card under it, except on its Undo button', () => {
+  const css = rules(publicFile('style.css'));
+  assert.match(css.find((r) => r.selector === '#toast').block, /pointer-events:\s*none/);
+  assert.match(css.find((r) => r.selector === '#toast button').block, /pointer-events:\s*auto/);
+});
+
+await test('a merge refused for new commits reloads the feed, since the app has no pull to refresh', () => {
+  assert.match(publicFile('app.js'), /if \(result\.stale\) void load\(\);/);
+  assert.doesNotMatch(fs.readFileSync(new URL('./lib/feed.js', import.meta.url), 'utf8'), /[Pp]ull to refresh/);
 });

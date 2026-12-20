@@ -162,7 +162,7 @@ async function mergeable(api, { repo, number, sha }, fetcher) {
   const refused = unknownRepo(repo);
   if (refused) return { refused };
   const pr = (await api(repo, `/pulls/${number}`)).data;
-  if (!pr || pr.head.sha !== sha) return { refused: { ok: false, message: 'The PR changed since you saw it. Pull to refresh.' } };
+  if (!pr || pr.head.sha !== sha) return { refused: { ok: false, stale: true, message: `#${number} got new commits since you saw it. It is back with them.` } };
   const state = verdict(pr, await proofOf(repo, pr, fetcher));
   return state === 'ready' ? { pr } : { refused: { ok: false, message: `Not ready to merge: ${state}.` } };
 }

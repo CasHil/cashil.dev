@@ -230,6 +230,7 @@ function setAside(node) {
 function report(result) {
   say(result.message, null, result.ok ? UNDO_MS : 3 * UNDO_MS);
   if (result.ok) buzz(15);
+  if (result.stale) void load();
 }
 
 const background = (pr, body, bringBack) => inBackground({ pr, body, bringBack }, { post, say: report, pending });
