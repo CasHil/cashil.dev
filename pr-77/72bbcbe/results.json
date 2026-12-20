@@ -12,10 +12,11 @@
       "steps": [
         "When click \"Menu\"",
         "Then see \"Close\"",
-        "And see \"Education\""
+        "And see \"Education\"",
+        "And see \"Preferences\""
       ],
-      "ok": true,
-      "error": null,
+      "ok": false,
+      "error": "Expected to see \"Preferences\", but it isn't on the page.",
       "clip": "1.gif"
     },
     {
