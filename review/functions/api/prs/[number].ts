@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { cardFor, github, merge, sendBack } from '../../../lib/feed.ts';
+import { approvalKey, cardFor, github, merge, sendBack } from '../../../lib/feed.ts';
 import type { Context } from '../../../lib/pages.ts';
 
 const decision = z.object({
@@ -13,7 +13,9 @@ export async function onRequestGet({ request, env, params }: Context): Promise<R
   const repo = new URL(request.url).searchParams.get('repo') ?? '';
   const number = Number(params['number']);
   const card = await cardFor(github(env.GITHUB_TOKEN), { repo, number });
-  return card ? Response.json(card) : Response.json({ message: `No open PR ${repo}#${number}.` }, { status: 404 });
+  if (!card) return Response.json({ message: `No open PR ${repo}#${number}.` }, { status: 404 });
+  const approved = (await env.PUSH?.get(approvalKey(card))) === card.sha;
+  return Response.json({ ...card, approved });
 }
 
 export async function onRequestPost({ request, env, params }: Context): Promise<Response> {
@@ -23,6 +25,6 @@ export async function onRequestPost({ request, env, params }: Context): Promise<
   const { action, repo, sha, reason } = parsed.data;
   const api = github(env.GITHUB_TOKEN);
   const target = { repo, number };
-  const result = action === 'merge' ? await merge(api, { ...target, sha }) : await sendBack(api, { ...target, reason });
+  const result = action === 'merge' ? await merge(api, { ...target, sha }, fetch, env.PUSH ?? null) : await sendBack(api, { ...target, reason });
   return Response.json(result, { status: result.ok ? 200 : 409 });
 }

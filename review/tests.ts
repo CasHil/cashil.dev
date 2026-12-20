@@ -13,9 +13,11 @@ import os from 'node:os';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { kvStore, withPushBinding } from './lib/kv.ts';
+import { audience, onlyLowered } from './lib/audience.ts';
+import { areaOf, areasOf, checksOf } from './lib/evidence.ts';
 import { announce, loadVapidKeys, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.ts';
 import { onRequestGet as cardRoute, onRequestPost as decide } from './functions/api/prs/[number].ts';
-import { card, cardFor, checksFailed, feed, github, longSummary, merge, openPrs, refusal, sendBack, summary, verdict, type Answer, type Api } from './lib/feed.ts';
+import { card, cardFor, checksFailed, feed, github, longSummary, merge, mergeUnreviewed, openPrs, refusal, sendBack, summary, verdict, type Answer, type Api, type Approvals } from './lib/feed.ts';
 import type { Fetcher } from './lib/gate.ts';
 import type { Store } from './lib/push.ts';
 import type { Outcome } from './site/actions.ts';
@@ -123,6 +125,11 @@ await test('card links clips by commit folder on proof-clips', () => {
 
 const answer = (data: unknown): Answer => ({ ok: true, status: 200, data, needs: null });
 
+function onBaseOf(path: string, all: Pull[]): Pull[] {
+  const base = /[?&]base=([^&]+)/.exec(path)?.[1];
+  return all.filter((p) => !base || p.base?.ref === decodeURIComponent(base));
+}
+
 function fakeApi(prs: Pull[], homePrs: Pull[] = [], others: Found[] = []): { api: Api; calls: string[] } {
   const calls: string[] = [];
   const api: Api = async (repo, path, init = {}) => {
@@ -137,8 +144,8 @@ function fakeApi(prs: Pull[], homePrs: Pull[] = [], others: Found[] = []): { api
     }
     if (repo === 'CasHil/olaf-rs') return answer(pr({ number: 4, head: { sha: 'o', ref: 'fix', repo: { full_name: repo } } }));
     calls.push(`${init.method ?? 'GET'} ${repo === 'CasHil/home' ? 'home' : 'site'}${path}`);
-    if (repo === 'CasHil/home') return answer(path.startsWith('/pulls?') ? homePrs : homePrs[0]);
-    if (path.startsWith('/pulls?')) return answer(prs.map(({ number }) => ({ number })));
+    if (repo === 'CasHil/home') return answer(path.startsWith('/pulls?') ? onBaseOf(path, homePrs) : homePrs[0]);
+    if (path.startsWith('/pulls?')) return answer(onBaseOf(path, prs).map(({ number }) => ({ number })));
     const n = /^\/pulls\/(\d+)$/.exec(path);
     if (n) return answer(prs.find((p) => p.number === Number(n[1])));
     return answer({});
@@ -225,7 +232,7 @@ await test('home PRs have no clips and are ready when GitHub says clean', async 
   const home = pr({ number: 9, head: { sha: 'h', ref: 'kb/x', repo: { full_name: 'CasHil/home' } } });
   const { api, calls } = fakeApi([], [home]);
   assert.equal((await merge(api, { repo: 'CasHil/home', number: 9, sha: 'h' }, clips(null))).ok, true);
-  assert.deepEqual(calls.slice(1), ['PUT home/pulls/9/merge', 'DELETE home/git/refs/heads/kb/x']);
+  assert.deepEqual(calls.slice(1), ['PUT home/pulls/9/merge', 'GET home/pulls?state=open&per_page=100&base=kb%2Fx', 'DELETE home/git/refs/heads/kb/x']);
 });
 
 await test('the feed lists every open PR in any of Casper\'s repos, and only his', async () => {
@@ -259,7 +266,7 @@ await test('merge refuses a PR that changed or is not ready', async () => {
 await test('merge merges the seen commit and deletes the branch', async () => {
   const { api, calls } = fakeApi([pr()]);
   assert.deepEqual(await merge(api, { repo: 'CasHil/cashil.dev', number: 7, sha: 'abcdef1234' }, clips(held)), { ok: true, message: 'Merged #7.' });
-  assert.deepEqual(calls.slice(1), ['PUT site/pulls/7/merge', 'DELETE site/git/refs/heads/feat/copy']);
+  assert.deepEqual(calls.slice(1), ['PUT site/pulls/7/merge', 'GET site/pulls?state=open&per_page=100&base=feat%2Fcopy', 'DELETE site/git/refs/heads/feat/copy']);
 });
 
 await test('send back needs a reason and quotes it', async () => {
@@ -672,14 +679,77 @@ await test('a merge refused for new commits brings the card back and reloads the
   assert.deepEqual(said, ['back', 'reload']);
 });
 
-await test('a PR stacked on another branch waits and cannot be merged until its base is main', async () => {
-  const stacked = { base: { ref: 'chore/below', repo: { default_branch: 'main' } } };
-  assert.equal(verdict(pr(stacked), held), 'waiting');
-  assert.equal(verdict(pr({ base: { ref: 'main', repo: { default_branch: 'main' } } }), held), 'ready');
-  const { api, calls } = fakeApi([pr(stacked)]);
-  const stackedMerge = await merge(api, { repo: 'CasHil/cashil.dev', number: 7, sha: 'abcdef1234' }, clips(held));
-  assert.deepEqual(stackedMerge, { ok: false, message: '#7 sits on chore/below, not main. Merge the PR below it first.' });
+function memoryStore(seed: Record<string, string> = {}): Approvals & { data: Map<string, string> } {
+  const data = new Map(Object.entries(seed));
+  return { data, get: async (k) => data.get(k) ?? null, put: async (k, v) => { data.set(k, v); }, delete: async (k) => { data.delete(k); } };
+}
+
+function stackApi(prs: Pull[]): { api: Api; calls: string[] } {
+  const calls: string[] = [];
+  const api: Api = async (_repo, path, init = {}) => {
+    calls.push(`${init.method ?? 'GET'} ${path}`);
+    const onBase = /^\/pulls\?.*base=([^&]+)/.exec(path);
+    if (onBase) return answer(prs.filter((p) => p.base?.ref === decodeURIComponent(onBase[1] ?? '')).map(({ number }) => ({ number })));
+    const one = prs.find((p) => path === `/pulls/${p.number}`);
+    if (one && init.method === 'PATCH') one.base = { ref: 'main', repo: { default_branch: 'main' } };
+    return answer(one ?? {});
+  };
+  return { api, calls };
+}
+
+const onBranch = (number: number, head: string, base: string, sha = `sha${number}`): Pull => pr({ number, head: { sha, ref: head, repo: { full_name: 'CasHil/cashil.dev' } }, base: { ref: base, repo: { default_branch: 'main' } } });
+const site7 = { repo: 'CasHil/cashil.dev', number: 7, sha: 'sha7' };
+
+await test('a stacked PR can be reviewed now: it shows ready, and Merge approves it instead of merging into the branch below', async () => {
+  const stacked = onBranch(7, 'feat/top', 'feat/low');
+  assert.equal(verdict(stacked, held), 'ready');
+  assert.equal(card('CasHil/cashil.dev', stacked, held).onto, 'feat/low');
+  assert.equal(card('CasHil/cashil.dev', pr(), held).onto, null);
+  const queue = memoryStore();
+  const { api, calls } = stackApi([stacked]);
+  assert.deepEqual(await merge(api, site7, clips(held), queue), { ok: true, message: 'Approved #7. It merges right after the PR below it.' });
+  assert.equal(queue.data.get('approved:CasHil/cashil.dev#7'), 'sha7');
+  assert.deepEqual(await merge(api, site7, clips(held)), { ok: false, message: '#7 sits on feat/low, not main. Merge the PR below it first.' });
   assert.ok(!calls.some((c) => c.startsWith('PUT')));
+});
+
+await test('merging the bottom PR moves the PRs above onto main before deleting its branch, then merges the ones approved at the commit seen', async () => {
+  const prs = [onBranch(6, 'feat/low', 'main'), onBranch(7, 'feat/mid', 'feat/low'), onBranch(8, 'feat/top', 'feat/mid'), onBranch(9, 'feat/side', 'feat/low')];
+  const queue = memoryStore({ 'approved:CasHil/cashil.dev#7': 'sha7', 'approved:CasHil/cashil.dev#8': 'sha8' });
+  const { api, calls } = stackApi(prs);
+  assert.deepEqual(await merge(api, { repo: 'CasHil/cashil.dev', number: 6, sha: 'sha6' }, clips(held), queue), { ok: true, message: 'Merged #6, then #7, then #8.' });
+  const writes = calls.filter((c) => !c.startsWith('GET'));
+  assert.deepEqual(writes.slice(0, 4), ['PUT /pulls/6/merge', 'PATCH /pulls/7', 'PATCH /pulls/9', 'DELETE /git/refs/heads/feat/low']);
+  assert.ok(writes.includes('PUT /pulls/8/merge') && !writes.includes('PUT /pulls/9/merge'));
+  assert.deepEqual([...queue.data.keys()], []);
+});
+
+await test('an approval for an older commit never merges the new one, and is dropped so the PR comes back to the feed', async () => {
+  const prs = [onBranch(6, 'feat/low', 'main'), onBranch(7, 'feat/top', 'feat/low', 'newer')];
+  const queue = memoryStore({ 'approved:CasHil/cashil.dev#7': 'sha7' });
+  const { api, calls } = stackApi(prs);
+  assert.deepEqual(await merge(api, { repo: 'CasHil/cashil.dev', number: 6, sha: 'sha6' }, clips(held), queue), { ok: true, message: 'Merged #6.' });
+  assert.ok(!calls.includes('PUT /pulls/7/merge'));
+  assert.equal(queue.data.size, 0);
+});
+
+await test('an approved PR that reached main but was not ready in time merges on the next notify run', async () => {
+  const queue = memoryStore({ 'approved:CasHil/cashil.dev#7': 'sha7' });
+  const { api, calls } = stackApi([onBranch(7, 'feat/top', 'main'), onBranch(5, 'feat/other', 'main')]);
+  const cards = [card('CasHil/cashil.dev', onBranch(7, 'feat/top', 'main'), held), card('CasHil/cashil.dev', onBranch(5, 'feat/other', 'main'), held)];
+  assert.deepEqual(await mergeUnreviewed(api, cards, clips(held), queue), [{ ok: true, message: 'Merged #7.' }]);
+  assert.deepEqual(calls.filter((c) => c.startsWith('PUT')), ['PUT /pulls/7/merge']);
+  assert.equal(queue.data.size, 0);
+});
+
+await test('the app leaves approved PRs out of the feed unless they started failing', async () => {
+  const base = card('CasHil/cashil.dev', pr(), held);
+  const server = async (url: string): Promise<Response> => {
+    if (url === '/api/prs') return Response.json([1, 2, 3].map((number) => ({ repo: base.repo, number })));
+    const n = Number(/\/api\/prs\/(\d+)/.exec(url)?.[1]);
+    return Response.json({ ...base, number: n, approved: n !== 3, state: n === 2 ? 'failing' : 'ready' });
+  };
+  assert.deepEqual((await loadCards(server)).cards?.map((c) => c.number), [3, 2]);
 });
 
 await test('a summary over 50 words fails the card and says why, so a PR stays small enough to read at a glance', () => {
@@ -689,4 +759,147 @@ await test('a summary over 50 words fails the card and says why, so a PR stays s
   assert.equal(verdict(pr({ body: long }), held), 'failing');
   assert.equal(verdict(pr(), held), 'ready');
   assert.deepEqual(card('CasHil/home', pr({ body: long }), null).problems, [longSummary(long)]);
+});
+
+const site = (files: string[], unseen = false) => audience({ repo: 'CasHil/cashil.dev', files, unseen });
+const home = (files: string[]) => audience({ repo: 'CasHil/home', files, unseen: false });
+
+await test('internal PRs need no review: the review app, tooling, tests and notes', () => {
+  assert.equal(site(['review/site/app.ts', 'review/tests.ts']), 'auto');
+  assert.equal(site(['scripts/build-cv.ts', 'src/App.test.tsx', 'README.md']), 'auto');
+  assert.equal(home(['money/banks.md', 'INDEX.md']), 'auto');
+  assert.equal(home(['tooling/projects/life-map/README.md', 'tooling/projects/xir-lineage/run.py']), 'auto');
+});
+
+await test('a change to what visitors get, or to the checks, always waits for Casper', () => {
+  assert.equal(site(['src/components/Hero.tsx']), 'casper');
+  assert.equal(site(['public/robots.txt'], true), 'casper');
+  assert.equal(site(['index.html'], true), 'casper');
+  assert.equal(site(['functions/stats.ts'], true), 'casper');
+  assert.equal(site(['review/site/app.ts', '.github/workflows/ci.yml']), 'casper');
+  assert.equal(site(['review/lib/audience.ts']), 'casper');
+  assert.equal(site(['lint/baseline.json']), 'casper');
+  assert.equal(home(['tooling/projects/slidev-brand']), 'casper');
+  assert.equal(home(['tooling/projects/agentic-engineering-talk/slides.md']), 'casper');
+  assert.equal(home(['tooling/scripts/check_kb.py']), 'casper');
+  assert.equal(home(['AGENTS.md']), 'casper');
+});
+
+await test('site code whose proof shows no changed view and no criteria merges without review, like a type migration', () => {
+  assert.equal(site(['src/i18n/career.ts', 'package.json', 'pnpm-lock.yaml'], true), 'auto');
+  assert.equal(site(['src/i18n/career.ts'], false), 'casper');
+});
+
+await test('other repos, and any PR whose files are unknown or too many, wait for Casper', () => {
+  for (const repo of ['CasHil/blog', 'CasHil/informatica', 'CasHil/CasHil', 'CasHil/olaf-rs']) assert.equal(audience({ repo, files: ['scripts/deploy.mjs'], unseen: true }), 'casper');
+  assert.equal(audience({ repo: 'CasHil/cashil.dev', files: null, unseen: true }), 'casper');
+  assert.equal(site([]), 'casper');
+  assert.equal(site(Array.from({ length: 100 }, (_, i) => `review/x${i}.ts`)), 'casper');
+});
+
+function withFiles(api: Api, byNumber: Record<number, string[]>): Api {
+  return async (repo, path, init) => {
+    const n = /^\/pulls\/(\d+)\/files/.exec(path);
+    return n ? answer((byNumber[Number(n[1])] ?? []).map((filename) => ({ filename }))) : api(repo, path, init);
+  };
+}
+
+await test('the card says who it is for, counting both names of a renamed file', async () => {
+  const { api } = fakeApi([pr()]);
+  const internal = await cardFor(withFiles(api, { 7: ['review/site/app.ts'] }), { repo: 'CasHil/cashil.dev', number: 7 }, clips(held));
+  assert.equal(internal?.audience, 'auto');
+  const renamed: Api = async (repo, path, init) => (path.includes('/files') ? answer([{ filename: 'review/old.ts', previous_filename: 'src/old.ts' }]) : api(repo, path, init));
+  assert.equal((await cardFor(renamed, { repo: 'CasHil/cashil.dev', number: 7 }, clips(held)))?.audience, 'casper');
+  assert.equal((await cardFor(api, { repo: 'CasHil/cashil.dev', number: 7 }, clips(held)))?.audience, 'casper');
+});
+
+await test('site code counts as unseen only when this commit\'s preview changed no view and the criteria say None', async () => {
+  const { api } = fakeApi([pr()]);
+  const code = withFiles(api, { 7: ['src/i18n/career.ts'] });
+  const none: Proof = { problems: [], none: 'types only', criteria: [] };
+  const show = (files: Record<string, unknown>, proof: Proof): Fetcher => async (url) => {
+    const file = files[url.split('/').pop() ?? ''];
+    if (url.endsWith('/results.json')) return Response.json(proof);
+    return file === undefined ? new Response(null, { status: 404 }) : new Response(typeof file === 'string' ? file : JSON.stringify(file));
+  };
+  const target = { repo: 'CasHil/cashil.dev', number: 7 };
+  assert.equal((await cardFor(code, target, show({ 'sha.txt': 'abcdef1234', 'changes.json': [] }, none)))?.audience, 'auto');
+  assert.equal((await cardFor(code, target, show({ 'sha.txt': 'abcdef1234', 'changes.json': pairs }, none)))?.audience, 'casper');
+  assert.equal((await cardFor(code, target, show({ 'sha.txt': 'older', 'changes.json': [] }, none)))?.audience, 'casper');
+  assert.equal((await cardFor(code, target, show({ 'sha.txt': 'abcdef1234' }, none)))?.audience, 'casper');
+  assert.equal((await cardFor(code, target, show({ 'sha.txt': 'abcdef1234', 'changes.json': 'not json' }, none)))?.audience, 'casper');
+  assert.equal((await cardFor(code, target, show({ 'sha.txt': 'abcdef1234', 'changes.json': [] }, held)))?.audience, 'casper');
+});
+
+await test('ready internal PRs merge by themselves; Casper\'s, and internal ones not ready yet, stay', async () => {
+  const { api, calls } = fakeApi([pr({ number: 1 }), pr({ number: 2 }), pr({ number: 3, mergeable_state: 'blocked' })]);
+  const files = withFiles(api, { 1: ['review/site/app.ts'], 2: ['src/App.tsx'], 3: ['review/lib/feed.ts'] });
+  const cards = await feed(files, clips(held));
+  assert.deepEqual(cards.map((c) => `${c.number} ${c.state} ${c.audience}`), ['1 ready auto', '2 ready casper', '3 waiting auto']);
+  assert.deepEqual(await mergeUnreviewed(files, cards, clips(held)), [{ ok: true, message: 'Merged #1.' }]);
+  assert.deepEqual(calls.filter((c) => c.startsWith('PUT')), ['PUT site/pulls/1/merge']);
+});
+
+await test('the app leaves internal PRs out of the feed', async () => {
+  const base = card('CasHil/cashil.dev', pr(), held);
+  const server = async (url: string): Promise<Response> => {
+    if (url === '/api/prs') return Response.json([{ repo: base.repo, number: 1 }, { repo: base.repo, number: 2 }]);
+    const n = Number(/\/api\/prs\/(\d+)/.exec(url)?.[1]);
+    return Response.json({ ...base, number: n, audience: n === 1 ? 'auto' : 'casper' });
+  };
+  assert.deepEqual((await loadCards(server)).cards?.map((c) => c.number), [2]);
+});
+
+await test('the notify job checks out only review/ and scripts/doors.ts, so doors.ts may import nothing', () => {
+  const doorList = fs.readFileSync(new URL('../scripts/doors.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(doorList, /^\s*import\b|\bfrom\s+['"]|import\(/m);
+  const workflow = fs.readFileSync(new URL('../.github/workflows/review-notify.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /^\s+scripts\/doors\.ts$/m);
+  assert.match(fs.readFileSync(new URL('../.github/workflows/review-site.yml', import.meta.url), 'utf8'), /paths:.*'scripts\/doors\.ts'/);
+});
+
+const baselines = (before: unknown, after: unknown): Fetcher => async (url) => {
+  if (url.endsWith('/base1/lint/baseline.json')) return Response.json(before);
+  if (url.endsWith('/abcdef1234/lint/baseline.json')) return Response.json(after);
+  return clips(held)(url);
+};
+
+await test('a PR that only lowers the lint baseline may skip review; one that raises or adds a finding may not', async () => {
+  assert.equal(onlyLowered({ a: 2, b: 1 }, { a: 1 }), true);
+  assert.equal(onlyLowered({ a: 1 }, { a: 2 }), false);
+  assert.equal(onlyLowered({ a: 1 }, { a: 1, b: 1 }), false);
+  const files = ['review/lib/feed.ts', 'lint/baseline.json'];
+  assert.equal(audience({ repo: 'CasHil/cashil.dev', files, unseen: false, tightened: true }), 'auto');
+  assert.equal(audience({ repo: 'CasHil/cashil.dev', files, unseen: false }), 'casper');
+  assert.equal(audience({ repo: 'CasHil/cashil.dev', files: [...files, '.oxlintrc.json'], unseen: false, tightened: true }), 'casper');
+  const { api } = fakeApi([pr({ base: { ref: 'main', sha: 'base1' } })]);
+  const both = withFiles(api, { 7: files });
+  const target = { repo: 'CasHil/cashil.dev', number: 7 };
+  assert.equal((await cardFor(both, target, baselines({ a: 2 }, { a: 1 })))?.audience, 'auto');
+  assert.equal((await cardFor(both, target, baselines({ a: 1 }, { a: 2 })))?.audience, 'casper');
+  assert.equal((await cardFor(both, target, baselines('x', { a: 1 })))?.audience, 'casper');
+  const { api: noBase } = fakeApi([pr()]);
+  assert.equal((await cardFor(withFiles(noBase, { 7: files }), target, baselines({ a: 2 }, { a: 1 })))?.audience, 'casper');
+});
+
+await test('evidence: lines changed are summed per folder, biggest first, the tail folded into one row', () => {
+  const files = ['review/lib/feed.ts', 'review/lib/card.ts', 'review/tests.ts', 'src/a.ts', 'README.md', 'scripts/x.ts'].map((filename, i) => ({ filename, additions: 10 * (6 - i), deletions: 1 }));
+  assert.deepEqual(areasOf(files), [
+    { area: 'review/lib/', added: 110, removed: 2 },
+    { area: 'review/', added: 40, removed: 1 },
+    { area: 'src/', added: 30, removed: 1 },
+    { area: '2 more', added: 30, removed: 2 },
+  ]);
+  assert.equal(areaOf('README.md'), 'README.md');
+});
+
+await test('evidence: each workflow shows its latest run, as passed, failed or running', () => {
+  const list = [
+    { id: 1, workflow_id: 1, name: 'Check and deploy', status: 'completed', conclusion: 'failure' },
+    { id: 3, workflow_id: 1, name: 'Check and deploy', status: 'completed', conclusion: 'success' },
+    { id: 2, workflow_id: 2, name: 'Review', status: 'in_progress', conclusion: null },
+    { id: 4, workflow_id: 3, name: 'Attribution', status: 'completed', conclusion: 'cancelled' },
+  ];
+  assert.deepEqual(checksOf(list), [{ name: 'Attribution', state: 'fail' }, { name: 'Check and deploy', state: 'pass' }, { name: 'Review', state: 'running' }]);
+  assert.deepEqual(checksOf(undefined), []);
 });

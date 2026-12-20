@@ -8,7 +8,7 @@ document.documentElement.dataset['started'] = 'yes';
 const SWIPE = 110;
 const TAP = 10;
 const UNDO_MS = 4000;
-const STATUS: Partial<Record<State, string>> = { ready: 'Ready to merge', waiting: 'Checks still running', failing: 'Checks failing, merge is locked' };
+const STATUS: Partial<Record<State, string>> = { ready: 'Ready', waiting: 'Checks running', failing: 'Failing' };
 const MARKS = { ok: 'Holds', bad: 'Fails', before: 'Before', after: 'After', new: 'New', note: 'Note' };
 type Mark = keyof typeof MARKS;
 const ICONS = {
@@ -29,7 +29,7 @@ interface Slide {
   src?: string | null;
   phone?: boolean;
   text?: string | null;
-  summary?: boolean;
+  chart?: () => HTMLElement;
 }
 
 interface View {
@@ -87,13 +87,41 @@ function slidesOf(pr: Card): Slide[] {
     return s.before ? [{ caption, mark: 'before', src: s.before }, after] : [after];
   });
   const notes = pr.problems.map((p): Slide => ({ caption: 'The proof has a problem', mark: 'bad', text: p }));
-  if (pr.none) notes.push({ caption: 'Nothing a visitor sees changes', mark: 'note', text: pr.none });
   if (pr.state === 'waiting' && pr.preview && pr.criteria.length === 0) notes.push({ caption: 'Clips are still recording', mark: 'note', text: 'The clips show up here once CI has recorded them.' });
-  const slides = [...clips, ...shots, ...notes];
-  return slides.length ? slides : [{ caption: '', mark: 'note', text: pr.summary || pr.title, summary: true }];
+  const evidence: Slide = { caption: pr.none ? 'Nothing a visitor sees changes' : 'Checks and size', mark: 'note', chart: () => chartOf(pr) };
+  return [...clips, ...shots, ...notes, evidence];
+}
+
+const SIZE_LIMIT = 400;
+const CHECK_WORD = { pass: 'passed', fail: 'failed', running: 'running' };
+
+const share = (lines: number): string => `${Math.min(100, (lines / SIZE_LIMIT) * 100)}%`;
+
+function bar(label: string, added: number, removed: number): HTMLElement {
+  const track = el('div', { className: 'track' }, [el('i', { className: 'add' }), el('i', { className: 'del' })]);
+  track.style.setProperty('--add', share(added));
+  track.style.setProperty('--del', share(removed));
+  return el('div', { className: 'bar', ariaLabel: `${label}: ${added} added, ${removed} removed` }, [el('span', { className: 'what', textContent: label }), track, el('span', { className: 'num', textContent: String(added + removed) })]);
+}
+
+function chartOf(pr: Card): HTMLElement {
+  const { checks = [], areas = [] } = pr.evidence ?? {};
+  const added = areas.reduce((n, a) => n + a.added, 0);
+  const removed = areas.reduce((n, a) => n + a.removed, 0);
+  const ticks = pr.criteria.map((c) => el('li', { className: c.ok ? 'pass' : 'fail', title: c.title ?? '' }, [icon(c.ok ? 'ok' : 'bad')]));
+  const dots = checks.map((c) => el('li', { className: c.state, ariaLabel: `${c.name} ${CHECK_WORD[c.state]}` }, [el('i'), c.name]));
+  return el('div', { className: 'chart' }, [
+    el('h2', { textContent: 'Checks' }),
+    el('ul', { className: 'checks' }, dots.length ? dots : [el('li', { className: 'running' }, [el('i'), 'None yet'])]),
+    ...(ticks.length ? [el('h2', { textContent: 'Criteria' }), el('ul', { className: 'ticks' }, ticks)] : []),
+    el('h2', { textContent: `Size, of ${SIZE_LIMIT} lines` }),
+    bar('Total', added, removed),
+    ...areas.map((a) => bar(a.area, a.added, a.removed)),
+  ]);
 }
 
 function slideNode(slide: Slide): HTMLElement {
+  if (slide.chart) return slide.chart();
   if (slide.src) return el('img', { src: slide.src, alt: slide.caption, draggable: false, decoding: 'async' });
   return el('p', { className: `text ${slide.mark}`, textContent: slide.text ?? '' });
 }
@@ -110,7 +138,7 @@ function navButton(kind: 'prev' | 'next', label: string, onClick: () => void): H
   return button;
 }
 
-function stepper(node: HTMLElement, slides: Slide[]): { bars: HTMLDivElement; proof: HTMLDivElement; slide: () => Slide; step: (x: number) => void } {
+function stepper(slides: Slide[]): { bars: HTMLDivElement; proof: HTMLDivElement; slide: () => Slide; step: (x: number) => void } {
   const bars = slides.map(() => el('span'));
   const views = slides.map(slideNode);
   const frame = el('div', { className: 'frame' });
@@ -126,8 +154,6 @@ function stepper(node: HTMLElement, slides: Slide[]): { bars: HTMLDivElement; pr
     bars.forEach((b, n) => b.classList.toggle('on', n <= at));
     frame.replaceChildren(view);
     counter.textContent = `${at + 1} / ${slides.length}`;
-    caption.hidden = Boolean(slide.summary);
-    node.classList.toggle('summary-slide', Boolean(slide.summary));
     caption.replaceChildren(markNode(slide, Math.min(at + 1, criteria), criteria), el('p', { textContent: slide.caption }));
   };
   const move = (by: number): void => {
@@ -149,21 +175,21 @@ function stepper(node: HTMLElement, slides: Slide[]): { bars: HTMLDivElement; pr
   return { bars: el('div', { className: 'bars', hidden: !many }, bars), proof: el('div', { className: 'proof' }, [media, caption]), slide: current, step };
 }
 
+const verb = (pr: Card): string => (pr.onto ? 'Approve' : 'Merge');
+
 function statusOf(pr: Card): string {
   const status = STATUS[pr.state] ?? pr.state;
-  if (!pr.stack) return status;
-  const label = pr.stack.at > 1 ? 'Merge the PR below first' : status;
-  return `${label}, ${pr.stack.at} of ${pr.stack.of} in a stack`;
+  return pr.stack ? `${status} · ${pr.stack.at} of ${pr.stack.of} in a stack` : status;
 }
 
 function card(pr: Card, index: number, total: number): HTMLElement {
   const repo = el('a', { className: 'repo', href: pr.url, target: '_blank', rel: 'noopener', textContent: `${pr.repo.split('/')[1]} #${pr.number}` });
   const preview = pr.preview ? [el('a', { href: pr.preview, target: '_blank', rel: 'noopener', className: 'open', ariaLabel: 'Open the preview' }, [icon('open')])] : [];
-  const mergeBtn = pill('primary', pr.state === 'ready' ? 'Merge' : 'Not ready', pr.state !== 'ready');
+  const mergeBtn = pill('primary', pr.state === 'ready' ? verb(pr) : 'Not ready', pr.state !== 'ready');
   const backBtn = pill('back', 'Send back');
   const node = el('article', { className: 'card', ariaLabel: pr.title });
   node.dataset['state'] = pr.state;
-  const { bars, proof, slide, step } = stepper(node, slidesOf(pr));
+  const { bars, proof, slide, step } = stepper(slidesOf(pr));
   const view: View = { node, slide, step };
   node.append(
     el('div', { className: 'sheet' }, [
@@ -174,7 +200,6 @@ function card(pr: Card, index: number, total: number): HTMLElement {
       el('div', { className: 'heading' }, [
         el('p', { className: 'status', textContent: statusOf(pr) }),
         el('h1', { textContent: pr.title }),
-        el('p', { className: 'summary', textContent: pr.summary, hidden: !pr.summary || pr.summary === pr.title }),
       ]),
       proof,
       el('div', { className: 'stamp', ariaHidden: 'true' }),
@@ -194,7 +219,7 @@ function hint(node: HTMLElement, dx: number, pr: Card): void {
   if (past && !node.classList.contains('armed')) buzz(10);
   node.classList.toggle('armed', past);
   node.dataset['hint'] = side;
-  find(node, '.stamp', HTMLElement).textContent = { merge: 'Merge', back: 'Send back', blocked: 'Not ready' }[side];
+  find(node, '.stamp', HTMLElement).textContent = { merge: verb(pr), back: 'Send back', blocked: 'Not ready' }[side];
   node.style.setProperty('--hint', String(Math.min(Math.abs(dx) / SWIPE, 1)));
   find(node, '.sheet', HTMLElement).style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)`;
 }
@@ -286,16 +311,16 @@ function report(result: Outcome): void {
 const background = (pr: PrRef, body: Body, bringBack: () => void): Promise<Outcome> => inBackground({ pr, body, bringBack }, { post, say: report, pending, reload: () => void load() });
 
 function approve(node: HTMLElement, pr: Card): void {
-  const name = `${pr.repo.split('/')[1]} #${pr.number}`;
+  const doing = `${pr.onto ? 'Approving' : 'Merging'} ${pr.repo.split('/')[1]} #${pr.number}`;
   let bringBack: (() => void) | null = null;
   fling(node, 1);
   pending.add(keyOf(pr));
   const aside = setTimeout(() => { bringBack = setAside(node); }, 250);
   const timer = setTimeout(() => {
-    say(`Merging ${name}`);
+    say(doing);
     void background(pr, { action: 'merge', sha: pr.sha }, () => bringBack?.());
   }, UNDO_MS);
-  say(`Merging ${name}`, () => {
+  say(doing, () => {
     clearTimeout(aside);
     clearTimeout(timer);
     pending.delete(keyOf(pr));
@@ -306,11 +331,10 @@ function approve(node: HTMLElement, pr: Card): void {
 }
 
 function about(slide: Slide): string {
-  return slide.summary ? '' : `About "${slide.caption}" (${MARKS[slide.mark].toLowerCase()}):\n`;
+  return `About "${slide.caption}" (${MARKS[slide.mark].toLowerCase()}):\n`;
 }
 
 function showAbout(slide: Slide): void {
-  aboutEl.hidden = Boolean(slide.summary);
   aboutEl.classList.toggle('textonly', !slide.src);
   find(aboutEl, '.thumb', HTMLElement).replaceChildren(...(slide.src ? [el('img', { src: slide.src, alt: '' })] : []));
   find(aboutEl, '.kind', HTMLElement).textContent = MARKS[slide.mark];

@@ -3,6 +3,7 @@ import type { AccessEnv } from './gate.ts';
 interface PushStore {
   get: (key: string) => Promise<string | null>;
   put: (key: string, value: string) => Promise<void>;
+  delete: (key: string) => Promise<void>;
 }
 
 interface Env extends AccessEnv {

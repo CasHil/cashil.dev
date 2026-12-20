@@ -127,17 +127,6 @@ h1 {
   overflow: hidden;
 }
 
-.summary {
-  margin: 4px 0 0;
-  font-size: 1rem;
-  color: var(--body);
-  text-wrap: pretty;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
 .proof { min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
 
 .media {
@@ -388,4 +377,33 @@ textarea:focus { outline: none; border-color: var(--ink); }
 }
 
 .skeleton .actions span { flex: 1; min-height: 56px; border: 0; border-radius: 999px; --bone: color-mix(in oklab, var(--ink) 10%, var(--page)); --shine: color-mix(in oklab, var(--ink) 3%, var(--page)); }
-.summary-slide .summary { display: none; }
+
+.chart {
+  align-self: center;
+  width: 100%;
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  color: var(--ink);
+  overflow: hidden auto;
+  touch-action: pan-y;
+  animation: show var(--quick) var(--ease);
+}
+.media.many .chart { padding: 52px 56px 20px; }
+.chart h2 { margin: 8px 0 0; font: 700 0.8125rem/1.2 var(--display); color: var(--muted); }
+.chart ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.checks li { display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.checks i { width: 12px; height: 12px; border-radius: 50%; background: var(--ink); }
+.checks .fail i { background: var(--fail); }
+.checks .fail { color: var(--fail); }
+.checks .running i { background: none; box-shadow: inset 0 0 0 2px var(--muted); }
+.checks .running { color: var(--muted); }
+.ticks li { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); }
+.ticks li.fail { background: var(--fail); }
+.ticks svg { width: 18px; height: 18px; fill: none; stroke: var(--sheet); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.bar { display: grid; grid-template-columns: minmax(0, 7.5rem) 1fr 2.5rem; align-items: center; gap: 8px; font-size: 0.875rem; }
+.bar .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--body); }
+.bar .num { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.track { display: flex; height: 12px; border-radius: 6px; background: var(--rule); overflow: hidden; }
+.track .add { width: var(--add); background: var(--ink); }
+.track .del { width: var(--del); background: var(--sun); }
