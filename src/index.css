@@ -299,20 +299,47 @@
   animation-delay: -2.5s;
 }
 
-/* The copy button's label slides in when it changes to "Copied" and back. */
+/* The copy button swaps its icons with a scale, blur and fade, draws the check,
+   and slides each label in from just below. */
+.copy-icon {
+  transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1), scale 300ms cubic-bezier(0.34, 1.4, 0.64, 1), filter 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+[data-copied="true"] .copy-icon-copy,
+[data-copied="false"] .copy-icon-check {
+  opacity: 0;
+  scale: 0.5;
+  filter: blur(2px);
+}
+
+.copy-icon-check path {
+  stroke-dasharray: 21;
+  stroke-dashoffset: 21;
+  transition: stroke-dashoffset 320ms cubic-bezier(0.65, 0, 0.35, 1) 80ms;
+}
+
+[data-copied="true"] .copy-icon-check path {
+  stroke-dashoffset: 0;
+}
+
 @keyframes label-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; transform: translateY(6px); filter: blur(2px); }
+  to { opacity: 1; transform: none; filter: none; }
 }
 
 .label-in {
   display: inline-block;
-  animation: label-in 200ms ease-out;
+  animation: label-in 240ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .label-in {
     animation: none;
+  }
+
+  .copy-icon,
+  .copy-icon-check path {
+    transition: none;
   }
 
   .swap-picture {
