@@ -77,6 +77,8 @@ export function card(repo, pr, proof, shots = []) {
     number: pr.number,
     title: pr.title,
     sha: pr.head.sha,
+    head: pr.head.ref,
+    base: pr.base.ref,
     url: pr.html_url,
     preview: repo === SITE ? previewOf(pr) : null,
     summary: summary(pr.body),
