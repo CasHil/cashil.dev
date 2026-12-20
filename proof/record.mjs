@@ -155,6 +155,7 @@ function contextOptions(c) {
     hasTouch: !!c.options.phone,
     locale: c.options.nl ? 'nl-NL' : 'en-GB',
     colorScheme: c.options.dark ? 'dark' : 'light',
+    permissions: ['clipboard-read', 'clipboard-write'],
   };
 }
 

@@ -53,13 +53,13 @@ const description = () =>
     ?.replace(/ /g, " ");
 
 test("every page has its own browser title, in the language of the page", () => {
-  const routes = ["/", "/work-experience", "/education", "/cv"];
+  const routes = ["/", "/work-experience", "/education", "/cv", "/projects"];
   document.head.innerHTML =
     '<meta name="description" content="" /><link rel="canonical" href="https://cashil.dev/" />';
   for (const language of ["en", "nl"] as const) {
     localStorage.setItem("lang", language);
     const meta = translations[language].meta;
-    const titles = [meta.home, meta.work, meta.education, meta.cv];
+    const titles = [meta.home, meta.work, meta.education, meta.cv, meta.projects];
     routes.forEach((route, at) => {
       window.history.pushState({}, "", route);
       const { unmount } = render(<App />);
@@ -70,7 +70,7 @@ test("every page has its own browser title, in the language of the page", () => 
     });
   }
   const en = translations.en.meta;
-  expect(new Set([en.home, en.work, en.education, en.cv]).size).toBe(4);
+  expect(new Set([en.home, en.work, en.education, en.cv, en.projects]).size).toBe(5);
   localStorage.setItem("lang", "en");
   window.history.pushState({}, "", "/");
 });
@@ -97,7 +97,7 @@ test("a path that does not exist says so and offers the way back", () => {
 
 test("the title of every page is the same size", () => {
   const sizes = new Set<string>();
-  for (const route of ["/", "/work-experience", "/education", "/cv"]) {
+  for (const route of ["/", "/work-experience", "/education", "/cv", "/projects"]) {
     window.history.pushState({}, "", route);
     const { unmount } = render(<App />);
     const title = screen.getByRole("heading", { level: 1 });
@@ -187,7 +187,7 @@ test("home page tells the story and offers email and CV actions", () => {
 });
 
 test("every page except the CV ends with a contact call to action", () => {
-  for (const route of ["/", "/work-experience", "/education"]) {
+  for (const route of ["/", "/work-experience", "/education", "/projects"]) {
     window.history.pushState({}, "", route);
     const { unmount } = render(<App />);
     expect(screen.getByRole("heading", { name: /get in touch|neem contact op/i })).toBeInTheDocument();
@@ -304,4 +304,18 @@ test("the teaching role links to the lessons site", () => {
   render(<App />);
   const links = screen.getAllByRole("link", { name: /lessons, free online/i });
   expect(links[0]).toHaveAttribute("href", "https://informatica.cashil.dev");
+});
+
+
+test("the projects page stands apart from the page bar, with its own title", () => {
+  localStorage.setItem("lang", "nl");
+  window.history.pushState({}, "", "/projects");
+  const { container, unmount } = render(<App />);
+  expect([...container.querySelectorAll("header nav a")].map((a) => a.textContent)).not.toContain("Projecten");
+  expect(screen.getByRole("heading", { level: 1, name: "Projecten" })).toBeInTheDocument();
+  expect(container.querySelector("[data-nav-pill]")).toBeNull();
+  expect(document.title).toBe(translations.nl.meta.projects);
+  unmount();
+  localStorage.setItem("lang", "en");
+  window.history.pushState({}, "", "/");
 });
