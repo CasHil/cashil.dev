@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { emailList, reviewer } from './lib/access.js';
-import { gate } from './lib/gate.js';
+import { emailList, reviewer } from './lib/access.ts';
+import { gate } from './lib/gate.ts';
 import { changesManifest } from '../scripts/proof-changes.ts';
 import { changedAgain, pixelDiff } from '../scripts/proof-diff.ts';
 import { buildId, isNewBuild } from './public/update.js';
@@ -11,9 +11,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
-import { kvStore, withPushBinding } from './lib/kv.js';
-import { announce, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.js';
-import { card, checksFailed, feed, merge, refusal, sendBack, summary, verdict } from './lib/feed.js';
+import { kvStore, withPushBinding } from './lib/kv.ts';
+import { announce, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.ts';
+import { card, checksFailed, feed, merge, refusal, sendBack, summary, verdict } from './lib/feed.ts';
 
 const TEAM = 'cashil';
 const AUD = 'aud-123';

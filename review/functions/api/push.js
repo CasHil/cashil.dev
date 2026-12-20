@@ -1,4 +1,4 @@
-import { subscription, subscriptionKey } from '../../lib/push.js';
+import { subscription, subscriptionKey } from '../../lib/push.ts';
 
 export async function onRequestGet({ env }) {
   const key = await env.PUSH?.get('vapid:public');

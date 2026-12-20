@@ -1,4 +1,4 @@
-import { github, merge, sendBack } from '../../../lib/feed.js';
+import { github, merge, sendBack } from '../../../lib/feed.ts';
 
 export async function onRequestPost({ request, env, params }) {
   const number = Number(params.number);

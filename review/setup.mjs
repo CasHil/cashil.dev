@@ -1,7 +1,7 @@
-import { emailList } from './lib/access.js';
+import { emailList } from './lib/access.ts';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { kvStore, withPushBinding } from './lib/kv.js';
-import { newVapidKeys } from './lib/push.js';
+import { kvStore, withPushBinding } from './lib/kv.ts';
+import { newVapidKeys } from './lib/push.ts';
 
 const { CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account, REVIEWER_EMAILS: emails = '' } = process.env;
 const PROJECT = 'cashil-review';
