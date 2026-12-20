@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { kvStore, withPushBinding } from './lib/kv.ts';
 import { audience, onlyLowered } from './lib/audience.ts';
+import { areaOf, areasOf, checksOf } from './lib/evidence.ts';
 import { announce, loadVapidKeys, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.ts';
 import { onRequestGet as cardRoute, onRequestPost as decide } from './functions/api/prs/[number].ts';
 import { card, cardFor, checksFailed, feed, github, longSummary, merge, mergeUnreviewed, openPrs, refusal, sendBack, summary, verdict, type Answer, type Api, type Approvals } from './lib/feed.ts';
@@ -879,4 +880,26 @@ await test('a PR that only lowers the lint baseline may skip review; one that ra
   assert.equal((await cardFor(both, target, baselines('x', { a: 1 })))?.audience, 'casper');
   const { api: noBase } = fakeApi([pr()]);
   assert.equal((await cardFor(withFiles(noBase, { 7: files }), target, baselines({ a: 2 }, { a: 1 })))?.audience, 'casper');
+});
+
+await test('evidence: lines changed are summed per folder, biggest first, the tail folded into one row', () => {
+  const files = ['review/lib/feed.ts', 'review/lib/card.ts', 'review/tests.ts', 'src/a.ts', 'README.md', 'scripts/x.ts'].map((filename, i) => ({ filename, additions: 10 * (6 - i), deletions: 1 }));
+  assert.deepEqual(areasOf(files), [
+    { area: 'review/lib/', added: 110, removed: 2 },
+    { area: 'review/', added: 40, removed: 1 },
+    { area: 'src/', added: 30, removed: 1 },
+    { area: '2 more', added: 30, removed: 2 },
+  ]);
+  assert.equal(areaOf('README.md'), 'README.md');
+});
+
+await test('evidence: each workflow shows its latest run, as passed, failed or running', () => {
+  const list = [
+    { id: 1, workflow_id: 1, name: 'Check and deploy', status: 'completed', conclusion: 'failure' },
+    { id: 3, workflow_id: 1, name: 'Check and deploy', status: 'completed', conclusion: 'success' },
+    { id: 2, workflow_id: 2, name: 'Review', status: 'in_progress', conclusion: null },
+    { id: 4, workflow_id: 3, name: 'Attribution', status: 'completed', conclusion: 'cancelled' },
+  ];
+  assert.deepEqual(checksOf(list), [{ name: 'Attribution', state: 'fail' }, { name: 'Check and deploy', state: 'pass' }, { name: 'Review', state: 'running' }]);
+  assert.deepEqual(checksOf(undefined), []);
 });

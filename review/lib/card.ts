@@ -31,6 +31,10 @@ export const card = z.object({
   shots: z.array(z.object({ page: z.string(), variant: z.string(), before: z.nullable(z.string()), after: z.string() })),
   state,
   audience: z.optional(audience),
+  evidence: z.optional(z.object({
+    checks: z.array(z.object({ name: z.string(), state: z.enum(['pass', 'fail', 'running']) })),
+    areas: z.array(z.object({ area: z.string(), added: z.number(), removed: z.number() })),
+  })),
   stack: z.optional(z.object({ at: z.number(), of: z.number() })),
 });
 export type Card = z.infer<typeof card>;
