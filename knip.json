@@ -5,7 +5,7 @@
     "scripts/strip-comments.ts",
     "scripts/site-data.ts",
     "review/functions/**/*.ts",
-    "review/site/app.js",
+    "review/site/app.ts",
     "review/site/worker/sw.ts"
   ],
   "ignoreBinaries": ["vale", "tectonic", "ffmpeg"],

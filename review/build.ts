@@ -22,6 +22,6 @@ async function bundle(entry: string, file: string, format: 'es' | 'iife'): Promi
 
 rmSync(out, { recursive: true, force: true });
 cpSync(site, out, { recursive: true, filter: (path) => !CODE.test(path) });
-await bundle('app.js', 'app.js', 'es');
+await bundle('app.ts', 'app.js', 'es');
 await bundle('worker/sw.ts', 'sw.js', 'iife');
 console.log(`Built the review site into ${out}.`);

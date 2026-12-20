@@ -260,7 +260,7 @@ await test('gate: not set up means nobody gets in', async () => {
 const doors = (...files) => execFileSync('node', ['scripts/doors.ts', ...files], { encoding: 'utf8' }).trim();
 
 await test('send back: a fix that touches checks, workflows or the baseline is not pushed', () => {
-  assert.equal(doors('src/App.tsx', 'review/site/app.js'), '');
+  assert.equal(doors('src/App.tsx', 'review/site/app.ts'), '');
   assert.equal(doors('src/App.tsx', '.github/workflows/ci.yml', 'lint/baseline.json', 'proof/record.ts'), '.github/workflows/ci.yml\nlint/baseline.json\nproof/record.ts');
 });
 
