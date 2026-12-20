@@ -25,6 +25,11 @@ interface Channel<Body> {
   reload?: () => void;
 }
 
+export function tapAt(opened: { click: () => void } | null, x: number, step: (x: number) => void): void {
+  if (opened) setTimeout(() => opened.click());
+  else step(x);
+}
+
 export const keyOf = (pr: PrRef): string => `${pr.repo}#${pr.number}`;
 
 export async function inBackground<Body>({ pr, body, bringBack }: Sending<Body>, { post, say, pending, reload = () => {} }: Channel<Body>): Promise<Outcome> {

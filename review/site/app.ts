@@ -1,6 +1,6 @@
 import { z } from 'zod/mini';
 import type { Card, State } from '../lib/card.ts';
-import { inBackground, keyOf, loadCards, atMost, sendAway, type Outcome, type PrRef } from './actions.ts';
+import { inBackground, keyOf, tapAt, loadCards, atMost, sendAway, type Outcome, type PrRef } from './actions.ts';
 import { buildId, isNewBuild } from './update.ts';
 
 document.documentElement.dataset['started'] = 'yes';
@@ -9,7 +9,7 @@ const SWIPE = 110;
 const TAP = 10;
 const UNDO_MS = 4000;
 const STATUS: Partial<Record<State, string>> = { ready: 'Ready', waiting: 'Checks running', failing: 'Failing' };
-const MARKS = { ok: 'Holds', bad: 'Fails', before: 'Before', after: 'After', new: 'New', note: 'Note' };
+const MARKS = { ok: 'Holds', bad: 'Fails', change: 'Before and after', new: 'New', note: 'Note' };
 type Mark = keyof typeof MARKS;
 const ICONS = {
   back: 'M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11',
@@ -30,6 +30,7 @@ interface Slide {
   phone?: boolean;
   text?: string | null;
   chart?: () => HTMLElement;
+  pair?: { before: string; after: string };
 }
 
 interface View {
@@ -58,6 +59,32 @@ const dialog = find(document, '#send-back', HTMLDialogElement);
 const reasonEl = find(document, '#reason', HTMLTextAreaElement);
 const aboutEl = find(dialog, '.about', HTMLElement);
 const toast = find(document, '#toast', HTMLElement);
+const zoomEl = find(document, '#zoom', HTMLDialogElement);
+const zoomImg = find(zoomEl, 'img', HTMLImageElement);
+const zoomSide = find(zoomEl, '.side', HTMLElement);
+const zoomFlip = find(zoomEl, '.flip', HTMLButtonElement);
+
+type Side = 'before' | 'after';
+interface Pair {
+  before: string;
+  after: string;
+}
+
+let zoomed: { pair: Pair; side: Side } | null = null;
+
+function zoom(pair: Pair, side: Side): void {
+  zoomed = { pair, side };
+  zoomImg.src = pair[side];
+  zoomImg.alt = side === 'before' ? 'Before' : 'After';
+  zoomSide.textContent = side === 'before' ? 'Before' : 'After';
+  zoomFlip.textContent = side === 'before' ? 'Show after' : 'Show before';
+  if (!zoomEl.open) zoomEl.showModal();
+}
+
+zoomFlip.addEventListener('click', () => {
+  if (zoomed) zoom(zoomed.pair, zoomed.side === 'before' ? 'after' : 'before');
+});
+find(zoomEl, '.close', HTMLButtonElement).addEventListener('click', () => zoomEl.close());
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, children: (Node | string)[] = []): HTMLElementTagNameMap[K] {
   const node = Object.assign(document.createElement(tag), props);
@@ -83,8 +110,7 @@ function slidesOf(pr: Card): Slide[] {
   const clips = pr.criteria.map((c): Slide => ({ caption: c.title ?? '', mark: c.ok ? 'ok' : 'bad', src: c.clip, phone: c.phone, text: c.error }));
   const shots = pr.shots.flatMap((s): Slide[] => {
     const caption = `${s.page}, ${s.variant}`;
-    const after: Slide = { caption, mark: s.before ? 'after' : 'new', src: s.after };
-    return s.before ? [{ caption, mark: 'before', src: s.before }, after] : [after];
+    return [s.before ? { caption, mark: 'change', src: s.after, pair: { before: s.before, after: s.after } } : { caption, mark: 'new', src: s.after }];
   });
   const notes = pr.problems.map((p): Slide => ({ caption: 'The proof has a problem', mark: 'bad', text: p }));
   if (pr.state === 'waiting' && pr.preview && pr.criteria.length === 0) notes.push({ caption: 'Clips are still recording', mark: 'note', text: 'The clips show up here once CI has recorded them.' });
@@ -120,8 +146,16 @@ function chartOf(pr: Card): HTMLElement {
   ]);
 }
 
+function tile(side: Side, src: string, pair: Pair): HTMLElement {
+  const img = el('img', { src, alt: side === 'before' ? 'Before' : 'After', draggable: false, decoding: 'async' });
+  const node = el('button', { type: 'button', className: `tile ${side}`, ariaLabel: `Open ${side} full size` }, [img, el('span', { textContent: side === 'before' ? 'Before' : 'After' })]);
+  node.addEventListener('click', () => zoom(pair, side));
+  return node;
+}
+
 function slideNode(slide: Slide): HTMLElement {
   if (slide.chart) return slide.chart();
+  if (slide.pair) return el('div', { className: 'pair' }, [tile('before', slide.pair.before, slide.pair), tile('after', slide.pair.after, slide.pair)]);
   if (slide.src) return el('img', { src: slide.src, alt: slide.caption, draggable: false, decoding: 'async' });
   return el('p', { className: `text ${slide.mark}`, textContent: slide.text ?? '' });
 }
@@ -236,12 +270,17 @@ function fling(node: HTMLElement, direction: number): void {
 
 const within = (e: Event, selector: string): boolean => e.target instanceof Element && Boolean(e.target.closest(selector));
 
+function tileAt(e: Event): HTMLElement | null {
+  const hit = e.target instanceof Element ? e.target.closest('.tile') : null;
+  return hit instanceof HTMLElement ? hit : null;
+}
+
 function swipeable(view: View, pr: Card): void {
   const { node, step } = view;
-  let start: { x: number; y: number; media: boolean } | null = null;
+  let start: { x: number; y: number; media: boolean; opened: HTMLElement | null } | null = null;
   node.addEventListener('pointerdown', (e) => {
-    if (within(e, 'button, a')) return;
-    start = { x: e.clientX, y: e.clientY, media: within(e, '.media') };
+    if (within(e, 'button:not(.tile), a')) return;
+    start = { x: e.clientX, y: e.clientY, media: within(e, '.media'), opened: tileAt(e) };
     node.setPointerCapture(e.pointerId);
   });
   node.addEventListener('pointermove', (e) => {
@@ -252,9 +291,10 @@ function swipeable(view: View, pr: Card): void {
   const end = (e: PointerEvent): void => {
     const dx = start ? e.clientX - start.x : 0;
     const tapped = start?.media && Math.hypot(dx, e.clientY - start.y) < TAP;
+    const opened = start?.opened ?? null;
     start = null;
     reset(node);
-    if (tapped) step(e.clientX);
+    if (tapped) tapAt(opened, e.clientX, step);
     if (dx > SWIPE && pr.state === 'ready') approve(node, pr);
     if (dx < -SWIPE) reject(view, pr);
   };

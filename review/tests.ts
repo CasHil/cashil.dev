@@ -7,7 +7,7 @@ import { gate } from './lib/gate.ts';
 import { changesManifest } from '../scripts/proof-changes.ts';
 import { changedAgain, pixelDiff } from '../scripts/proof-diff.ts';
 import { buildId, isNewBuild } from './site/update.ts';
-import { inBackground, inStackOrder, keyOf, loadCards, sendAway, atMost } from './site/actions.ts';
+import { inBackground, inStackOrder, keyOf, tapAt, loadCards, sendAway, atMost } from './site/actions.ts';
 import fs from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
@@ -902,4 +902,14 @@ await test('evidence: each workflow shows its latest run, as passed, failed or r
   ];
   assert.deepEqual(checksOf(list), [{ name: 'Attribution', state: 'fail' }, { name: 'Check and deploy', state: 'pass' }, { name: 'Review', state: 'running' }]);
   assert.deepEqual(checksOf(undefined), []);
+});
+
+await test('a tap on a before or after tile opens it only after the tap ends, so the click that follows cannot dismiss the full-size view', async () => {
+  const seen: string[] = [];
+  tapAt({ click: () => seen.push('open') }, 10, () => seen.push('step'));
+  assert.equal(seen.length, 0);
+  await new Promise((resolve) => setTimeout(resolve));
+  assert.deepEqual(seen, ['open']);
+  tapAt(null, 10, (x) => seen.push(`step ${x}`));
+  assert.deepEqual(seen, ['open', 'step 10']);
 });
