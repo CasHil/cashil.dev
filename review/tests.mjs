@@ -599,3 +599,13 @@ await test('a merge refused for new commits brings the card back and reloads the
   await inBackground({ pr: blogPr, body: {}, bringBack: () => said.push('back') }, { post: mergedPost, say: () => {}, pending: new Set(), reload: () => said.push('reload') });
   assert.deepEqual(said, ['back', 'reload']);
 });
+
+await test('a PR stacked on another branch waits and cannot be merged until its base is main', async () => {
+  const stacked = { base: { ref: 'chore/below', repo: { default_branch: 'main' } } };
+  assert.equal(verdict(pr(stacked), held), 'waiting');
+  assert.equal(verdict(pr({ base: { ref: 'main', repo: { default_branch: 'main' } } }), held), 'ready');
+  const { api, calls } = fakeApi([pr(stacked)]);
+  const stackedMerge = await merge(api, { repo: 'CasHil/cashil.dev', number: 7, sha: 'abcdef1234' }, clips(held));
+  assert.deepEqual(stackedMerge, { ok: false, message: '#7 sits on chore/below, not main. Merge the PR below it first.' });
+  assert.ok(!calls.some((c) => c.startsWith('PUT')));
+});

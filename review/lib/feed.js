@@ -47,8 +47,15 @@ function holds(proof) {
   return (proof.problems ?? []).length === 0 && proof.criteria.every((c) => c.ok);
 }
 
+function stackedOn(pr) {
+  const base = pr.base?.ref;
+  const main = pr.base?.repo?.default_branch;
+  return base && main && base !== main ? base : null;
+}
+
 export function verdict(pr, proof, failed = false) {
   if (pr.draft) return 'draft';
+  if (stackedOn(pr)) return 'waiting';
   if (failed) return 'failing';
   if (!proof) return 'waiting';
   if (!holds(proof)) return 'failing';
@@ -163,6 +170,8 @@ async function mergeable(api, { repo, number, sha }, fetcher) {
   if (refused) return { refused };
   const pr = (await api(repo, `/pulls/${number}`)).data;
   if (!pr || pr.head.sha !== sha) return { refused: { ok: false, stale: true, message: `#${number} got new commits since you saw it. It is back with them.` } };
+  const below = stackedOn(pr);
+  if (below) return { refused: { ok: false, message: `#${number} sits on ${below}, not main. Merge the PR below it first.` } };
   const state = verdict(pr, await proofOf(repo, pr, fetcher));
   return state === 'ready' ? { pr } : { refused: { ok: false, message: `Not ready to merge: ${state}.` } };
 }
