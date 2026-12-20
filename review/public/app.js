@@ -113,6 +113,12 @@ function stepper(node, slides) {
   return { bars: el('div', { className: 'bars', hidden: !many }, bars), proof: el('div', { className: 'proof' }, [media, caption]) };
 }
 
+function statusOf(pr) {
+  if (!pr.stack) return STATUS[pr.state] ?? pr.state;
+  const label = pr.stack.at > 1 ? 'Merge the PR below first' : STATUS[pr.state] ?? pr.state;
+  return `${label}, ${pr.stack.at} of ${pr.stack.of} in a stack`;
+}
+
 function card(pr, index, total) {
   const repo = el('a', { className: 'repo', href: pr.url, target: '_blank', rel: 'noopener', textContent: `${pr.repo.split('/')[1]} #${pr.number}` });
   const preview = pr.preview ? [el('a', { href: pr.preview, target: '_blank', rel: 'noopener', className: 'open', ariaLabel: 'Open the preview' }, [icon('open')])] : [];
@@ -128,7 +134,7 @@ function card(pr, index, total) {
         el('div', { className: 'meta' }, [repo, el('span', { className: 'count', textContent: `${index + 1} of ${total}` }), ...preview]),
       ]),
       el('div', { className: 'heading' }, [
-        el('p', { className: 'status', textContent: `${STATUS[pr.state] ?? pr.state}${pr.stack ? `, ${pr.stack.at} of ${pr.stack.of} in a stack` : ''}` }),
+        el('p', { className: 'status', textContent: statusOf(pr) }),
         el('h1', { textContent: pr.title }),
         el('p', { className: 'summary', textContent: pr.summary, hidden: !pr.summary || pr.summary === pr.title }),
       ]),

@@ -577,12 +577,22 @@ await test('a page that never starts says why instead of loading forever', () =>
   assert.match(publicFile('app.js'), /^document\.documentElement\.dataset\.started = 'yes';$/m);
 });
 
-const stacked = (number, head, base, state = 'waiting') => ({ repo: 'CasHil/cashil.dev', number, head, base, state });
+const stackCard = (number, head, base, state = 'waiting') => ({ repo: 'CasHil/cashil.dev', number, head, base, state });
 
 await test('a stack shows bottom first, together, where its first card would be, each marked with its place', () => {
-  const cards = [stacked(9, 'top', 'mid'), stacked(5, 'solo', 'main'), stacked(7, 'mid', 'low'), stacked(6, 'low', 'main', 'ready'), stacked(3, 'other', 'main', 'failing')];
+  const cards = [stackCard(9, 'top', 'mid'), stackCard(5, 'solo', 'main'), stackCard(7, 'mid', 'low'), stackCard(6, 'low', 'main', 'ready'), stackCard(3, 'other', 'main', 'failing')];
   const ordered = inStackOrder(cards);
   assert.deepEqual(ordered.map((c) => c.number), [6, 7, 9, 5, 3]);
   assert.deepEqual(ordered.map((c) => c.stack ?? null), [{ at: 1, of: 3 }, { at: 2, of: 3 }, { at: 3, of: 3 }, null, null]);
-  assert.deepEqual(inStackOrder([stacked(1, 'a', 'b'), stacked(2, 'b', 'a')]).map((c) => c.number).toSorted(), [1, 2]);
+  assert.deepEqual(inStackOrder([stackCard(1, 'a', 'b'), stackCard(2, 'b', 'a')]).map((c) => c.number).toSorted(), [1, 2]);
+});
+
+await test('a PR stacked on another branch waits and cannot be merged until its base is main', async () => {
+  const stacked = { base: { ref: 'chore/below', repo: { default_branch: 'main' } } };
+  assert.equal(verdict(pr(stacked), held), 'waiting');
+  assert.equal(verdict(pr({ base: { ref: 'main', repo: { default_branch: 'main' } } }), held), 'ready');
+  const { api, calls } = fakeApi([pr(stacked)]);
+  const stackedMerge = await merge(api, { repo: 'CasHil/cashil.dev', number: 7, sha: 'abcdef1234' }, clips(held));
+  assert.deepEqual(stackedMerge, { ok: false, message: '#7 sits on chore/below, not main. Merge the PR below it first.' });
+  assert.ok(!calls.some((c) => c.startsWith('PUT')));
 });
