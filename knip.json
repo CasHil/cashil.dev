@@ -4,7 +4,7 @@
     "scripts/merge-gate.ts",
     "scripts/strip-comments.ts",
     "scripts/site-data.ts",
-    "review/functions/**/*.js",
+    "review/functions/**/*.ts",
     "review/public/app.js",
     "review/public/sw.js"
   ],
