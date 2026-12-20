@@ -137,7 +137,7 @@ export function github(token: string | undefined, fetcher: Fetcher = fetch): Api
 async function proofOf(repo: string, pr: Pull, fetcher: Fetcher): Promise<Proof | null> {
   if (repo !== SITE) return NO_CLIPS;
   const response = await fetcher(`${clipsDir(pr)}/results.json`);
-  return response.ok ? proofSchema.parse(await response.json()) : null;
+  return response.ok ? (proofSchema.safeParse(await response.json()).data ?? null) : null;
 }
 
 async function shotsOf(repo: string, pr: Pull, fetcher: Fetcher): Promise<Shot[]> {
@@ -147,7 +147,7 @@ async function shotsOf(repo: string, pr: Pull, fetcher: Fetcher): Promise<Shot[]
   if (!sha.ok || (await sha.text()).trim() !== pr.head.sha) return [];
   const manifest = await fetcher(`${base}/changes.json`);
   if (!manifest.ok) return [];
-  return changes.parse(await manifest.json()).map((c) => ({
+  return (changes.safeParse(await manifest.json()).data ?? []).map((c) => ({
     page: c.page,
     variant: c.variant,
     before: c.before ? `${base}/${c.before}` : null,
@@ -155,8 +155,9 @@ async function shotsOf(repo: string, pr: Pull, fetcher: Fetcher): Promise<Shot[]
   }));
 }
 
-async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetcher): Promise<Card> {
-  const pr = pull.parse((await api(repo, `/pulls/${number}`)).data);
+async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetcher): Promise<Card | null> {
+  const pr = pull.safeParse((await api(repo, `/pulls/${number}`)).data).data;
+  if (!pr) return null;
   const [proof, shots, checks] = await Promise.all([
     proofOf(repo, pr, fetcher),
     shotsOf(repo, pr, fetcher),
@@ -170,7 +171,7 @@ export async function feed(api: Api, fetcher: Fetcher = fetch): Promise<Card[]> 
   if (!found.ok) throw new Error(`GitHub answered ${found.status} to the PR search`);
   const open = search.parse(found.data).items.map((item) => ({ repo: item.repository_url.split('/repos/')[1] ?? '', number: item.number }));
   const cards = await Promise.all(open.filter(({ repo }) => OWN_REPO.test(repo)).map((target) => cardFor(api, target, fetcher)));
-  return cards.filter((c) => c.state !== 'draft').toSorted((a, b) => RANK.indexOf(a.state) - RANK.indexOf(b.state));
+  return cards.filter((c): c is Card => c !== null && c.state !== 'draft').toSorted((a, b) => RANK.indexOf(a.state) - RANK.indexOf(b.state));
 }
 
 function unknownRepo(repo: string): Outcome | null {
