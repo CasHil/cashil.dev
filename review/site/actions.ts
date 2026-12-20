@@ -9,6 +9,7 @@ export interface PrRef {
 export interface Outcome {
   ok: boolean;
   message: string;
+  stale?: boolean | undefined;
 }
 
 interface Sending<Body> {
@@ -21,16 +22,18 @@ interface Channel<Body> {
   post: (pr: PrRef, body: Body) => Promise<Outcome>;
   say: (result: Outcome) => void;
   pending: Set<string>;
+  reload?: () => void;
 }
 
 export const keyOf = (pr: PrRef): string => `${pr.repo}#${pr.number}`;
 
-export async function inBackground<Body>({ pr, body, bringBack }: Sending<Body>, { post, say, pending }: Channel<Body>): Promise<Outcome> {
+export async function inBackground<Body>({ pr, body, bringBack }: Sending<Body>, { post, say, pending, reload = () => {} }: Channel<Body>): Promise<Outcome> {
   pending.add(keyOf(pr));
-  const result = await post(pr, body).catch(() => ({ ok: false, message: 'No connection. Try again.' }));
+  const result = await post(pr, body).catch((): Outcome => ({ ok: false, message: 'No connection. Try again.' }));
   pending.delete(keyOf(pr));
   say(result);
   if (!result.ok) bringBack();
+  if (result.stale) reload();
   return result;
 }
 

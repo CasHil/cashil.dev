@@ -59,6 +59,7 @@ export type Api = (repo: string, path: string, init?: RequestInit) => Promise<An
 export interface Outcome {
   ok: boolean;
   message: string;
+  stale?: true;
 }
 
 export interface Target {
@@ -230,7 +231,7 @@ async function mergeable(api: Api, { repo, number, sha }: Target & { sha: string
   const refused = unknownRepo(repo);
   if (refused) return { refused };
   const pr = pull.safeParse((await api(repo, `/pulls/${number}`)).data).data;
-  if (!pr || pr.head.sha !== sha) return { refused: { ok: false, message: 'The PR changed since you saw it. Pull to refresh.' } };
+  if (!pr || pr.head.sha !== sha) return { refused: { ok: false, stale: true, message: `#${number} got new commits since you saw it. It is back with them.` } };
   const below = stackedOn(pr);
   if (below) return { refused: { ok: false, message: `#${number} sits on ${below}, not main. Merge the PR below it first.` } };
   const state = verdict(pr, await proofOf(repo, pr, fetcher));

@@ -40,7 +40,7 @@ interface View {
 
 type Body = Record<string, string>;
 
-const outcome = z.object({ ok: z.boolean(), message: z.string() });
+const outcome = z.object({ ok: z.boolean(), message: z.string(), stale: z.optional(z.boolean()) });
 const vapid = z.object({ key: z.string() });
 
 function buzz(ms: number): void {
@@ -88,7 +88,7 @@ function slidesOf(pr: Card): Slide[] {
   });
   const notes = pr.problems.map((p): Slide => ({ caption: 'The proof has a problem', mark: 'bad', text: p }));
   if (pr.none) notes.push({ caption: 'Nothing a visitor sees changes', mark: 'note', text: pr.none });
-  if (pr.state === 'waiting' && pr.preview && pr.criteria.length === 0) notes.push({ caption: 'Clips are still recording', mark: 'note', text: pr.summary });
+  if (pr.state === 'waiting' && pr.preview && pr.criteria.length === 0) notes.push({ caption: 'Clips are still recording', mark: 'note', text: 'The clips show up here once CI has recorded them.' });
   const slides = [...clips, ...shots, ...notes];
   return slides.length ? slides : [{ caption: '', mark: 'note', text: pr.summary || pr.title, summary: true }];
 }
@@ -276,7 +276,7 @@ function report(result: Outcome): void {
   if (result.ok) buzz(15);
 }
 
-const background = (pr: PrRef, body: Body, bringBack: () => void): Promise<Outcome> => inBackground({ pr, body, bringBack }, { post, say: report, pending });
+const background = (pr: PrRef, body: Body, bringBack: () => void): Promise<Outcome> => inBackground({ pr, body, bringBack }, { post, say: report, pending, reload: () => void load() });
 
 function approve(node: HTMLElement, pr: Card): void {
   const name = `${pr.repo.split('/')[1]} #${pr.number}`;
