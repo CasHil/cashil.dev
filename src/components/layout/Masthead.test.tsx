@@ -97,12 +97,13 @@ test("the menu holds this site's pages and a settings group, and no link to anot
   expect(blog.querySelector("svg[aria-hidden='true']")).not.toBeNull();
   expect(blog.className.split(" ")).toContain("max-md:hidden");
   const settings = screen.getByRole("region", { name: "Settings" });
-  expect([...settings.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Nederlands", "Dark theme"]);
+  expect([...settings.querySelectorAll("[data-phone-settings] button")].map((b) => b.textContent)).toEqual(["English", "Nederlands", "Light", "Dark"]);
+  expect([...settings.querySelectorAll(".max-md\\:hidden button")].map((b) => b.textContent)).toEqual(["Nederlands", "Dark theme"]);
   expect(settings.querySelectorAll("a")).toHaveLength(0);
   expect(container.querySelectorAll("#site-menu section")).toHaveLength(1);
   expect(settings.className).toContain("md:contents");
   expect(settings.className).toContain("max-md:border-t");
-  expect(settings.querySelector("p")?.className).toContain("md:hidden");
+  expect(settings.querySelector("p")?.className).toBe("sr-only");
   expect(settings.className).toContain("max-md:pb-1");
 });
 
@@ -127,11 +128,59 @@ test("the Dutch menu names its groups and settings in Dutch", () => {
   fireEvent.click(screen.getByRole("button", { name: "Menu" }));
   expect(screen.queryByRole("region", { name: "Andere sites" })).toBeNull();
   const settings = screen.getByRole("region", { name: "Instellingen" });
-  expect([...settings.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["English", "Donkere modus"]);
-  expect(screen.getByRole("button", { name: "Donkere modus aanzetten" })).toBeInTheDocument();
+  expect(screen.getByRole("group", { name: "Taal" })).toBeInTheDocument();
+  const look = screen.getByRole("group", { name: "Weergave" });
+  expect([...look.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Licht", "Donker"]);
+  expect([...settings.querySelectorAll(".max-md\\:hidden button")].map((b) => b.textContent)).toEqual(["English", "Donkere modus"]);
   fireEvent.click(screen.getByRole("button", { name: "Donkere modus aanzetten" }));
   expect(screen.getByRole("button", { name: "Lichte modus aanzetten" })).toHaveTextContent("Lichte modus");
   document.documentElement.classList.remove("dark");
   localStorage.setItem("theme", "light");
   localStorage.setItem("lang", "en");
+});
+
+const pressed = (group: HTMLElement) => [...group.querySelectorAll("button")].map((b) => [b.textContent, b.getAttribute("aria-pressed")]);
+
+test("on a phone the menu sets language and theme with two segmented controls that show the current choice", () => {
+  const { menu } = openOn("/");
+  fireEvent.click(menu);
+  const language = screen.getByRole("group", { name: "Language" });
+  const theme = screen.getByRole("group", { name: "Theme" });
+  expect(pressed(language)).toEqual([["English", "true"], ["Nederlands", "false"]]);
+  expect(pressed(theme)).toEqual([["Light", "true"], ["Dark", "false"]]);
+  for (const button of [...language.querySelectorAll("button"), ...theme.querySelectorAll("button")]) {
+    expect(button.className).toContain("min-h-[48px]");
+    expect(button.className).toContain("text-lg");
+    expect(button.className).toContain(button.getAttribute("aria-pressed") === "true" ? "bg-text-primary text-canvas" : "text-text-secondary");
+  }
+  expect([...language.querySelectorAll("button")].map((b) => b.getAttribute("lang"))).toEqual(["en", "nl"]);
+  expect(language.querySelector("legend")).toHaveTextContent("Language");
+  const dark = theme.querySelectorAll("button")[1];
+  assert.exists(dark);
+  fireEvent.click(dark);
+  expect(document.documentElement.classList.contains("dark")).toBe(true);
+  fireEvent.click(dark);
+  expect(document.documentElement.classList.contains("dark")).toBe(true);
+  const light = screen.getByRole("group", { name: "Theme" }).querySelectorAll("button")[0];
+  assert.exists(light);
+  fireEvent.click(light);
+  expect(document.documentElement.classList.contains("dark")).toBe(false);
+  fireEvent.click(light);
+  expect(document.documentElement.classList.contains("dark")).toBe(false);
+  const dutch = screen.getByRole("group", { name: "Language" }).querySelectorAll("button")[1];
+  assert.exists(dutch);
+  fireEvent.click(dutch);
+  expect(screen.getByRole("group", { name: "Taal" }).querySelectorAll("button")[1]).toHaveAttribute("aria-pressed", "true");
+  const english = screen.getByRole("group", { name: "Taal" }).querySelectorAll("button")[0];
+  assert.exists(english);
+  fireEvent.click(english);
+  expect(screen.getByRole("group", { name: "Language" }).querySelectorAll("button")[0]).toHaveAttribute("aria-pressed", "true");
+  localStorage.setItem("theme", "light");
+});
+
+test("the segmented settings appear only while the menu is open", () => {
+  const { menu, container } = openOn("/");
+  expect(container.querySelector("[data-phone-settings]")).toBeNull();
+  fireEvent.click(menu);
+  expect(container.querySelector("[data-phone-settings]")?.className).toContain("md:hidden");
 });

@@ -38,7 +38,7 @@ function ThemeIcon({ isDark }: { isDark: boolean }) {
 
 function groupClasses() {
   return {
-    heading: "md:hidden pt-4 pb-1 text-sm font-semibold text-text-muted",
+    heading: "sr-only",
     group: "flex items-center max-md:flex-col max-md:items-stretch max-md:border-t max-md:border-border-subtle md:contents",
   };
 }
@@ -60,7 +60,55 @@ function BlogLink() {
   );
 }
 
-function Settings() {
+function Choice({ label, options }: { label: string; options: { key: string; text: string; lang?: string; on: boolean; pick: () => void }[] }) {
+  return (
+    <fieldset className="m-0 min-w-0 border-0 p-0">
+      <legend className="mb-2 p-0 text-sm font-semibold text-text-muted">{label}</legend>
+      <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-track">
+        {options.map((o) => (
+          <button
+            key={o.key}
+            type="button"
+            lang={o.lang}
+            aria-pressed={o.on}
+            onClick={o.pick}
+            className={`min-h-[48px] rounded-full text-lg font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand touch-manipulation ${o.on ? "bg-text-primary text-canvas" : "text-text-secondary"}`}
+          >
+            {o.text}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function PhoneSettings() {
+  const { t, language, setLanguage } = useLanguage();
+  const { theme, toggleTheme } = useTheme();
+  const toTheme = (want: "light" | "dark") => () => {
+    if (theme !== want) toggleTheme();
+  };
+  return (
+    <div data-phone-settings className="md:hidden grid gap-4 pt-1 pb-3">
+      <Choice
+        label={t.nav.language}
+        options={[
+          { key: "en", text: "English", lang: "en", on: language === "en", pick: () => setLanguage("en") },
+          { key: "nl", text: "Nederlands", lang: "nl", on: language === "nl", pick: () => setLanguage("nl") },
+        ]}
+      />
+      <Choice
+        label={t.nav.theme}
+        options={[
+          { key: "light", text: t.nav.lightShort, on: theme === "light", pick: toTheme("light") },
+          { key: "dark", text: t.nav.darkShort, on: theme === "dark", pick: toTheme("dark") },
+        ]}
+      />
+    </div>
+  );
+}
+
+function Settings({ open }: { open: boolean }) {
   const setting = `inline-flex items-center gap-2 min-h-[44px] px-2 md:px-3 text-[15px] ${quiet} max-md:min-h-[48px] max-md:px-0 max-md:text-lg max-md:font-medium`;
   const { t, language, setLanguage } = useLanguage();
   const { theme, toggleTheme } = useTheme();
@@ -76,7 +124,8 @@ function Settings() {
       <p id="menu-settings" className={heading}>
         {t.nav.settings}
       </p>
-      <div className="flex items-center gap-x-8 md:contents">
+      {open && <PhoneSettings />}
+      <div className="max-md:hidden md:contents">
         <button type="button" lang={other.code} onClick={() => setLanguage(other.code)} className={setting}>
           {other.label}
         </button>
@@ -191,7 +240,7 @@ export default function Masthead() {
           <PageLinks onFollow={() => setOpenAt(null)} />
           <div className="flex items-center -mr-3 max-md:flex-col max-md:items-stretch max-md:mr-0">
             <BlogLink />
-            <Settings />
+            <Settings open={open} />
           </div>
         </div>
       </div>

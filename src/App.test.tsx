@@ -267,7 +267,7 @@ test("on a phone the menu starts closed and opens to every route and preference"
   expect(panel).toHaveAttribute("data-open", "true");
   expect([...panel.querySelectorAll("nav a")].map((a) => a.textContent)).toEqual(["Overview", "Work", "Education", "CV"]);
   expect(panel.querySelector("a[data-external-link]")).toHaveAttribute("href", "https://blog.cashil.dev");
-  expect(panel.querySelectorAll("button")).toHaveLength(2);
+  expect(panel.querySelectorAll("button")).toHaveLength(6);
   expect(container.querySelectorAll("header [aria-expanded]")).toHaveLength(1);
 });
 

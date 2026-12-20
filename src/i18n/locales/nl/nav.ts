@@ -22,4 +22,12 @@ export const nlNav: NavTranslations = {
   dark: "Donkere modus",
   // Stryker disable next-line all: static copy: the test runner loads translations once, so this mutant never reaches a test; App.test.tsx fails when it is emptied
   light: "Lichte modus",
+  // Stryker disable next-line all: static copy: the test runner loads translations once, so this mutant never reaches a test; App.test.tsx fails when it is emptied
+  language: "Taal",
+  // Stryker disable next-line all: static copy: the test runner loads translations once, so this mutant never reaches a test; App.test.tsx fails when it is emptied
+  theme: "Weergave",
+  // Stryker disable next-line all: static copy: the test runner loads translations once, so this mutant never reaches a test; App.test.tsx fails when it is emptied
+  lightShort: "Licht",
+  // Stryker disable next-line all: static copy: the test runner loads translations once, so this mutant never reaches a test; App.test.tsx fails when it is emptied
+  darkShort: "Donker",
 };
