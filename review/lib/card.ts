@@ -8,6 +8,8 @@ export const card = z.object({
   number: z.number(),
   title: z.string(),
   sha: z.string(),
+  head: z.optional(z.string()),
+  base: z.optional(z.string()),
   url: z.string(),
   preview: z.nullable(z.string()),
   summary: z.string(),
@@ -25,6 +27,7 @@ export const card = z.object({
   ),
   shots: z.array(z.object({ page: z.string(), variant: z.string(), before: z.nullable(z.string()), after: z.string() })),
   state,
+  stack: z.optional(z.object({ at: z.number(), of: z.number() })),
 });
 export type Card = z.infer<typeof card>;
 export type Shot = Card['shots'][number];

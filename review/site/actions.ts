@@ -56,6 +56,26 @@ export function atMost<T>(promise: Promise<T>, ms: number): Promise<T | null> {
 }
 
 const RANK = ['ready', 'waiting', 'failing'];
+function stackOf(start: Card, byHead: Map<string, Card>): Card[] {
+  const chain = [start];
+  for (let below = byHead.get(`${start.repo}:${start.base}`); below && !chain.includes(below); below = byHead.get(`${below.repo}:${below.base}`)) chain.unshift(below);
+  return chain;
+}
+
+export function inStackOrder(cards: Card[]): Card[] {
+  const byHead = new Map(cards.filter((c) => c.head).map((c) => [`${c.repo}:${c.head}`, c]));
+  const root = new Map(cards.map((c) => [c, stackOf(c, byHead)[0] ?? c]));
+  const groups = Map.groupBy(cards, (c) => root.get(c) ?? c);
+  const placed = new Set<Card[]>();
+  return cards.flatMap((c) => {
+    const group = groups.get(root.get(c) ?? c) ?? [c];
+    if (placed.has(group)) return [];
+    placed.add(group);
+    const ordered = group.toSorted((a, b) => stackOf(a, byHead).length - stackOf(b, byHead).length);
+    return group.length > 1 ? ordered.map((member, i) => ({ ...member, stack: { at: i + 1, of: group.length } })) : ordered;
+  });
+}
+
 const LIST_TIMEOUT_MS = 15000;
 const CARD_TIMEOUT_MS = 20000;
 const targets = z.array(z.object({ repo: z.string(), number: z.number() }));
@@ -79,5 +99,5 @@ export async function loadCards(fetcher: Fetch, onProgress: (done: number, total
     return one;
   }));
   const found = loaded.filter((c): c is Card => c !== null);
-  return { status: list.status, cards: found.filter((c) => c.state !== 'draft').toSorted((a, b) => RANK.indexOf(a.state) - RANK.indexOf(b.state)), missing: loaded.length - found.length };
+  return { status: list.status, cards: inStackOrder(found.filter((c) => c.state !== 'draft').toSorted((a, b) => RANK.indexOf(a.state) - RANK.indexOf(b.state))), missing: loaded.length - found.length };
 }

@@ -7,7 +7,7 @@ import { gate } from './lib/gate.ts';
 import { changesManifest } from '../scripts/proof-changes.ts';
 import { changedAgain, pixelDiff } from '../scripts/proof-diff.ts';
 import { buildId, isNewBuild } from './site/update.ts';
-import { inBackground, keyOf, loadCards, sendAway, atMost } from './site/actions.ts';
+import { inBackground, inStackOrder, keyOf, loadCards, sendAway, atMost } from './site/actions.ts';
 import fs from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
@@ -19,6 +19,7 @@ import { card, cardFor, checksFailed, feed, github, merge, openPrs, refusal, sen
 import type { Fetcher } from './lib/gate.ts';
 import type { Store } from './lib/push.ts';
 import type { Outcome } from './site/actions.ts';
+import type { Card, State } from './lib/card.ts';
 
 type Pull = Parameters<typeof verdict>[0];
 type Proof = NonNullable<Parameters<typeof verdict>[1]>;
@@ -87,6 +88,7 @@ const pr = (extra: Partial<Pull> = {}): Pull => ({
   mergeable_state: 'clean',
   html_url: 'https://github.com/CasHil/cashil.dev/pull/7',
   head: { sha: 'abcdef1234', ref: 'feat/copy', repo: { full_name: 'CasHil/cashil.dev' } },
+  base: { ref: 'main' },
   ...extra,
 });
 const held: Proof = { problems: [], none: null, criteria: [{ n: 1, title: 'Copied', ok: true, clip: '1.gif', options: { phone: true } }] };
@@ -625,6 +627,18 @@ await test('a page that never starts says why instead of loading forever', () =>
   assert.match(html, /The app did not start: \$\{window\.bootError/);
   assert.match(html, /onerror="window\.bootError/);
   assert.match(siteFile('app.ts'), /^document\.documentElement\.dataset\['started'\] = 'yes';$/m);
+});
+
+const cardBase: Card = { repo: '', number: 0, title: '', sha: '', url: '', preview: null, summary: '', none: null, problems: [], criteria: [], shots: [], state: 'waiting' };
+
+const stackCard = (number: number, head: string, base: string, state: State = 'waiting'): Card => ({ ...cardBase, repo: 'CasHil/cashil.dev', number, head, base, state });
+
+await test('a stack shows bottom first, together, where its first card would be, each marked with its place', () => {
+  const cards = [stackCard(9, 'top', 'mid'), stackCard(5, 'solo', 'main'), stackCard(7, 'mid', 'low'), stackCard(6, 'low', 'main', 'ready'), stackCard(3, 'other', 'main', 'failing')];
+  const ordered = inStackOrder(cards);
+  assert.deepEqual(ordered.map((c) => c.number), [6, 7, 9, 5, 3]);
+  assert.deepEqual(ordered.map((c) => c.stack ?? null), [{ at: 1, of: 3 }, { at: 2, of: 3 }, { at: 3, of: 3 }, null, null]);
+  assert.deepEqual(inStackOrder([stackCard(1, 'a', 'b'), stackCard(2, 'b', 'a')]).map((c) => c.number).toSorted((a, b) => a - b), [1, 2]);
 });
 
 interface Rule {
