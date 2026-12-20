@@ -1,7 +1,8 @@
 name: Review notify
 
-# Pushes a phone notification (review.cashil.dev, review/README.md) when a PR turns
-# ready to swipe: after every CI run here, and every 15 minutes for home PRs. Each
+# After every CI run here, and every 15 minutes for the other repos: merges ready PRs
+# that need no review (review/lib/audience.ts), then pushes a phone notification
+# (review.cashil.dev, review/README.md) for each PR that turned ready to swipe. Each
 # PR commit is announced once.
 on:
   workflow_run:
@@ -30,6 +31,7 @@ jobs:
         with:
           sparse-checkout: |
             review
+            scripts/doors.ts
             .node-version
             package.json
       - uses: actions/setup-node@v7
