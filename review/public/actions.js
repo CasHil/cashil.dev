@@ -17,6 +17,10 @@ export function sendAway(setAside, run) {
 
 const RANK = ['ready', 'waiting', 'failing'];
 
+export function within(promise, ms, fallback = null) {
+  return Promise.race([promise.catch(() => fallback), new Promise((resolve) => setTimeout(() => resolve(fallback), ms))]);
+}
+
 const LIST_TIMEOUT_MS = 15000;
 const CARD_TIMEOUT_MS = 20000;
 

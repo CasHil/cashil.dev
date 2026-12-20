@@ -1,4 +1,4 @@
-import { inBackground, keyOf, loadCards, sendAway } from './actions.js';
+import { inBackground, keyOf, loadCards, within, sendAway } from './actions.js';
 import { buildId, isNewBuild } from './update.js';
 
 const SWIPE = 110;
@@ -335,8 +335,10 @@ function failedText(status) {
   return status ? `GitHub or the login answered ${status}. Reopen the app to try again.` : 'The connection failed or took too long. Reopen the app to try again.';
 }
 
+const ASK_WAIT_MS = 3000;
+
 async function load() {
-  const [{ status, cards: prs, missing }, ask] = await Promise.all([loadCards((url, init) => fetch(url, init), showProgress), notifications().catch(() => null)]);
+  const [{ status, cards: prs, missing }, ask] = await Promise.all([loadCards((url, init) => fetch(url, init), showProgress), within(notifications(), ASK_WAIT_MS)]);
   if (!prs) {
     feedEl.replaceChildren(message('Could not load the PRs', failedText(status)));
     return;

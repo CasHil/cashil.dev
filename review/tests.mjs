@@ -6,7 +6,7 @@ import { gate } from './lib/gate.js';
 import { changesManifest } from '../scripts/proof-changes.mjs';
 import { changedAgain, pixelDiff } from '../scripts/proof-diff.mjs';
 import { buildId, isNewBuild } from './public/update.js';
-import { inBackground, keyOf, loadCards, sendAway } from './public/actions.js';
+import { inBackground, keyOf, loadCards, sendAway, within } from './public/actions.js';
 import { onRequestGet as cardRoute } from './functions/api/prs/[number].js';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -543,4 +543,10 @@ await test('a preview or proof host that times out still gives the card, without
   const garbled = await cardFor(api, { repo: 'CasHil/cashil.dev', number: 7 }, notJson);
   assert.equal(garbled.number, 7);
   assert.equal(garbled.state, 'waiting');
+});
+
+await test('the notification prompt can never hold the feed back', async () => {
+  assert.equal(await within(new Promise(() => {}), 10), null);
+  assert.equal(await within(Promise.reject(new Error('denied')), 10), null);
+  assert.equal(await within(Promise.resolve('ask'), 10), 'ask');
 });
