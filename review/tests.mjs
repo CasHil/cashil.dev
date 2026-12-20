@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { kvStore, withPushBinding } from './lib/kv.js';
 import { announce, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.js';
-import { card, cardFor, checksFailed, feed, openPrs, merge, refusal, sendBack, summary, verdict } from './lib/feed.js';
+import { card, cardFor, checksFailed, feed, github, openPrs, merge, refusal, sendBack, summary, verdict } from './lib/feed.js';
 
 const TEAM = 'cashil';
 const AUD = 'aud-123';
@@ -504,4 +504,11 @@ await test('one card is one request set, and only for Casper\'s repos', async ()
   assert.ok(calls.length <= 4);
   const missing = await cardRoute({ request: req('/api/prs/7?repo=someone%2Felse'), env: {}, params: { number: '7' } });
   assert.equal(missing.status, 404);
+});
+
+const unavailable = async () => new Response('Service Unavailable\n', { status: 503 });
+
+await test('a GitHub page that is not JSON leaves that one PR out instead of breaking the feed', async () => {
+  assert.deepEqual(await github('t', unavailable)('CasHil/cashil.dev', '/pulls/7'), { ok: false, status: 503, data: null, needs: null });
+  assert.equal(await cardFor(github('t', unavailable), { repo: 'CasHil/cashil.dev', number: 7 }), null);
 });

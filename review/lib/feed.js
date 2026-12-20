@@ -91,7 +91,7 @@ export function github(token, fetcher = fetch) {
         'x-github-api-version': '2022-11-28',
       },
     });
-    const data = response.status === 204 ? null : await response.json();
+    const data = response.status === 204 ? null : await response.json().catch(() => null);
     return { ok: response.ok, status: response.status, data, needs: response.headers.get('x-accepted-github-permissions') };
   };
 }
