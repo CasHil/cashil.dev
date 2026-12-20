@@ -1,5 +1,7 @@
-import { inBackground, keyOf, loadCards, within, sendAway } from './actions.js';
-import { buildId, isNewBuild } from './update.js';
+import { inBackground, keyOf, loadCards, within, sendAway } from './actions.js?v=2';
+import { buildId, isNewBuild } from './update.js?v=2';
+
+document.documentElement.dataset.started = 'yes';
 
 const SWIPE = 110;
 const TAP = 10;
