@@ -4,9 +4,9 @@ const SOURCE = /^(src|functions)\/.*\.(ts|tsx)$/;
 const NOT_SOURCE = /\.(test|d)\.tsx?$|^src\/setupTests\.ts$/;
 const base = process.argv[2] ?? "origin/main";
 
-export function changedRanges(diff) {
-  const ranges = [];
-  let file = null;
+export function changedRanges(diff: string): string[] {
+  const ranges: string[] = [];
+  let file: string | null = null;
   for (const line of diff.split("\n")) {
     if (line.startsWith("+++ ")) file = line.slice(6);
     const hunk = /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/.exec(line);
@@ -18,7 +18,7 @@ export function changedRanges(diff) {
   return ranges;
 }
 
-function main() {
+function main(): number {
   const diff = execFileSync("git", ["diff", "--unified=0", "--no-color", `${base}...HEAD`, "--", "src", "functions"], {
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,

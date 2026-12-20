@@ -2,20 +2,28 @@ import { readFileSync, readdirSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { chromium } from "playwright";
 import { AxeBuilder } from "@axe-core/playwright";
+import type { Browser } from "playwright";
 import { preview } from "vite";
+import { z } from "zod";
 
-const BUDGETS = JSON.parse(readFileSync("budgets.json", "utf8"));
+interface Variant {
+  lang: "en" | "nl";
+  dark: boolean;
+  width: number;
+}
+
+const BUDGETS = z.object({ assets: z.record(z.string(), z.number()), page: z.number() }).parse(JSON.parse(readFileSync("budgets.json", "utf8")));
 const ROUTES = ["/", "/work-experience", "/education", "/cv"];
-const VARIANTS = [
+const VARIANTS: Variant[] = [
   { lang: "en", dark: false, width: 1280 },
   { lang: "nl", dark: true, width: 1280 },
   { lang: "en", dark: true, width: 390 },
   { lang: "nl", dark: false, width: 390 },
 ];
 const AXE_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
-const kb = (bytes) => `${(bytes / 1000).toFixed(1)} kB`;
+const kb = (bytes: number): string => `${(bytes / 1000).toFixed(1)} kB`;
 
-function assetProblems() {
+function assetProblems(): string[] {
   return readdirSync("dist/assets").flatMap((name) => {
     const kind = name.split(".").pop() ?? "";
     const budget = BUDGETS.assets[kind];
@@ -27,12 +35,12 @@ function assetProblems() {
   });
 }
 
-async function visit(browser, base, route, { lang, dark, width }) {
+async function visit(browser: Browser, base: string, route: string, { lang, dark, width }: Variant): Promise<string[]> {
   const context = await browser.newContext({ viewport: { width, height: 900 }, colorScheme: dark ? "dark" : "light" });
-  await context.addInitScript(([l, d]) => {
+  await context.addInitScript(([l, d]: [string, boolean]) => {
     localStorage.setItem("lang", l);
     localStorage.setItem("theme", d ? "dark" : "light");
-  }, [lang, dark]);
+  }, [lang, dark] satisfies [string, boolean]);
   const page = await context.newPage();
   let bytes = 0;
   page.on("response", async (response) => {
@@ -55,7 +63,7 @@ async function visit(browser, base, route, { lang, dark, width }) {
 }
 
 const server = await preview({ preview: { port: 5179 }, logLevel: "silent" });
-const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const browser = await chromium.launch(process.env["CHROMIUM_PATH"] ? { executablePath: process.env["CHROMIUM_PATH"] } : {});
 const problems = [...assetProblems()];
 for (const route of ROUTES) {
   for (const variant of VARIANTS) problems.push(...(await visit(browser, "http://localhost:5179", route, variant)));
