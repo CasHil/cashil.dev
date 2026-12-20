@@ -1,0 +1,24 @@
+{
+  "problems": [],
+  "none": null,
+  "criteria": [
+    {
+      "n": 1,
+      "title": "The copied label turns back on its own",
+      "path": "/",
+      "options": {
+        "phone": true,
+        "nl": true
+      },
+      "steps": [
+        "When click \"Kopiëren\"",
+        "Then see \"Gekopieerd\"",
+        "And wait 3s",
+        "Then not see \"Gekopieerd\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "1.gif"
+    }
+  ]
+}
