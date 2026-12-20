@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
 import { chromium } from 'playwright';
-import { parseCriteria } from './criteria.mjs';
+import { parseCriteria } from './criteria.ts';
 
 const [base, bodyFile, outArg = 'proof-clips', before] = process.argv.slice(2);
 if (!base || !bodyFile) {
@@ -207,7 +207,7 @@ for (const [i, c] of criteria.entries()) {
   const result = { n, title: c.title, path: c.path, options: c.options, steps: c.steps.map((s) => s.source), ok: false, error: c.error, clip: null };
   results.push(result);
   if (c.error) {
-    console.log(`${n}. ${c.title}: ${String(c.error)}`);
+    console.log(`${n}. ${c.title}: ${c.error}`);
     continue;
   }
 
