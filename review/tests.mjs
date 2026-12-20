@@ -172,6 +172,14 @@ await test('cards show the before/after pairs only when the preview is this comm
   assert.deepEqual((await feed(api, preview({})))[0].shots, []);
 });
 
+const broken = async (url) => (url.endsWith('/results.json') ? Response.json({ criteria: 'nope' }) : new Response(null, { status: 404 }));
+
+await test('a malformed proof file or PR leaves the rest of the feed standing', async () => {
+  assert.deepEqual((await feed(fakeApi([pr()]).api, broken)).map((c) => c.state), ['waiting']);
+  const odd = fakeApi([pr({ number: 1 }), { number: 2 }]);
+  assert.deepEqual((await feed(odd.api, clips(held))).map((c) => c.number), [1]);
+});
+
 await test('home PRs have no clips and are ready when GitHub says clean', async () => {
   const home = pr({ number: 9, head: { sha: 'h', ref: 'kb/x', repo: { full_name: 'CasHil/home' } } });
   const { api, calls } = fakeApi([], [home]);
