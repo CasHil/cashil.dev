@@ -3,6 +3,7 @@ import { MetaTranslations } from "../../types";
 export const nlMeta: MetaTranslations = {
   home: "Casper Hildebrand, software engineer in Amsterdam",
   work: "Werkervaring van Casper Hildebrand",
+  projects: "Projecten van Casper Hildebrand",
   education: "Opleiding van Casper Hildebrand",
   cv: "CV van Casper Hildebrand",
   description:
