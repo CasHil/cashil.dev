@@ -20,8 +20,26 @@ export function summary(body) {
   return text.split(/\n\s*\n/)[0]?.trim() ?? '';
 }
 
-export function checksFailed(runs) {
-  return (runs ?? []).some((run) => run.status === 'completed' && FAILED.has(run.conclusion));
+const runFailed = (run) => run.status === 'completed' && FAILED.has(run.conclusion);
+
+function byWorkflow(runs) {
+  const groups = new Map();
+  for (const run of runs ?? []) groups.set(run.workflow_id, [...(groups.get(run.workflow_id) ?? []), run]);
+  return [...groups.values()].map((group) => group.toSorted((a, b) => (a.id ?? 0) - (b.id ?? 0)));
+}
+
+async function stillFailing(group, jobsOf) {
+  if (runFailed(group.at(-1))) return true;
+  if (!group.some(runFailed)) return false;
+  const latest = new Map();
+  for (const jobs of await Promise.all(group.map((run) => jobsOf(run.id)))) {
+    for (const job of jobs) if (job.conclusion && job.conclusion !== 'skipped') latest.set(job.name, job.conclusion);
+  }
+  return [...latest.values()].some((conclusion) => FAILED.has(conclusion));
+}
+
+export async function checksFailed(runs, jobsOf) {
+  return (await Promise.all(byWorkflow(runs).map((group) => stillFailing(group, jobsOf)))).some(Boolean);
 }
 
 function holds(proof) {
@@ -99,22 +117,32 @@ async function shotsOf(repo, pr, fetcher) {
   }));
 }
 
-async function cardFor(api, repo, number, fetcher) {
+export async function cardFor(api, { repo, number }, fetcher = fetch) {
+  if (!OWN_REPO.test(repo)) return null;
   const pr = (await api(repo, `/pulls/${number}`)).data;
+  if (!pr?.head?.sha) return null;
   const [proof, shots, checks] = await Promise.all([
     proofOf(repo, pr, fetcher),
     shotsOf(repo, pr, fetcher),
     api(repo, `/actions/runs?head_sha=${pr.head.sha}&per_page=100`),
   ]);
-  return { ...card(repo, pr, proof, shots), state: verdict(pr, proof, checksFailed(checks.data?.workflow_runs)) };
+  const jobsOf = async (id) => (await api(repo, `/actions/runs/${id}/jobs?filter=latest&per_page=100`)).data?.jobs ?? [];
+  return { ...card(repo, pr, proof, shots), state: verdict(pr, proof, await checksFailed(checks.data?.workflow_runs, jobsOf)) };
 }
 
-export async function feed(api, fetcher = fetch) {
+export async function openPrs(api) {
   const found = await api('', OPEN_PRS);
   if (!found.ok) throw new Error(`GitHub answered ${found.status} to the PR search`);
   const open = found.data.items.map((item) => ({ repo: item.repository_url.split('/repos/')[1], number: item.number }));
-  const cards = await Promise.all(open.filter(({ repo }) => OWN_REPO.test(repo)).map(({ repo, number }) => cardFor(api, repo, number, fetcher)));
-  return cards.filter((c) => c.state !== 'draft').toSorted((a, b) => RANK.indexOf(a.state) - RANK.indexOf(b.state));
+  return open.filter(({ repo }) => OWN_REPO.test(repo));
+}
+
+function ranked(cards) {
+  return cards.filter((c) => c && c.state !== 'draft').toSorted((a, b) => RANK.indexOf(a.state) - RANK.indexOf(b.state));
+}
+
+export async function feed(api, fetcher = fetch) {
+  return ranked(await Promise.all((await openPrs(api)).map((target) => cardFor(api, target, fetcher))));
 }
 
 function unknownRepo(repo) {

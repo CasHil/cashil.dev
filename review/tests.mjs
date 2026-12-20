@@ -6,14 +6,15 @@ import { gate } from './lib/gate.js';
 import { changesManifest } from '../scripts/proof-changes.mjs';
 import { changedAgain, pixelDiff } from '../scripts/proof-diff.mjs';
 import { buildId, isNewBuild } from './public/update.js';
-import { inBackground, keyOf, sendAway } from './public/actions.js';
+import { inBackground, keyOf, loadCards, sendAway } from './public/actions.js';
+import { onRequestGet as cardRoute } from './functions/api/prs/[number].js';
 import fs from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { kvStore, withPushBinding } from './lib/kv.js';
 import { announce, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.js';
-import { card, checksFailed, feed, merge, refusal, sendBack, summary, verdict } from './lib/feed.js';
+import { card, cardFor, checksFailed, feed, openPrs, merge, refusal, sendBack, summary, verdict } from './lib/feed.js';
 
 const TEAM = 'cashil';
 const AUD = 'aud-123';
@@ -147,17 +148,37 @@ await test('feed covers both main repos, drops drafts and puts ready PRs first',
   assert.deepEqual(cards.map((c) => `${c.repo} ${c.number}`), ['CasHil/cashil.dev 2', 'CasHil/home 9', 'CasHil/cashil.dev 1']);
 });
 
+const runOf = (id, workflow, conclusion, status = 'completed') => ({ id, workflow_id: workflow, status, conclusion });
+const ciRun = (id, conclusion) => runOf(id, 'ci', conclusion);
+const noJobs = async () => [];
+
 await test('a failed workflow run marks the card failing, not waiting', async () => {
-  assert.equal(checksFailed([{ status: 'completed', conclusion: 'failure' }, { status: 'completed', conclusion: 'skipped' }]), true);
-  assert.equal(checksFailed([{ status: 'completed', conclusion: 'timed_out' }]), true);
-  assert.equal(checksFailed([{ status: 'in_progress', conclusion: null }, { status: 'completed', conclusion: 'success' }]), false);
-  assert.equal(checksFailed([{ status: 'completed', conclusion: 'skipped' }, { status: 'completed', conclusion: 'neutral' }]), false);
-  assert.equal(checksFailed(undefined), false);
+  assert.equal(await checksFailed([runOf(1, 'ci', 'failure'), runOf(2, 'notify', 'skipped')], noJobs), true);
+  assert.equal(await checksFailed([runOf(1, 'ci', 'timed_out')], noJobs), true);
+  assert.equal(await checksFailed([runOf(1, 'ci', null, 'in_progress'), runOf(2, 'notify', 'success')], noJobs), false);
+  assert.equal(await checksFailed([runOf(1, 'ci', 'skipped'), runOf(2, 'notify', 'neutral')], noJobs), false);
+  assert.equal(await checksFailed(undefined, noJobs), false);
   const { api, calls } = fakeApi([pr({ mergeable_state: 'blocked' })]);
   const failing = async (repo, path, init) => (path.startsWith('/actions/runs?') ? { ok: true, status: 200, data: { workflow_runs: [{ status: 'completed', conclusion: 'failure' }] } } : api(repo, path, init));
   assert.equal((await feed(failing, clips(null)))[0].state, 'failing');
   assert.equal((await feed(api, clips(null)))[0].state, 'waiting');
   assert.ok(calls.includes('GET site/actions/runs?head_sha=abcdef1234&per_page=100'));
+});
+
+await test('a failed job that a later run of the same workflow passed no longer counts', async () => {
+  const jobs = {
+    1: [{ name: 'size', conclusion: 'failure' }, { name: 'check', conclusion: 'success' }],
+    2: [{ name: 'size', conclusion: 'success' }, { name: 'check', conclusion: 'skipped' }],
+    3: [{ name: 'check', conclusion: 'failure' }],
+    4: [{ name: 'check', conclusion: 'skipped' }, { name: 'clips', conclusion: 'cancelled' }],
+    5: [{ name: 'clips', conclusion: 'success' }],
+  };
+  const jobsOf = async (id) => jobs[id];
+  assert.equal(await checksFailed([ciRun(1, 'failure'), ciRun(2, 'success')], jobsOf), false);
+  assert.equal(await checksFailed([ciRun(3, 'failure'), ciRun(4, 'success')], jobsOf), true);
+  assert.equal(await checksFailed([ciRun(1, 'failure'), ciRun(5, 'success')], jobsOf), true);
+  assert.equal(await checksFailed([ciRun(4, 'cancelled'), ciRun(5, 'success')], jobsOf), false);
+  assert.equal(await checksFailed([ciRun(2, 'success'), ciRun(4, 'cancelled')], jobsOf), true);
 });
 
 await test('cards show the before/after pairs only when the preview is this commit', async () => {
@@ -459,4 +480,28 @@ await test('the deploy config binds the push store, because wrangler.json overri
   assert.deepEqual(bound.kv_namespaces, [{ binding: 'PUSH', id: 'abc123' }]);
   assert.equal(bound.pages_build_output_dir, config.pages_build_output_dir);
   assert.deepEqual(withPushBinding(bound, 'def456').kv_namespaces, [{ binding: 'PUSH', id: 'def456' }]);
+});
+
+const listed = [{ repo: 'CasHil/cashil.dev', number: 1 }, { repo: 'CasHil/home', number: 2 }, { repo: 'CasHil/blog', number: 3 }, { repo: 'CasHil/x', number: 4 }];
+const cardsById = { 1: { number: 1, state: 'waiting' }, 2: { number: 2, state: 'ready' }, 3: { number: 3, state: 'draft' } };
+const cardServer = (listStatus = 200) => async (url) => {
+  if (url === '/api/prs') return Response.json(listed, { status: listStatus });
+  const n = Number(/\/api\/prs\/(\d+)\?repo=/.exec(url)?.[1]);
+  return cardsById[n] ? Response.json(cardsById[n]) : new Response('', { status: 500 });
+};
+
+await test('the app loads each card on its own, drops drafts and broken cards, ready first', async () => {
+  assert.deepEqual((await loadCards(cardServer())).cards.map((c) => c.number), [2, 1]);
+  assert.deepEqual(await loadCards(cardServer(503)), { status: 503, cards: null });
+});
+
+await test('one card is one request set, and only for Casper\'s repos', async () => {
+  const { api, calls } = fakeApi([pr()]);
+  assert.deepEqual(await openPrs(api), [{ repo: 'CasHil/cashil.dev', number: 7 }]);
+  assert.equal((await cardFor(api, { repo: 'CasHil/cashil.dev', number: 7 }, clips(held))).state, 'ready');
+  assert.equal(await cardFor(api, { repo: 'someone/else', number: 7 }, clips(held)), null);
+  assert.equal(await cardFor(fakeApi([]).api, { repo: 'CasHil/cashil.dev', number: 7 }, clips(held)), null);
+  assert.ok(calls.length <= 4);
+  const missing = await cardRoute({ request: req('/api/prs/7?repo=someone%2Felse'), env: {}, params: { number: '7' } });
+  assert.equal(missing.status, 404);
 });
