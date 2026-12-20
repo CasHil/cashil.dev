@@ -159,6 +159,7 @@ test("on a phone the menu sets language and theme with two segmented controls th
   assert.exists(dark);
   fireEvent.click(dark);
   expect(document.documentElement.classList.contains("dark")).toBe(true);
+  expect(pressed(screen.getByRole("group", { name: "Theme" }))).toEqual([["Light", "false"], ["Dark", "true"]]);
   fireEvent.click(dark);
   expect(document.documentElement.classList.contains("dark")).toBe(true);
   const light = screen.getByRole("group", { name: "Theme" }).querySelectorAll("button")[0];
@@ -170,7 +171,7 @@ test("on a phone the menu sets language and theme with two segmented controls th
   const dutch = screen.getByRole("group", { name: "Language" }).querySelectorAll("button")[1];
   assert.exists(dutch);
   fireEvent.click(dutch);
-  expect(screen.getByRole("group", { name: "Taal" }).querySelectorAll("button")[1]).toHaveAttribute("aria-pressed", "true");
+  expect(pressed(screen.getByRole("group", { name: "Taal" }))).toEqual([["English", "false"], ["Nederlands", "true"]]);
   const english = screen.getByRole("group", { name: "Taal" }).querySelectorAll("button")[0];
   assert.exists(english);
   fireEvent.click(english);

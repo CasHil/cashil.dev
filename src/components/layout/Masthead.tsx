@@ -60,14 +60,14 @@ function BlogLink() {
   );
 }
 
-function Choice({ label, options }: { label: string; options: { key: string; text: string; lang?: string; on: boolean; pick: () => void }[] }) {
+function Choice({ label, options }: { label: string; options: { text: string; lang?: string; on: boolean; pick: () => void }[] }) {
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0">
       <legend className="mb-2 p-0 text-sm font-semibold text-text-muted">{label}</legend>
       <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-track">
         {options.map((o) => (
           <button
-            key={o.key}
+            key={o.text}
             type="button"
             lang={o.lang}
             aria-pressed={o.on}
@@ -93,15 +93,15 @@ function PhoneSettings() {
       <Choice
         label={t.nav.language}
         options={[
-          { key: "en", text: "English", lang: "en", on: language === "en", pick: () => setLanguage("en") },
-          { key: "nl", text: "Nederlands", lang: "nl", on: language === "nl", pick: () => setLanguage("nl") },
+          { text: "English", lang: "en", on: language === "en", pick: () => setLanguage("en") },
+          { text: "Nederlands", lang: "nl", on: language === "nl", pick: () => setLanguage("nl") },
         ]}
       />
       <Choice
         label={t.nav.theme}
         options={[
-          { key: "light", text: t.nav.lightShort, on: theme === "light", pick: toTheme("light") },
-          { key: "dark", text: t.nav.darkShort, on: theme === "dark", pick: toTheme("dark") },
+          { text: t.nav.lightShort, on: theme === "light", pick: toTheme("light") },
+          { text: t.nav.darkShort, on: theme === "dark", pick: toTheme("dark") },
         ]}
       />
     </div>
