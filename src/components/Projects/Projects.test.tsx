@@ -93,3 +93,20 @@ test("the home page's highlights end with a link to every project", () => {
   );
   expect(screen.getByRole("link", { name: "All my projects" })).toHaveAttribute("href", "/projects");
 });
+
+test("every project has a name and a sentence, in both languages", async () => {
+  vi.resetModules();
+  const fresh = (await import("../../i18n/translations")).translations;
+  for (const language of [fresh.en, fresh.nl]) {
+    const { title, intro, site, code, items } = language.projects;
+    for (const label of [title, site, code, language.nav.projects, language.meta.projects, language.intro.projectsLink]) {
+      expect(label.trim().length).toBeGreaterThan(1);
+    }
+    expect(intro).toMatch(/^\S.{20,}\.$/);
+    expect(Object.keys(items)).toEqual(Object.keys(t.projects.items));
+    for (const { name, text } of Object.values(items)) {
+      expect(name.trim().length).toBeGreaterThan(3);
+      expect(text).toMatch(/^\S.{40,}\.$/);
+    }
+  }
+});
