@@ -69,7 +69,7 @@ describe("Anti-slop design guardrails", () => {
     expect(masthead).not.toContain("framer-motion");
     expect(masthead).not.toContain("rounded-squircle");
     expect(masthead.match(/aria-expanded/g)).toHaveLength(1);
-    expect(masthead).toMatch(/className=\{`md:hidden /);
+    expect(masthead).toContain("md:hidden inline-flex");
     expect(masthead).not.toMatch(/(?<![\w-])(fixed|absolute inset-0|backdrop-|bg-black|overflow-hidden"|aria-haspopup|role="dialog")/);
     expect(masthead).not.toContain("document.body");
   });
