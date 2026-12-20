@@ -1,0 +1,50 @@
+{
+  "problems": [],
+  "none": null,
+  "criteria": [
+    {
+      "n": 1,
+      "title": "Every project is one tap away in the page bar",
+      "path": "/",
+      "options": {
+        "phone": true
+      },
+      "steps": [
+        "When click \"Projects\"",
+        "Then see \"olaf-rs\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "1.gif"
+    },
+    {
+      "n": 2,
+      "title": "The home highlights lead to the full list",
+      "path": "/",
+      "options": {},
+      "steps": [
+        "When click \"All my projects\"",
+        "Then see \"Guitar chords\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "2.gif"
+    },
+    {
+      "n": 3,
+      "title": "The Dutch projects page works on a phone in dark mode",
+      "path": "/projects",
+      "options": {
+        "phone": true,
+        "nl": true,
+        "dark": true
+      },
+      "steps": [
+        "Then see \"Plattegronden van Funda\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "3.gif"
+    }
+  ]
+}
