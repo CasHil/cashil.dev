@@ -1,6 +1,6 @@
 import { z } from 'zod/mini';
 import type { Card, State } from '../lib/card.ts';
-import { inBackground, keyOf, tapAt, loadCards, atMost, sendAway, type Outcome, type PrRef } from './actions.ts';
+import { inBackground, keyOf, tapAt, zoomControl, type Pair, type Side, loadCards, atMost, sendAway, type Outcome, type PrRef } from './actions.ts';
 import { buildId, isNewBuild } from './update.ts';
 
 document.documentElement.dataset['started'] = 'yes';
@@ -64,31 +64,19 @@ const zoomBefore = find(zoomEl, 'img[data-side="before"]', HTMLImageElement);
 const zoomAfter = find(zoomEl, 'img[data-side="after"]', HTMLImageElement);
 const flipButtons = [...zoomEl.querySelectorAll('.flip button')].filter((b) => b instanceof HTMLButtonElement);
 
-type Side = 'before' | 'after';
-interface Pair {
-  before: string;
-  after: string;
-}
+const fullSize = zoomControl({
+  show: (pair, side) => {
+    zoomBefore.src = pair.before;
+    zoomAfter.src = pair.after;
+    zoomEl.dataset['side'] = side;
+    for (const b of flipButtons) b.ariaPressed = String(b.dataset['side'] === side);
+    if (!zoomEl.open) zoomEl.showModal();
+  },
+  buzz: () => buzz(4),
+});
 
-function showSide(side: Side): void {
-  zoomEl.dataset['side'] = side;
-  for (const b of flipButtons) b.ariaPressed = String(b.dataset['side'] === side);
-}
-
-function flipTo(side: Side): void {
-  showSide(side);
-  buzz(4);
-}
-
-function zoom(pair: Pair, side: Side): void {
-  zoomBefore.src = pair.before;
-  zoomAfter.src = pair.after;
-  showSide(side);
-  if (!zoomEl.open) zoomEl.showModal();
-}
-
-for (const b of flipButtons) b.addEventListener('click', () => flipTo(b.dataset['side'] === 'before' ? 'before' : 'after'));
-find(zoomEl, '.stack', HTMLElement).addEventListener('click', () => flipTo(zoomEl.dataset['side'] === 'before' ? 'after' : 'before'));
+for (const b of flipButtons) b.addEventListener('click', () => fullSize.choose(b.dataset['side'] === 'before' ? 'before' : 'after'));
+find(zoomEl, '.stack', HTMLElement).addEventListener('click', () => fullSize.flip());
 find(zoomEl, '.close', HTMLButtonElement).addEventListener('click', () => zoomEl.close());
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, children: (Node | string)[] = []): HTMLElementTagNameMap[K] {
@@ -154,7 +142,7 @@ function chartOf(pr: Card): HTMLElement {
 function tile(side: Side, src: string, pair: Pair): HTMLElement {
   const img = el('img', { src, alt: side === 'before' ? 'Before' : 'After', draggable: false, decoding: 'async' });
   const node = el('button', { type: 'button', className: `tile ${side}`, ariaLabel: `Open ${side} full size` }, [img, el('span', { textContent: side === 'before' ? 'Before' : 'After' })]);
-  node.addEventListener('click', () => zoom(pair, side));
+  node.addEventListener('click', () => fullSize.open(pair, side));
   return node;
 }
 
