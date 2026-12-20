@@ -1,7 +1,5 @@
 {
   "functions/cv/[file].ts eslint(complexity)": 1,
-  "review/site/app.js typescript(js-file)": 1,
-  "review/tests.mjs typescript(js-file)": 1,
   "src/components/common/CopyEmail.tsx eslint(max-lines-per-function)": 1,
   "src/components/common/pager.ts crap(score)": 1,
   "src/components/common/pager.ts eslint(complexity)": 2,
