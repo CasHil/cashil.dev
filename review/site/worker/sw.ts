@@ -12,7 +12,9 @@ const sw = serviceWorker(self);
 async function message(): Promise<string> {
   const response = await fetch('/api/prs').catch(() => null);
   if (!response?.ok) return FALLBACK;
-  const ready = cards.parse(await response.json()).filter((pr) => pr.state === 'ready');
+  const parsed = cards.safeParse(await response.json().catch(() => null));
+  if (!parsed.success) return FALLBACK;
+  const ready = parsed.data.filter((pr) => pr.state === 'ready');
   const [only] = ready;
   if (only && ready.length === 1) return `${only.repo.split('/')[1]} #${only.number}: ${only.title}`;
   return ready.length > 1 ? `${ready.length} PRs are ready to review.` : FALLBACK;
