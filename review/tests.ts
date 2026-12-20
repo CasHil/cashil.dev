@@ -15,7 +15,7 @@ import { PNG } from 'pngjs';
 import { kvStore, withPushBinding } from './lib/kv.ts';
 import { announce, loadVapidKeys, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.ts';
 import { onRequestGet as cardRoute, onRequestPost as decide } from './functions/api/prs/[number].ts';
-import { card, cardFor, checksFailed, feed, github, merge, openPrs, refusal, sendBack, summary, verdict, type Answer, type Api } from './lib/feed.ts';
+import { card, cardFor, checksFailed, feed, github, longSummary, merge, openPrs, refusal, sendBack, summary, verdict, type Answer, type Api } from './lib/feed.ts';
 import type { Fetcher } from './lib/gate.ts';
 import type { Store } from './lib/push.ts';
 import type { Outcome } from './site/actions.ts';
@@ -680,4 +680,13 @@ await test('a PR stacked on another branch waits and cannot be merged until its 
   const stackedMerge = await merge(api, { repo: 'CasHil/cashil.dev', number: 7, sha: 'abcdef1234' }, clips(held));
   assert.deepEqual(stackedMerge, { ok: false, message: '#7 sits on chore/below, not main. Merge the PR below it first.' });
   assert.ok(!calls.some((c) => c.startsWith('PUT')));
+});
+
+await test('a summary over 50 words fails the card and says why, so a PR stays small enough to read at a glance', () => {
+  const long = `## Summary\n\n<!-- a hint that does not count -->\n${'word '.repeat(51)}\n\n## Criteria\n\n${'x '.repeat(300)}`;
+  assert.match(longSummary(long) ?? '', /^The summary is 51 words\. Keep it to 50/);
+  assert.equal(longSummary(`## Summary\n\n${'word '.repeat(50)}\n\n\`\`\`text\n${'sketch '.repeat(40)}\n\`\`\``), null);
+  assert.equal(verdict(pr({ body: long }), held), 'failing');
+  assert.equal(verdict(pr(), held), 'ready');
+  assert.deepEqual(card('CasHil/home', pr({ body: long }), null).problems, [longSummary(long)]);
 });

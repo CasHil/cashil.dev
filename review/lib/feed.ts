@@ -75,11 +75,23 @@ function previewOf(pr: Pull): string {
   return `https://pr-${pr.number}.casperhildebrand.pages.dev`;
 }
 
-export function summary(body: string | null | undefined): string {
+const SUMMARY_WORDS = 50;
+
+function summarySection(body: string | null | undefined): string {
   const match = /^## Summary\s*\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(body ?? '');
-  const text = (match?.[1] ?? '').replace(/<!--[\s\S]*?-->/g, '').trim();
-  return text.split(/\n\s*\n/)[0]?.trim() ?? '';
+  return (match?.[1] ?? '').replace(/<!--[\s\S]*?-->/g, '').trim();
 }
+
+export function summary(body: string | null | undefined): string {
+  return summarySection(body).split(/\n\s*\n/)[0]?.trim() ?? '';
+}
+
+export function longSummary(body: string | null | undefined): string | null {
+  const words = summarySection(body).replace(/^```[\s\S]*?^```/gm, '').split(/\s+/).filter((w) => /\w/.test(w)).length;
+  return words > SUMMARY_WORDS ? `The summary is ${words} words. Keep it to ${SUMMARY_WORDS} (a sketch in a code block doesn't count): a change that needs more to explain is too big for one PR. Split it, or cut the summary.` : null;
+}
+
+const failingNow = (pr: Pull, failed: boolean): boolean => failed || longSummary(pr.body) !== null;
 
 const runFailed = (run: Run | undefined): boolean => run?.status === 'completed' && FAILED.has(run.conclusion ?? '');
 
@@ -118,7 +130,7 @@ function stackedOn(pr: Pull): string | null {
 export function verdict(pr: Pull, proof: Proof | null, failed = false): State {
   if (pr.draft) return 'draft';
   if (stackedOn(pr)) return 'waiting';
-  if (failed) return 'failing';
+  if (failingNow(pr, failed)) return 'failing';
   if (!proof) return 'waiting';
   if (!holds(proof)) return 'failing';
   if (pr.mergeable_state === 'clean') return 'ready';
@@ -145,7 +157,7 @@ export function card(repo: string, pr: Pull, proof: Proof | null, shots: Shot[] 
     preview: repo === SITE ? previewOf(pr) : null,
     summary: summary(pr.body),
     none: proof?.none ?? null,
-    problems: proof?.problems ?? [],
+    problems: [...(proof?.problems ?? []), ...[longSummary(pr.body)].filter((p) => p !== null)],
     criteria,
     shots,
     state: verdict(pr, proof),
