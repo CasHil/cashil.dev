@@ -1,6 +1,7 @@
-import { cpSync, rmSync } from 'node:fs';
+import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { build } from 'vite';
+import { stamp } from './lib/stamp.ts';
 
 const site = join(import.meta.dirname, 'site');
 const out = join(import.meta.dirname, 'public');
@@ -24,4 +25,6 @@ rmSync(out, { recursive: true, force: true });
 cpSync(site, out, { recursive: true, filter: (path) => !CODE.test(path) });
 await bundle('app.ts', 'app.js', 'es');
 await bundle('worker/sw.ts', 'sw.js', 'iife');
+const read = (file: string): string => readFileSync(join(out, file), 'utf8');
+writeFileSync(join(out, 'index.html'), stamp(read('index.html'), { 'app.js': read('app.js'), 'style.css': read('style.css') }));
 console.log(`Built the review site into ${out}.`);

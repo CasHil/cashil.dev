@@ -141,7 +141,7 @@ function chartOf(pr: Card): HTMLElement {
   const { checks = [], areas = [] } = pr.evidence ?? {};
   const lines = areas.reduce((n, a) => n + a.added + a.removed, 0);
   const held = pr.criteria.filter((c) => c.ok).length;
-  const chips = checks.map((c) => {
+  const chips = checks.filter((c) => c.state !== 'pass').map((c) => {
     const mark = CHECK_ICON[c.state];
     return el('li', { className: c.state, ariaLabel: `${c.name} ${CHECK_WORD[c.state]}` }, [mark ? icon(mark) : el('i'), c.name]);
   });
