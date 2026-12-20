@@ -82,7 +82,7 @@ when the description is edited (without rebuilding):
 Run it locally against `pnpm exec vite preview`:
 
 ```sh
-node proof/record.mjs http://localhost:4173 body.md /tmp/clips
+node proof/record.ts http://localhost:4173 body.md /tmp/clips
 node --test proof/tests.ts
 ```
 

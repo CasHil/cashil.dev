@@ -261,7 +261,7 @@ const doors = (...files) => execFileSync('node', ['scripts/doors.ts', ...files],
 
 await test('send back: a fix that touches checks, workflows or the baseline is not pushed', () => {
   assert.equal(doors('src/App.tsx', 'review/public/app.js'), '');
-  assert.equal(doors('src/App.tsx', '.github/workflows/ci.yml', 'lint/baseline.json', 'proof/record.mjs'), '.github/workflows/ci.yml\nlint/baseline.json\nproof/record.mjs');
+  assert.equal(doors('src/App.tsx', '.github/workflows/ci.yml', 'lint/baseline.json', 'proof/record.ts'), '.github/workflows/ci.yml\nlint/baseline.json\nproof/record.ts');
 });
 
 await test('push: the VAPID header is an ES256 token the public key verifies', async () => {

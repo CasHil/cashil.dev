@@ -1,8 +1,5 @@
 {
   "functions/cv/[file].ts eslint(complexity)": 1,
-  "proof/record.mjs eslint(complexity)": 1,
-  "proof/record.mjs eslint(max-depth)": 1,
-  "proof/record.mjs typescript(js-file)": 1,
   "review/functions/_middleware.js typescript(js-file)": 1,
   "review/functions/api/prs.js typescript(js-file)": 1,
   "review/functions/api/prs/[number].js typescript(js-file)": 1,

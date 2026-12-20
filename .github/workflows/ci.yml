@@ -230,7 +230,7 @@ jobs:
             exit 1
           fi
           printf '%s' "$BODY" > "$RUNNER_TEMP/pr-body.md"
-          node proof/record.mjs "$PREVIEW" "$RUNNER_TEMP/pr-body.md" "$RUNNER_TEMP/clips" "$MAIN"
+          node proof/record.ts "$PREVIEW" "$RUNNER_TEMP/pr-body.md" "$RUNNER_TEMP/clips" "$MAIN"
 
       - name: Post the clips on the PR
         if: steps.record.outputs.skip != 'true'
