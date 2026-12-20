@@ -3,6 +3,7 @@ import type { Card, Shot, State } from './card.ts';
 import type { Fetcher } from './gate.ts';
 import type { Store } from './push.ts';
 import { audience, MAX_FILES, onlyLowered } from './audience.ts';
+import { areasOf, checksOf } from './evidence.ts';
 import { BASELINE } from '../../scripts/doors.ts';
 
 const SITE = 'CasHil/cashil.dev';
@@ -42,7 +43,7 @@ const proofSchema = z.object({
 });
 type Proof = z.infer<typeof proofSchema>;
 
-const runs = z.object({ workflow_runs: z.array(z.object({ id: z.number().optional(), workflow_id: z.number().optional(), status: z.string(), conclusion: z.string().nullable() })).optional() });
+const runs = z.object({ workflow_runs: z.array(z.object({ id: z.number().optional(), workflow_id: z.number().optional(), name: z.string().optional(), status: z.string(), conclusion: z.string().nullable() })).optional() });
 const jobList = z.object({ jobs: z.array(z.object({ name: z.string(), conclusion: z.string().nullable() })) });
 type Job = z.infer<typeof jobList>['jobs'][number];
 type Run = NonNullable<z.infer<typeof runs>['workflow_runs']>[number];
@@ -53,7 +54,8 @@ const numbers = z.array(z.object({ number: z.number() }));
 const SETTLE_TRIES = 5;
 const SETTLE_MS = 2000;
 const baselineCounts = z.record(z.string(), z.number());
-const fileList = z.array(z.object({ filename: z.string(), previous_filename: z.string().optional() }));
+const fileList = z.array(z.object({ filename: z.string(), previous_filename: z.string().optional(), additions: z.number().optional(), deletions: z.number().optional() }));
+type ChangedFiles = z.infer<typeof fileList>;
 
 export interface Answer {
   ok: boolean;
@@ -224,10 +226,11 @@ async function tightened(repo: string, pr: Pull, files: string[] | null, fetcher
   return before !== null && after !== null && onlyLowered(before, after);
 }
 
-async function filesOf(api: Api, repo: string, number: number): Promise<string[] | null> {
-  const listed = fileList.safeParse((await api(repo, `/pulls/${number}/files?per_page=${MAX_FILES}`)).data).data;
-  return listed ? listed.flatMap((f) => [f.filename, ...(f.previous_filename ? [f.previous_filename] : [])]) : null;
+async function filesOf(api: Api, repo: string, number: number): Promise<ChangedFiles | null> {
+  return fileList.safeParse((await api(repo, `/pulls/${number}/files?per_page=${MAX_FILES}`)).data).data ?? null;
 }
+
+const namesOf = (listed: ChangedFiles | null): string[] | null => (listed ? listed.flatMap((f) => [f.filename, ...(f.previous_filename ? [f.previous_filename] : [])]) : null);
 
 const UNREACHABLE = (): Response => new Response(null, { status: 504 });
 
@@ -240,17 +243,20 @@ export async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetch
   const proofFetch = patient(fetcher);
   const pr = pull.safeParse((await api(repo, `/pulls/${number}`)).data).data;
   if (!pr) return null;
-  const [proof, shots, checks, files] = await Promise.all([
+  const [proof, shots, checks, changed] = await Promise.all([
     proofOf(repo, pr, proofFetch),
     shotsOf(repo, pr, proofFetch),
     api(repo, `/actions/runs?head_sha=${pr.head.sha}&per_page=100`),
     filesOf(api, repo, number),
   ]);
   const jobsOf: JobsOf = async (id) => jobList.safeParse((await api(repo, `/actions/runs/${id}/jobs?filter=latest&per_page=100`)).data).data?.jobs ?? [];
+  const files = namesOf(changed);
+  const workflowRuns = runs.safeParse(checks.data).data?.workflow_runs;
   const unseen = typeof proof?.none === 'string' && shots?.length === 0;
   return {
     ...card(repo, pr, proof, shots ?? []),
-    state: verdict(pr, proof, await checksFailed(runs.safeParse(checks.data).data?.workflow_runs, jobsOf)),
+    state: verdict(pr, proof, await checksFailed(workflowRuns, jobsOf)),
+    evidence: { checks: checksOf(workflowRuns), areas: areasOf(changed ?? []) },
     audience: audience({ repo, files, unseen, tightened: await tightened(repo, pr, files, proofFetch) }),
   };
 }
