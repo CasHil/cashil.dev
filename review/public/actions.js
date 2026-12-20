@@ -1,11 +1,12 @@
 export const keyOf = (pr) => `${pr.repo}#${pr.number}`;
 
-export async function inBackground({ pr, body, bringBack }, { post, say, pending }) {
+export async function inBackground({ pr, body, bringBack }, { post, say, pending, reload = () => {} }) {
   pending.add(keyOf(pr));
   const result = await post(pr, body).catch(() => ({ ok: false, message: 'No connection. Try again.' }));
   pending.delete(keyOf(pr));
   say(result);
   if (!result.ok) bringBack();
+  if (result.stale) reload();
   return result;
 }
 

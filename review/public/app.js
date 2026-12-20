@@ -54,7 +54,7 @@ function slidesOf(pr) {
   ]);
   const notes = pr.problems.map((p) => ({ caption: 'The proof has a problem', mark: 'bad', text: p }));
   if (pr.none) notes.push({ caption: 'Nothing a visitor sees changes', mark: 'note', text: pr.none });
-  if (pr.state === 'waiting' && pr.preview && pr.criteria.length === 0) notes.push({ caption: 'Clips are still recording', mark: 'note', text: pr.summary });
+  if (pr.state === 'waiting' && pr.preview && pr.criteria.length === 0) notes.push({ caption: 'Clips are still recording', mark: 'note', text: 'The clips show up here once CI has recorded them.' });
   const slides = [...clips, ...shots, ...notes];
   return slides.length ? slides : [{ caption: '', mark: 'note', text: pr.summary || pr.title, summary: true }];
 }
@@ -238,7 +238,7 @@ function report(result) {
   if (result.ok) buzz(15);
 }
 
-const background = (pr, body, bringBack) => inBackground({ pr, body, bringBack }, { post, say: report, pending });
+const background = (pr, body, bringBack) => inBackground({ pr, body, bringBack }, { post, say: report, pending, reload: () => void load() });
 
 function approve(node, pr) {
   const name = `${pr.repo.split('/')[1]} #${pr.number}`;

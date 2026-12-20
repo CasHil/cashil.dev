@@ -201,14 +201,18 @@ h1 {
 .media .text {
   align-self: center;
   margin: 0;
-  padding: 24px;
-  font: 700 1.375rem/1.3 var(--display);
+  padding: 20px;
+  font: 600 1.125rem/1.4 var(--display);
   color: var(--ink);
   text-wrap: pretty;
   white-space: pre-line;
-  overflow: auto;
+  overflow-wrap: anywhere;
+  overflow: hidden auto;
+  touch-action: pan-y;
   animation: show var(--quick) var(--ease);
 }
+
+.media.many .text { padding: 52px 60px 20px; }
 
 .media .text.bad { color: var(--fail); font: 500 1rem/1.5 ui-monospace, "SF Mono", Menlo, monospace; }
 
@@ -305,17 +309,18 @@ h1 {
   align-items: center;
   gap: 12px;
   min-height: 52px;
-  padding: 0 8px 0 20px;
+  padding: 6px 8px 6px 20px;
   color: var(--sheet);
   background: var(--ink);
-  border-radius: 999px;
+  border-radius: 26px;
+  pointer-events: none;
   box-shadow: 0 12px 28px -14px rgb(18 17 43 / 0.6);
   animation: rise 260ms var(--ease);
 }
 
 #toast[hidden] { display: none; }
-#toast span { flex: 1; font-weight: 600; }
-#toast button { min-height: 44px; padding: 0 16px; font-weight: 800; color: var(--sun); background: none; border: 0; border-radius: 999px; }
+#toast span { flex: 1; padding-block: 8px; font-weight: 600; line-height: 1.35; }
+#toast button { pointer-events: auto;  min-height: 44px; padding: 0 16px; font-weight: 800; color: var(--sun); background: none; border: 0; border-radius: 999px; }
 
 dialog {
   width: 100%;

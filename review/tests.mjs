@@ -222,7 +222,7 @@ await test('only Casper\'s repos can be merged or sent back', async () => {
 
 await test('merge refuses a PR that changed or is not ready', async () => {
   const site = { repo: 'CasHil/cashil.dev', number: 7, sha: 'abcdef1234' };
-  assert.equal((await merge(fakeApi([pr()]).api, { ...site, sha: 'other' }, clips(held))).ok, false);
+  assert.deepEqual(await merge(fakeApi([pr()]).api, { ...site, sha: 'other' }, clips(held)), { ok: false, stale: true, message: '#7 got new commits since you saw it. It is back with them.' });
   const notReady = fakeApi([pr({ mergeable_state: 'blocked' })]);
   assert.match((await merge(notReady.api, site, clips(held))).message, /waiting/);
   assert.match((await merge(fakeApi([pr()]).api, site, clips(null))).message, /waiting/);
@@ -585,6 +585,30 @@ await test('a stack shows bottom first, together, where its first card would be,
   assert.deepEqual(ordered.map((c) => c.number), [6, 7, 9, 5, 3]);
   assert.deepEqual(ordered.map((c) => c.stack ?? null), [{ at: 1, of: 3 }, { at: 2, of: 3 }, { at: 3, of: 3 }, null, null]);
   assert.deepEqual(inStackOrder([stackCard(1, 'a', 'b'), stackCard(2, 'b', 'a')]).map((c) => c.number).toSorted(), [1, 2]);
+});
+
+const rules = (css) => [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map(([, selector, block]) => ({ selector: selector.trim(), block }));
+
+await test('a swipe can start anywhere on a card: nothing that scrolls inside it takes the sideways drag', () => {
+  for (const { selector, block } of rules(publicFile('style.css'))) {
+    if (/overflow(-[xy])?:[^;]*\b(auto|scroll)/.test(block) && selector !== '#feed') assert.match(block, /touch-action:\s*pan-y/, `${selector} scrolls but lets the browser take a sideways drag, so a swipe that starts there is cancelled`);
+  }
+});
+
+await test('the toast lets swipes through to the card under it, except on its Undo button', () => {
+  const css = rules(publicFile('style.css'));
+  assert.match(css.find((r) => r.selector === '#toast').block, /pointer-events:\s*none/);
+  assert.match(css.find((r) => r.selector === '#toast button').block, /pointer-events:\s*auto/);
+});
+
+const stalePost = async () => ({ ok: false, stale: true, message: '#7 got new commits since you saw it. It is back with them.' });
+const mergedPost = async () => ({ ok: true, message: 'Merged #7.' });
+
+await test('a merge refused for new commits brings the card back and reloads the feed', async () => {
+  const said = [];
+  await inBackground({ pr: blogPr, body: {}, bringBack: () => said.push('back') }, { post: stalePost, say: () => {}, pending: new Set(), reload: () => said.push('reload') });
+  await inBackground({ pr: blogPr, body: {}, bringBack: () => said.push('back') }, { post: mergedPost, say: () => {}, pending: new Set(), reload: () => said.push('reload') });
+  assert.deepEqual(said, ['back', 'reload']);
 });
 
 await test('a PR stacked on another branch waits and cannot be merged until its base is main', async () => {
