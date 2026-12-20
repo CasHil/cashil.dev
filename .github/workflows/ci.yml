@@ -66,9 +66,7 @@ jobs:
       # Dead links: every link in the built site, internal and external, must
       # answer. 403/429/999 mean a site blocks bots, not a dead page. LinkedIn
       # refuses all bots, so it is skipped. Pages serves /education from
-      # education.html, hence the fallback extension. The site's own absolute
-      # URLs (canonical, og:url) are checked against this build, so a new page
-      # doesn't fail for not being on production yet.
+      # education.html, hence the fallback extension. Its own URLs resolve to this build.
       - name: Dead links
         uses: lycheeverse/lychee-action@v2
         with:
