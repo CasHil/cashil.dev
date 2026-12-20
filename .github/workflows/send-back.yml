@@ -47,6 +47,7 @@ jobs:
         if: steps.pr.outputs.set == 'true' && steps.pr.outputs.same == 'true'
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       # Claude may only read, edit and commit. It can't run code or push: the next
       # step pushes, and only when no check, workflow or baseline changed.
