@@ -575,3 +575,13 @@ await test('a page that never starts says why instead of loading forever', () =>
   assert.match(html, /onerror="window\.bootError/);
   assert.match(publicFile('app.js'), /^document\.documentElement\.dataset\.started = 'yes';$/m);
 });
+
+await test('a PR stacked on another branch waits and cannot be merged until its base is main', async () => {
+  const stacked = { base: { ref: 'chore/below', repo: { default_branch: 'main' } } };
+  assert.equal(verdict(pr(stacked), held), 'waiting');
+  assert.equal(verdict(pr({ base: { ref: 'main', repo: { default_branch: 'main' } } }), held), 'ready');
+  const { api, calls } = fakeApi([pr(stacked)]);
+  const stackedMerge = await merge(api, { repo: 'CasHil/cashil.dev', number: 7, sha: 'abcdef1234' }, clips(held));
+  assert.deepEqual(stackedMerge, { ok: false, message: '#7 sits on chore/below, not main. Merge the PR below it first.' });
+  assert.ok(!calls.some((c) => c.startsWith('PUT')));
+});
