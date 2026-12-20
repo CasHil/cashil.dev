@@ -407,3 +407,19 @@ textarea:focus { outline: none; border-color: var(--ink); }
 .track { display: flex; height: 12px; border-radius: 6px; background: var(--rule); overflow: hidden; }
 .track .add { width: var(--add); background: var(--ink); }
 .track .del { width: var(--del); background: var(--sun); }
+
+.pair { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px; }
+.tile { position: relative; min-height: 0; padding: 0; overflow: hidden; background: var(--sheet); border: 0; border-radius: 12px; box-shadow: 0 0 0 1px var(--rule); cursor: zoom-in; }
+.media .tile img { width: 100%; height: 100%; max-height: none; object-fit: cover; object-position: top; }
+.tile span { position: absolute; left: 6px; bottom: 6px; padding: 3px 8px; font-size: 0.75rem; font-weight: 700; color: var(--sheet); background: var(--ink); border-radius: 999px; }
+.tile.after span { color: var(--on-sun); background: var(--sun); }
+.media.many .pair { padding: 6px 56px; }
+
+#zoom { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--page); color: var(--ink); }
+#zoom[open] { display: grid; grid-template-rows: auto 1fr; }
+#zoom::backdrop { background: var(--page); }
+.zoom-bar { display: flex; align-items: center; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 10px 10px; }
+.zoom-bar .side { flex: 1; font: 800 1.25rem/1 var(--display); }
+.zoom-bar .pill { flex: none; min-height: 44px; padding: 0 16px; }
+.zoom-view { overflow: auto; touch-action: pan-y pinch-zoom; overscroll-behavior: contain; }
+.zoom-view img { display: block; width: 100%; height: auto; }

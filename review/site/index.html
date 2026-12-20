@@ -23,7 +23,7 @@
         if (note && !document.documentElement.dataset.started) note.textContent = `The app did not start: ${window.bootError ?? 'its script did not load'}. Reopen the app to try again.`;
       }, 8000);
     </script>
-    <script type="module" src="/app.js?v=5" onerror="window.bootError = 'app.js did not load'"></script>
+    <script type="module" src="/app.js?v=6" onerror="window.bootError = 'app.js did not load'"></script>
   </head>
   <body>
     <main id="feed" aria-live="polite">
@@ -44,6 +44,14 @@
           <button value="send" type="submit" class="pill primary">Send back</button>
         </div>
       </form>
+    </dialog>
+    <dialog id="zoom" closedby="any" aria-label="Full size proof">
+      <div class="zoom-bar">
+        <b class="side"></b>
+        <button type="button" class="pill flip">Show after</button>
+        <button type="button" class="pill close">Close</button>
+      </div>
+      <div class="zoom-view"><img alt="" /></div>
     </dialog>
     <div id="toast" role="status" hidden>
       <span></span>
