@@ -287,12 +287,14 @@ h1 {
 .row { display: flex; gap: 8px; }
 .row > * { flex: 1; }
 
-.skeleton .sheet { grid-template-rows: auto auto minmax(0, 1fr) auto; }
-.skeleton span { display: block; border-radius: 8px; background: var(--frame); animation: breathe 1.4s ease-in-out infinite alternate; }
+.skeleton { --bone: color-mix(in oklab, var(--ink) 10%, var(--sheet)); --shine: color-mix(in oklab, var(--ink) 3%, var(--sheet)); }
+.skeleton .sheet { grid-template-rows: auto auto auto minmax(0, 1fr) auto; }
+.skeleton span { display: block; border-radius: 8px; background: linear-gradient(100deg, var(--bone) 40%, var(--shine) 50%, var(--bone) 60%) var(--bone); background-size: 300% 100%; animation: shimmer 1.4s linear infinite; }
 .skeleton .line { height: 14px; width: 40%; }
 .skeleton .title { height: 56px; width: 85%; }
+.skeleton .text { height: 18px; width: 65%; }
 .skeleton .frame { border-radius: 18px; }
-.skeleton .foot { height: 40px; width: 70%; }
+.skeleton .loading { margin: 0; font-size: 0.9375rem; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 #toast {
   position: fixed;
@@ -370,7 +372,7 @@ textarea:focus { outline: none; border-color: var(--ink); }
 
 @keyframes show { from { opacity: 0; } }
 @keyframes rise { from { opacity: 0; translate: 0 12px; } }
-@keyframes breathe { to { opacity: 0.45; } }
+@keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: 0ms !important; }
@@ -380,5 +382,5 @@ textarea:focus { outline: none; border-color: var(--ink); }
   .card { max-width: 560px; margin-inline: auto; padding-inline: 16px; }
 }
 
-.skeleton .actions span { flex: 1; min-height: 56px; border: 0; border-radius: 999px; background: var(--frame); animation: breathe 1.4s ease-in-out infinite alternate; }
+.skeleton .actions span { flex: 1; min-height: 56px; border: 0; border-radius: 999px; --bone: color-mix(in oklab, var(--ink) 10%, var(--page)); --shine: color-mix(in oklab, var(--ink) 3%, var(--page)); }
 .summary-slide .summary { display: none; }

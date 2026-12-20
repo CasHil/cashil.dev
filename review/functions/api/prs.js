@@ -1,5 +1,5 @@
-import { feed, github } from '../../lib/feed.js';
+import { github, openPrs } from '../../lib/feed.js';
 
 export async function onRequestGet({ env }) {
-  return Response.json(await feed(github(env.GITHUB_TOKEN)));
+  return Response.json(await openPrs(github(env.GITHUB_TOKEN)));
 }

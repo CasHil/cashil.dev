@@ -30,6 +30,7 @@ export const enIntro: IntroTranslations = {
       button: "Explore the fractals",
     },
   },
+  projectsLink: "All my projects",
   workHeading: "The short version",
   timeline: shortVersion(
     [

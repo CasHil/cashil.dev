@@ -33,7 +33,7 @@ describe.each(Object.entries(translations))("design language limits (%s)", (_lan
     for (const row of t.intro.timeline) {
       expect(words(row.what)).toBeLessThanOrEqual(limit("timeline-row-max-words"));
     }
-    for (const intro of [t.workExperience.intro, t.education.intro]) {
+    for (const intro of [t.workExperience.intro, t.projects.intro, t.education.intro]) {
       expect(words(intro)).toBeLessThanOrEqual(limit("page-intro-max-words"));
     }
     expect(words(t.education.thesis.paragraphs.join(" "))).toBeLessThanOrEqual(
@@ -48,6 +48,12 @@ describe.each(Object.entries(translations))("design language limits (%s)", (_lan
       for (const bullet of bullets) {
         expect(words(bullet)).toBeLessThanOrEqual(limit("bullet-max-words"));
       }
+    }
+  });
+
+  test("keep it simple: each project is one short line", () => {
+    for (const project of Object.values(t.projects.items)) {
+      expect(words(project.text)).toBeLessThanOrEqual(limit("project-max-words"));
     }
   });
 
@@ -101,7 +107,7 @@ describe("the marker", () => {
 
   test("no marker syntax leaks into the rendered site", async () => {
     const { default: App } = await import("./App");
-    for (const route of ["/", "/work-experience", "/education", "/cv"]) {
+    for (const route of ["/", "/work-experience", "/projects", "/education", "/cv"]) {
       window.history.pushState({}, "", route);
       const { container, unmount } = render(<App />);
       expect(container.textContent).not.toContain("**");
