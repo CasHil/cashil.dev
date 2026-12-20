@@ -149,17 +149,17 @@ function stepper(node: HTMLElement, slides: Slide[]): { bars: HTMLDivElement; pr
   return { bars: el('div', { className: 'bars', hidden: !many }, bars), proof: el('div', { className: 'proof' }, [media, caption]), slide: current, step };
 }
 
+const verb = (pr: Card): string => (pr.onto ? 'Approve' : 'Merge');
+
 function statusOf(pr: Card): string {
-  const status = STATUS[pr.state] ?? pr.state;
-  if (!pr.stack) return status;
-  const label = pr.stack.at > 1 ? 'Merge the PR below first' : status;
-  return `${label}, ${pr.stack.at} of ${pr.stack.of} in a stack`;
+  const status = pr.onto && pr.state === 'ready' ? 'Ready, merges after the PR below' : (STATUS[pr.state] ?? pr.state);
+  return pr.stack ? `${status}, ${pr.stack.at} of ${pr.stack.of} in a stack` : status;
 }
 
 function card(pr: Card, index: number, total: number): HTMLElement {
   const repo = el('a', { className: 'repo', href: pr.url, target: '_blank', rel: 'noopener', textContent: `${pr.repo.split('/')[1]} #${pr.number}` });
   const preview = pr.preview ? [el('a', { href: pr.preview, target: '_blank', rel: 'noopener', className: 'open', ariaLabel: 'Open the preview' }, [icon('open')])] : [];
-  const mergeBtn = pill('primary', pr.state === 'ready' ? 'Merge' : 'Not ready', pr.state !== 'ready');
+  const mergeBtn = pill('primary', pr.state === 'ready' ? verb(pr) : 'Not ready', pr.state !== 'ready');
   const backBtn = pill('back', 'Send back');
   const node = el('article', { className: 'card', ariaLabel: pr.title });
   node.dataset['state'] = pr.state;
@@ -194,7 +194,7 @@ function hint(node: HTMLElement, dx: number, pr: Card): void {
   if (past && !node.classList.contains('armed')) buzz(10);
   node.classList.toggle('armed', past);
   node.dataset['hint'] = side;
-  find(node, '.stamp', HTMLElement).textContent = { merge: 'Merge', back: 'Send back', blocked: 'Not ready' }[side];
+  find(node, '.stamp', HTMLElement).textContent = { merge: verb(pr), back: 'Send back', blocked: 'Not ready' }[side];
   node.style.setProperty('--hint', String(Math.min(Math.abs(dx) / SWIPE, 1)));
   find(node, '.sheet', HTMLElement).style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)`;
 }
@@ -286,16 +286,16 @@ function report(result: Outcome): void {
 const background = (pr: PrRef, body: Body, bringBack: () => void): Promise<Outcome> => inBackground({ pr, body, bringBack }, { post, say: report, pending, reload: () => void load() });
 
 function approve(node: HTMLElement, pr: Card): void {
-  const name = `${pr.repo.split('/')[1]} #${pr.number}`;
+  const doing = `${pr.onto ? 'Approving' : 'Merging'} ${pr.repo.split('/')[1]} #${pr.number}`;
   let bringBack: (() => void) | null = null;
   fling(node, 1);
   pending.add(keyOf(pr));
   const aside = setTimeout(() => { bringBack = setAside(node); }, 250);
   const timer = setTimeout(() => {
-    say(`Merging ${name}`);
+    say(doing);
     void background(pr, { action: 'merge', sha: pr.sha }, () => bringBack?.());
   }, UNDO_MS);
-  say(`Merging ${name}`, () => {
+  say(doing, () => {
     clearTimeout(aside);
     clearTimeout(timer);
     pending.delete(keyOf(pr));

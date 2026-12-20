@@ -16,7 +16,7 @@ import { kvStore, withPushBinding } from './lib/kv.ts';
 import { audience, onlyLowered } from './lib/audience.ts';
 import { announce, loadVapidKeys, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.ts';
 import { onRequestGet as cardRoute, onRequestPost as decide } from './functions/api/prs/[number].ts';
-import { card, cardFor, checksFailed, feed, github, longSummary, merge, mergeUnreviewed, openPrs, refusal, sendBack, summary, verdict, type Answer, type Api } from './lib/feed.ts';
+import { card, cardFor, checksFailed, feed, github, longSummary, merge, mergeUnreviewed, openPrs, refusal, sendBack, summary, verdict, type Answer, type Api, type Approvals } from './lib/feed.ts';
 import type { Fetcher } from './lib/gate.ts';
 import type { Store } from './lib/push.ts';
 import type { Outcome } from './site/actions.ts';
@@ -124,6 +124,11 @@ await test('card links clips by commit folder on proof-clips', () => {
 
 const answer = (data: unknown): Answer => ({ ok: true, status: 200, data, needs: null });
 
+function onBaseOf(path: string, all: Pull[]): Pull[] {
+  const base = /[?&]base=([^&]+)/.exec(path)?.[1];
+  return all.filter((p) => !base || p.base?.ref === decodeURIComponent(base));
+}
+
 function fakeApi(prs: Pull[], homePrs: Pull[] = [], others: Found[] = []): { api: Api; calls: string[] } {
   const calls: string[] = [];
   const api: Api = async (repo, path, init = {}) => {
@@ -138,8 +143,8 @@ function fakeApi(prs: Pull[], homePrs: Pull[] = [], others: Found[] = []): { api
     }
     if (repo === 'CasHil/olaf-rs') return answer(pr({ number: 4, head: { sha: 'o', ref: 'fix', repo: { full_name: repo } } }));
     calls.push(`${init.method ?? 'GET'} ${repo === 'CasHil/home' ? 'home' : 'site'}${path}`);
-    if (repo === 'CasHil/home') return answer(path.startsWith('/pulls?') ? homePrs : homePrs[0]);
-    if (path.startsWith('/pulls?')) return answer(prs.map(({ number }) => ({ number })));
+    if (repo === 'CasHil/home') return answer(path.startsWith('/pulls?') ? onBaseOf(path, homePrs) : homePrs[0]);
+    if (path.startsWith('/pulls?')) return answer(onBaseOf(path, prs).map(({ number }) => ({ number })));
     const n = /^\/pulls\/(\d+)$/.exec(path);
     if (n) return answer(prs.find((p) => p.number === Number(n[1])));
     return answer({});
@@ -226,7 +231,7 @@ await test('home PRs have no clips and are ready when GitHub says clean', async 
   const home = pr({ number: 9, head: { sha: 'h', ref: 'kb/x', repo: { full_name: 'CasHil/home' } } });
   const { api, calls } = fakeApi([], [home]);
   assert.equal((await merge(api, { repo: 'CasHil/home', number: 9, sha: 'h' }, clips(null))).ok, true);
-  assert.deepEqual(calls.slice(1), ['PUT home/pulls/9/merge', 'DELETE home/git/refs/heads/kb/x']);
+  assert.deepEqual(calls.slice(1), ['PUT home/pulls/9/merge', 'GET home/pulls?state=open&per_page=100&base=kb%2Fx', 'DELETE home/git/refs/heads/kb/x']);
 });
 
 await test('the feed lists every open PR in any of Casper\'s repos, and only his', async () => {
@@ -260,7 +265,7 @@ await test('merge refuses a PR that changed or is not ready', async () => {
 await test('merge merges the seen commit and deletes the branch', async () => {
   const { api, calls } = fakeApi([pr()]);
   assert.deepEqual(await merge(api, { repo: 'CasHil/cashil.dev', number: 7, sha: 'abcdef1234' }, clips(held)), { ok: true, message: 'Merged #7.' });
-  assert.deepEqual(calls.slice(1), ['PUT site/pulls/7/merge', 'DELETE site/git/refs/heads/feat/copy']);
+  assert.deepEqual(calls.slice(1), ['PUT site/pulls/7/merge', 'GET site/pulls?state=open&per_page=100&base=feat%2Fcopy', 'DELETE site/git/refs/heads/feat/copy']);
 });
 
 await test('send back needs a reason and quotes it', async () => {
@@ -673,14 +678,77 @@ await test('a merge refused for new commits brings the card back and reloads the
   assert.deepEqual(said, ['back', 'reload']);
 });
 
-await test('a PR stacked on another branch waits and cannot be merged until its base is main', async () => {
-  const stacked = { base: { ref: 'chore/below', repo: { default_branch: 'main' } } };
-  assert.equal(verdict(pr(stacked), held), 'waiting');
-  assert.equal(verdict(pr({ base: { ref: 'main', repo: { default_branch: 'main' } } }), held), 'ready');
-  const { api, calls } = fakeApi([pr(stacked)]);
-  const stackedMerge = await merge(api, { repo: 'CasHil/cashil.dev', number: 7, sha: 'abcdef1234' }, clips(held));
-  assert.deepEqual(stackedMerge, { ok: false, message: '#7 sits on chore/below, not main. Merge the PR below it first.' });
+function memoryStore(seed: Record<string, string> = {}): Approvals & { data: Map<string, string> } {
+  const data = new Map(Object.entries(seed));
+  return { data, get: async (k) => data.get(k) ?? null, put: async (k, v) => { data.set(k, v); }, delete: async (k) => { data.delete(k); } };
+}
+
+function stackApi(prs: Pull[]): { api: Api; calls: string[] } {
+  const calls: string[] = [];
+  const api: Api = async (_repo, path, init = {}) => {
+    calls.push(`${init.method ?? 'GET'} ${path}`);
+    const onBase = /^\/pulls\?.*base=([^&]+)/.exec(path);
+    if (onBase) return answer(prs.filter((p) => p.base?.ref === decodeURIComponent(onBase[1] ?? '')).map(({ number }) => ({ number })));
+    const one = prs.find((p) => path === `/pulls/${p.number}`);
+    if (one && init.method === 'PATCH') one.base = { ref: 'main', repo: { default_branch: 'main' } };
+    return answer(one ?? {});
+  };
+  return { api, calls };
+}
+
+const onBranch = (number: number, head: string, base: string, sha = `sha${number}`): Pull => pr({ number, head: { sha, ref: head, repo: { full_name: 'CasHil/cashil.dev' } }, base: { ref: base, repo: { default_branch: 'main' } } });
+const site7 = { repo: 'CasHil/cashil.dev', number: 7, sha: 'sha7' };
+
+await test('a stacked PR can be reviewed now: it shows ready, and Merge approves it instead of merging into the branch below', async () => {
+  const stacked = onBranch(7, 'feat/top', 'feat/low');
+  assert.equal(verdict(stacked, held), 'ready');
+  assert.equal(card('CasHil/cashil.dev', stacked, held).onto, 'feat/low');
+  assert.equal(card('CasHil/cashil.dev', pr(), held).onto, null);
+  const queue = memoryStore();
+  const { api, calls } = stackApi([stacked]);
+  assert.deepEqual(await merge(api, site7, clips(held), queue), { ok: true, message: 'Approved #7. It merges right after the PR below it.' });
+  assert.equal(queue.data.get('approved:CasHil/cashil.dev#7'), 'sha7');
+  assert.deepEqual(await merge(api, site7, clips(held)), { ok: false, message: '#7 sits on feat/low, not main. Merge the PR below it first.' });
   assert.ok(!calls.some((c) => c.startsWith('PUT')));
+});
+
+await test('merging the bottom PR moves the PRs above onto main before deleting its branch, then merges the ones approved at the commit seen', async () => {
+  const prs = [onBranch(6, 'feat/low', 'main'), onBranch(7, 'feat/mid', 'feat/low'), onBranch(8, 'feat/top', 'feat/mid'), onBranch(9, 'feat/side', 'feat/low')];
+  const queue = memoryStore({ 'approved:CasHil/cashil.dev#7': 'sha7', 'approved:CasHil/cashil.dev#8': 'sha8' });
+  const { api, calls } = stackApi(prs);
+  assert.deepEqual(await merge(api, { repo: 'CasHil/cashil.dev', number: 6, sha: 'sha6' }, clips(held), queue), { ok: true, message: 'Merged #6, then #7, then #8.' });
+  const writes = calls.filter((c) => !c.startsWith('GET'));
+  assert.deepEqual(writes.slice(0, 4), ['PUT /pulls/6/merge', 'PATCH /pulls/7', 'PATCH /pulls/9', 'DELETE /git/refs/heads/feat/low']);
+  assert.ok(writes.includes('PUT /pulls/8/merge') && !writes.includes('PUT /pulls/9/merge'));
+  assert.deepEqual([...queue.data.keys()], []);
+});
+
+await test('an approval for an older commit never merges the new one, and is dropped so the PR comes back to the feed', async () => {
+  const prs = [onBranch(6, 'feat/low', 'main'), onBranch(7, 'feat/top', 'feat/low', 'newer')];
+  const queue = memoryStore({ 'approved:CasHil/cashil.dev#7': 'sha7' });
+  const { api, calls } = stackApi(prs);
+  assert.deepEqual(await merge(api, { repo: 'CasHil/cashil.dev', number: 6, sha: 'sha6' }, clips(held), queue), { ok: true, message: 'Merged #6.' });
+  assert.ok(!calls.includes('PUT /pulls/7/merge'));
+  assert.equal(queue.data.size, 0);
+});
+
+await test('an approved PR that reached main but was not ready in time merges on the next notify run', async () => {
+  const queue = memoryStore({ 'approved:CasHil/cashil.dev#7': 'sha7' });
+  const { api, calls } = stackApi([onBranch(7, 'feat/top', 'main'), onBranch(5, 'feat/other', 'main')]);
+  const cards = [card('CasHil/cashil.dev', onBranch(7, 'feat/top', 'main'), held), card('CasHil/cashil.dev', onBranch(5, 'feat/other', 'main'), held)];
+  assert.deepEqual(await mergeUnreviewed(api, cards, clips(held), queue), [{ ok: true, message: 'Merged #7.' }]);
+  assert.deepEqual(calls.filter((c) => c.startsWith('PUT')), ['PUT /pulls/7/merge']);
+  assert.equal(queue.data.size, 0);
+});
+
+await test('the app leaves approved PRs out of the feed unless they started failing', async () => {
+  const base = card('CasHil/cashil.dev', pr(), held);
+  const server = async (url: string): Promise<Response> => {
+    if (url === '/api/prs') return Response.json([1, 2, 3].map((number) => ({ repo: base.repo, number })));
+    const n = Number(/\/api\/prs\/(\d+)/.exec(url)?.[1]);
+    return Response.json({ ...base, number: n, approved: n !== 3, state: n === 2 ? 'failing' : 'ready' });
+  };
+  assert.deepEqual((await loadCards(server)).cards?.map((c) => c.number), [3, 2]);
 });
 
 await test('a summary over 50 words fails the card and says why, so a PR stays small enough to read at a glance', () => {
