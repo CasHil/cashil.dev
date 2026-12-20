@@ -415,11 +415,17 @@ textarea:focus { outline: none; border-color: var(--ink); }
 .tile.after span { color: var(--on-sun); background: var(--sun); }
 .media.many .pair { padding: 6px 56px; }
 
-#zoom { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--page); color: var(--ink); }
+#zoom { inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border-radius: 0; translate: none; background: var(--page); color: var(--ink); }
 #zoom[open] { display: grid; grid-template-rows: auto 1fr; }
 #zoom::backdrop { background: var(--page); }
-.zoom-bar { display: flex; align-items: center; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 10px 10px; }
-.zoom-bar .side { flex: 1; font: 800 1.25rem/1 var(--display); }
-.zoom-bar .pill { flex: none; min-height: 44px; padding: 0 16px; }
+.zoom-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: max(12px, env(safe-area-inset-top)) 16px 12px; }
+.zoom-bar .close { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; color: var(--ink); background: var(--sheet); border: 1px solid var(--rule); border-radius: 50%; }
+.zoom-bar .close svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
+.flip { display: flex; padding: 4px; background: var(--sheet); border: 1px solid var(--rule); border-radius: 999px; }
+.flip button { min-width: 92px; min-height: 44px; padding: 0 18px; font-size: 1rem; font-weight: 700; color: var(--muted); background: none; border: 0; border-radius: 999px; transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease); }
+.flip button[aria-pressed="true"] { color: var(--sheet); background: var(--ink); }
+.flip button[data-side="after"][aria-pressed="true"] { color: var(--on-sun); background: var(--sun); }
 .zoom-view { overflow: auto; touch-action: pan-y pinch-zoom; overscroll-behavior: contain; }
-.zoom-view img { display: block; width: 100%; height: auto; }
+.stack { display: grid; cursor: pointer; }
+.stack img { grid-area: 1 / 1; display: block; width: 100%; height: auto; }
+#zoom[data-side="before"] .stack img[data-side="after"], #zoom[data-side="after"] .stack img[data-side="before"] { visibility: hidden; }

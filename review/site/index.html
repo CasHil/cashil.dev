@@ -23,7 +23,7 @@
         if (note && !document.documentElement.dataset.started) note.textContent = `The app did not start: ${window.bootError ?? 'its script did not load'}. Reopen the app to try again.`;
       }, 8000);
     </script>
-    <script type="module" src="/app.js?v=6" onerror="window.bootError = 'app.js did not load'"></script>
+    <script type="module" src="/app.js?v=7" onerror="window.bootError = 'app.js did not load'"></script>
   </head>
   <body>
     <main id="feed" aria-live="polite">
@@ -47,11 +47,13 @@
     </dialog>
     <dialog id="zoom" closedby="any" aria-label="Full size proof">
       <div class="zoom-bar">
-        <b class="side"></b>
-        <button type="button" class="pill flip">Show after</button>
-        <button type="button" class="pill close">Close</button>
+        <button type="button" class="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" /></svg></button>
+        <div class="flip" role="group" aria-label="Show">
+          <button type="button" data-side="before">Before</button>
+          <button type="button" data-side="after">After</button>
+        </div>
       </div>
-      <div class="zoom-view"><img alt="" /></div>
+      <div class="zoom-view"><div class="stack"><img data-side="before" alt="Before" /><img data-side="after" alt="After" /></div></div>
     </dialog>
     <div id="toast" role="status" hidden>
       <span></span>

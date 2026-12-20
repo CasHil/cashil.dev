@@ -30,6 +30,32 @@ export function tapAt(opened: { click: () => void } | null, x: number, step: (x:
   else step(x);
 }
 
+export type Side = 'before' | 'after';
+
+export interface Pair {
+  before: string;
+  after: string;
+}
+
+interface ZoomView {
+  show: (pair: Pair, side: Side) => void;
+  buzz: () => void;
+}
+
+export function zoomControl(view: ZoomView): { open: (pair: Pair, side: Side) => void; choose: (side: Side) => void; flip: () => void } {
+  let now: { pair: Pair; side: Side } | null = null;
+  const show = (pair: Pair, side: Side): void => {
+    now = { pair, side };
+    view.show(pair, side);
+  };
+  const choose = (side: Side): void => {
+    if (!now || now.side === side) return;
+    show(now.pair, side);
+    view.buzz();
+  };
+  return { open: show, choose, flip: () => choose(now?.side === 'before' ? 'after' : 'before') };
+}
+
 export const keyOf = (pr: PrRef): string => `${pr.repo}#${pr.number}`;
 
 export async function inBackground<Body>({ pr, body, bringBack }: Sending<Body>, { post, say, pending, reload = () => {} }: Channel<Body>): Promise<Outcome> {

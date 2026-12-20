@@ -7,7 +7,7 @@ import { gate } from './lib/gate.ts';
 import { changesManifest } from '../scripts/proof-changes.ts';
 import { changedAgain, pixelDiff } from '../scripts/proof-diff.ts';
 import { buildId, isNewBuild } from './site/update.ts';
-import { inBackground, inStackOrder, keyOf, tapAt, loadCards, sendAway, atMost } from './site/actions.ts';
+import { inBackground, inStackOrder, keyOf, tapAt, zoomControl, loadCards, sendAway, atMost } from './site/actions.ts';
 import fs from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
@@ -912,4 +912,16 @@ await test('a tap on a before or after tile opens it only after the tap ends, so
   assert.deepEqual(seen, ['open']);
   tapAt(null, 10, (x) => seen.push(`step ${x}`));
   assert.deepEqual(seen, ['open', 'step 10']);
+});
+
+await test('full-size proof opens on the side tapped; tapping the picture flips it, the switch picks a side, and only a real flip buzzes', () => {
+  const seen: string[] = [];
+  const pair = { before: 'b.png', after: 'a.png' };
+  const zoom = zoomControl({ show: (p, side) => seen.push(`${side} ${p[side]}`), buzz: () => seen.push('buzz') });
+  zoom.open(pair, 'after');
+  zoom.flip();
+  zoom.choose('before');
+  zoom.choose('after');
+  zoom.flip();
+  assert.deepEqual(seen, ['after a.png', 'before b.png', 'buzz', 'after a.png', 'buzz', 'before b.png', 'buzz']);
 });
