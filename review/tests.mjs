@@ -579,7 +579,7 @@ await test('a page that never starts says why instead of loading forever', () =>
 await test('a summary over 50 words fails the card and says why, so a PR stays small enough to read at a glance', () => {
   const long = `## Summary\n\n<!-- a hint that does not count -->\n${'word '.repeat(51)}\n\n## Criteria\n\n${'x '.repeat(300)}`;
   assert.match(longSummary(long), /^The summary is 51 words\. Keep it to 50/);
-  assert.equal(longSummary(`## Summary\n\n${'word '.repeat(50)}`), null);
+  assert.equal(longSummary(`## Summary\n\n${'word '.repeat(50)}\n\n\`\`\`text\n${'sketch '.repeat(40)}\n\`\`\``), null);
   assert.equal(verdict(pr({ body: long }), held), 'failing');
   assert.equal(verdict(pr(), held), 'ready');
   assert.deepEqual(card('CasHil/home', pr({ body: long }), null).problems, [longSummary(long)]);

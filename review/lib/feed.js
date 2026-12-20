@@ -27,8 +27,8 @@ export function summary(body) {
 }
 
 export function longSummary(body) {
-  const words = summarySection(body).split(/\s+/).filter((w) => /\w/.test(w)).length;
-  return words > SUMMARY_WORDS ? `The summary is ${words} words. Keep it to ${SUMMARY_WORDS}: a change that needs more to explain is too big for one PR. Split it, or cut the summary.` : null;
+  const words = summarySection(body).replace(/^```[\s\S]*?^```/gm, '').split(/\s+/).filter((w) => /\w/.test(w)).length;
+  return words > SUMMARY_WORDS ? `The summary is ${words} words. Keep it to ${SUMMARY_WORDS} (a sketch in a code block doesn't count): a change that needs more to explain is too big for one PR. Split it, or cut the summary.` : null;
 }
 
 const runFailed = (run) => run.status === 'completed' && FAILED.has(run.conclusion);
