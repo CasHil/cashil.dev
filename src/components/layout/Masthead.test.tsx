@@ -15,8 +15,8 @@ const pathOf = (el: Element | null) => el?.querySelector("path")?.getAttribute("
 
 test("on a phone every menu row is at least 48px tall with 18px text", () => {
   const { container } = openOn("/");
-  const rows = [...container.querySelectorAll("#site-menu a, #site-menu button")];
-  expect(rows).toHaveLength(7);
+  const rows = [...container.querySelectorAll("#site-menu a, #site-menu button")].filter((row) => !row.className.split(" ").includes("max-md:hidden"));
+  expect(rows).toHaveLength(6);
   for (const row of rows) {
     expect(row.className).toContain("max-md:min-h-[48px]");
     expect(row.className).toContain("max-md:text-lg");
@@ -84,27 +84,25 @@ test("on the home page the pill sits on Overview", () => {
   expect(container.querySelector<HTMLElement>("[data-nav-pill]")?.style.getPropertyValue("--at")).toBe("0");
 });
 
-test("the menu keeps three kinds apart: this site's pages in the nav, other sites in their own group, settings in theirs", () => {
+test("the menu holds this site's pages and a settings group, and no link to another site: the blog is its own journey", () => {
   const { container, menu } = openOn("/");
   fireEvent.click(menu);
   const nav = screen.getByRole("navigation", { name: "Main navigation" });
   expect([...nav.querySelectorAll("a")].every((a) => a.getAttribute("href")?.startsWith("/"))).toBe(true);
   expect(nav.querySelectorAll("button, [data-external-link]")).toHaveLength(0);
-  const otherSites = screen.getByRole("region", { name: "Other sites" });
-  const blog = otherSites.querySelector("a[data-external-link]");
+  expect(screen.queryByRole("region", { name: "Other sites" })).toBeNull();
+  const blog = container.querySelector("#site-menu a[data-external-link]");
   assert.exists(blog);
   expect(blog).toHaveAccessibleName("Blog (another site)");
   expect(blog.querySelector("svg[aria-hidden='true']")).not.toBeNull();
-  expect(otherSites.querySelectorAll("button")).toHaveLength(0);
+  expect(blog.className.split(" ")).toContain("max-md:hidden");
   const settings = screen.getByRole("region", { name: "Settings" });
   expect([...settings.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Nederlands", "Dark theme"]);
   expect(settings.querySelectorAll("a")).toHaveLength(0);
-  expect(container.querySelectorAll("#site-menu section")).toHaveLength(2);
-  for (const group of [otherSites, settings]) {
-    expect(group.className).toContain("md:contents");
-    expect(group.className).toContain("max-md:border-t");
-    expect(group.querySelector("p")?.className).toContain("md:hidden");
-  }
+  expect(container.querySelectorAll("#site-menu section")).toHaveLength(1);
+  expect(settings.className).toContain("md:contents");
+  expect(settings.className).toContain("max-md:border-t");
+  expect(settings.querySelector("p")?.className).toContain("md:hidden");
   expect(settings.className).toContain("max-md:pb-1");
 });
 
@@ -127,7 +125,7 @@ test("the Dutch menu names its groups and settings in Dutch", () => {
   window.history.pushState({}, "", "/");
   render(<App />);
   fireEvent.click(screen.getByRole("button", { name: "Menu" }));
-  expect(screen.getByRole("region", { name: "Andere sites" })).toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "Andere sites" })).toBeNull();
   const settings = screen.getByRole("region", { name: "Instellingen" });
   expect([...settings.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["English", "Donkere modus"]);
   expect(screen.getByRole("button", { name: "Donkere modus aanzetten" })).toBeInTheDocument();

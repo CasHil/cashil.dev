@@ -43,26 +43,20 @@ function groupClasses() {
   };
 }
 
-function OtherSites() {
+function BlogLink() {
   const { t } = useLanguage();
-  const { heading, group } = groupClasses();
   return (
-    <section aria-labelledby="menu-other-sites" data-menu-group="other-sites" className={group}>
-      <p id="menu-other-sites" className={heading}>
-        {t.nav.otherSites}
-      </p>
-      <a
-        href={BLOG_URL}
-        data-external-link
-        aria-label={`${t.nav.blog} ${t.nav.otherSite}`}
-        className={`inline-flex items-center gap-1 min-h-[44px] px-2 md:px-3 text-[15px] ${quiet} max-md:min-h-[48px] max-md:px-0 max-md:text-lg max-md:font-medium`}
-      >
-        {t.nav.blog}
-        <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M7 17L17 7M8 7h9v9" />
-        </svg>
-      </a>
-    </section>
+    <a
+      href={BLOG_URL}
+      data-external-link
+      aria-label={`${t.nav.blog} ${t.nav.otherSite}`}
+      className={`max-md:hidden inline-flex items-center gap-1 min-h-[44px] px-2 md:px-3 text-[15px] ${quiet}`}
+    >
+      {t.nav.blog}
+      <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
+        <path strokeLinecap="round" strokeLinejoin="round" d="M7 17L17 7M8 7h9v9" />
+      </svg>
+    </a>
   );
 }
 
@@ -196,7 +190,7 @@ export default function Masthead() {
         >
           <PageLinks onFollow={() => setOpenAt(null)} />
           <div className="flex items-center -mr-3 max-md:flex-col max-md:items-stretch max-md:mr-0">
-            <OtherSites />
+            <BlogLink />
             <Settings />
           </div>
         </div>

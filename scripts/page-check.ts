@@ -73,7 +73,7 @@ async function phonePage(browser: Browser, base: string, width: number, javaScri
 
 async function rowProblems(page: Page): Promise<string[]> {
   const problems: string[] = [];
-  for (const row of await page.locator("#site-menu a, #site-menu button").all()) {
+  for (const row of await page.locator("#site-menu a, #site-menu button").filter({ visible: true }).all()) {
     const height = (await row.boundingBox())?.height ?? 0;
     const size = await row.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
     if (height < 48 || size < 18) problems.push(`menu row "${await row.textContent()}" is ${height}px tall at ${size}px text, needs 48px and 18px`);
@@ -90,12 +90,12 @@ async function closedProblems(page: Page, button: Locator): Promise<string[]> {
 
 async function groupingProblems(page: Page): Promise<string[]> {
   const mixed = await page.locator("#site-menu nav").locator("button, [data-external-link]").count();
-  const external = page.locator("#site-menu section a[data-external-link]");
+  const external = page.locator("#site-menu [data-external-link]").filter({ visible: true });
   const settings = page.locator("#site-menu section").filter({ has: page.locator("button") }).filter({ hasNot: page.locator("a") });
   const dot = await page.locator("#site-menu nav a[aria-current=page]").evaluate((el) => getComputedStyle(el, "::before").content !== "none");
   return [
-    ...(mixed > 0 ? ["the page list also holds settings or links to other sites; give each kind its own group"] : []),
-    ...((await external.count()) === 0 ? ["links to other sites are not in their own labelled group"] : []),
+    ...(mixed > 0 ? ["the page list also holds settings or links to other sites; keep it to this site's pages"] : []),
+    ...((await external.count()) > 0 ? ["the menu links to another site; keep it to this site's pages and settings (the home page links the blog)"] : []),
     ...((await settings.count()) !== 1 ? ["language and theme are not in one labelled settings group of their own"] : []),
     ...(dot ? ["the current page is marked with a decorative dot; use weight, aria-current and the quiet fill"] : []),
   ];

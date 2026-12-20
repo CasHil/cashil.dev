@@ -16,7 +16,6 @@ export interface NavTranslations {
   main: string;
   menu: string;
   close: string;
-  otherSites: string;
   settings: string;
   dark: string;
   light: string;
