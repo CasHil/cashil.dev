@@ -1,5 +1,5 @@
-import { inBackground, keyOf, sendAway } from './actions.js';
-import { buildId, isNewBuild } from './update.js';
+import { inBackground, keyOf, sendAway } from './actions.ts';
+import { buildId, isNewBuild } from './update.ts';
 
 const SWIPE = 110;
 const TAP = 10;

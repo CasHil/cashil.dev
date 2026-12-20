@@ -61,4 +61,6 @@ jobs:
       - name: Deploy
         if: steps.ready.outputs.skip != 'true'
         working-directory: review
-        run: pnpm exec wrangler pages deploy --project-name cashil-review --branch main
+        run: |
+          node build.ts
+          pnpm exec wrangler pages deploy --project-name cashil-review --branch main

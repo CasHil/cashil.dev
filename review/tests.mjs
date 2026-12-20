@@ -5,8 +5,8 @@ import { emailList, reviewer } from './lib/access.ts';
 import { gate } from './lib/gate.ts';
 import { changesManifest } from '../scripts/proof-changes.ts';
 import { changedAgain, pixelDiff } from '../scripts/proof-diff.ts';
-import { buildId, isNewBuild } from './public/update.js';
-import { inBackground, keyOf, sendAway } from './public/actions.js';
+import { buildId, isNewBuild } from './site/update.ts';
+import { inBackground, keyOf, sendAway } from './site/actions.ts';
 import fs from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
@@ -269,7 +269,7 @@ await test('gate: not set up means nobody gets in', async () => {
 const doors = (...files) => execFileSync('node', ['scripts/doors.ts', ...files], { encoding: 'utf8' }).trim();
 
 await test('send back: a fix that touches checks, workflows or the baseline is not pushed', () => {
-  assert.equal(doors('src/App.tsx', 'review/public/app.js'), '');
+  assert.equal(doors('src/App.tsx', 'review/site/app.js'), '');
   assert.equal(doors('src/App.tsx', '.github/workflows/ci.yml', 'lint/baseline.json', 'proof/record.ts'), '.github/workflows/ci.yml\nlint/baseline.json\nproof/record.ts');
 });
 
