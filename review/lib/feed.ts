@@ -77,12 +77,19 @@ export interface Target {
   number: number;
 }
 
-function clipsDir(pr: Pull): string {
-  return `https://raw.githubusercontent.com/${SITE}/proof-clips/pr-${pr.number}/${pr.head.sha.slice(0, 7)}`;
+const PREVIEW_HOSTS: Record<string, string> = {
+  [SITE]: 'casperhildebrand.pages.dev',
+  'CasHil/informatica': 'informatica-3jf.pages.dev',
+  'CasHil/blog': 'blog-dz9.pages.dev',
+};
+
+function clipsDir(repo: string, pr: Pull): string {
+  return `https://raw.githubusercontent.com/${repo}/proof-clips/pr-${pr.number}/${pr.head.sha.slice(0, 7)}`;
 }
 
-function previewOf(pr: Pull): string {
-  return `https://pr-${pr.number}.casperhildebrand.pages.dev`;
+function previewOf(repo: string, pr: Pull): string | null {
+  const host = PREVIEW_HOSTS[repo];
+  return host ? `https://pr-${pr.number}.${host}` : null;
 }
 
 const SUMMARY_WORDS = 50;
@@ -153,7 +160,7 @@ export function card(repo: string, pr: Pull, proof: Proof | null, shots: Shot[] 
     ok: c.ok,
     error: c.error ?? null,
     phone: Boolean(c.options?.phone),
-    clip: c.clip ? `${clipsDir(pr)}/${c.clip}` : null,
+    clip: c.clip ? `${clipsDir(repo, pr)}/${c.clip}` : null,
   }));
   return {
     repo,
@@ -164,7 +171,7 @@ export function card(repo: string, pr: Pull, proof: Proof | null, shots: Shot[] 
     base: pr.base?.ref,
     onto: stackedOn(pr),
     url: pr.html_url,
-    preview: repo === SITE ? previewOf(pr) : null,
+    preview: previewOf(repo, pr),
     summary: summary(pr.body),
     none: proof?.none ?? null,
     problems: [...(proof?.problems ?? []), ...[longSummary(pr.body)].filter((p) => p !== null)],
@@ -193,14 +200,15 @@ export function github(token: string | undefined, fetcher: Fetcher = fetch): Api
 }
 
 async function proofOf(repo: string, pr: Pull, fetcher: Fetcher): Promise<Proof | null> {
-  if (repo !== SITE) return NO_CLIPS;
-  const response = await fetcher(`${clipsDir(pr)}/results.json`);
+  if (!previewOf(repo, pr)) return NO_CLIPS;
+  const response = await fetcher(`${clipsDir(repo, pr)}/results.json`);
   return response.ok ? (proofSchema.safeParse(await response.json().catch(() => null)).data ?? null) : null;
 }
 
 async function shotsOf(repo: string, pr: Pull, fetcher: Fetcher): Promise<Shot[] | null> {
-  if (repo !== SITE) return null;
-  const base = `${previewOf(pr)}/_proof`;
+  const preview = previewOf(repo, pr);
+  if (!preview) return null;
+  const base = `${preview}/_proof`;
   const sha = await fetcher(`${base}/sha.txt`);
   if (!sha.ok || (await sha.text()).trim() !== pr.head.sha) return null;
   const manifest = await fetcher(`${base}/changes.json`);

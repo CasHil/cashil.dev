@@ -123,6 +123,13 @@ await test('card links clips by commit folder on proof-clips', () => {
   assert.equal(card('CasHil/home', pr(), null).preview, null);
 });
 
+await test('lessons and blog PRs link their own preview and clips, so their proof shows too', () => {
+  const lessons = card('CasHil/informatica', pr(), held);
+  assert.equal(lessons.preview, 'https://pr-7.informatica-3jf.pages.dev');
+  assert.equal(lessons.criteria[0]?.clip, 'https://raw.githubusercontent.com/CasHil/informatica/proof-clips/pr-7/abcdef1/1.gif');
+  assert.equal(card('CasHil/blog', pr(), null).preview, 'https://pr-7.blog-dz9.pages.dev');
+});
+
 const answer = (data: unknown): Answer => ({ ok: true, status: 200, data, needs: null });
 
 function onBaseOf(path: string, all: Pull[]): Pull[] {

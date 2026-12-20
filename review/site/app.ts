@@ -107,35 +107,51 @@ function slidesOf(pr: Card): Slide[] {
   });
   const notes = pr.problems.map((p): Slide => ({ caption: 'The proof has a problem', mark: 'bad', text: p }));
   if (pr.state === 'waiting' && pr.preview && pr.criteria.length === 0) notes.push({ caption: 'Clips are still recording', mark: 'note', text: 'The clips show up here once CI has recorded them.' });
-  const evidence: Slide = { caption: pr.none ? 'Nothing a visitor sees changes' : 'Checks and size', mark: 'note', chart: () => chartOf(pr) };
+  const evidence: Slide = { caption: '', mark: 'note', chart: () => chartOf(pr) };
   return [...clips, ...shots, ...notes, evidence];
 }
 
 const SIZE_LIMIT = 400;
 const CHECK_WORD = { pass: 'passed', fail: 'failed', running: 'running' };
+const CHECK_ICON = { pass: 'ok', fail: 'bad', running: null } as const;
+
+const PASSED: Record<number, string> = { 1: 'The check passed', 2: 'Both checks passed' };
 
 const share = (lines: number): string => `${Math.min(100, (lines / SIZE_LIMIT) * 100)}%`;
 
-function bar(label: string, added: number, removed: number): HTMLElement {
-  const track = el('div', { className: 'track' }, [el('i', { className: 'add' }), el('i', { className: 'del' })]);
-  track.style.setProperty('--add', share(added));
-  track.style.setProperty('--del', share(removed));
-  return el('div', { className: 'bar', ariaLabel: `${label}: ${added} added, ${removed} removed` }, [el('span', { className: 'what', textContent: label }), track, el('span', { className: 'num', textContent: String(added + removed) })]);
+function headline(ok: boolean, text: string): HTMLElement {
+  return el('p', { className: `verdict ${ok ? 'pass' : 'fail'}` }, [icon(ok ? 'ok' : 'bad'), text]);
+}
+
+function checksVerdict(checks: { state: 'pass' | 'fail' | 'running' }[]): HTMLElement {
+  const failed = checks.filter((c) => c.state === 'fail').length;
+  const running = checks.filter((c) => c.state === 'running').length;
+  if (failed) return headline(false, `${failed} of ${checks.length} checks failed`);
+  if (running || !checks.length) return el('p', { className: 'verdict running' }, [el('i'), 'Checks still running']);
+  return headline(true, PASSED[checks.length] ?? `All ${checks.length} checks passed`);
+}
+
+function bar(label: string, lines: number): HTMLElement {
+  const track = el('div', { className: 'track' }, [el('i')]);
+  track.style.setProperty('--share', share(lines));
+  return el('div', { className: 'bar', ariaLabel: `${label}: ${lines} lines` }, [el('span', { className: 'what', textContent: label }), track, el('span', { className: 'num', textContent: String(lines) })]);
 }
 
 function chartOf(pr: Card): HTMLElement {
   const { checks = [], areas = [] } = pr.evidence ?? {};
-  const added = areas.reduce((n, a) => n + a.added, 0);
-  const removed = areas.reduce((n, a) => n + a.removed, 0);
-  const ticks = pr.criteria.map((c) => el('li', { className: c.ok ? 'pass' : 'fail', title: c.title ?? '' }, [icon(c.ok ? 'ok' : 'bad')]));
-  const dots = checks.map((c) => el('li', { className: c.state, ariaLabel: `${c.name} ${CHECK_WORD[c.state]}` }, [el('i'), c.name]));
+  const lines = areas.reduce((n, a) => n + a.added + a.removed, 0);
+  const held = pr.criteria.filter((c) => c.ok).length;
+  const chips = checks.map((c) => {
+    const mark = CHECK_ICON[c.state];
+    return el('li', { className: c.state, ariaLabel: `${c.name} ${CHECK_WORD[c.state]}` }, [mark ? icon(mark) : el('i'), c.name]);
+  });
   return el('div', { className: 'chart' }, [
-    el('h2', { textContent: 'Checks' }),
-    el('ul', { className: 'checks' }, dots.length ? dots : [el('li', { className: 'running' }, [el('i'), 'None yet'])]),
-    ...(ticks.length ? [el('h2', { textContent: 'Criteria' }), el('ul', { className: 'ticks' }, ticks)] : []),
-    el('h2', { textContent: `Size, of ${SIZE_LIMIT} lines` }),
-    bar('Total', added, removed),
-    ...areas.map((a) => bar(a.area, a.added, a.removed)),
+    checksVerdict(checks),
+    ...(chips.length ? [el('ul', { className: 'checks' }, chips)] : []),
+    ...(pr.criteria.length ? [headline(held === pr.criteria.length, `${held} of ${pr.criteria.length} criteria hold`)] : []),
+    ...(pr.none ? [el('p', { className: 'verdict quiet' }, ['No change a visitor sees'])] : []),
+    el('p', { className: `verdict size${lines > SIZE_LIMIT ? ' over' : ''}` }, [`${lines} of ${SIZE_LIMIT} lines`]),
+    ...areas.map((a) => bar(a.area, a.added + a.removed)),
   ]);
 }
 
@@ -181,6 +197,7 @@ function stepper(slides: Slide[]): { bars: HTMLDivElement; proof: HTMLDivElement
     bars.forEach((b, n) => b.classList.toggle('on', n <= at));
     frame.replaceChildren(view);
     counter.textContent = `${at + 1} / ${slides.length}`;
+    caption.hidden = Boolean(slide.chart);
     caption.replaceChildren(markNode(slide, Math.min(at + 1, criteria), criteria), el('p', { textContent: slide.caption }));
   };
   const move = (by: number): void => {
