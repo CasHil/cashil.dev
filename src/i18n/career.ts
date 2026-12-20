@@ -58,8 +58,6 @@ export interface Entry extends EntryCopy {
 
 type AnyFact = (typeof roles)[number] | (typeof degrees)[number];
 
-const factsById = new Map<string, AnyFact>([...roles, ...degrees].map((fact) => [fact.id, fact]));
-
 function formatMonth(date: YearMonth, words: DateWords): string {
   const [year, month] = date.split("-");
   return `${words.months[Number(month) - 1]} ${year}`;
@@ -91,7 +89,7 @@ export function degreeEntries(copy: DegreeCopy, words: DateWords): Entry[] {
 }
 
 export function yearsOf(ids: readonly (RoleId | DegreeId)[], words: DateWords): string {
-  const facts = ids.map((id) => factsById.get(id)!);
+  const facts: AnyFact[] = [...roles, ...degrees].filter((fact) => ids.includes(fact.id));
   const first = Math.min(...facts.map((fact) => Number(fact.start.slice(0, 4))));
   if (facts.some((fact) => !("end" in fact))) return `${words.since} ${first}`;
   const last = Math.max(...facts.map((fact) => Number(("end" in fact ? fact.end : fact.start).slice(0, 4))));

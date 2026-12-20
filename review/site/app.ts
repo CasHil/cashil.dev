@@ -1,7 +1,9 @@
 import { z } from 'zod/mini';
-import { cards, type Card, type State } from '../lib/card.ts';
-import { inBackground, keyOf, sendAway, type Outcome, type PrRef } from './actions.ts';
+import type { Card, State } from '../lib/card.ts';
+import { inBackground, keyOf, loadCards, atMost, sendAway, type Outcome, type PrRef } from './actions.ts';
 import { buildId, isNewBuild } from './update.ts';
+
+document.documentElement.dataset['started'] = 'yes';
 
 const SWIPE = 110;
 const TAP = 10;
@@ -370,15 +372,26 @@ async function notifications(): Promise<HTMLElement | null> {
   return Notification.permission === 'default' && localStorage.getItem('push') !== 'no' ? askCard(registration) : null;
 }
 
+function showProgress(done: number, total: number): void {
+  const note = feedEl.querySelector('.skeleton .loading');
+  if (note) note.textContent = total === 0 ? 'No open PRs' : `Loaded ${done} of ${total} PRs`;
+}
+
+function failedText(status: number): string {
+  return status ? `GitHub or the login answered ${status}. Reopen the app to try again.` : 'The connection failed or took too long. Reopen the app to try again.';
+}
+
+const ASK_WAIT_MS = 3000;
+
 async function load(): Promise<void> {
-  const response = await fetch('/api/prs');
-  if (!response.ok) {
-    feedEl.replaceChildren(message('Could not load the PRs', `GitHub or the login answered ${response.status}. Reopen the app to try again.`));
+  const [{ status, cards: prs, missing }, ask] = await Promise.all([loadCards((url, init) => fetch(url, init), showProgress), atMost(notifications(), ASK_WAIT_MS)]);
+  if (!prs) {
+    feedEl.replaceChildren(message('Could not load the PRs', failedText(status)));
     return;
   }
-  const [prs, ask] = await Promise.all([response.json().then((json: unknown) => cards.parse(json)), notifications().catch(() => null)]);
   const open = prs.filter((pr) => !pending.has(keyOf(pr)));
-  feedEl.replaceChildren(...(ask ? [ask] : []), ...open.map((pr, i) => card(pr, i, open.length)));
+  const gap = missing ? [message(`${missing} PR${missing === 1 ? '' : 's'} did not load`, 'GitHub took too long or answered with an error. Reopen the app to try again.')] : [];
+  feedEl.replaceChildren(...(ask ? [ask] : []), ...open.map((pr, i) => card(pr, i, open.length)), ...gap);
   emptyCheck();
 }
 

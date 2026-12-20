@@ -30,6 +30,7 @@ export const nlIntro: IntroTranslations = {
       button: "Ontdek de fractals",
     },
   },
+  projectsLink: "Al mijn projecten",
   workHeading: "In het kort",
   timeline: shortVersion(
     [

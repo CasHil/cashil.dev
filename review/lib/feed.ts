@@ -8,6 +8,7 @@ const OWN_REPO = new RegExp(`^${OWNER}/(?!\\.\\.?$)[\\w.-]+$`);
 const OPEN_PRS = `/search/issues?per_page=100&q=${encodeURIComponent(`is:pr is:open archived:false user:${OWNER}`)}`;
 const RANK = ['ready', 'waiting', 'failing'];
 const NO_CLIPS: Proof = { problems: [], none: null, criteria: [] };
+const UPSTREAM_TIMEOUT_MS = 8000;
 const FAILED = new Set(['failure', 'cancelled', 'timed_out', 'action_required', 'startup_failure']);
 
 const pull = z.object({
@@ -18,6 +19,7 @@ const pull = z.object({
   mergeable_state: z.string().optional(),
   html_url: z.string(),
   head: z.object({ sha: z.string(), ref: z.string(), repo: z.object({ full_name: z.string() }).nullish() }),
+  base: z.object({ ref: z.string(), repo: z.object({ default_branch: z.string() }).nullish() }).optional(),
 });
 type Pull = z.infer<typeof pull>;
 
@@ -37,7 +39,9 @@ const proofSchema = z.object({
 });
 type Proof = z.infer<typeof proofSchema>;
 
-const runs = z.object({ workflow_runs: z.array(z.object({ status: z.string(), conclusion: z.string().nullable() })).optional() });
+const runs = z.object({ workflow_runs: z.array(z.object({ id: z.number().optional(), workflow_id: z.number().optional(), status: z.string(), conclusion: z.string().nullable() })).optional() });
+const jobList = z.object({ jobs: z.array(z.object({ name: z.string(), conclusion: z.string().nullable() })) });
+type Job = z.infer<typeof jobList>['jobs'][number];
 type Run = NonNullable<z.infer<typeof runs>['workflow_runs']>[number];
 const search = z.object({ items: z.array(z.object({ number: z.number(), repository_url: z.string() })) });
 const changes = z.array(z.object({ page: z.string(), variant: z.string(), before: z.string().nullish(), after: z.string() }));
@@ -57,7 +61,7 @@ export interface Outcome {
   message: string;
 }
 
-interface Target {
+export interface Target {
   repo: string;
   number: number;
 }
@@ -76,16 +80,43 @@ export function summary(body: string | null | undefined): string {
   return text.split(/\n\s*\n/)[0]?.trim() ?? '';
 }
 
-export function checksFailed(list: Run[] | undefined): boolean {
-  return (list ?? []).some((run) => run.status === 'completed' && FAILED.has(run.conclusion ?? ''));
+const runFailed = (run: Run | undefined): boolean => run?.status === 'completed' && FAILED.has(run.conclusion ?? '');
+
+function byWorkflow(list: Run[] | undefined): Run[][] {
+  const groups = new Map<number, Run[]>();
+  for (const run of list ?? []) groups.set(run.workflow_id ?? 0, [...(groups.get(run.workflow_id ?? 0) ?? []), run]);
+  return [...groups.values()].map((group) => group.toSorted((a, b) => (a.id ?? 0) - (b.id ?? 0)));
+}
+
+export type JobsOf = (id: number) => Promise<Job[]>;
+
+async function stillFailing(group: Run[], jobsOf: JobsOf): Promise<boolean> {
+  if (runFailed(group.at(-1))) return true;
+  if (!group.some(runFailed)) return false;
+  const latest = new Map<string, string>();
+  for (const jobs of await Promise.all(group.map((run) => jobsOf(run.id ?? 0)))) {
+    for (const job of jobs) if (job.conclusion && job.conclusion !== 'skipped') latest.set(job.name, job.conclusion);
+  }
+  return [...latest.values()].some((conclusion) => FAILED.has(conclusion));
+}
+
+export async function checksFailed(list: Run[] | undefined, jobsOf: JobsOf): Promise<boolean> {
+  return (await Promise.all(byWorkflow(list).map((group) => stillFailing(group, jobsOf)))).some(Boolean);
 }
 
 function holds(proof: Proof): boolean {
   return proof.problems.length === 0 && proof.criteria.every((c) => c.ok);
 }
 
+function stackedOn(pr: Pull): string | null {
+  const base = pr.base?.ref;
+  const main = pr.base?.repo?.default_branch;
+  return base && main && base !== main ? base : null;
+}
+
 export function verdict(pr: Pull, proof: Proof | null, failed = false): State {
   if (pr.draft) return 'draft';
+  if (stackedOn(pr)) return 'waiting';
   if (failed) return 'failing';
   if (!proof) return 'waiting';
   if (!holds(proof)) return 'failing';
@@ -121,6 +152,7 @@ export function card(repo: string, pr: Pull, proof: Proof | null, shots: Shot[] 
 export function github(token: string | undefined, fetcher: Fetcher = fetch): Api {
   return async (repo, path, init = {}) => {
     const response = await fetcher(`https://api.github.com${repo ? `/repos/${repo}` : ''}${path}`, {
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
       ...init,
       headers: {
         accept: 'application/vnd.github+json',
@@ -129,7 +161,7 @@ export function github(token: string | undefined, fetcher: Fetcher = fetch): Api
         'x-github-api-version': '2022-11-28',
       },
     });
-    const data: unknown = response.status === 204 ? null : await response.json();
+    const data: unknown = response.status === 204 ? null : await response.json().catch(() => null);
     return { ok: response.ok, status: response.status, data, needs: response.headers.get('x-accepted-github-permissions') };
   };
 }
@@ -137,7 +169,7 @@ export function github(token: string | undefined, fetcher: Fetcher = fetch): Api
 async function proofOf(repo: string, pr: Pull, fetcher: Fetcher): Promise<Proof | null> {
   if (repo !== SITE) return NO_CLIPS;
   const response = await fetcher(`${clipsDir(pr)}/results.json`);
-  return response.ok ? (proofSchema.safeParse(await response.json()).data ?? null) : null;
+  return response.ok ? (proofSchema.safeParse(await response.json().catch(() => null)).data ?? null) : null;
 }
 
 async function shotsOf(repo: string, pr: Pull, fetcher: Fetcher): Promise<Shot[]> {
@@ -155,23 +187,39 @@ async function shotsOf(repo: string, pr: Pull, fetcher: Fetcher): Promise<Shot[]
   }));
 }
 
-async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetcher): Promise<Card | null> {
+const UNREACHABLE = (): Response => new Response(null, { status: 504 });
+
+function patient(fetcher: Fetcher): Fetcher {
+  return (url) => fetcher(url, { signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) }).catch(UNREACHABLE);
+}
+
+export async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetcher = fetch): Promise<Card | null> {
+  if (!OWN_REPO.test(repo)) return null;
+  const proofFetch = patient(fetcher);
   const pr = pull.safeParse((await api(repo, `/pulls/${number}`)).data).data;
   if (!pr) return null;
   const [proof, shots, checks] = await Promise.all([
-    proofOf(repo, pr, fetcher),
-    shotsOf(repo, pr, fetcher),
+    proofOf(repo, pr, proofFetch),
+    shotsOf(repo, pr, proofFetch),
     api(repo, `/actions/runs?head_sha=${pr.head.sha}&per_page=100`),
   ]);
-  return { ...card(repo, pr, proof, shots), state: verdict(pr, proof, checksFailed(runs.safeParse(checks.data).data?.workflow_runs)) };
+  const jobsOf: JobsOf = async (id) => jobList.safeParse((await api(repo, `/actions/runs/${id}/jobs?filter=latest&per_page=100`)).data).data?.jobs ?? [];
+  return { ...card(repo, pr, proof, shots), state: verdict(pr, proof, await checksFailed(runs.safeParse(checks.data).data?.workflow_runs, jobsOf)) };
 }
 
-export async function feed(api: Api, fetcher: Fetcher = fetch): Promise<Card[]> {
+export async function openPrs(api: Api): Promise<Target[]> {
   const found = await api('', OPEN_PRS);
   if (!found.ok) throw new Error(`GitHub answered ${found.status} to the PR search`);
   const open = search.parse(found.data).items.map((item) => ({ repo: item.repository_url.split('/repos/')[1] ?? '', number: item.number }));
-  const cards = await Promise.all(open.filter(({ repo }) => OWN_REPO.test(repo)).map((target) => cardFor(api, target, fetcher)));
+  return open.filter(({ repo }) => OWN_REPO.test(repo));
+}
+
+function ranked(cards: (Card | null)[]): Card[] {
   return cards.filter((c): c is Card => c !== null && c.state !== 'draft').toSorted((a, b) => RANK.indexOf(a.state) - RANK.indexOf(b.state));
+}
+
+export async function feed(api: Api, fetcher: Fetcher = fetch): Promise<Card[]> {
+  return ranked(await Promise.all((await openPrs(api)).map((target) => cardFor(api, target, fetcher))));
 }
 
 function unknownRepo(repo: string): Outcome | null {
@@ -183,6 +231,8 @@ async function mergeable(api: Api, { repo, number, sha }: Target & { sha: string
   if (refused) return { refused };
   const pr = pull.safeParse((await api(repo, `/pulls/${number}`)).data).data;
   if (!pr || pr.head.sha !== sha) return { refused: { ok: false, message: 'The PR changed since you saw it. Pull to refresh.' } };
+  const below = stackedOn(pr);
+  if (below) return { refused: { ok: false, message: `#${number} sits on ${below}, not main. Merge the PR below it first.` } };
   const state = verdict(pr, await proofOf(repo, pr, fetcher));
   return state === 'ready' ? { pr } : { refused: { ok: false, message: `Not ready to merge: ${state}.` } };
 }

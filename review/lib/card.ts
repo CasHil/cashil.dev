@@ -3,7 +3,7 @@ import { z } from 'zod/mini';
 const state = z.enum(['draft', 'ready', 'waiting', 'failing']);
 export type State = z.infer<typeof state>;
 
-const card = z.object({
+export const card = z.object({
   repo: z.string(),
   number: z.number(),
   title: z.string(),
@@ -29,4 +29,4 @@ const card = z.object({
 export type Card = z.infer<typeof card>;
 export type Shot = Card['shots'][number];
 
-export const cards = z.array(card);
+

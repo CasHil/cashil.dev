@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { github, merge, sendBack } from '../../../lib/feed.ts';
+import { cardFor, github, merge, sendBack } from '../../../lib/feed.ts';
 import type { Context } from '../../../lib/pages.ts';
 
 const decision = z.object({
@@ -8,6 +8,13 @@ const decision = z.object({
   sha: z.string().default(''),
   reason: z.string().default(''),
 });
+
+export async function onRequestGet({ request, env, params }: Context): Promise<Response> {
+  const repo = new URL(request.url).searchParams.get('repo') ?? '';
+  const number = Number(params['number']);
+  const card = await cardFor(github(env.GITHUB_TOKEN), { repo, number });
+  return card ? Response.json(card) : Response.json({ message: `No open PR ${repo}#${number}.` }, { status: 404 });
+}
 
 export async function onRequestPost({ request, env, params }: Context): Promise<Response> {
   const number = Number(params['number']);

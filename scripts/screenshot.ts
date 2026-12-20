@@ -19,6 +19,7 @@ const DESKTOP_ROUTES = [
   { name: '02_overview_dark', path: '/', dark: true },
   { name: '03_work_light', path: '/work-experience', dark: false },
   { name: '04_work_dark', path: '/work-experience', dark: true },
+  { name: '04b_projects_light', path: '/projects', dark: false },
   { name: '05_education_light', path: '/education', dark: false },
   { name: '06_education_dark', path: '/education', dark: true },
   { name: '07_cv_light', path: '/cv', dark: false },

@@ -28,6 +28,12 @@ Question: what did he do, where, and when?
 
 The page header with the title and one line, then one reverse-chronological list. Each role has the employer, the title, the dates, at most three bullets, and the stack where it applies. Teaching is a role in this list, at its real dates. Part-time roles say so.
 
+## Projects (`/projects`)
+
+Question: what has he built himself, and can I try it?
+
+The page header, then every project, the three from the home page first. Each has its name, one line that says what it is (at most 22 words), and links to the live site, the code, or both. Only projects he can show: no private repositories, and nothing confidential from Tikkie.
+
 ## Education (`/education`)
 
 Question: what did he study, and is the thesis real?

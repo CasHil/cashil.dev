@@ -166,6 +166,7 @@ function contextOptions(c: Criterion): BrowserContextOptions & { viewport: { wid
     hasTouch: phone,
     locale: c.options.nl ? 'nl-NL' : 'en-GB',
     colorScheme: c.options.dark ? 'dark' : 'light',
+    permissions: ['clipboard-read', 'clipboard-write'],
   };
 }
 

@@ -7,15 +7,15 @@ import { gate } from './lib/gate.ts';
 import { changesManifest } from '../scripts/proof-changes.ts';
 import { changedAgain, pixelDiff } from '../scripts/proof-diff.ts';
 import { buildId, isNewBuild } from './site/update.ts';
-import { inBackground, keyOf, sendAway } from './site/actions.ts';
+import { inBackground, keyOf, loadCards, sendAway, atMost } from './site/actions.ts';
 import fs from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { kvStore, withPushBinding } from './lib/kv.ts';
 import { announce, loadVapidKeys, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.ts';
-import { onRequestPost as decide } from './functions/api/prs/[number].ts';
-import { card, checksFailed, feed, merge, refusal, sendBack, summary, verdict, type Answer, type Api } from './lib/feed.ts';
+import { onRequestGet as cardRoute, onRequestPost as decide } from './functions/api/prs/[number].ts';
+import { card, cardFor, checksFailed, feed, github, merge, openPrs, refusal, sendBack, summary, verdict, type Answer, type Api } from './lib/feed.ts';
 import type { Fetcher } from './lib/gate.ts';
 import type { Store } from './lib/push.ts';
 import type { Outcome } from './site/actions.ts';
@@ -163,17 +163,39 @@ await test('feed covers both main repos, drops drafts and puts ready PRs first',
   assert.deepEqual(cards.map((c) => `${c.repo} ${c.number}`), ['CasHil/cashil.dev 2', 'CasHil/home 9', 'CasHil/cashil.dev 1']);
 });
 
+const WORKFLOW = { ci: 1, notify: 2 };
+type Job = { name: string; conclusion: string | null };
+const runOf = (id: number, workflow: keyof typeof WORKFLOW, conclusion: string | null, status = 'completed') => ({ id, workflow_id: WORKFLOW[workflow], status, conclusion });
+const ciRun = (id: number, conclusion: string) => runOf(id, 'ci', conclusion);
+const noJobs = async (): Promise<Job[]> => [];
+
 await test('a failed workflow run marks the card failing, not waiting', async () => {
-  assert.equal(checksFailed([{ status: 'completed', conclusion: 'failure' }, { status: 'completed', conclusion: 'skipped' }]), true);
-  assert.equal(checksFailed([{ status: 'completed', conclusion: 'timed_out' }]), true);
-  assert.equal(checksFailed([{ status: 'in_progress', conclusion: null }, { status: 'completed', conclusion: 'success' }]), false);
-  assert.equal(checksFailed([{ status: 'completed', conclusion: 'skipped' }, { status: 'completed', conclusion: 'neutral' }]), false);
-  assert.equal(checksFailed(undefined), false);
+  assert.equal(await checksFailed([runOf(1, 'ci', 'failure'), runOf(2, 'notify', 'skipped')], noJobs), true);
+  assert.equal(await checksFailed([runOf(1, 'ci', 'timed_out')], noJobs), true);
+  assert.equal(await checksFailed([runOf(1, 'ci', null, 'in_progress'), runOf(2, 'notify', 'success')], noJobs), false);
+  assert.equal(await checksFailed([runOf(1, 'ci', 'skipped'), runOf(2, 'notify', 'neutral')], noJobs), false);
+  assert.equal(await checksFailed(undefined, noJobs), false);
   const { api, calls } = fakeApi([pr({ mergeable_state: 'blocked' })]);
   const failing: Api = async (repo, path, init) => (path.startsWith('/actions/runs?') ? answer({ workflow_runs: [{ status: 'completed', conclusion: 'failure' }] }) : api(repo, path, init));
   assert.equal((await feed(failing, clips(null)))[0]?.state, 'failing');
   assert.equal((await feed(api, clips(null)))[0]?.state, 'waiting');
   assert.ok(calls.includes('GET site/actions/runs?head_sha=abcdef1234&per_page=100'));
+});
+
+await test('a failed job that a later run of the same workflow passed no longer counts', async () => {
+  const jobs: Record<number, Job[]> = {
+    1: [{ name: 'size', conclusion: 'failure' }, { name: 'check', conclusion: 'success' }],
+    2: [{ name: 'size', conclusion: 'success' }, { name: 'check', conclusion: 'skipped' }],
+    3: [{ name: 'check', conclusion: 'failure' }],
+    4: [{ name: 'check', conclusion: 'skipped' }, { name: 'clips', conclusion: 'cancelled' }],
+    5: [{ name: 'clips', conclusion: 'success' }],
+  };
+  const jobsOf = async (id: number): Promise<Job[]> => jobs[id] ?? [];
+  assert.equal(await checksFailed([ciRun(1, 'failure'), ciRun(2, 'success')], jobsOf), false);
+  assert.equal(await checksFailed([ciRun(3, 'failure'), ciRun(4, 'success')], jobsOf), true);
+  assert.equal(await checksFailed([ciRun(1, 'failure'), ciRun(5, 'success')], jobsOf), true);
+  assert.equal(await checksFailed([ciRun(4, 'cancelled'), ciRun(5, 'success')], jobsOf), false);
+  assert.equal(await checksFailed([ciRun(2, 'success'), ciRun(4, 'cancelled')], jobsOf), true);
 });
 
 await test('cards show the before/after pairs only when the preview is this commit', async () => {
@@ -517,4 +539,100 @@ await test('the deploy config binds the push store, because wrangler.json overri
   assert.deepEqual(bound.kv_namespaces, [{ binding: 'PUSH', id: 'abc123' }]);
   assert.equal(bound.pages_build_output_dir, config.pages_build_output_dir);
   assert.deepEqual(withPushBinding(bound, 'def456').kv_namespaces, [{ binding: 'PUSH', id: 'def456' }]);
+});
+
+const offlineServer = async (): Promise<Response> => {
+  throw new TypeError('Failed to fetch');
+};
+const listed = [{ repo: 'CasHil/cashil.dev', number: 1 }, { repo: 'CasHil/home', number: 2 }, { repo: 'CasHil/blog', number: 3 }, { repo: 'CasHil/x', number: 4 }];
+const cardsById: Record<number, ReturnType<typeof card>> = {
+  1: { ...card('CasHil/cashil.dev', pr({ number: 1 }), held), state: 'waiting' },
+  2: { ...card('CasHil/home', pr({ number: 2 }), held), state: 'ready' },
+  3: { ...card('CasHil/blog', pr({ number: 3 }), held), state: 'draft' },
+};
+const cardServer = (listStatus = 200) => async (url: string): Promise<Response> => {
+  if (url === '/api/prs') return Response.json(listed, { status: listStatus });
+  const n = Number(/\/api\/prs\/(\d+)\?repo=/.exec(url)?.[1]);
+  return cardsById[n] ? Response.json(cardsById[n]) : new Response('', { status: 500 });
+};
+
+await test('the app loads each card on its own, drops drafts and broken cards, ready first', async () => {
+  const progress: string[] = [];
+  const loaded = await loadCards(cardServer(), (done, total) => progress.push(`${done}/${total}`));
+  assert.deepEqual(loaded.cards?.map((c) => c.number), [2, 1]);
+  assert.equal(loaded.missing, 1);
+  assert.deepEqual(progress, ['0/4', '1/4', '2/4', '3/4', '4/4']);
+  assert.deepEqual(await loadCards(cardServer(503)), { status: 503, cards: null, missing: 0 });
+  assert.deepEqual(await loadCards(offlineServer), { status: 0, cards: null, missing: 0 });
+});
+
+await test('every request the app makes has a time limit, so a stuck one cannot hang the feed', async () => {
+  const signals: boolean[] = [];
+  await loadCards(async (url: string, init?: RequestInit) => {
+    signals.push(init?.signal instanceof AbortSignal);
+    return cardServer()(url);
+  });
+  assert.deepEqual(signals, [true, true, true, true, true]);
+});
+
+await test('one card is one request set, and only for Casper\'s repos', async () => {
+  const { api, calls } = fakeApi([pr()]);
+  assert.deepEqual(await openPrs(api), [{ repo: 'CasHil/cashil.dev', number: 7 }]);
+  assert.equal((await cardFor(api, { repo: 'CasHil/cashil.dev', number: 7 }, clips(held)))?.state, 'ready');
+  assert.equal(await cardFor(api, { repo: 'someone/else', number: 7 }, clips(held)), null);
+  assert.equal(await cardFor(fakeApi([]).api, { repo: 'CasHil/cashil.dev', number: 7 }, clips(held)), null);
+  assert.ok(calls.length <= 4);
+  const missing = await cardRoute({ request: req('/api/prs/7?repo=someone%2Felse'), env: {}, params: { number: '7' }, next: async () => new Response() });
+  assert.equal(missing.status, 404);
+});
+
+const unavailable = async () => new Response('Service Unavailable\n', { status: 503 });
+const notJson = async () => new Response('not json', { status: 200 });
+const stuckPreview = async (_url: string, init?: RequestInit): Promise<Response> => {
+  assert.ok(init?.signal instanceof AbortSignal);
+  throw new DOMException('The operation timed out.', 'TimeoutError');
+};
+
+await test('a GitHub page that is not JSON leaves that one PR out instead of breaking the feed', async () => {
+  assert.deepEqual(await github('t', unavailable)('CasHil/cashil.dev', '/pulls/7'), { ok: false, status: 503, data: null, needs: null });
+  assert.equal(await cardFor(github('t', unavailable), { repo: 'CasHil/cashil.dev', number: 7 }), null);
+});
+
+await test('a preview or proof host that times out still gives the card, without clips or pictures', async () => {
+  const { api } = fakeApi([pr()]);
+  const stuck = await cardFor(api, { repo: 'CasHil/cashil.dev', number: 7 }, stuckPreview);
+  assert.equal(stuck?.number, 7);
+  assert.deepEqual(stuck?.shots, []);
+  const garbled = await cardFor(api, { repo: 'CasHil/cashil.dev', number: 7 }, notJson);
+  assert.equal(garbled?.number, 7);
+  assert.equal(garbled?.state, 'waiting');
+});
+
+await test('the notification prompt can never hold the feed back', async () => {
+  assert.equal(await atMost(new Promise(() => {}), 10), null);
+  assert.equal(await atMost(Promise.reject(new Error('denied')), 10), null);
+  assert.equal(await atMost(Promise.resolve('ask'), 10), 'ask');
+});
+
+const siteFile = (name: string): string => fs.readFileSync(new URL(`./site/${name}`, import.meta.url), 'utf8');
+
+await test('the app\'s files are served no-cache, so a phone always checks for a newer copy', () => {
+  assert.match(siteFile('_headers'), /^\/\*\n\s+Cache-Control: no-cache$/m);
+});
+
+await test('a page that never starts says why instead of loading forever', () => {
+  const html = siteFile('index.html');
+  assert.match(html, /The app did not start: \$\{window\.bootError/);
+  assert.match(html, /onerror="window\.bootError/);
+  assert.match(siteFile('app.ts'), /^document\.documentElement\.dataset\['started'\] = 'yes';$/m);
+});
+
+await test('a PR stacked on another branch waits and cannot be merged until its base is main', async () => {
+  const stacked = { base: { ref: 'chore/below', repo: { default_branch: 'main' } } };
+  assert.equal(verdict(pr(stacked), held), 'waiting');
+  assert.equal(verdict(pr({ base: { ref: 'main', repo: { default_branch: 'main' } } }), held), 'ready');
+  const { api, calls } = fakeApi([pr(stacked)]);
+  const stackedMerge = await merge(api, { repo: 'CasHil/cashil.dev', number: 7, sha: 'abcdef1234' }, clips(held));
+  assert.deepEqual(stackedMerge, { ok: false, message: '#7 sits on chore/below, not main. Merge the PR below it first.' });
+  assert.ok(!calls.some((c) => c.startsWith('PUT')));
 });

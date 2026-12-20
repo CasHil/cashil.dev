@@ -1,4 +1,4 @@
-import { cards } from '../../lib/card.ts';
+import { loadCards } from '../actions.ts';
 
 const FALLBACK = 'A PR is ready to review.';
 
@@ -10,11 +10,8 @@ function serviceWorker(scope: typeof self): ServiceWorkerGlobalScope {
 const sw = serviceWorker(self);
 
 async function message(): Promise<string> {
-  const response = await fetch('/api/prs').catch(() => null);
-  if (!response?.ok) return FALLBACK;
-  const parsed = cards.safeParse(await response.json().catch(() => null));
-  if (!parsed.success) return FALLBACK;
-  const ready = parsed.data.filter((pr) => pr.state === 'ready');
+  const { cards } = await loadCards((url, init) => fetch(url, init));
+  const ready = (cards ?? []).filter((pr) => pr.state === 'ready');
   const [only] = ready;
   if (only && ready.length === 1) return `${only.repo.split('/')[1]} #${only.number}: ${only.title}`;
   return ready.length > 1 ? `${ready.length} PRs are ready to review.` : FALLBACK;
