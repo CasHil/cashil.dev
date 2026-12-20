@@ -550,3 +550,28 @@ await test('the notification prompt can never hold the feed back', async () => {
   assert.equal(await within(Promise.reject(new Error('denied')), 10), null);
   assert.equal(await within(Promise.resolve('ask'), 10), 'ask');
 });
+
+const publicFile = (name) => fs.readFileSync(new URL(`./public/${name}`, import.meta.url), 'utf8');
+const IMPORT = /import \{([^}]+)\} from '\.\/([\w-]+\.js)(\?v=\w+)?'/g;
+
+await test('the app\'s files are served no-cache, so a phone never pairs a new app.js with an old helper', () => {
+  assert.match(publicFile('_headers'), /^\/\*\n\s+Cache-Control: no-cache$/m);
+});
+
+await test('every name app.js imports is exported by that file, under one version shared with index.html', async () => {
+  const app = publicFile('app.js');
+  const versions = new Set([...app.matchAll(IMPORT)].map((m) => m[3]));
+  versions.add(/src="\/app\.js(\?v=\w+)?"/.exec(publicFile('index.html'))?.[1]);
+  assert.equal(versions.size, 1);
+  for (const [, names, file] of app.matchAll(IMPORT)) {
+    const module = await import(`./public/${file}`);
+    for (const name of names.split(',').map((n) => n.trim())) assert.ok(name in module, `${file} does not export ${name}`);
+  }
+});
+
+await test('a page that never starts says why instead of loading forever', () => {
+  const html = publicFile('index.html');
+  assert.match(html, /The app did not start: \$\{window\.bootError/);
+  assert.match(html, /onerror="window\.bootError/);
+  assert.match(publicFile('app.js'), /^document\.documentElement\.dataset\.started = 'yes';$/m);
+});
