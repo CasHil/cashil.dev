@@ -14,7 +14,7 @@ import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { kvStore, withPushBinding } from './lib/kv.js';
 import { announce, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.js';
-import { card, cardFor, checksFailed, feed, github, openPrs, merge, refusal, sendBack, summary, verdict } from './lib/feed.js';
+import { card, cardFor, checksFailed, feed, github, longSummary, openPrs, merge, refusal, sendBack, summary, verdict } from './lib/feed.js';
 
 const TEAM = 'cashil';
 const AUD = 'aud-123';
@@ -574,4 +574,13 @@ await test('a page that never starts says why instead of loading forever', () =>
   assert.match(html, /The app did not start: \$\{window\.bootError/);
   assert.match(html, /onerror="window\.bootError/);
   assert.match(publicFile('app.js'), /^document\.documentElement\.dataset\.started = 'yes';$/m);
+});
+
+await test('a summary over 50 words fails the card and says why, so a PR stays small enough to read at a glance', () => {
+  const long = `## Summary\n\n<!-- a hint that does not count -->\n${'word '.repeat(51)}\n\n## Criteria\n\n${'x '.repeat(300)}`;
+  assert.match(longSummary(long), /^The summary is 51 words\. Keep it to 50/);
+  assert.equal(longSummary(`## Summary\n\n${'word '.repeat(50)}`), null);
+  assert.equal(verdict(pr({ body: long }), held), 'failing');
+  assert.equal(verdict(pr(), held), 'ready');
+  assert.deepEqual(card('CasHil/home', pr({ body: long }), null).problems, [longSummary(long)]);
 });

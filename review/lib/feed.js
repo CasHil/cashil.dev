@@ -15,10 +15,20 @@ function previewOf(pr) {
   return `https://pr-${pr.number}.casperhildebrand.pages.dev`;
 }
 
-export function summary(body) {
+const SUMMARY_WORDS = 50;
+
+function summarySection(body) {
   const match = /^## Summary\s*\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(body ?? '');
-  const text = (match?.[1] ?? '').replace(/<!--[\s\S]*?-->/g, '').trim();
-  return text.split(/\n\s*\n/)[0]?.trim() ?? '';
+  return (match?.[1] ?? '').replace(/<!--[\s\S]*?-->/g, '').trim();
+}
+
+export function summary(body) {
+  return summarySection(body).split(/\n\s*\n/)[0]?.trim() ?? '';
+}
+
+export function longSummary(body) {
+  const words = summarySection(body).split(/\s+/).filter((w) => /\w/.test(w)).length;
+  return words > SUMMARY_WORDS ? `The summary is ${words} words. Keep it to ${SUMMARY_WORDS}: a change that needs more to explain is too big for one PR. Split it, or cut the summary.` : null;
 }
 
 const runFailed = (run) => run.status === 'completed' && FAILED.has(run.conclusion);
@@ -49,7 +59,7 @@ function holds(proof) {
 
 export function verdict(pr, proof, failed = false) {
   if (pr.draft) return 'draft';
-  if (failed) return 'failing';
+  if (failed || longSummary(pr.body)) return 'failing';
   if (!proof) return 'waiting';
   if (!holds(proof)) return 'failing';
   if (pr.mergeable_state === 'clean') return 'ready';
@@ -74,7 +84,7 @@ export function card(repo, pr, proof, shots = []) {
     preview: repo === SITE ? previewOf(pr) : null,
     summary: summary(pr.body),
     none: proof?.none ?? null,
-    problems: proof?.problems ?? [],
+    problems: [...(proof?.problems ?? []), ...[longSummary(pr.body)].filter(Boolean)],
     criteria,
     shots,
     state: verdict(pr, proof),
