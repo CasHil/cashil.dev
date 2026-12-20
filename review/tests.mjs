@@ -5,14 +5,15 @@ import { emailList, reviewer } from './lib/access.ts';
 import { gate } from './lib/gate.ts';
 import { changesManifest } from '../scripts/proof-changes.ts';
 import { changedAgain, pixelDiff } from '../scripts/proof-diff.ts';
-import { buildId, isNewBuild } from './public/update.js';
-import { inBackground, keyOf, sendAway } from './public/actions.js';
+import { buildId, isNewBuild } from './site/update.ts';
+import { inBackground, keyOf, sendAway } from './site/actions.ts';
 import fs from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { kvStore, withPushBinding } from './lib/kv.ts';
-import { announce, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.ts';
+import { announce, loadVapidKeys, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.ts';
+import { onRequestPost as decide } from './functions/api/prs/[number].ts';
 import { card, checksFailed, feed, merge, refusal, sendBack, summary, verdict } from './lib/feed.ts';
 
 const TEAM = 'cashil';
@@ -268,7 +269,7 @@ await test('gate: not set up means nobody gets in', async () => {
 const doors = (...files) => execFileSync('node', ['scripts/doors.ts', ...files], { encoding: 'utf8' }).trim();
 
 await test('send back: a fix that touches checks, workflows or the baseline is not pushed', () => {
-  assert.equal(doors('src/App.tsx', 'review/public/app.js'), '');
+  assert.equal(doors('src/App.tsx', 'review/site/app.js'), '');
   assert.equal(doors('src/App.tsx', '.github/workflows/ci.yml', 'lint/baseline.json', 'proof/record.ts'), '.github/workflows/ci.yml\nlint/baseline.json\nproof/record.ts');
 });
 
@@ -284,6 +285,31 @@ await test('push: the VAPID header is an ES256 token the public key verifies', a
   const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, Buffer.from(sig, 'base64url'), new TextEncoder().encode(`${head}.${payload}`));
   assert.equal(ok, true);
   assert.equal(headers.ttl, '86400');
+});
+
+const store = (entries) => ({ get: async (key) => entries[key] ?? null });
+
+await test('notify: VAPID keys load only when both halves are stored', async () => {
+  const fresh = await newVapidKeys();
+  const both = { 'vapid:public': fresh.publicKey, 'vapid:private': JSON.stringify(fresh.privateJwk) };
+  const loaded = await loadVapidKeys(store(both));
+  assert.equal(loaded.publicKey, fresh.publicKey);
+  await vapidHeaders('https://push.example/1', loaded);
+  await assert.rejects(loadVapidKeys(store({ 'vapid:private': both['vapid:private'] })), /No VAPID keys yet/);
+  await assert.rejects(loadVapidKeys(store({ 'vapid:public': fresh.publicKey })), /No VAPID keys yet/);
+});
+
+const decision = (payload) => decide({ request: req('/api/prs/7', { method: 'POST', body: payload }), env: {}, params: { number: '7' }, next: async () => new Response() });
+
+await test('a merge or send back without a repo is a bad request', async () => {
+  for (const payload of ['{}', 'not json', JSON.stringify({ action: 'merge' })]) {
+    const answer = await decision(payload);
+    assert.equal(answer.status, 400);
+    assert.equal((await answer.json()).ok, false);
+  }
+  const outside = await decision(JSON.stringify({ action: 'merge', repo: 'someone/else' }));
+  assert.equal(outside.status, 409);
+  assert.match((await outside.json()).message, /Not one of CasHil's repos/);
 });
 
 await test('push: only https subscriptions are stored, under a stable key', async () => {

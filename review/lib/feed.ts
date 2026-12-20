@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Card, Shot, State } from './card.ts';
 import type { Fetcher } from './gate.ts';
 
 const SITE = 'CasHil/cashil.dev';
@@ -42,8 +43,6 @@ const search = z.object({ items: z.array(z.object({ number: z.number(), reposito
 const changes = z.array(z.object({ page: z.string(), variant: z.string(), before: z.string().nullish(), after: z.string() }));
 const message = z.object({ message: z.string() });
 
-export type State = 'draft' | 'ready' | 'waiting' | 'failing';
-
 export interface Answer {
   ok: boolean;
   status: number;
@@ -52,28 +51,6 @@ export interface Answer {
 }
 
 export type Api = (repo: string, path: string, init?: RequestInit) => Promise<Answer>;
-
-interface Shot {
-  page: string;
-  variant: string;
-  before: string | null;
-  after: string;
-}
-
-export interface Card {
-  repo: string;
-  number: number;
-  title: string;
-  sha: string;
-  url: string;
-  preview: string | null;
-  summary: string;
-  none: string | null;
-  problems: string[];
-  criteria: { n: number | undefined; title: string | undefined; ok: boolean; error: string | null; phone: boolean; clip: string | null }[];
-  shots: Shot[];
-  state: State;
-}
 
 export interface Outcome {
   ok: boolean;
