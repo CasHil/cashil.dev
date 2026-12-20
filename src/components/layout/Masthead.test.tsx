@@ -100,6 +100,12 @@ test("the menu keeps three kinds apart: this site's pages in the nav, other site
   expect([...settings.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Nederlands", "Dark theme"]);
   expect(settings.querySelectorAll("a")).toHaveLength(0);
   expect(container.querySelectorAll("#site-menu section")).toHaveLength(2);
+  for (const group of [otherSites, settings]) {
+    expect(group.className).toContain("md:contents");
+    expect(group.className).toContain("max-md:border-t");
+    expect(group.querySelector("p")?.className).toContain("md:hidden");
+  }
+  expect(settings.className).toContain("max-md:pb-1");
 });
 
 test("the current page is marked by weight and a quiet fill, with aria-current, and no decorative dot", () => {
