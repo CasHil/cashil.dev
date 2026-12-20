@@ -1,4 +1,4 @@
-import { ProjectsTranslations } from "../../types";
+import type { ProjectsTranslations } from "../../types";
 
 export const enProjects: ProjectsTranslations = {
   title: "Projects",
