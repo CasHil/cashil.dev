@@ -1,9 +1,15 @@
 const FALLBACK = 'A PR is ready to review.';
 
+async function readyCards() {
+  const list = await fetch('/api/prs');
+  if (!list.ok) return [];
+  const cards = await Promise.all((await list.json()).map(({ repo, number }) =>
+    fetch(`/api/prs/${number}?repo=${encodeURIComponent(repo)}`).then((r) => (r.ok ? r.json() : null), () => null)));
+  return cards.filter((pr) => pr?.state === 'ready');
+}
+
 async function message() {
-  const response = await fetch('/api/prs').catch(() => null);
-  if (!response?.ok) return FALLBACK;
-  const ready = (await response.json()).filter((pr) => pr.state === 'ready');
+  const ready = await readyCards().catch(() => []);
   if (ready.length === 1) return `${ready[0].repo.split('/')[1]} #${ready[0].number}: ${ready[0].title}`;
   return ready.length > 1 ? `${ready.length} PRs are ready to review.` : FALLBACK;
 }
