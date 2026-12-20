@@ -12,7 +12,8 @@ import os from 'node:os';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { kvStore, withPushBinding } from './lib/kv.ts';
-import { announce, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.ts';
+import { announce, loadVapidKeys, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.ts';
+import { onRequestPost as decide } from './functions/api/prs/[number].ts';
 import { card, checksFailed, feed, merge, refusal, sendBack, summary, verdict } from './lib/feed.ts';
 
 const TEAM = 'cashil';
@@ -172,6 +173,14 @@ await test('cards show the before/after pairs only when the preview is this comm
   assert.deepEqual((await feed(api, preview({})))[0].shots, []);
 });
 
+const broken = async (url) => (url.endsWith('/results.json') ? Response.json({ criteria: 'nope' }) : new Response(null, { status: 404 }));
+
+await test('a malformed proof file or PR leaves the rest of the feed standing', async () => {
+  assert.deepEqual((await feed(fakeApi([pr()]).api, broken)).map((c) => c.state), ['waiting']);
+  const odd = fakeApi([pr({ number: 1 }), { number: 2 }]);
+  assert.deepEqual((await feed(odd.api, clips(held))).map((c) => c.number), [1]);
+});
+
 await test('home PRs have no clips and are ready when GitHub says clean', async () => {
   const home = pr({ number: 9, head: { sha: 'h', ref: 'kb/x', repo: { full_name: 'CasHil/home' } } });
   const { api, calls } = fakeApi([], [home]);
@@ -276,6 +285,31 @@ await test('push: the VAPID header is an ES256 token the public key verifies', a
   const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, Buffer.from(sig, 'base64url'), new TextEncoder().encode(`${head}.${payload}`));
   assert.equal(ok, true);
   assert.equal(headers.ttl, '86400');
+});
+
+const store = (entries) => ({ get: async (key) => entries[key] ?? null });
+
+await test('notify: VAPID keys load only when both halves are stored', async () => {
+  const fresh = await newVapidKeys();
+  const both = { 'vapid:public': fresh.publicKey, 'vapid:private': JSON.stringify(fresh.privateJwk) };
+  const loaded = await loadVapidKeys(store(both));
+  assert.equal(loaded.publicKey, fresh.publicKey);
+  await vapidHeaders('https://push.example/1', loaded);
+  await assert.rejects(loadVapidKeys(store({ 'vapid:private': both['vapid:private'] })), /No VAPID keys yet/);
+  await assert.rejects(loadVapidKeys(store({ 'vapid:public': fresh.publicKey })), /No VAPID keys yet/);
+});
+
+const decision = (payload) => decide({ request: req('/api/prs/7', { method: 'POST', body: payload }), env: {}, params: { number: '7' }, next: async () => new Response() });
+
+await test('a merge or send back without a repo is a bad request', async () => {
+  for (const payload of ['{}', 'not json', JSON.stringify({ action: 'merge' })]) {
+    const answer = await decision(payload);
+    assert.equal(answer.status, 400);
+    assert.equal((await answer.json()).ok, false);
+  }
+  const outside = await decision(JSON.stringify({ action: 'merge', repo: 'someone/else' }));
+  assert.equal(outside.status, 409);
+  assert.match((await outside.json()).message, /Not one of CasHil's repos/);
 });
 
 await test('push: only https subscriptions are stored, under a stable key', async () => {

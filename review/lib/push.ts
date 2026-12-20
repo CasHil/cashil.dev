@@ -39,6 +39,14 @@ export async function newVapidKeys(): Promise<VapidKeys> {
   };
 }
 
+const privateKey = z.object({ kty: z.string(), crv: z.string(), x: z.string(), y: z.string(), d: z.string() });
+
+export async function loadVapidKeys(kv: Pick<Store, 'get'>): Promise<VapidKeys> {
+  const [publicKey, secret] = await Promise.all([kv.get('vapid:public'), kv.get('vapid:private')]);
+  if (!publicKey || !secret) throw new Error('No VAPID keys yet: run the Review site workflow first.');
+  return { publicKey, privateJwk: privateKey.parse(JSON.parse(secret)) };
+}
+
 export async function vapidHeaders(endpoint: string, { publicKey, privateJwk }: VapidKeys, now = Date.now()): Promise<Record<string, string>> {
   const claims = { aud: new URL(endpoint).origin, exp: Math.floor(now / 1000) + DAY / 2, sub: SUBJECT };
   const unsigned = `${text({ typ: 'JWT', alg: 'ES256' })}.${text(claims)}`;
