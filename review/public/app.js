@@ -1,5 +1,5 @@
-import { inBackground, keyOf, loadCards, within, sendAway } from './actions.js?v=2';
-import { buildId, isNewBuild } from './update.js?v=2';
+import { inBackground, keyOf, loadCards, within, sendAway } from './actions.js?v=4';
+import { buildId, isNewBuild } from './update.js?v=4';
 
 document.documentElement.dataset.started = 'yes';
 
@@ -128,7 +128,7 @@ function card(pr, index, total) {
         el('div', { className: 'meta' }, [repo, el('span', { className: 'count', textContent: `${index + 1} of ${total}` }), ...preview]),
       ]),
       el('div', { className: 'heading' }, [
-        el('p', { className: 'status', textContent: STATUS[pr.state] ?? pr.state }),
+        el('p', { className: 'status', textContent: `${STATUS[pr.state] ?? pr.state}${pr.stack ? `, ${pr.stack.at} of ${pr.stack.of} in a stack` : ''}` }),
         el('h1', { textContent: pr.title }),
         el('p', { className: 'summary', textContent: pr.summary, hidden: !pr.summary || pr.summary === pr.title }),
       ]),

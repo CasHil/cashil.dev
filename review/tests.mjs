@@ -6,7 +6,7 @@ import { gate } from './lib/gate.js';
 import { changesManifest } from '../scripts/proof-changes.mjs';
 import { changedAgain, pixelDiff } from '../scripts/proof-diff.mjs';
 import { buildId, isNewBuild } from './public/update.js';
-import { inBackground, keyOf, loadCards, sendAway, within } from './public/actions.js';
+import { inBackground, inStackOrder, keyOf, loadCards, sendAway, within } from './public/actions.js';
 import { onRequestGet as cardRoute } from './functions/api/prs/[number].js';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -76,6 +76,7 @@ const pr = (extra = {}) => ({
   mergeable_state: 'clean',
   html_url: 'https://github.com/CasHil/cashil.dev/pull/7',
   head: { sha: 'abcdef1234', ref: 'feat/copy', repo: { full_name: 'CasHil/cashil.dev' } },
+  base: { ref: 'main' },
   ...extra,
 });
 const held = { problems: [], none: null, criteria: [{ n: 1, title: 'Copied', ok: true, clip: '1.gif', options: { phone: true } }] };
@@ -574,4 +575,14 @@ await test('a page that never starts says why instead of loading forever', () =>
   assert.match(html, /The app did not start: \$\{window\.bootError/);
   assert.match(html, /onerror="window\.bootError/);
   assert.match(publicFile('app.js'), /^document\.documentElement\.dataset\.started = 'yes';$/m);
+});
+
+const stacked = (number, head, base, state = 'waiting') => ({ repo: 'CasHil/cashil.dev', number, head, base, state });
+
+await test('a stack shows bottom first, together, where its first card would be, each marked with its place', () => {
+  const cards = [stacked(9, 'top', 'mid'), stacked(5, 'solo', 'main'), stacked(7, 'mid', 'low'), stacked(6, 'low', 'main', 'ready'), stacked(3, 'other', 'main', 'failing')];
+  const ordered = inStackOrder(cards);
+  assert.deepEqual(ordered.map((c) => c.number), [6, 7, 9, 5, 3]);
+  assert.deepEqual(ordered.map((c) => c.stack ?? null), [{ at: 1, of: 3 }, { at: 2, of: 3 }, { at: 3, of: 3 }, null, null]);
+  assert.deepEqual(inStackOrder([stacked(1, 'a', 'b'), stacked(2, 'b', 'a')]).map((c) => c.number).toSorted(), [1, 2]);
 });
