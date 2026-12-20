@@ -317,17 +317,19 @@ await test('notify: VAPID keys load only when both halves are stored', async () 
   await assert.rejects(loadVapidKeys(store({ 'vapid:public': fresh.publicKey })), /No VAPID keys yet/);
 });
 
+const outcomeOf = async (response: Response): Promise<Outcome> => z.object({ ok: z.boolean(), message: z.string() }).parse(await response.json());
+
 const decision = (payload: string): Promise<Response> => decide({ request: req('/api/prs/7', { method: 'POST', body: payload }), env: {}, params: { number: '7' }, next: async () => new Response() });
 
 await test('a merge or send back without a repo is a bad request', async () => {
   for (const payload of ['{}', 'not json', JSON.stringify({ action: 'merge' })]) {
     const answer = await decision(payload);
     assert.equal(answer.status, 400);
-    assert.equal((await answer.json()).ok, false);
+    assert.equal((await outcomeOf(answer)).ok, false);
   }
   const outside = await decision(JSON.stringify({ action: 'merge', repo: 'someone/else' }));
   assert.equal(outside.status, 409);
-  assert.match((await outside.json()).message, /Not one of CasHil's repos/);
+  assert.match((await outcomeOf(outside)).message, /Not one of CasHil's repos/);
 });
 
 await test('push: only https subscriptions are stored, under a stable key', async () => {
