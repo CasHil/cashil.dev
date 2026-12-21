@@ -29,6 +29,11 @@ export const enIntro: IntroTranslations = {
       text: "Five famous fractals to build, zoom into and play with, each with its recipe, maths and history.",
       button: "Explore the fractals",
     },
+    olafRs: {
+      title: "olaf-rs",
+      text: "Olaf, Joren Six's audio fingerprinting tool, rewritten in Rust. Try it in your browser: it names a recording from a few seconds of sound.",
+      button: "Try the demo",
+    },
   },
   projectsLink: "All my projects",
   workHeading: "The short version",

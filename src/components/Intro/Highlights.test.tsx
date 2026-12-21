@@ -15,7 +15,7 @@ function figureClasses() {
 }
 
 test("each highlight figure has a cream picture for light and a navy one for dark", () => {
-  const [blog, lessons, fractals] = figureClasses();
+  const [blog, lessons, olaf, fractals] = figureClasses();
   expect(blog).toEqual([
     "swap-picture",
     "bg-[url(/images/highlights/blog-visual.webp)]",
@@ -33,8 +33,32 @@ test("each highlight figure has a cream picture for light and a navy one for dar
     ]),
   );
   expect(fractals).toEqual(
-    expect.arrayContaining(["swap-picture-later", "bg-[url(/images/highlights/fractals-visual.webp)]"]),
+    expect.arrayContaining(["swap-picture-latest", "bg-[url(/images/highlights/fractals-visual.webp)]"]),
   );
+  expect(olaf).toEqual(expect.arrayContaining(["swap-picture-later", "bg-[url(/images/highlights/olaf-visual.webp)]"]));
+});
+
+test("the olaf-rs highlight leaves for its demo at olaf.cashil.dev, in English", () => {
+  localStorage.setItem("lang", "nl");
+  render(
+    <LanguageProvider>
+      <Highlights />
+    </LanguageProvider>,
+  );
+  const link = screen.getByRole("link", { name: /Probeer de demo/ });
+  expect(link).toHaveAttribute("href", "https://olaf.cashil.dev");
+  expect(link).toHaveAttribute("hreflang", "en");
+  expect(screen.getByRole("heading", { name: "olaf-rs" })).toBeInTheDocument();
+  localStorage.removeItem("lang");
+});
+
+test("the highlights sit two by two from 640px", () => {
+  const { container } = render(
+    <LanguageProvider>
+      <Highlights />
+    </LanguageProvider>,
+  );
+  expect(container.querySelector(".grid")?.className).toBe("grid gap-10 sm:grid-cols-2 sm:gap-8");
 });
 
 test("the Fractal Drawer highlight leaves for fractals.cashil.dev, in English", () => {
@@ -51,6 +75,7 @@ test("the Fractal Drawer highlight leaves for fractals.cashil.dev, in English", 
   expect([...document.querySelectorAll("img")].map((img) => img.getAttribute("src"))).toEqual([
     "/images/highlights/blog-slide.webp",
     "/images/highlights/lessons-slide.webp",
+    "/images/highlights/olaf-slide.webp",
     "/images/highlights/fractals-slide.webp",
   ]);
   localStorage.removeItem("lang");
@@ -60,8 +85,25 @@ test("every highlight picture exists in public/", () => {
   const urls = figureClasses()
     .flat()
     .flatMap((name) => /url\((.+)\)/.exec(name)?.slice(1) ?? []);
-  expect(urls).toHaveLength(5);
+  expect(urls).toHaveLength(6);
   for (const url of urls) {
     expect(existsSync(`public${url}`)).toBe(true);
   }
+});
+
+test("the olaf-rs highlight has its own title, line and button in both languages, and leaves for the demo", async () => {
+  vi.resetModules();
+  const { translations } = await import("../../i18n/translations");
+  const { OLAF_URL } = await import("../common/links");
+  expect(OLAF_URL).toBe("https://olaf.cashil.dev");
+  expect(translations.en.intro.highlights.olafRs).toEqual({
+    title: "olaf-rs",
+    text: "Olaf, Joren Six's audio fingerprinting tool, rewritten in Rust. Try it in your browser: it names a recording from a few seconds of sound.",
+    button: "Try the demo",
+  });
+  expect(translations.nl.intro.highlights.olafRs).toEqual({
+    title: "olaf-rs",
+    text: "Olaf, de tool van Joren Six die audio herkent, herschreven in Rust. Probeer hem in je browser: hij herkent een opname aan een paar seconden geluid.",
+    button: "Probeer de demo",
+  });
 });

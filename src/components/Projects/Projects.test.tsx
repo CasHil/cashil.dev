@@ -14,7 +14,7 @@ function project(name: string) {
   return within(row);
 }
 
-test("the projects page lists the home page's three first, in their own words, then the rest", () => {
+test("the projects page lists the home page's four first, in their own words, then the rest", () => {
   localStorage.setItem("lang", "en");
   render(
     <LanguageProvider>
@@ -22,9 +22,10 @@ test("the projects page lists the home page's three first, in their own words, t
     </LanguageProvider>,
   );
   const names = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-  expect(names.slice(0, 4)).toEqual([
+  expect(names.slice(0, 5)).toEqual([
     t.intro.highlights.blog.title,
     t.intro.highlights.lessons.title,
+    t.intro.highlights.olafRs.title,
     t.intro.highlights.fractals.title,
     t.projects.items.chords.name,
   ]);
@@ -44,15 +45,16 @@ test("each project links to its site, its code, or both", () => {
   expect(chords.queryByRole("link", { name: "See the code" })).toBeNull();
 
   const olaf = project("olaf-rs");
+  expect(olaf.getByRole("link", { name: "Visit the site" })).toHaveAttribute("href", "https://olaf.cashil.dev");
   expect(olaf.getByRole("link", { name: "See the code" })).toHaveAttribute("href", "https://github.com/CasHil/olaf-rs");
-  expect(olaf.queryByRole("link", { name: "Visit the site" })).toBeNull();
 
-  expect(screen.getAllByRole("link").map((a) => a.getAttribute("href")).slice(0, 9)).toEqual([
+  expect(screen.getAllByRole("link").map((a) => a.getAttribute("href")).slice(0, 10)).toEqual([
     "https://blog.cashil.dev",
     "https://informatica.cashil.dev",
+    "https://olaf.cashil.dev",
+    "https://github.com/CasHil/olaf-rs",
     "https://fractals.cashil.dev",
     "https://chords.cashil.dev",
-    "https://github.com/CasHil/olaf-rs",
     "https://github.com/CasHil/cashil.dev",
     "https://github.com/CasHil/slidev-brand",
     "https://cashil.github.io/digitale_escaperoom_binaire_getallen",

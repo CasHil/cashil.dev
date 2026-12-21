@@ -10,10 +10,6 @@ export const nlProjects: ProjectsTranslations = {
       name: "Gitaarakkoorden",
       text: "Elke manier om een akkoord te spelen, op een gitaar met elk aantal snaren en elke stemming.",
     },
-    olafRs: {
-      name: "olaf-rs",
-      text: "Olaf, de tool van Joren Six die audio herkent, herschreven in Rust. Hij geeft precies dezelfde bytes als het origineel in C.",
-    },
     cashilDev: {
       name: "cashil.dev",
       text: "Deze site, in het Engels en Nederlands. Tests houden de tekst binnen woordlimieten en het CV als pdf wordt eruit gebouwd.",
