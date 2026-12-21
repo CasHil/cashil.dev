@@ -1,0 +1,69 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { budgetForRun, currentCycle, nextCycleStart, pickRepo, record, spent, type Ledger } from './pacer.ts';
+import { outcomeOf } from './result.ts';
+
+const start = '2026-12-01T00:00:00.000Z';
+const empty: Ledger = { cycleStart: start, exhausted: false, runs: [] };
+const run = (repo: string, at: string, costUsd = 1) => ({ repo, at, costUsd, outcome: 'success' });
+
+void test('a cycle lasts one calendar month', () => {
+  assert.equal(nextCycleStart(start).toISOString(), '2027-01-01T00:00:00.000Z');
+});
+
+void test('a new ledger starts its cycle at the given start', () => {
+  assert.deepEqual(currentCycle(undefined, new Date('2026-12-05T00:00:00Z'), start), empty);
+});
+
+void test('a ledger from an earlier cycle starts over at the latest cycle start', () => {
+  const old: Ledger = { cycleStart: '2026-10-01T00:00:00.000Z', exhausted: true, runs: [run('a', '2026-10-02T00:00:00Z')] };
+  assert.deepEqual(currentCycle(old, new Date('2026-12-05T00:00:00Z'), start), empty);
+});
+
+void test('the credit left is spread over the runs left in the cycle', () => {
+  const ledger = { ...empty, runs: [run('a', '2026-12-02T00:00:00Z', 40)] };
+  assert.equal(spent(ledger), 40);
+  assert.equal(budgetForRun(ledger, new Date('2026-12-16T00:00:00Z')), 0.94);
+});
+
+void test('one run never gets more than the per-run cap', () => {
+  assert.equal(budgetForRun(empty, new Date('2026-12-31T20:00:00Z')), 5);
+});
+
+void test('no run when the credit is used up', () => {
+  assert.equal(budgetForRun({ ...empty, runs: [run('a', '2026-12-02T00:00:00Z', 100)] }, new Date('2026-12-17T00:00:00Z')), 0);
+});
+
+void test('picks the repo tried longest ago, skipping busy ones and those tried in the last day', () => {
+  const ledger = { ...empty, runs: [run('a', '2026-12-03T00:00:00Z'), run('b', '2026-12-02T00:00:00Z'), run('c', '2026-12-04T12:00:00Z')] };
+  const now = new Date('2026-12-05T00:00:00Z');
+  assert.equal(pickRepo(['a', 'b', 'c', 'd'], ledger, new Set(['d']), now), 'b');
+  assert.equal(pickRepo(['a', 'b', 'c', 'd'], ledger, new Set(['b', 'd']), now), 'a');
+  assert.equal(pickRepo(['c'], ledger, new Set(), now), undefined);
+});
+
+void test('a run after the credit ran out starts a new cycle', () => {
+  const dry = record(empty, run('a', '2026-12-20T00:00:00.000Z', 0), true);
+  assert.equal(dry.exhausted, true);
+  assert.deepEqual(record(dry, run('b', '2026-12-28T00:00:00.000Z'), false), {
+    cycleStart: '2026-12-28T00:00:00.000Z',
+    exhausted: false,
+    runs: [run('b', '2026-12-28T00:00:00.000Z')],
+  });
+});
+
+void test('reads the cost and PR links from the CLI result', () => {
+  const link = 'https://github.com/CasHil/blog/pull/31';
+  const stdout = JSON.stringify({ subtype: 'success', is_error: false, total_cost_usd: 0.71, result: `${link} fixes a dead link. ${link}` });
+  assert.deepEqual(outcomeOf(stdout, 1), { costUsd: 0.71, label: 'success', creditEmpty: false, links: [link] });
+});
+
+void test('counts the whole budget when the CLI gives no result', () => {
+  assert.deepEqual(outcomeOf('', 0.8), { costUsd: 0.8, label: 'no result', creditEmpty: false, links: [] });
+});
+
+void test('spots an empty credit balance', () => {
+  const stdout = JSON.stringify({ subtype: 'success', is_error: true, total_cost_usd: 0, result: 'Credit balance is too low' });
+  assert.deepEqual(outcomeOf(stdout, 1), { costUsd: 0, label: 'credit empty', creditEmpty: true, links: [] });
+  assert.equal(outcomeOf('Credit balance is too low', 1).costUsd, 0);
+});
