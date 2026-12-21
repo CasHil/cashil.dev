@@ -20,7 +20,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && python3 scripts/no_new_js.py"
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && python3 scripts/no_new_js.py --exception \"ask Casper: the file goes in lint/baseline.json (typescript(js-file)), a door he merges.\""
           }
         ]
       }
