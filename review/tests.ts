@@ -1027,6 +1027,7 @@ await test('a new commit starts over with a rerun but keeps the fix count, and a
   assert.equal(beingFixed(failingCard(), { ...old, sha: 'sha7' }), false);
   assert.equal(beingFixed({ ...failingCard(), state: 'ready' }, { sha: 'sha7', since: 0, fixes: 1, gaveUp: false }), false);
   assert.equal(logTail('2026-12-21T14:21:32.46Z a\n2026-12-21T14:21:33Z b'), 'a\nb');
+});
 
 void test('the PR description check agents run before posting agrees with the feed and the clips job', async () => {
   const { summaryWords, criteriaProblems } = await import('../.github/scripts/pr-body.ts');
