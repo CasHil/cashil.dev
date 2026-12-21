@@ -125,7 +125,7 @@ async function stillFailing(group: Run[], jobsOf: JobsOf): Promise<boolean> {
   if (!group.some(runFailed)) return false;
   const latest = new Map<string, string>();
   for (const jobs of await Promise.all(group.map((run) => jobsOf(run.id ?? 0)))) {
-    for (const job of jobs) if (job.conclusion && job.conclusion !== 'skipped') latest.set(job.name, job.conclusion);
+    for (const job of jobs) if (job.conclusion !== 'skipped') latest.set(job.name, job.conclusion ?? 'running');
   }
   return [...latest.values()].some((conclusion) => FAILED.has(conclusion));
 }
@@ -144,13 +144,19 @@ function stackedOn(pr: Pull): string | null {
   return base && main && base !== main ? base : null;
 }
 
-export function verdict(pr: Pull, proof: Proof | null, failed = false): State {
+export function verdict(pr: Pull, proof: Proof | null, failed = false, running = false): State {
   if (pr.draft) return 'draft';
   if (failingNow(pr, failed)) return 'failing';
   if (!proof) return 'waiting';
   if (!holds(proof)) return 'failing';
-  if (pr.mergeable_state === 'clean') return 'ready';
-  return pr.mergeable_state === 'blocked' || pr.mergeable_state === 'unknown' ? 'waiting' : 'failing';
+  return byMergeState(pr.mergeable_state, running);
+}
+
+const WAITING = new Set(['blocked', 'unknown']);
+
+function byMergeState(state: string | undefined, running: boolean): State {
+  if (state === 'clean') return 'ready';
+  return WAITING.has(state ?? '') || (running && state === 'unstable') ? 'waiting' : 'failing';
 }
 
 export function card(repo: string, pr: Pull, proof: Proof | null, shots: Shot[] = []): Card {
@@ -261,10 +267,11 @@ export async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetch
   const files = namesOf(changed);
   const workflowRuns = runs.safeParse(checks.data).data?.workflow_runs;
   const unseen = typeof proof?.none === 'string' && shots?.length === 0;
+  const checkList = checksOf(workflowRuns);
   return {
     ...card(repo, pr, proof, shots ?? []),
-    state: verdict(pr, proof, await checksFailed(workflowRuns, jobsOf)),
-    evidence: { checks: checksOf(workflowRuns), areas: areasOf(changed ?? []) },
+    state: verdict(pr, proof, await checksFailed(workflowRuns, jobsOf), checkList.some((c) => c.state === 'running')),
+    evidence: { checks: checkList, areas: areasOf(changed ?? []) },
     audience: audience({ repo, files, unseen, tightened: await tightened(repo, pr, files, proofFetch) }),
   };
 }

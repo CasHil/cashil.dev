@@ -7,7 +7,7 @@ import { gate } from './lib/gate.ts';
 import { changesManifest } from '../scripts/proof-changes.ts';
 import { changedAgain, pixelDiff } from '../scripts/proof-diff.ts';
 import { buildId, isNewBuild } from './site/update.ts';
-import { inBackground, inStackOrder, keyOf, tapAt, zoomControl, loadCards, sendAway, atMost } from './site/actions.ts';
+import { snapTarget, inBackground, inStackOrder, keyOf, tapAt, zoomControl, loadCards, sendAway, atMost } from './site/actions.ts';
 import fs from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
@@ -109,6 +109,7 @@ await test('verdict: ready only when clean and every criterion holds', () => {
   assert.equal(verdict(pr({ mergeable_state: 'blocked' }), held), 'waiting');
   assert.equal(verdict(pr({ mergeable_state: 'unknown' }), held), 'waiting');
   assert.equal(verdict(pr({ mergeable_state: 'unstable' }), held), 'failing');
+  assert.equal(verdict(pr({ mergeable_state: 'unstable' }), held, false, true), 'waiting');
   assert.equal(verdict(pr(), { ...held, problems: ['no criteria'] }), 'failing');
   assert.equal(verdict(pr(), { ...held, criteria: [{ ok: false }] }), 'failing');
   assert.equal(verdict(pr({ mergeable_state: 'blocked' }), null, true), 'failing');
@@ -213,6 +214,8 @@ await test('a failed job that a later run of the same workflow passed no longer 
   assert.equal(await checksFailed([ciRun(1, 'failure'), ciRun(5, 'success')], jobsOf), true);
   assert.equal(await checksFailed([ciRun(4, 'cancelled'), ciRun(5, 'success')], jobsOf), false);
   assert.equal(await checksFailed([ciRun(2, 'success'), ciRun(4, 'cancelled')], jobsOf), true);
+  const rerun = async (id: number): Promise<Job[]> => (id === 6 ? [{ name: 'check', conclusion: null }] : jobsOf(id));
+  assert.equal(await checksFailed([ciRun(3, 'failure'), runOf(6, 'ci', null, 'in_progress')], rerun), false);
 });
 
 await test('cards show the before/after pairs only when the preview is this commit', async () => {
@@ -656,6 +659,14 @@ await test('the page asks for app.js and style.css by their content, so a phone 
   assert.match(first, /src="\/app\.js\?v=[0-9a-f]{10}"/);
   assert.notEqual(stamp(html, { 'app.js': 'a', 'style.css': 'c' }), first);
   assert.doesNotMatch(siteFile('index.html'), /\?v=/);
+});
+
+await test('the feed settles on the nearest card whenever it stops between two', () => {
+  assert.equal(snapTarget(0, [0, 800, 1600]), null);
+  assert.equal(snapTarget(801, [0, 800, 1600]), null);
+  assert.equal(snapTarget(1000, [0, 800, 1600]), 800);
+  assert.equal(snapTarget(1300, [0, 800, 1600]), 1600);
+  assert.equal(snapTarget(40, []), null);
 });
 
 await test('a page that never starts says why instead of loading forever', () => {
