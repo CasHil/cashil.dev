@@ -151,7 +151,7 @@ test("on a phone the menu sets language and theme with two segmented controls th
   for (const button of [...language.querySelectorAll("button"), ...theme.querySelectorAll("button")]) {
     expect(button.className).toContain("min-h-[48px]");
     expect(button.className).toContain("text-lg");
-    expect(button.className).toContain(button.getAttribute("aria-pressed") === "true" ? "bg-text-primary text-canvas" : "text-text-secondary");
+    expect(button.className).toContain(button.getAttribute("aria-pressed") === "true" ? "bg-accent text-ink-fixed shadow-sm" : "text-text-secondary");
   }
   expect([...language.querySelectorAll("button")].map((b) => b.getAttribute("lang"))).toEqual(["en", "nl"]);
   expect(language.querySelector("legend")).toHaveTextContent("Language");

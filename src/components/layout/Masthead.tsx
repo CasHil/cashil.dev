@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "../../platform/router";
 import { useEscapeKey } from "../../platform/useEscapeKey";
 import { useLanguage } from "../../context/LanguageContext";
@@ -36,6 +36,14 @@ function ThemeIcon({ isDark }: { isDark: boolean }) {
   );
 }
 
+function Flag({ children }: { children: ReactNode }) {
+  return (
+    <span aria-hidden="true" className="text-xl leading-none">
+      {children}
+    </span>
+  );
+}
+
 function groupClasses() {
   return {
     heading: "sr-only",
@@ -60,7 +68,13 @@ function BlogLink() {
   );
 }
 
-function Choice({ label, options }: { label: string; options: { text: string; lang?: string; on: boolean; pick: () => void }[] }) {
+function Choice({
+  label,
+  options,
+}: {
+  label: string;
+  options: { text: string; icon: ReactNode; lang?: string; on: boolean; pick: () => void }[];
+}) {
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0">
       <legend className="mb-2 p-0 text-sm font-semibold text-text-muted">{label}</legend>
@@ -72,8 +86,9 @@ function Choice({ label, options }: { label: string; options: { text: string; la
             lang={o.lang}
             aria-pressed={o.on}
             onClick={o.pick}
-            className={`min-h-[48px] rounded-full text-lg font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand touch-manipulation ${o.on ? "bg-text-primary text-canvas" : "text-text-secondary"}`}
+            className={`inline-flex items-center justify-center gap-2 min-h-[48px] rounded-full text-lg font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand touch-manipulation ${o.on ? "bg-accent text-ink-fixed shadow-sm" : "text-text-secondary"}`}
           >
+            {o.icon}
             {o.text}
           </button>
         ))}
@@ -93,15 +108,15 @@ function PhoneSettings() {
       <Choice
         label={t.nav.language}
         options={[
-          { text: "English", lang: "en", on: language === "en", pick: () => setLanguage("en") },
-          { text: "Nederlands", lang: "nl", on: language === "nl", pick: () => setLanguage("nl") },
+          { text: "English", icon: <Flag>🇬🇧</Flag>, lang: "en", on: language === "en", pick: () => setLanguage("en") },
+          { text: "Nederlands", icon: <Flag>🇳🇱</Flag>, lang: "nl", on: language === "nl", pick: () => setLanguage("nl") },
         ]}
       />
       <Choice
         label={t.nav.theme}
         options={[
-          { text: t.nav.lightShort, on: theme === "light", pick: toTheme("light") },
-          { text: t.nav.darkShort, on: theme === "dark", pick: toTheme("dark") },
+          { text: t.nav.lightShort, icon: <ThemeIcon isDark />, on: theme === "light", pick: toTheme("light") },
+          { text: t.nav.darkShort, icon: <ThemeIcon isDark={false} />, on: theme === "dark", pick: toTheme("dark") },
         ]}
       />
     </div>
