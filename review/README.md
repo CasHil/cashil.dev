@@ -17,10 +17,11 @@ left to send it back with a reason. Only Casper can open it.
   PRs on its branch onto main before deleting it, then merges the approved ones,
   up the stack. An approval only counts for that commit: a new push brings the
   card back. One not ready within ten seconds merges on the next notify run.
-- **Send back** (swipe left) posts the reason as a PR comment, quoted under
-  "Sent back from review". On cashil.dev that comment starts
-  `.github/workflows/send-back.yml`: Claude fixes the PR, pushes as Casper, and the
-  new commit's proof brings the PR back to the feed.
+- **Send back** (swipe left) never puts the reason on a public PR. It goes to
+  `.github/workflows/send-back.yml` as a repository dispatch, masked in the logs:
+  Claude fixes the PR, pushes as Casper, and the new commit's proof brings the PR
+  back to the feed. A private repo gets a "Sent back from review" comment instead,
+  which only Casper can read.
 - Ready PRs come first, then PRs still running checks, then failing ones. Drafts
   are left out.
 - **No review needed** (`lib/audience.ts`): a PR that changes nothing visitors get

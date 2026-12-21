@@ -373,12 +373,16 @@ export async function mergeUnreviewed(api: Api, cards: Card[], fetcher: Fetcher 
   return outcomes;
 }
 
+const repoInfo = z.object({ private: z.boolean() });
+
 export async function sendBack(api: Api, { repo, number, reason }: Target & { reason: string }): Promise<Outcome> {
   const refused = unknownRepo(repo);
   if (refused) return refused;
   const text = reason.trim();
   if (!text) return { ok: false, message: 'Say what needs to change.' };
-  const body = `**Sent back from review**\n\n${text.replace(/^/gm, '> ')}`;
-  const posted = await api(repo, `/issues/${number}/comments`, { method: 'POST', body: JSON.stringify({ body }) });
-  return posted.ok ? { ok: true, message: repo === SITE ? `Sent #${number} back. Claude is on it.` : `Sent #${number} back.` } : refusal(repo, posted);
+  const hidden = repoInfo.safeParse((await api(repo, '')).data).data?.private === true;
+  const sent = hidden
+    ? await api(repo, `/issues/${number}/comments`, { method: 'POST', body: JSON.stringify({ body: `**Sent back from review**\n\n${text.replace(/^/gm, '> ')}` }) })
+    : await api(SITE, '/dispatches', { method: 'POST', body: JSON.stringify({ event_type: 'send-back', client_payload: { repo, number, reason: text } }) });
+  return sent.ok ? { ok: true, message: hidden ? `Sent #${number} back.` : `Sent #${number} back. Claude is on it.` } : refusal(hidden ? repo : SITE, sent);
 }

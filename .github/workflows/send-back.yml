@@ -1,89 +1,98 @@
 name: Send back
 
-# Swiping a PR left on review.cashil.dev posts a "Sent back from review" comment as
-# Casper. Claude picks it up here, fixes the PR on its own branch and pushes, so CI
-# records new proof and the PR comes back to the feed. Commits are authored as
-# Casper (bot_id / bot_name), never as a bot. Runs on Casper's Claude subscription
-# (secret CLAUDE_CODE_OAUTH_TOKEN); without it the job skips.
+# Swiping a PR left on review.cashil.dev sends the reason here as a repository
+# dispatch (client_payload: repo, number, reason), never as a PR comment, so nobody
+# else reads it. The reason is masked before anything can log it and reaches Claude
+# only as a file inside .git, which is never committed. Claude fixes the PR (any of
+# Casper's public repos) on its branch, the last step pushes, and the new proof
+# brings the PR back to the feed. Commits are authored as Casper. Runs on Casper's
+# Claude subscription (CLAUDE_CODE_OAUTH_TOKEN); without it the job skips.
 
 on:
-  issue_comment:
-    types: [created]
+  repository_dispatch:
+    types: [send-back]
 
 concurrency:
-  group: send-back-${{ github.event.issue.number }}
+  group: send-back
   cancel-in-progress: false
 
 jobs:
   fix:
-    if: >-
-      github.event.issue.pull_request &&
-      github.event.comment.user.login == 'CasHil' &&
-      startsWith(github.event.comment.body, '**Sent back from review**')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
-      pull-requests: write
-      issues: write
       id-token: write
     steps:
-      - name: Is the fixer set up?
+      - name: Read the request without logging it
         id: pr
         env:
           TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          PUSH_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
-          GH_TOKEN: ${{ github.token }}
-          NUMBER: ${{ github.event.issue.number }}
+          GH_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
         run: |
-          if [ -z "$TOKEN" ] || [ -z "$PUSH_TOKEN" ]; then
+          while IFS= read -r line; do
+            if [ -n "${line// }" ]; then echo "::add-mask::$line"; fi
+          done < <(jq -r '.client_payload.reason // ""' "$GITHUB_EVENT_PATH")
+          if [ -z "$TOKEN" ] || [ -z "$GH_TOKEN" ]; then
             echo "::notice::Needs CLAUDE_CODE_OAUTH_TOKEN and REVIEW_GITHUB_TOKEN, so nobody fixes sent-back PRs."
             exit 0
           fi
-          gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '"sha=\(.head.sha)\nref=\(.head.ref)\nsame=\(.head.repo.full_name == .base.repo.full_name)"' >> "$GITHUB_OUTPUT"
-          echo "set=true" >> "$GITHUB_OUTPUT"
+          repo=$(jq -r '.client_payload.repo' "$GITHUB_EVENT_PATH")
+          number=$(jq -r '.client_payload.number' "$GITHUB_EVENT_PATH")
+          [[ "$repo" =~ ^CasHil/[A-Za-z0-9._-]+$ && "$number" =~ ^[0-9]+$ ]] || { echo "::error::Not one of Casper's PRs."; exit 1; }
+          gh api "repos/$repo/pulls/$number" --jq '"sha=\(.head.sha)\nref=\(.head.ref)\nsame=\(.head.repo.full_name == .base.repo.full_name)\nopen=\(.state == "open")"' >> "$GITHUB_OUTPUT"
+          { echo "repo=$repo"; echo "number=$number"; echo "set=true"; } >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v7
-        if: steps.pr.outputs.set == 'true' && steps.pr.outputs.same == 'true'
+        if: steps.pr.outputs.set == 'true' && steps.pr.outputs.same == 'true' && steps.pr.outputs.open == 'true'
         with:
+          repository: ${{ steps.pr.outputs.repo }}
+          ref: ${{ steps.pr.outputs.ref }}
+          token: ${{ secrets.REVIEW_GITHUB_TOKEN }}
           fetch-depth: 0
           persist-credentials: false
 
-      # Claude may only read, edit and commit. It can't run code or push: the next
-      # step pushes, and only when no check, workflow or baseline changed.
+      - name: Hand Claude the feedback as a file
+        id: ready
+        if: steps.pr.outputs.set == 'true' && steps.pr.outputs.same == 'true' && steps.pr.outputs.open == 'true'
+        run: |
+          jq -r '.client_payload.reason' "$GITHUB_EVENT_PATH" > .git/send-back-feedback.md
+          echo "go=true" >> "$GITHUB_OUTPUT"
+
+      # Claude may only read, edit and commit. It can't run code, push or comment.
       - uses: anthropics/claude-code-action@v1
-        if: steps.pr.outputs.set == 'true' && steps.pr.outputs.same == 'true'
+        if: steps.ready.outputs.go == 'true'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          trigger_phrase: "**Sent back from review**"
           bot_id: "42659828"
           bot_name: "CasHil"
+          prompt: |
+            Casper sent PR #${{ steps.pr.outputs.number }} of ${{ steps.pr.outputs.repo }} back from his phone review. His feedback is in .git/send-back-feedback.md: read it first.
+            Change the PR so the feedback is met, following the repo's AGENTS.md.
+            Commit on the current branch. Do not push. Commit messages describe the change only: never quote or paraphrase the feedback, no Co-Authored-By, no Claude-Session, no 'Generated with' line, no links.
+            Never touch .github, lint baselines or the checks themselves; such a commit is not pushed.
           claude_args: |
             --max-turns 60
             --allowedTools "Edit,Write,Read,Glob,Grep,Bash(git add:*),Bash(git commit:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*)"
             --disallowedTools "Bash(git push:*)"
-            --append-system-prompt "Casper sent this PR back from his phone review. Change the PR so the quoted feedback is met, following AGENTS.md: update the Criteria in the description when the feedback changes what a visitor should see. Commit on the PR branch; do not push, the workflow pushes after you. Commit messages describe the change only: no Co-Authored-By, no Claude-Session, no 'Generated with' line, no links. Reply in one short comment with what you changed. Never touch .github, lint/baseline.json or the checks themselves (scripts/doors.ts lists them); if the feedback needs that, say so in the comment instead, because such a commit is not pushed."
 
       - uses: actions/setup-node@v7
-        if: steps.pr.outputs.set == 'true' && steps.pr.outputs.same == 'true'
+        if: steps.ready.outputs.go == 'true'
         with:
-          node-version-file: .node-version
+          node-version: 26
 
       - name: Push the fix, unless it touches the checks
-        if: steps.pr.outputs.set == 'true' && steps.pr.outputs.same == 'true'
+        if: steps.ready.outputs.go == 'true'
         env:
           BEFORE: ${{ steps.pr.outputs.sha }}
           REF: ${{ steps.pr.outputs.ref }}
+          REPO: ${{ steps.pr.outputs.repo }}
           PUSH_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
-          GH_TOKEN: ${{ github.token }}
-          NUMBER: ${{ github.event.issue.number }}
         run: |
           if [ "$(git rev-parse HEAD)" = "$BEFORE" ]; then echo "No commit to push."; exit 0; fi
           git merge-base --is-ancestor "$BEFORE" HEAD || { echo "::error::The fix isn't on top of the PR."; exit 1; }
           mapfile -t changed < <(git diff --name-only "$BEFORE" HEAD)
-          doors=$(node scripts/doors.ts "${changed[@]}")
-          if [ -n "$doors" ]; then
-            gh api "repos/$GITHUB_REPOSITORY/issues/$NUMBER/comments" -f body="The fix changed checks or workflows, so it was not pushed: $(echo "$doors" | tr '\n' ' ')"
-            exit 1
-          fi
-          git push "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${REF}"
+          curl -fsSL https://raw.githubusercontent.com/CasHil/cashil.dev/main/scripts/doors.ts -o "$RUNNER_TEMP/doors.ts"
+          doors=$( { node "$RUNNER_TEMP/doors.ts" "${changed[@]}"; printf '%s\n' "${changed[@]}" | grep -E '^\.github/|baseline|merge[-_]gate|(^|/)(lint|hooks?)/|^\.pre-commit' || true; } | sort -u)
+          if [ -n "$doors" ]; then echo "::error::The fix changed checks, so it was not pushed: $doors"; exit 1; fi
+          git push "https://x-access-token:${PUSH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/${REF}"

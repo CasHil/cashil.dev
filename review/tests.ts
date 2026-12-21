@@ -277,13 +277,24 @@ await test('merge merges the seen commit and deletes the branch', async () => {
   assert.deepEqual(calls.slice(1), ['PUT site/pulls/7/merge', 'GET site/pulls?state=open&per_page=100&base=feat%2Fcopy', 'DELETE site/git/refs/heads/feat/copy']);
 });
 
-await test('send back needs a reason and quotes it', async () => {
-  const { api, calls } = fakeApi([]);
-  const target = { repo: 'CasHil/cashil.dev', number: 7 };
+await test('send back never posts the reason on a public PR: it goes to the fixer privately; a private repo gets a comment only its owner can read', async () => {
+  const sent: string[] = [];
+  const api: Api = async (repo, path, init = {}) => {
+    if (path === '') return answer({ private: repo === 'CasHil/home' });
+    sent.push(`${init.method ?? 'GET'} ${repo}${path} ${typeof init.body === 'string' ? init.body : ''}`);
+    return answer({});
+  };
+  const target = { repo: 'CasHil/informatica', number: 7 };
   assert.equal((await sendBack(api, { ...target, reason: '  ' })).ok, false);
-  assert.deepEqual(await sendBack(api, { ...target, reason: 'Make it bigger' }), { ok: true, message: 'Sent #7 back. Claude is on it.' });
+  assert.deepEqual(await sendBack(api, { ...target, reason: ' Make it bigger ' }), { ok: true, message: 'Sent #7 back. Claude is on it.' });
   assert.deepEqual(await sendBack(api, { repo: 'CasHil/home', number: 7, reason: 'x' }), { ok: true, message: 'Sent #7 back.' });
-  assert.deepEqual(calls, ['POST site/issues/7/comments', 'POST home/issues/7/comments']);
+  assert.deepEqual(sent, [
+    'POST CasHil/cashil.dev/dispatches {"event_type":"send-back","client_payload":{"repo":"CasHil/informatica","number":7,"reason":"Make it bigger"}}',
+    'POST CasHil/home/issues/7/comments {"body":"**Sent back from review**\\n\\n> x"}',
+  ]);
+  const unknown: Api = async (_repo, path, init = {}) => (path === '' ? { ok: false, status: 404, data: null, needs: null } : (sent.push(`${init.method ?? 'GET'} ${path}`), answer({})));
+  await sendBack(unknown, { ...target, reason: 'y' });
+  assert.equal(sent.at(-1), 'POST /dispatches');
 });
 
 const env = { ACCESS_TEAM: TEAM, ACCESS_AUD: AUD, REVIEWER_EMAILS: EMAIL };
