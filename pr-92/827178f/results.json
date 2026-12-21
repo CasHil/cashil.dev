@@ -1,0 +1,48 @@
+{
+  "problems": [],
+  "none": null,
+  "criteria": [
+    {
+      "n": 1,
+      "title": "The home page features olaf-rs with its demo",
+      "path": "/",
+      "options": {
+        "phone": true
+      },
+      "steps": [
+        "When scroll to \"Try the demo\"",
+        "Then see \"Try the demo\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "1.gif"
+    },
+    {
+      "n": 2,
+      "title": "The Dutch home page features it too",
+      "path": "/",
+      "options": {
+        "nl": true
+      },
+      "steps": [
+        "When scroll to \"Probeer de demo\"",
+        "Then see \"Probeer de demo\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "2.gif"
+    },
+    {
+      "n": 3,
+      "title": "The projects page lists olaf-rs with its demo",
+      "path": "/projects",
+      "options": {},
+      "steps": [
+        "Then see \"Try it in your browser\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "3.gif"
+    }
+  ]
+}
