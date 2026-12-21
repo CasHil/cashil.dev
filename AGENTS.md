@@ -56,6 +56,7 @@ Assume you see only the files you open, copy the nearest example and take the sh
 | Every page passes axe (WCAG 2.2 AA plus best practices) in both languages, both themes, at desktop and phone width | `scripts/page-check.ts` (`pnpm run check:pages`, last step of `pnpm run check`); each failure links its fix |
 | Performance budgets: the JS and CSS bundles (gzipped) and each page's total transfer stay under `budgets.json` | `scripts/page-check.ts`; the budget may not rise in the PR that needs it (it is a door) |
 | No dependency with a known high or critical vulnerability; packages shipped to visitors use a permissive licence; no strong copyleft (GPL, AGPL, SSPL) anywhere | `scripts/dependency-check.ts` (`pnpm audit` and `pnpm licenses`), in `pnpm run check` |
+| A token shared by several repos (`SHARED` in `scripts/sync-secrets.ts`) is set once, in this repo's secrets; never ask Casper to add it to another repo | `.github/workflows/sync-secrets.yml` copies it daily (and on Run workflow) to every repo of his whose workflows use it |
 | A PR changes at most 400 lines (lockfiles, the lint baseline and images don't count), unless its description has a "Why this can't be split" section | `scripts/pr-size.ts`, the `size` job in `.github/workflows/ci.yml` |
 | No dead links on the built site, internal or external | lychee (`Dead links` step in `.github/workflows/ci.yml`) |
 | CI and local checks are the same | `.github/workflows/ci.yml` runs `pnpm run check` |
