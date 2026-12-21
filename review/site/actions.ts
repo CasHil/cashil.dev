@@ -132,3 +132,8 @@ export async function loadCards(fetcher: Fetch, onProgress: (done: number, total
   const found = loaded.filter((c): c is Card => c !== null);
   return { status: list.status, cards: inStackOrder(found.filter((c) => c.state !== 'draft' && c.audience !== 'auto' && !(c.approved && c.state !== 'failing')).toSorted((a, b) => RANK.indexOf(a.state) - RANK.indexOf(b.state))), missing: loaded.length - found.length };
 }
+
+export function snapTarget(scrollTop: number, tops: number[]): number | null {
+  const nearest = tops.reduce<number | null>((best, top) => (best === null || Math.abs(top - scrollTop) < Math.abs(best - scrollTop) ? top : best), null);
+  return nearest === null || Math.abs(nearest - scrollTop) <= 1 ? null : nearest;
+}

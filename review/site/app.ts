@@ -1,6 +1,6 @@
 import { z } from 'zod/mini';
 import type { Card, State } from '../lib/card.ts';
-import { inBackground, keyOf, tapAt, zoomControl, type Pair, type Side, loadCards, atMost, sendAway, type Outcome, type PrRef } from './actions.ts';
+import { snapTarget, inBackground, keyOf, tapAt, zoomControl, type Pair, type Side, loadCards, atMost, sendAway, type Outcome, type PrRef } from './actions.ts';
 import { buildId, isNewBuild } from './update.ts';
 
 document.documentElement.dataset['started'] = 'yes';
@@ -339,12 +339,22 @@ async function postJson(url: string, body: object): Promise<Outcome> {
 
 const post = (pr: PrRef, body: Body): Promise<Outcome> => postJson(`/api/prs/${pr.number}`, { ...body, repo: pr.repo });
 
+function snapToCard(): void {
+  const tops = [...feedEl.children].flatMap((child) => (child instanceof HTMLElement ? [child.offsetTop] : []));
+  const top = snapTarget(feedEl.scrollTop, tops);
+  if (top !== null) feedEl.scrollTo({ top });
+}
+
+new ResizeObserver(snapToCard).observe(feedEl);
+feedEl.addEventListener('scrollend', snapToCard);
+
 const pending = new Set<string>();
 
 function setAside(node: HTMLElement): () => void {
   const place = { parent: node.parentNode, next: node.nextSibling };
   node.remove();
   emptyCheck();
+  requestAnimationFrame(snapToCard);
   return () => {
     feedEl.querySelector('.empty')?.remove();
     place.parent?.insertBefore(node, place.next?.isConnected ? place.next : null);
