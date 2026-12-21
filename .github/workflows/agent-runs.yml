@@ -1,7 +1,8 @@
 name: Agent runs
 
-# Every 6 hours: one quality run on Sonnet in one of Casper's repos (agents/README.md),
-# billed to the monthly API credit and paced so it lasts the billing cycle. The ledger
+# Every 6 hours: one quality run in one of Casper's repos (agents/README.md), first
+# with Gemini on the Google credit (at most once a day), then with Sonnet on the
+# Anthropic API credit, each paced so its credit lasts the billing cycle. The ledger
 # of what each run cost lives in the Actions cache. Logs show only the repo, the cost
 # and PR links, because this repo is public and the runs also read private repos.
 on:
@@ -21,12 +22,14 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     permissions:
       contents: read
       actions: write
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
       GH_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
       AGENT_REPOS: ${{ vars.AGENT_REPOS }}
       CREDIT_CYCLE_START: ${{ vars.CREDIT_CYCLE_START }}
@@ -46,6 +49,12 @@ jobs:
         if: env.ANTHROPIC_API_KEY != '' && env.GH_TOKEN != ''
         with:
           node-version-file: .node-version
+      - name: Install Gemini CLI
+        if: env.GEMINI_API_KEY != '' && env.GH_TOKEN != ''
+        run: |
+          npm install --global @google/gemini-cli@0.74.1
+          mkdir -p ~/.gemini
+          echo '{"model":{"maxSessionTurns":40},"context":{"fileName":"AGENTS.md"}}' > ~/.gemini/settings.json
       - name: Install zod and Claude Code
         if: env.ANTHROPIC_API_KEY != '' && env.GH_TOKEN != ''
         run: |
@@ -60,9 +69,13 @@ jobs:
           path: agents/.ledger
           key: agent-ledger-${{ github.run_id }}
           restore-keys: agent-ledger-
-      - name: Run
+      - name: Gemini run
+        if: env.GEMINI_API_KEY != '' && env.GH_TOKEN != ''
+        continue-on-error: true
+        run: AGENT=gemini node agents/run.ts
+      - name: Claude run
         if: env.ANTHROPIC_API_KEY != '' && env.GH_TOKEN != ''
-        run: node agents/run.ts
+        run: AGENT=claude node agents/run.ts
       - name: Save ledger
         if: always() && env.ANTHROPIC_API_KEY != '' && env.GH_TOKEN != '' && env.DRY_RUN != 'true'
         uses: actions/cache/save@v6

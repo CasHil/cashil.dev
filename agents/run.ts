@@ -3,13 +3,40 @@ import fs from 'node:fs';
 import os from 'node:os';
 import { dirname, join } from 'node:path';
 import { z } from 'zod';
-import { LedgerSchema, budgetForRun, currentCycle, pickRepo, record, spent, type Ledger } from './pacer.ts';
-import { outcomeOf } from './result.ts';
+import { geminiOutcome } from './gemini.ts';
+import { LedgerSchema, budgetForRun, currentCycle, pickRepo, record, spent, type Ledger, type Plan } from './pacer.ts';
+import { claudeOutcome, type Outcome } from './result.ts';
 
-const MODEL = 'claude-sonnet-5-5';
+interface Agent {
+  plan: Plan;
+  args: (text: string, budget: number) => string[];
+  outcome: (stdout: string, budget: number) => Outcome;
+}
+
+const AGENTS: Record<string, Agent> = {
+  claude: {
+    plan: { monthlyUsd: 100, runsPerDay: 4, maxPerRunUsd: 5, minPerRunUsd: 0.05 },
+    args: (text, budget) => ['-p', text, '--model', 'claude-sonnet-5-5', '--max-budget-usd', String(budget), '--output-format', 'json', '--dangerously-skip-permissions'],
+    outcome: claudeOutcome,
+  },
+  gemini: {
+    plan: { monthlyUsd: 10, runsPerDay: 1, maxPerRunUsd: 1, minPerRunUsd: 0.1 },
+    args: (text) => ['-p', text, '--model', process.env['GEMINI_MODEL'] || 'gemini-3.8-flash', '--output-format', 'json', '--approval-mode', 'yolo'],
+    outcome: geminiOutcome,
+  },
+};
+
+const agentName = process.env['AGENT'] ?? 'claude';
+function chosenAgent(): Agent {
+  const chosen = AGENTS[agentName];
+  if (!chosen) throw new Error(`AGENT must be one of ${Object.keys(AGENTS).join(', ')}`);
+  return chosen;
+}
+
+const agent = chosenAgent();
 const PROCEDURE = { repo: 'CasHil/home', path: 'docs/daily-quality.md' };
 const DEFAULT_REPOS = 'CasHil/cashil.dev CasHil/home CasHil/blog CasHil/informatica CasHil/olaf-rs';
-const ledgerPath = process.env['LEDGER_PATH'] ?? 'agents/.ledger/ledger.json';
+const ledgerPath = process.env['LEDGER_PATH'] ?? `agents/.ledger/${agentName}.json`;
 const repos = (process.env['AGENT_REPOS'] || DEFAULT_REPOS).split(/\s+/).filter(Boolean);
 const token = process.env['GH_TOKEN'] ?? '';
 const dryRun = process.env['DRY_RUN'] === 'true';
@@ -58,8 +85,7 @@ function prompt(repo: string, procedure: string, budget: number): string {
 }
 
 function runAgent(dir: string, text: string, budget: number): string {
-  const args = ['-p', text, '--model', MODEL, '--max-budget-usd', String(budget), '--output-format', 'json', '--dangerously-skip-permissions'];
-  return spawnSync('claude', args, { cwd: dir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }).stdout;
+  return spawnSync(agentName, agent.args(text, budget), { cwd: dir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }).stdout;
 }
 
 function report(line: string): void {
@@ -69,12 +95,12 @@ function report(line: string): void {
 
 const now = new Date();
 const ledger = loadLedger(now);
-const budget = budgetForRun(ledger, now);
+const budget = budgetForRun(ledger, now, agent.plan);
 const repo = budget > 0 ? pickRepo(repos, ledger, await busyRepos(), now) : undefined;
-report(`Cycle since ${ledger.cycleStart.slice(0, 10)}: $${spent(ledger).toFixed(2)} spent, ${ledger.runs.length} runs. This run: $${budget} for ${repo ?? 'nothing'}.`);
+report(`${agentName}: cycle since ${ledger.cycleStart.slice(0, 10)}: $${spent(ledger).toFixed(2)} spent, ${ledger.runs.length} runs. This run: $${budget} for ${repo ?? 'nothing'}.`);
 if (repo && !dryRun) {
   const procedure = await (await github(`/repos/${PROCEDURE.repo}/contents/${PROCEDURE.path}`, 'application/vnd.github.raw+json')).text();
-  const outcome = outcomeOf(runAgent(clone(repo), prompt(repo, procedure, budget), budget), budget);
+  const outcome = agent.outcome(runAgent(clone(repo), prompt(repo, procedure, budget), budget), budget);
   saveLedger(record(ledger, { at: now.toISOString(), repo, costUsd: outcome.costUsd, outcome: outcome.label }, outcome.creditEmpty));
   report(`${repo}: ${outcome.label}, $${outcome.costUsd.toFixed(2)}. ${outcome.links.join(' ')}`);
 } else if (!dryRun) {
