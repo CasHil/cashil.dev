@@ -16,16 +16,15 @@ export const LedgerSchema = z.object({
 type Run = z.infer<typeof RunSchema>;
 export type Ledger = z.infer<typeof LedgerSchema>;
 
-interface Plan {
+export interface Plan {
   monthlyUsd: number;
   runsPerDay: number;
   maxPerRunUsd: number;
   minPerRunUsd: number;
 }
 
-const PLAN: Plan = { monthlyUsd: 100, runsPerDay: 4, maxPerRunUsd: 5, minPerRunUsd: 0.05 };
-
-const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
+const DAY_MS = 24 * HOUR_MS;
 
 export function nextCycleStart(cycleStart: string): Date {
   const start = new Date(cycleStart);
@@ -46,9 +45,14 @@ export function spent(ledger: Ledger): number {
   return ledger.runs.reduce((sum, run) => sum + run.costUsd, 0);
 }
 
-export function budgetForRun(ledger: Ledger, now: Date, plan: Plan = PLAN): number {
+function lastRun(ledger: Ledger): number {
+  return Math.max(0, ...ledger.runs.map((run) => new Date(run.at).getTime()));
+}
+
+export function budgetForRun(ledger: Ledger, now: Date, plan: Plan): number {
+  if (now.getTime() - lastRun(ledger) < DAY_MS / plan.runsPerDay - HOUR_MS) return 0;
   const left = plan.monthlyUsd - spent(ledger);
-  const hoursLeft = (nextCycleStart(ledger.cycleStart).getTime() - now.getTime()) / 3_600_000;
+  const hoursLeft = (nextCycleStart(ledger.cycleStart).getTime() - now.getTime()) / HOUR_MS;
   const runsLeft = Math.max(1, Math.ceil((hoursLeft * plan.runsPerDay) / 24));
   const share = Math.min(plan.maxPerRunUsd, left / runsLeft);
   return share < plan.minPerRunUsd ? 0 : Math.round(share * 100) / 100;

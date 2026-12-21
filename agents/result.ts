@@ -17,6 +17,10 @@ export interface Outcome {
 const PR_LINK = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/g;
 const CREDIT_EMPTY = /credit balance is too low/i;
 
+export function prLinks(text: string): string[] {
+  return [...new Set(text.match(PR_LINK) ?? [])];
+}
+
 function parsed(stdout: string): z.infer<typeof ResultSchema> | undefined {
   try {
     const result = ResultSchema.safeParse(JSON.parse(stdout));
@@ -26,9 +30,9 @@ function parsed(stdout: string): z.infer<typeof ResultSchema> | undefined {
   }
 }
 
-export function outcomeOf(stdout: string, budgetUsd: number): Outcome {
-  const creditEmpty = CREDIT_EMPTY.test(stdout);
+export function claudeOutcome(stdout: string, budgetUsd: number): Outcome {
   const result = parsed(stdout);
+  const creditEmpty = result ? result.is_error && CREDIT_EMPTY.test(result.result ?? '') : CREDIT_EMPTY.test(stdout);
   if (!result) {
     return { costUsd: creditEmpty ? 0 : budgetUsd, label: creditEmpty ? 'credit empty' : 'no result', creditEmpty, links: [] };
   }
@@ -37,6 +41,6 @@ export function outcomeOf(stdout: string, budgetUsd: number): Outcome {
     costUsd: result.total_cost_usd,
     label: creditEmpty ? 'credit empty' : result.subtype,
     creditEmpty,
-    links: [...new Set(text.match(PR_LINK) ?? [])],
+    links: prLinks(text),
   };
 }

@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { geminiOutcome, modelCost } from './gemini.ts';
 import { budgetForRun, currentCycle, nextCycleStart, pickRepo, record, spent, type Ledger } from './pacer.ts';
-import { outcomeOf } from './result.ts';
+import { claudeOutcome } from './result.ts';
 
 const start = '2026-12-01T00:00:00.000Z';
+const plan = { monthlyUsd: 100, runsPerDay: 4, maxPerRunUsd: 5, minPerRunUsd: 0.05 };
 const empty: Ledger = { cycleStart: start, exhausted: false, runs: [] };
 const run = (repo: string, at: string, costUsd = 1) => ({ repo, at, costUsd, outcome: 'success' });
 
@@ -23,15 +25,15 @@ void test('a ledger from an earlier cycle starts over at the latest cycle start'
 void test('the credit left is spread over the runs left in the cycle', () => {
   const ledger = { ...empty, runs: [run('a', '2026-12-02T00:00:00Z', 40)] };
   assert.equal(spent(ledger), 40);
-  assert.equal(budgetForRun(ledger, new Date('2026-12-16T00:00:00Z')), 0.94);
+  assert.equal(budgetForRun(ledger, new Date('2026-12-16T00:00:00Z'), plan), 0.94);
 });
 
 void test('one run never gets more than the per-run cap', () => {
-  assert.equal(budgetForRun(empty, new Date('2026-12-31T20:00:00Z')), 5);
+  assert.equal(budgetForRun(empty, new Date('2026-12-31T20:00:00Z'), plan), 5);
 });
 
 void test('no run when the credit is used up', () => {
-  assert.equal(budgetForRun({ ...empty, runs: [run('a', '2026-12-02T00:00:00Z', 100)] }, new Date('2026-12-17T00:00:00Z')), 0);
+  assert.equal(budgetForRun({ ...empty, runs: [run('a', '2026-12-02T00:00:00Z', 100)] }, new Date('2026-12-17T00:00:00Z'), plan), 0);
 });
 
 void test('picks the repo tried longest ago, skipping busy ones and those tried in the last day', () => {
@@ -55,15 +57,51 @@ void test('a run after the credit ran out starts a new cycle', () => {
 void test('reads the cost and PR links from the CLI result', () => {
   const link = 'https://github.com/CasHil/blog/pull/31';
   const stdout = JSON.stringify({ subtype: 'success', is_error: false, total_cost_usd: 0.71, result: `${link} fixes a dead link. ${link}` });
-  assert.deepEqual(outcomeOf(stdout, 1), { costUsd: 0.71, label: 'success', creditEmpty: false, links: [link] });
+  assert.deepEqual(claudeOutcome(stdout, 1), { costUsd: 0.71, label: 'success', creditEmpty: false, links: [link] });
 });
 
 void test('counts the whole budget when the CLI gives no result', () => {
-  assert.deepEqual(outcomeOf('', 0.8), { costUsd: 0.8, label: 'no result', creditEmpty: false, links: [] });
+  assert.deepEqual(claudeOutcome('', 0.8), { costUsd: 0.8, label: 'no result', creditEmpty: false, links: [] });
 });
 
 void test('spots an empty credit balance', () => {
   const stdout = JSON.stringify({ subtype: 'success', is_error: true, total_cost_usd: 0, result: 'Credit balance is too low' });
-  assert.deepEqual(outcomeOf(stdout, 1), { costUsd: 0, label: 'credit empty', creditEmpty: true, links: [] });
-  assert.equal(outcomeOf('Credit balance is too low', 1).costUsd, 0);
+  assert.deepEqual(claudeOutcome(stdout, 1), { costUsd: 0, label: 'credit empty', creditEmpty: true, links: [] });
+  assert.equal(claudeOutcome('Credit balance is too low', 1).costUsd, 0);
+});
+
+void test('no run sooner than the plan allows after the last one', () => {
+  const ledger = { ...empty, runs: [run('a', '2026-12-10T00:00:00Z', 0)] };
+  const daily = { ...plan, monthlyUsd: 10, runsPerDay: 1 };
+  assert.equal(budgetForRun(ledger, new Date('2026-12-10T20:00:00Z'), daily), 0);
+  assert.equal(budgetForRun(ledger, new Date('2026-12-10T23:30:00Z'), daily), 0.45);
+});
+
+void test('prices Gemini tokens per model, cached input at the cache rate', () => {
+  const tokens = { prompt: 1_000_000, cached: 600_000, candidates: 100_000, thoughts: 100_000 };
+  assert.equal(modelCost('gemini-3.8-flash', tokens), 0.6 + 0.09 + 1.5);
+  assert.equal(modelCost('some-new-model', tokens), 1.6 + 0.24 + 4);
+});
+
+void test('reads the cost and PR links from the Gemini CLI result', () => {
+  const link = 'https://github.com/CasHil/home/pull/400';
+  const tokens = { prompt: 200_000, cached: 0, candidates: 0, thoughts: 0 };
+  const stdout = JSON.stringify({ response: `Opened ${link}`, stats: { models: { 'gemini-3.1-flash-lite': { tokens } } } });
+  assert.deepEqual(geminiOutcome(stdout, 1), { costUsd: 0.05, label: 'success', creditEmpty: false, links: [link] });
+});
+
+void test('spots an empty Gemini balance and counts the budget when there is no result', () => {
+  const stdout = JSON.stringify({ error: { message: 'Request failed with status 402: prepay balance is empty' } });
+  assert.deepEqual(geminiOutcome(stdout, 1), { costUsd: 0, label: 'credit empty', creditEmpty: true, links: [] });
+  assert.deepEqual(geminiOutcome('', 0.4), { costUsd: 0.4, label: 'no result', creditEmpty: false, links: [] });
+});
+
+void test('a PR numbered 402 or a run that mentions the credit is not an empty balance', () => {
+  const link = 'https://github.com/CasHil/home/pull/402';
+  const tokens = { prompt: 200_000, cached: 402, candidates: 0, thoughts: 0 };
+  const gemini = JSON.stringify({ response: `Opened ${link}`, stats: { models: { 'gemini-3.1-flash-lite': { tokens } } } });
+  assert.equal(geminiOutcome(gemini, 1).label, 'success');
+  assert.equal(geminiOutcome(gemini, 1).creditEmpty, false);
+  const claude = JSON.stringify({ subtype: 'success', is_error: false, total_cost_usd: 0.5, result: 'Fixed the "credit balance is too low" message' });
+  assert.deepEqual(claudeOutcome(claude, 1), { costUsd: 0.5, label: 'success', creditEmpty: false, links: [] });
 });
