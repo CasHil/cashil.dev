@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { z } from 'zod';
 import { BASELINE, isDoor } from './doors.ts';
+import { latestRuns } from './check-runs.ts';
 
 const REPO = 'CasHil/cashil.dev';
 
@@ -16,7 +17,7 @@ const pullRequest = z.object({
 });
 type PullRequest = z.infer<typeof pullRequest>;
 const changedFile = z.object({ filename: z.string() });
-const checkRun = z.object({ name: z.string(), status: z.string(), conclusion: z.string().nullable() });
+const checkRun = z.object({ id: z.number(), name: z.string(), status: z.string(), conclusion: z.string().nullable() });
 const combinedStatus = z.object({ statuses: z.array(z.object({ context: z.string(), state: z.string() })).optional() });
 const fileContents = z.object({ content: z.string() });
 const counts = z.record(z.string(), z.number());
@@ -59,7 +60,7 @@ function raisedFindings(repo: string, pr: PullRequest): string[] {
 }
 
 function notGreen(repo: string, sha: string): string[] | null {
-  const runs = pages(`repos/${repo}/commits/${sha}/check-runs`, (data) => z.object({ check_runs: z.array(checkRun) }).parse(data).check_runs);
+  const runs = latestRuns(pages(`repos/${repo}/commits/${sha}/check-runs`, (data) => z.object({ check_runs: z.array(checkRun) }).parse(data).check_runs));
   const statuses = combinedStatus.parse(gh(`repos/${repo}/commits/${sha}/status`)).statuses ?? [];
   if (!runs.length && !statuses.length) return null;
   return [
