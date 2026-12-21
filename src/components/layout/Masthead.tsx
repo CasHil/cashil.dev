@@ -108,8 +108,8 @@ function Choice({ label, icon, options }: { label: string; icon: string; options
   );
 }
 
-const FLAGS = {
-  en: (
+function flagShapes(code: "en" | "nl") {
+  return code === "en" ? (
     <>
       <rect width="28" height="20" fill="#012169" />
       <path d="M0 0L28 20M28 0L0 20" stroke="#fff" strokeWidth="4" />
@@ -117,17 +117,16 @@ const FLAGS = {
       <path d="M14 0V20M0 10H28" stroke="#fff" strokeWidth="7" />
       <path d="M14 0V20M0 10H28" stroke="#C8102E" strokeWidth="4" />
     </>
-  ),
-  nl: (
+  ) : (
     <>
       <rect width="28" height="20" fill="#AE1C28" />
       <rect y="6.67" width="28" height="6.67" fill="#fff" />
       <rect y="13.33" width="28" height="6.67" fill="#21468B" />
     </>
-  ),
-};
+  );
+}
 
-function Flag({ code, on }: { code: keyof typeof FLAGS; on: boolean }) {
+function Flag({ code, on }: { code: "en" | "nl"; on: boolean }) {
   return (
     <svg
       aria-hidden="true"
@@ -135,7 +134,7 @@ function Flag({ code, on }: { code: keyof typeof FLAGS; on: boolean }) {
       data-flag={code}
       className={`h-5 w-7 rounded-[3px] transition-opacity duration-300 ${on ? "opacity-100 ring-2 ring-accent ring-offset-1 ring-offset-transparent" : "opacity-60"}`}
     >
-      {FLAGS[code]}
+      {flagShapes(code)}
     </svg>
   );
 }
