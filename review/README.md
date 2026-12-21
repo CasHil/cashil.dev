@@ -22,6 +22,13 @@ left to send it back with a reason. Only Casper can open it.
   Claude fixes the PR, pushes as Casper, and the new commit's proof brings the PR
   back to the feed. A private repo gets a "Sent back from review" comment instead,
   which only Casper can read.
+- **Failing PRs fix themselves** (`lib/autofix.ts`, every notify run). For each new
+  failing commit the failed jobs are rerun once (flaky runners, mirrors). If it still
+  fails 30 minutes later, the failing log lines go to the send-back fixer as the
+  reason. After two fixer rounds on a PR it gives up and the card shows as failing.
+  While a fix is under way the card stays out of the feed. A private repo's PR goes to
+  that repo's own fixer instead (a `fix-pr` dispatch, home's `.github/workflows/fix-pr.yml`),
+  so its code stays out of this public repo's logs.
 - Ready PRs come first, then PRs still running checks, then failing ones. Drafts
   are left out.
 - **No review needed** (`lib/audience.ts`): a PR that changes nothing visitors get

@@ -13,6 +13,7 @@ export const card = z.object({
   base: z.optional(z.string()),
   onto: z.optional(z.nullable(z.string())),
   approved: z.optional(z.boolean()),
+  fixing: z.optional(z.boolean()),
   url: z.string(),
   preview: z.nullable(z.string()),
   summary: z.string(),
