@@ -45,3 +45,6 @@ screenshots-before-2/
 
 # built from review/site by node review/build.ts
 /review/public/
+
+# agent run ledger (Actions cache)
+/agents/.ledger

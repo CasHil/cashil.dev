@@ -1,0 +1,71 @@
+name: Agent runs
+
+# Every 6 hours: one quality run on Sonnet in one of Casper's repos (agents/README.md),
+# billed to the monthly API credit and paced so it lasts the billing cycle. The ledger
+# of what each run cost lives in the Actions cache. Logs show only the repo, the cost
+# and PR links, because this repo is public and the runs also read private repos.
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only print which repo and budget the next run would get
+        type: boolean
+        default: false
+
+concurrency:
+  group: agent-runs
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: write
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      GH_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
+      AGENT_REPOS: ${{ vars.AGENT_REPOS }}
+      CREDIT_CYCLE_START: ${{ vars.CREDIT_CYCLE_START }}
+      DRY_RUN: ${{ inputs.dry_run || false }}
+    steps:
+      - name: Needs secrets
+        if: env.ANTHROPIC_API_KEY == '' || env.GH_TOKEN == ''
+        run: echo "::warning::Set the ANTHROPIC_API_KEY secret (agents/README.md), then run this workflow again."
+      - uses: actions/checkout@v7
+        if: env.ANTHROPIC_API_KEY != '' && env.GH_TOKEN != ''
+        with:
+          sparse-checkout: |
+            agents
+            .node-version
+            package.json
+      - uses: actions/setup-node@v7
+        if: env.ANTHROPIC_API_KEY != '' && env.GH_TOKEN != ''
+        with:
+          node-version-file: .node-version
+      - name: Install zod and Claude Code
+        if: env.ANTHROPIC_API_KEY != '' && env.GH_TOKEN != ''
+        run: |
+          npm install --prefix agents --no-save --no-package-lock "zod@$(node -p 'require("./package.json").devDependencies.zod')"
+          npm install --global @anthropic-ai/claude-code@2.1.353
+          git config --global user.name "Casper Hildebrand"
+          git config --global user.email 42659828+CasHil@users.noreply.github.com
+      - name: Restore ledger
+        if: env.ANTHROPIC_API_KEY != '' && env.GH_TOKEN != ''
+        uses: actions/cache/restore@v6
+        with:
+          path: agents/.ledger
+          key: agent-ledger-${{ github.run_id }}
+          restore-keys: agent-ledger-
+      - name: Run
+        if: env.ANTHROPIC_API_KEY != '' && env.GH_TOKEN != ''
+        run: node agents/run.ts
+      - name: Save ledger
+        if: always() && env.ANTHROPIC_API_KEY != '' && env.GH_TOKEN != '' && env.DRY_RUN != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: agents/.ledger
+          key: agent-ledger-${{ github.run_id }}
