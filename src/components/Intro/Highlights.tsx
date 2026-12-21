@@ -1,6 +1,6 @@
 import { useLanguage } from "../../context/LanguageContext";
 import { Link } from "../../platform/router";
-import { BLOG_URL, LESSONS_URL, secondaryButton, textLink } from "../common/links";
+import { BLOG_URL, LESSONS_URL, OLAF_URL, secondaryButton, textLink } from "../common/links";
 
 export default function Highlights() {
   const { t } = useLanguage();
@@ -29,6 +29,14 @@ export default function Highlights() {
       turn: "swap-picture-later",
       hrefLang: "en",
     },
+    {
+      ...t.intro.highlights.olafRs,
+      href: OLAF_URL,
+      slide: "/images/highlights/olaf-slide.webp",
+      visual: "bg-[url(/images/highlights/olaf-visual.webp)]",
+      turn: "swap-picture-latest",
+      hrefLang: "en",
+    },
   ];
 
   return (
@@ -40,7 +48,7 @@ export default function Highlights() {
         {t.intro.highlightsHeading}
       </h2>
 
-      <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-3 sm:gap-8">
+      <div className="grid gap-10 sm:grid-cols-2 sm:gap-8">
         {items.map((item) => (
           <div key={item.href} className="flex flex-col">
             <a

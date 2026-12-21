@@ -10,10 +10,6 @@ export const enProjects: ProjectsTranslations = {
       name: "Guitar chords",
       text: "Every way to play a chord, on a guitar with any number of strings and any tuning.",
     },
-    olafRs: {
-      name: "olaf-rs",
-      text: "Olaf, Joren Six's audio fingerprinting tool, rewritten in Rust. It prints exactly the same bytes as the original in C.",
-    },
     cashilDev: {
       name: "cashil.dev",
       text: "This site, in English and Dutch. Tests hold the copy to word limits, and the PDF CV is built from it.",

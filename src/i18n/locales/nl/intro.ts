@@ -29,6 +29,11 @@ export const nlIntro: IntroTranslations = {
       text: "Vijf beroemde fractals om te bouwen, in te zoomen en mee te spelen, elk met het recept, de wiskunde en de geschiedenis.",
       button: "Ontdek de fractals",
     },
+    olafRs: {
+      title: "olaf-rs",
+      text: "Olaf, de tool van Joren Six die audio herkent, herschreven in Rust. Probeer hem in je browser: hij herkent een liedje aan een paar seconden geluid.",
+      button: "Probeer de demo",
+    },
   },
   projectsLink: "Al mijn projecten",
   workHeading: "In het kort",
