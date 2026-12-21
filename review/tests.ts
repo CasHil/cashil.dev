@@ -12,6 +12,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
+import { autofix, beingFixed, fixRecord, GRACE_MS, logTail, MAX_FIXES, nextStep } from './lib/autofix.ts';
 import { kvStore, withPushBinding } from './lib/kv.ts';
 import { audience, onlyLowered } from './lib/audience.ts';
 import { areaOf, areasOf, checksOf } from './lib/evidence.ts';
@@ -965,6 +966,67 @@ await test('full-size proof opens on the side tapped; tapping the picture flips 
   zoom.flip();
   assert.deepEqual(seen, ['after a.png', 'before b.png', 'buzz', 'after a.png', 'buzz', 'before b.png', 'buzz']);
 });
+
+const failingCard = (sha = 'sha7'): Card => ({ ...card('CasHil/olaf-rs', pr({ head: { sha, ref: 'feat/x', repo: { full_name: 'CasHil/olaf-rs' } } }), held), state: 'failing' });
+
+function fixApi(isPrivate = false): { api: Api; calls: string[] } {
+  const calls: string[] = [];
+  const api: Api = async (repo, path, init = {}) => {
+    calls.push(`${init.method ?? 'GET'} ${repo}${path}`);
+    if (path.startsWith('/actions/runs?')) return answer({ workflow_runs: [{ id: 1, workflow_id: 9, conclusion: 'success' }, { id: 2, workflow_id: 9, conclusion: 'failure' }, { id: 3, workflow_id: 8, conclusion: 'success' }] });
+    if (path.endsWith('/jobs?filter=latest&per_page=100')) return answer({ jobs: [{ id: 5, name: 'wasm', conclusion: 'failure' }, { id: 6, name: 'cli', conclusion: 'success' }] });
+    if (path === '') return answer({ private: isPrivate });
+    return answer(null);
+  };
+  return { api, calls };
+}
+
+const logs: Fetcher = async () => new Response('2026-12-21T14:21:32.46Z setting up\n2026-12-21T14:21:33.00Z error[E0308]: mismatched types\n');
+
+await test('a failing PR is rerun once, then after the grace period sent to the fixer with its failing log lines, and given up after the cap', async () => {
+  const kept = memoryStore();
+  const { api, calls } = fixApi();
+  const c = failingCard();
+  const at = (now: number): Promise<string[]> => autofix({ api, store: kept, token: 't', fetcher: logs, now }, [c]);
+  assert.deepEqual(await at(0), ['CasHil/olaf-rs#7: reran 1 failed run(s).']);
+  assert.ok(calls.includes('POST CasHil/olaf-rs/actions/runs/2/rerun-failed-jobs'));
+  assert.deepEqual(await at(GRACE_MS - 1), []);
+  assert.deepEqual(await at(GRACE_MS), ['CasHil/olaf-rs#7: fix 1 of 2, sent to the fixer.']);
+  const sent = calls.find((k) => k.startsWith('POST CasHil/cashil.dev/dispatches'));
+  assert.ok(sent);
+  assert.deepEqual(await at(2 * GRACE_MS), ['CasHil/olaf-rs#7: fix 2 of 2, sent to the fixer.']);
+  assert.deepEqual(await at(3 * GRACE_MS), [`CasHil/olaf-rs#7: still failing after ${MAX_FIXES} fixes, back in the feed for Casper.`]);
+  assert.deepEqual(await at(4 * GRACE_MS), []);
+});
+
+await test('the fixer gets the failing job and its error lines; a private repo goes to its own fixer; a refused dispatch puts the card back', async () => {
+  const bodies: string[] = [];
+  const { api } = fixApi();
+  const spy: Api = async (repo, path, init = {}) => { if (path === '/dispatches') bodies.push(typeof init.body === 'string' ? init.body : ''); return api(repo, path, init); };
+  const kept = memoryStore({ 'fixing:CasHil/olaf-rs#7': JSON.stringify({ sha: 'sha7', since: 0, fixes: 0, gaveUp: false }) });
+  await autofix({ api: spy, store: kept, token: 't', fetcher: logs, now: GRACE_MS }, [failingCard()]);
+  assert.match(bodies[0] ?? '', /Job \\"wasm\\"[\s\S]*error\[E0308\]: mismatched types/);
+  assert.doesNotMatch(bodies[0] ?? '', /Job \\"cli/);
+  const hidden = fixApi(true);
+  const quiet = memoryStore({ 'fixing:CasHil/olaf-rs#7': JSON.stringify({ sha: 'sha7', since: 0, fixes: 0, gaveUp: false }) });
+  const said = await autofix({ api: hidden.api, store: quiet, token: 't', fetcher: logs, now: GRACE_MS }, [failingCard()]);
+  assert.deepEqual(said, ['CasHil/olaf-rs#7: fix 1 of 2, sent to its own fixer.']);
+  assert.ok(hidden.calls.includes('POST CasHil/olaf-rs/dispatches'));
+  assert.ok(!hidden.calls.includes('POST CasHil/cashil.dev/dispatches'));
+  assert.equal(beingFixed(failingCard(), await fixRecord(quiet, { repo: 'CasHil/olaf-rs', number: 7 })), true);
+  const declined: Api = async (repo, path, init = {}) => (path === '/dispatches' ? { ok: false, status: 404, data: null, needs: null } : hidden.api(repo, path, init));
+  const lost = memoryStore({ 'fixing:CasHil/olaf-rs#7': JSON.stringify({ sha: 'sha7', since: 0, fixes: 0, gaveUp: false }) });
+  assert.match((await autofix({ api: declined, store: lost, token: 't', fetcher: logs, now: GRACE_MS }, [failingCard()]))[0] ?? '', /got 404, so it is back in the feed/);
+  assert.equal(beingFixed(failingCard(), await fixRecord(lost, { repo: 'CasHil/olaf-rs', number: 7 })), false);
+});
+
+await test('a new commit starts over with a rerun but keeps the fix count, and a card being fixed stays out of the feed', () => {
+  const old = { sha: 'old', since: 0, fixes: 2, gaveUp: true };
+  assert.deepEqual(nextStep(old, 'new', 5), { step: 'rerun', rec: { sha: 'new', since: 5, fixes: 2, gaveUp: false } });
+  assert.equal(beingFixed(failingCard(), { sha: 'sha7', since: 0, fixes: 1, gaveUp: false }), true);
+  assert.equal(beingFixed(failingCard(), { ...old, sha: 'sha7' }), false);
+  assert.equal(beingFixed({ ...failingCard(), state: 'ready' }, { sha: 'sha7', since: 0, fixes: 1, gaveUp: false }), false);
+  assert.equal(logTail('2026-12-21T14:21:32.46Z a\n2026-12-21T14:21:33Z b'), 'a\nb');
 
 void test('the PR description check agents run before posting agrees with the feed and the clips job', async () => {
   const { summaryWords, criteriaProblems } = await import('../.github/scripts/pr-body.ts');
