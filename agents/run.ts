@@ -10,7 +10,7 @@ const MODEL = 'claude-sonnet-5-5';
 const PROCEDURE = { repo: 'CasHil/home', path: 'docs/daily-quality.md' };
 const DEFAULT_REPOS = 'CasHil/cashil.dev CasHil/home CasHil/blog CasHil/informatica CasHil/olaf-rs';
 const ledgerPath = process.env['LEDGER_PATH'] ?? 'agents/.ledger/ledger.json';
-const repos = (process.env['AGENT_REPOS'] ?? DEFAULT_REPOS).split(/\s+/).filter(Boolean);
+const repos = (process.env['AGENT_REPOS'] || DEFAULT_REPOS).split(/\s+/).filter(Boolean);
 const token = process.env['GH_TOKEN'] ?? '';
 const dryRun = process.env['DRY_RUN'] === 'true';
 const PullsSchema = z.array(z.object({ head: z.object({ ref: z.string() }) }));
