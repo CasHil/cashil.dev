@@ -84,10 +84,17 @@ async function rerun(api: Api, repo: string, runs: number[]): Promise<string> {
   return refused.length ? ` (GitHub refused ${refused.length} rerun(s): ${refused.join(', ')})` : '';
 }
 
+function dispatchFor(c: Card, hidden: boolean, reason: string): { repo: string; body: string } {
+  if (hidden) return { repo: c.repo, body: JSON.stringify({ event_type: 'fix-pr', client_payload: { number: c.number, reason } }) };
+  return { repo: SITE, body: JSON.stringify({ event_type: 'send-back', client_payload: { repo: c.repo, number: c.number, reason } }) };
+}
+
 async function sendToFixer(api: Api, c: Card, report: string): Promise<{ sent: boolean; note: string }> {
-  if (repoInfo.safeParse((await api(c.repo, '')).data).data?.private !== false) return { sent: false, note: 'private repo: the fixer runs in a public repo, so it is back in the feed' };
-  const sent = await api(SITE, '/dispatches', { method: 'POST', body: JSON.stringify({ event_type: 'send-back', client_payload: { repo: c.repo, number: c.number, reason: report } }) });
-  return sent.ok ? { sent: true, note: 'sent to the fixer' } : { sent: false, note: `the fixer dispatch got ${sent.status}, so it is back in the feed` };
+  const hidden = repoInfo.safeParse((await api(c.repo, '')).data).data?.private !== false;
+  const { repo, body } = dispatchFor(c, hidden, report);
+  const sent = await api(repo, '/dispatches', { method: 'POST', body });
+  const where = hidden ? 'its own fixer' : 'the fixer';
+  return sent.ok ? { sent: true, note: `sent to ${where}` } : { sent: false, note: `${where} dispatch got ${sent.status}, so it is back in the feed` };
 }
 
 async function fix(fixer: Fixer, c: Card, rec: FixRecord, runs: number[]): Promise<string> {

@@ -999,7 +999,7 @@ await test('a failing PR is rerun once, then after the grace period sent to the 
   assert.deepEqual(await at(4 * GRACE_MS), []);
 });
 
-await test('the fixer gets the failing job and its error lines, and a private repo is only rerun', async () => {
+await test('the fixer gets the failing job and its error lines; a private repo goes to its own fixer; a refused dispatch puts the card back', async () => {
   const bodies: string[] = [];
   const { api } = fixApi();
   const spy: Api = async (repo, path, init = {}) => { if (path === '/dispatches') bodies.push(typeof init.body === 'string' ? init.body : ''); return api(repo, path, init); };
@@ -1010,9 +1010,14 @@ await test('the fixer gets the failing job and its error lines, and a private re
   const hidden = fixApi(true);
   const quiet = memoryStore({ 'fixing:CasHil/olaf-rs#7': JSON.stringify({ sha: 'sha7', since: 0, fixes: 0, gaveUp: false }) });
   const said = await autofix({ api: hidden.api, store: quiet, token: 't', fetcher: logs, now: GRACE_MS }, [failingCard()]);
-  assert.match(said[0] ?? '', /private repo/);
-  assert.equal(beingFixed(failingCard(), await fixRecord(quiet, { repo: 'CasHil/olaf-rs', number: 7 })), false);
-  assert.ok(!hidden.calls.some((k) => k.includes('/dispatches')));
+  assert.deepEqual(said, ['CasHil/olaf-rs#7: fix 1 of 2, sent to its own fixer.']);
+  assert.ok(hidden.calls.includes('POST CasHil/olaf-rs/dispatches'));
+  assert.ok(!hidden.calls.includes('POST CasHil/cashil.dev/dispatches'));
+  assert.equal(beingFixed(failingCard(), await fixRecord(quiet, { repo: 'CasHil/olaf-rs', number: 7 })), true);
+  const declined: Api = async (repo, path, init = {}) => (path === '/dispatches' ? { ok: false, status: 404, data: null, needs: null } : hidden.api(repo, path, init));
+  const lost = memoryStore({ 'fixing:CasHil/olaf-rs#7': JSON.stringify({ sha: 'sha7', since: 0, fixes: 0, gaveUp: false }) });
+  assert.match((await autofix({ api: declined, store: lost, token: 't', fetcher: logs, now: GRACE_MS }, [failingCard()]))[0] ?? '', /got 404, so it is back in the feed/);
+  assert.equal(beingFixed(failingCard(), await fixRecord(lost, { repo: 'CasHil/olaf-rs', number: 7 })), false);
 });
 
 await test('a new commit starts over with a rerun but keeps the fix count, and a card being fixed stays out of the feed', () => {
