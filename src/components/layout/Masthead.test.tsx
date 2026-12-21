@@ -145,7 +145,7 @@ const spoken = (b: Element) =>
     .map((n) => n.textContent)
     .join("");
 const thumb = (group: HTMLElement) => group.querySelector("[data-thumb]")?.className ?? "";
-const badges = () => [...screen.getByRole("group", { name: /Language|Taal/ }).querySelectorAll("button > span")].map((b) => [b.textContent, b.className.includes("bg-accent text-brand"), b.className.includes("bg-canvas")]);
+const flags = () => [...screen.getByRole("group", { name: /Language|Taal/ }).querySelectorAll("button > svg[data-flag]")].map((f) => [f.getAttribute("data-flag"), f.getAttribute("class")?.includes("ring-accent")]);
 const sunMark = () => screen.getByRole("group", { name: /Theme|Weergave/ }).querySelector("button > span")?.className;
 const pressed = (group: HTMLElement) => [...group.querySelectorAll("button")].map((b) => [spoken(b), b.getAttribute("aria-pressed")]);
 
@@ -165,7 +165,7 @@ test("on a phone the menu sets language and theme with two segmented controls th
   expect(thumb(language)).not.toContain("translate-x-[");
   expect(thumb(theme)).toContain("bg-text-primary");
   expect(thumb(theme)).toContain("motion-reduce:transition-none");
-  expect(badges()).toEqual([["EN", true, false], ["NL", false, true]]);
+  expect(flags()).toEqual([["en", true], ["nl", false]]);
   expect(sunMark()).toBe("text-accent");
   const icons = [language.querySelector("legend"), theme.querySelector("legend"), ...theme.querySelectorAll("button")].map(pathOf);
   expect(icons.every((d) => d.length > 30)).toBe(true);
@@ -192,7 +192,7 @@ test("on a phone the menu sets language and theme with two segmented controls th
   assert.exists(dutch);
   fireEvent.click(dutch);
   expect(pressed(screen.getByRole("group", { name: "Taal" }))).toEqual([["English", "false"], ["Nederlands", "true"]]);
-  expect(badges()).toEqual([["EN", false, true], ["NL", true, false]]);
+  expect(flags()).toEqual([["en", false], ["nl", true]]);
   const english = screen.getByRole("group", { name: "Taal" }).querySelectorAll("button")[0];
   assert.exists(english);
   fireEvent.click(english);

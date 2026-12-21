@@ -108,14 +108,35 @@ function Choice({ label, icon, options }: { label: string; icon: string; options
   );
 }
 
-function Badge({ code, on }: { code: string; on: boolean }) {
+const FLAGS = {
+  en: (
+    <>
+      <rect width="28" height="20" fill="#012169" />
+      <path d="M0 0L28 20M28 0L0 20" stroke="#fff" strokeWidth="4" />
+      <path d="M0 0L28 20M28 0L0 20" stroke="#C8102E" strokeWidth="1.5" />
+      <path d="M14 0V20M0 10H28" stroke="#fff" strokeWidth="7" />
+      <path d="M14 0V20M0 10H28" stroke="#C8102E" strokeWidth="4" />
+    </>
+  ),
+  nl: (
+    <>
+      <rect width="28" height="20" fill="#AE1C28" />
+      <rect y="6.67" width="28" height="6.67" fill="#fff" />
+      <rect y="13.33" width="28" height="6.67" fill="#21468B" />
+    </>
+  ),
+};
+
+function Flag({ code, on }: { code: keyof typeof FLAGS; on: boolean }) {
   return (
-    <span
+    <svg
       aria-hidden="true"
-      className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-bold tracking-wide transition-colors duration-300 ${on ? "bg-accent text-brand dark:text-canvas" : "bg-canvas text-text-secondary"}`}
+      viewBox="0 0 28 20"
+      data-flag={code}
+      className={`h-5 w-7 rounded-[3px] transition-opacity duration-300 ${on ? "opacity-100 ring-2 ring-accent ring-offset-1 ring-offset-transparent" : "opacity-60"}`}
     >
-      {code}
-    </span>
+      {FLAGS[code]}
+    </svg>
   );
 }
 
@@ -131,8 +152,8 @@ function PhoneSettings() {
         label={t.nav.language}
         icon={globePath()}
         options={[
-          { text: "English", mark: <Badge code="EN" on={language === "en"} />, lang: "en", on: language === "en", pick: () => setLanguage("en") },
-          { text: "Nederlands", mark: <Badge code="NL" on={language === "nl"} />, lang: "nl", on: language === "nl", pick: () => setLanguage("nl") },
+          { text: "English", mark: <Flag code="en" on={language === "en"} />, lang: "en", on: language === "en", pick: () => setLanguage("en") },
+          { text: "Nederlands", mark: <Flag code="nl" on={language === "nl"} />, lang: "nl", on: language === "nl", pick: () => setLanguage("nl") },
         ]}
       />
       <Choice
