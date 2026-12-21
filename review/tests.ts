@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
-import { autofix, beingFixed, GRACE_MS, logTail, MAX_FIXES, nextStep } from './lib/autofix.ts';
+import { autofix, beingFixed, fixRecord, GRACE_MS, logTail, MAX_FIXES, nextStep } from './lib/autofix.ts';
 import { kvStore, withPushBinding } from './lib/kv.ts';
 import { audience, onlyLowered } from './lib/audience.ts';
 import { areaOf, areasOf, checksOf } from './lib/evidence.ts';
@@ -1011,6 +1011,7 @@ await test('the fixer gets the failing job and its error lines, and a private re
   const quiet = memoryStore({ 'fixing:CasHil/olaf-rs#7': JSON.stringify({ sha: 'sha7', since: 0, fixes: 0, gaveUp: false }) });
   const said = await autofix({ api: hidden.api, store: quiet, token: 't', fetcher: logs, now: GRACE_MS }, [failingCard()]);
   assert.match(said[0] ?? '', /private repo/);
+  assert.equal(beingFixed(failingCard(), await fixRecord(quiet, { repo: 'CasHil/olaf-rs', number: 7 })), false);
   assert.ok(!hidden.calls.some((k) => k.includes('/dispatches')));
 });
 

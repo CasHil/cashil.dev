@@ -84,17 +84,23 @@ async function rerun(api: Api, repo: string, runs: number[]): Promise<string> {
   return refused.length ? ` (GitHub refused ${refused.length} rerun(s): ${refused.join(', ')})` : '';
 }
 
-async function sendToFixer(api: Api, c: Card, report: string): Promise<string> {
-  if (repoInfo.safeParse((await api(c.repo, '')).data).data?.private !== false) return 'private repo: the fixer runs in a public repo, so it stays with the thread that opened it';
+async function sendToFixer(api: Api, c: Card, report: string): Promise<{ sent: boolean; note: string }> {
+  if (repoInfo.safeParse((await api(c.repo, '')).data).data?.private !== false) return { sent: false, note: 'private repo: the fixer runs in a public repo, so it is back in the feed' };
   const sent = await api(SITE, '/dispatches', { method: 'POST', body: JSON.stringify({ event_type: 'send-back', client_payload: { repo: c.repo, number: c.number, reason: report } }) });
-  return sent.ok ? 'sent to the fixer' : `the fixer dispatch got ${sent.status}`;
+  return sent.ok ? { sent: true, note: 'sent to the fixer' } : { sent: false, note: `the fixer dispatch got ${sent.status}, so it is back in the feed` };
+}
+
+async function fix(fixer: Fixer, c: Card, rec: FixRecord, runs: number[]): Promise<string> {
+  const { sent, note } = await sendToFixer(fixer.api, c, await failureReport(fixer, c, runs));
+  if (!sent) await fixer.store.put(fixKey(c), JSON.stringify({ ...rec, fixes: rec.fixes - 1, gaveUp: true }));
+  return `${c.repo}#${c.number}: fix ${rec.fixes} of ${MAX_FIXES}, ${note}.`;
 }
 
 async function act(fixer: Fixer, c: Card, step: Step, rec: FixRecord): Promise<string> {
   const runs = await failedRuns(fixer.api, c.repo, c.sha);
   const label = `${c.repo}#${c.number}`;
   if (step === 'rerun') return `${label}: reran ${runs.length} failed run(s)${await rerun(fixer.api, c.repo, runs)}.`;
-  if (step === 'fix') return `${label}: fix ${rec.fixes} of ${MAX_FIXES}, ${await sendToFixer(fixer.api, c, await failureReport(fixer, c, runs))}.`;
+  if (step === 'fix') return fix(fixer, c, rec, runs);
   return `${label}: still failing after ${MAX_FIXES} fixes, back in the feed for Casper.`;
 }
 
