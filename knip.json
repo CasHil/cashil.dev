@@ -2,6 +2,8 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
     "scripts/merge-gate.ts",
+    "scripts/pr-body-check.ts",
+    "scripts/pr-body-hook.ts",
     "scripts/strip-comments.ts",
     "scripts/site-data.ts",
     "review/functions/**/*.ts",

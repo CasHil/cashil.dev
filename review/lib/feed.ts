@@ -5,6 +5,7 @@ import type { Store } from './push.ts';
 import { audience, MAX_FILES, onlyLowered } from './audience.ts';
 import { areasOf, checksOf } from './evidence.ts';
 import { BASELINE } from '../../scripts/doors.ts';
+import { longSummary, summary } from '../../scripts/pr-body.ts';
 
 const SITE = 'CasHil/cashil.dev';
 const OWNER = 'CasHil';
@@ -90,22 +91,6 @@ function clipsDir(repo: string, pr: Pull): string {
 function previewOf(repo: string, pr: Pull): string | null {
   const host = PREVIEW_HOSTS[repo];
   return host ? `https://pr-${pr.number}.${host}` : null;
-}
-
-const SUMMARY_WORDS = 50;
-
-function summarySection(body: string | null | undefined): string {
-  const match = /^## Summary\s*\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(body ?? '');
-  return (match?.[1] ?? '').replace(/<!--[\s\S]*?-->/g, '').trim();
-}
-
-export function summary(body: string | null | undefined): string {
-  return summarySection(body).split(/\n\s*\n/)[0]?.trim() ?? '';
-}
-
-export function longSummary(body: string | null | undefined): string | null {
-  const words = summarySection(body).replace(/^```[\s\S]*?^```/gm, '').split(/\s+/).filter((w) => /\w/.test(w)).length;
-  return words > SUMMARY_WORDS ? `The summary is ${words} words. Keep it to ${SUMMARY_WORDS} (a sketch in a code block doesn't count): a change that needs more to explain is too big for one PR. Split it, or cut the summary.` : null;
 }
 
 const failingNow = (pr: Pull, failed: boolean): boolean => failed || longSummary(pr.body) !== null;

@@ -1,12 +1,11 @@
 import { execFileSync } from 'node:child_process';
 import { z } from 'zod';
 import { BASELINE, isDoor } from './doors.ts';
+import { descriptionProblem } from './pr-body.ts';
 
 const REPO = 'CasHil/cashil.dev';
 
 const GREEN = new Set(['success', 'skipped', 'neutral']);
-const SECTIONS = ['Summary', 'Evidence', 'Merge Danger'];
-const TOOL_LINES = /Generated with|claude\.ai\/code|Co-Authored-By/i;
 
 const pullRequest = z.object({
   state: z.string(),
@@ -21,14 +20,6 @@ const combinedStatus = z.object({ statuses: z.array(z.object({ context: z.string
 const fileContents = z.object({ content: z.string() });
 const counts = z.record(z.string(), z.number());
 type Counts = z.infer<typeof counts>;
-
-export function descriptionProblem(body: string | null): string | null {
-  const text = (body ?? '').replace(/<!--[\s\S]*?-->/g, '');
-  const missing = SECTIONS.filter((s) => !new RegExp(`^##\\s*${s}\\b`, 'mi').test(text));
-  if (missing.length) return `its description has no ${missing.map((m) => `## ${m}`).join(', ')}`;
-  if (TOOL_LINES.test(text)) return "its description talks about the tool (a 'Generated with' or session line); keep it about the change";
-  return null;
-}
 
 const gh = (path: string): unknown => JSON.parse(execFileSync('gh', ['api', path], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }));
 
