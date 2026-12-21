@@ -277,13 +277,24 @@ await test('merge merges the seen commit and deletes the branch', async () => {
   assert.deepEqual(calls.slice(1), ['PUT site/pulls/7/merge', 'GET site/pulls?state=open&per_page=100&base=feat%2Fcopy', 'DELETE site/git/refs/heads/feat/copy']);
 });
 
-await test('send back needs a reason and quotes it', async () => {
-  const { api, calls } = fakeApi([]);
-  const target = { repo: 'CasHil/cashil.dev', number: 7 };
+await test('send back never posts the reason on a public PR: it goes to the fixer privately; a private repo gets a comment only its owner can read', async () => {
+  const sent: string[] = [];
+  const api: Api = async (repo, path, init = {}) => {
+    if (path === '') return answer({ private: repo === 'CasHil/home' });
+    sent.push(`${init.method ?? 'GET'} ${repo}${path} ${typeof init.body === 'string' ? init.body : ''}`);
+    return answer({});
+  };
+  const target = { repo: 'CasHil/informatica', number: 7 };
   assert.equal((await sendBack(api, { ...target, reason: '  ' })).ok, false);
-  assert.deepEqual(await sendBack(api, { ...target, reason: 'Make it bigger' }), { ok: true, message: 'Sent #7 back. Claude is on it.' });
+  assert.deepEqual(await sendBack(api, { ...target, reason: ' Make it bigger ' }), { ok: true, message: 'Sent #7 back. Claude is on it.' });
   assert.deepEqual(await sendBack(api, { repo: 'CasHil/home', number: 7, reason: 'x' }), { ok: true, message: 'Sent #7 back.' });
-  assert.deepEqual(calls, ['POST site/issues/7/comments', 'POST home/issues/7/comments']);
+  assert.deepEqual(sent, [
+    'POST CasHil/cashil.dev/dispatches {"event_type":"send-back","client_payload":{"repo":"CasHil/informatica","number":7,"reason":"Make it bigger"}}',
+    'POST CasHil/home/issues/7/comments {"body":"**Sent back from review**\\n\\n> x"}',
+  ]);
+  const unknown: Api = async (_repo, path, init = {}) => (path === '' ? { ok: false, status: 404, data: null, needs: null } : (sent.push(`${init.method ?? 'GET'} ${path}`), answer({})));
+  await sendBack(unknown, { ...target, reason: 'y' });
+  assert.equal(sent.at(-1), 'POST /dispatches');
 });
 
 const env = { ACCESS_TEAM: TEAM, ACCESS_AUD: AUD, REVIEWER_EMAILS: EMAIL };
@@ -326,6 +337,7 @@ const doors = (...files: string[]): string => execFileSync('node', ['scripts/doo
 await test('send back: a fix that touches checks, workflows or the baseline is not pushed', () => {
   assert.equal(doors('src/App.tsx', 'review/site/app.ts'), '');
   assert.equal(doors('src/App.tsx', '.github/workflows/ci.yml', 'lint/baseline.json', 'proof/record.ts'), '.github/workflows/ci.yml\nlint/baseline.json\nproof/record.ts');
+  assert.equal(doors('--any-repo', 'src/a.ts', 'tooling/hooks/pre.py', 'tooling/scripts/merge_gate.py', 'informatica/baseline.json', '.pre-commit-config.yaml'), 'tooling/hooks/pre.py\ntooling/scripts/merge_gate.py\ninformatica/baseline.json\n.pre-commit-config.yaml');
 });
 
 await test('push: the VAPID header is an ES256 token the public key verifies', async () => {
