@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { approvalKey, cardFor, github, merge, sendBack } from '../../../lib/feed.ts';
+import { beingFixed, fixRecord } from '../../../lib/autofix.ts';
 import type { Context } from '../../../lib/pages.ts';
 
 const decision = z.object({
@@ -15,7 +16,8 @@ export async function onRequestGet({ request, env, params }: Context): Promise<R
   const card = await cardFor(github(env.GITHUB_TOKEN), { repo, number });
   if (!card) return Response.json({ message: `No open PR ${repo}#${number}.` }, { status: 404 });
   const approved = (await env.PUSH?.get(approvalKey(card))) === card.sha;
-  return Response.json({ ...card, approved });
+  const fixing = beingFixed(card, await fixRecord(env.PUSH, card));
+  return Response.json({ ...card, approved, fixing });
 }
 
 export async function onRequestPost({ request, env, params }: Context): Promise<Response> {
