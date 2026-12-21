@@ -9,5 +9,5 @@
     "review/site/worker/sw.ts"
   ],
   "ignoreBinaries": ["vale", "tectonic", "ffmpeg"],
-  "ignore": ["review/site/style.css"]
+  "ignore": ["review/site/style.css", ".github/scripts/**"]
 }

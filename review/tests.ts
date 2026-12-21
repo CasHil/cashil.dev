@@ -1028,3 +1028,25 @@ await test('a new commit starts over with a rerun but keeps the fix count, and a
   assert.equal(beingFixed({ ...failingCard(), state: 'ready' }, { sha: 'sha7', since: 0, fixes: 1, gaveUp: false }), false);
   assert.equal(logTail('2026-12-21T14:21:32.46Z a\n2026-12-21T14:21:33Z b'), 'a\nb');
 });
+
+void test('the PR description check agents run before posting agrees with the feed and the clips job', async () => {
+  const { summaryWords, criteriaProblems } = await import('../.github/scripts/pr-body.ts');
+  const { parseCriteria } = await import('../proof/criteria.ts');
+  const page = '1. **Menu**\n   Given / (phone)\n   - When click "Menu"\n   - Then see "Work"';
+  const bodies = [
+    `## Summary\n\n${'word '.repeat(50)}`,
+    `## Summary\n\n${'word '.repeat(51)}`,
+    `## Summary\n\nShort.\n\n\`\`\`\n${'sketch '.repeat(60)}\n\`\`\`\n<!-- ${'hidden '.repeat(60)} -->`,
+    `## Criteria\n\n${page}`,
+    '## Criteria\n\nNone: CI only.',
+    '## Criteria\n\nSome text.',
+    '## Criteria\n\n1. **Menu**\n   - When click "Menu"',
+    '## Criteria\n\n1. **Menu**\n   Given /\n   - When tap "Menu"',
+    `## Criteria\n\n${[page, page, page, page].join('\n')}`,
+  ];
+  for (const description of bodies) {
+    assert.equal(summaryWords(description) > 50, longSummary(description) !== null, description);
+    const parsed = parseCriteria(description);
+    assert.equal(criteriaProblems(description).length, parsed.problems.length + parsed.criteria.filter((c) => c.error).length, description);
+  }
+});

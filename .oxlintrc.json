@@ -100,7 +100,8 @@
     "dist-ssr/**",
     "public/**",
     "cv/**",
-    "node_modules/**"
+    "node_modules/**",
+    ".github/scripts/**"
   ],
   "overrides": [
     {
