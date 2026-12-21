@@ -36,7 +36,7 @@ function chosenAgent(): Agent {
 const agent = chosenAgent();
 const PROCEDURE = { repo: 'CasHil/home', path: 'docs/daily-quality.md' };
 const DEFAULT_REPOS = 'CasHil/cashil.dev CasHil/home CasHil/blog CasHil/informatica CasHil/olaf-rs';
-const ledgerPath = process.env['LEDGER_PATH'] ?? `agents/.ledger/${agentName}.json`;
+const ledgerPath = process.env['LEDGER_PATH'] ?? `agents/.ledger/${agentName === 'claude' ? 'ledger' : agentName}.json`;
 const repos = (process.env['AGENT_REPOS'] || DEFAULT_REPOS).split(/\s+/).filter(Boolean);
 const token = process.env['GH_TOKEN'] ?? '';
 const dryRun = process.env['DRY_RUN'] === 'true';
