@@ -95,3 +95,13 @@ void test('spots an empty Gemini balance and counts the budget when there is no 
   assert.deepEqual(geminiOutcome(stdout, 1), { costUsd: 0, label: 'credit empty', creditEmpty: true, links: [] });
   assert.deepEqual(geminiOutcome('', 0.4), { costUsd: 0.4, label: 'no result', creditEmpty: false, links: [] });
 });
+
+void test('a PR numbered 402 or a run that mentions the credit is not an empty balance', () => {
+  const link = 'https://github.com/CasHil/home/pull/402';
+  const tokens = { prompt: 200_000, cached: 402, candidates: 0, thoughts: 0 };
+  const gemini = JSON.stringify({ response: `Opened ${link}`, stats: { models: { 'gemini-3.1-flash-lite': { tokens } } } });
+  assert.equal(geminiOutcome(gemini, 1).label, 'success');
+  assert.equal(geminiOutcome(gemini, 1).creditEmpty, false);
+  const claude = JSON.stringify({ subtype: 'success', is_error: false, total_cost_usd: 0.5, result: 'Fixed the "credit balance is too low" message' });
+  assert.deepEqual(claudeOutcome(claude, 1), { costUsd: 0.5, label: 'success', creditEmpty: false, links: [] });
+});

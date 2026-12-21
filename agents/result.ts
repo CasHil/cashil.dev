@@ -31,8 +31,8 @@ function parsed(stdout: string): z.infer<typeof ResultSchema> | undefined {
 }
 
 export function claudeOutcome(stdout: string, budgetUsd: number): Outcome {
-  const creditEmpty = CREDIT_EMPTY.test(stdout);
   const result = parsed(stdout);
+  const creditEmpty = result ? result.is_error && CREDIT_EMPTY.test(result.result ?? '') : CREDIT_EMPTY.test(stdout);
   if (!result) {
     return { costUsd: creditEmpty ? 0 : budgetUsd, label: creditEmpty ? 'credit empty' : 'no result', creditEmpty, links: [] };
   }

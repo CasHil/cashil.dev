@@ -57,7 +57,7 @@ function labelOf(result: Gemini | undefined, creditEmpty: boolean): string {
 
 export function geminiOutcome(stdout: string, budgetUsd: number): Outcome {
   const result = parsed(stdout);
-  const creditEmpty = CREDIT_EMPTY.test(result?.error?.message ?? stdout);
+  const creditEmpty = CREDIT_EMPTY.test(result ? (result.error?.message ?? '') : stdout);
   const costUsd = creditEmpty ? 0 : costOf(result, budgetUsd);
   return { costUsd, label: labelOf(result, creditEmpty), creditEmpty, links: prLinks(result?.response ?? '') };
 }
