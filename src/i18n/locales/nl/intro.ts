@@ -31,7 +31,7 @@ export const nlIntro: IntroTranslations = {
     },
     olafRs: {
       title: "olaf-rs",
-      text: "Olaf, de tool van Joren Six die audio herkent, herschreven in Rust. Probeer hem in je browser: hij herkent een liedje aan een paar seconden geluid.",
+      text: "Olaf, de tool van Joren Six die audio herkent, herschreven in Rust. Probeer hem in je browser: hij herkent een opname aan een paar seconden geluid.",
       button: "Probeer de demo",
     },
   },

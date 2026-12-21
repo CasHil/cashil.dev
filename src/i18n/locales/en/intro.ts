@@ -31,7 +31,7 @@ export const enIntro: IntroTranslations = {
     },
     olafRs: {
       title: "olaf-rs",
-      text: "Olaf, Joren Six's audio fingerprinting tool, rewritten in Rust. Try it in your browser: it names a song from a few seconds of sound.",
+      text: "Olaf, Joren Six's audio fingerprinting tool, rewritten in Rust. Try it in your browser: it names a recording from a few seconds of sound.",
       button: "Try the demo",
     },
   },
