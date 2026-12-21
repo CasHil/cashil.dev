@@ -1,4 +1,5 @@
 import { useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Link, NavLink, useLocation } from "../../platform/router";
 import { useEscapeKey } from "../../platform/useEscapeKey";
 import { useLanguage } from "../../context/LanguageContext";
@@ -20,20 +21,33 @@ function MenuIcon({ open }: { open: boolean }) {
   );
 }
 
-function ThemeIcon({ isDark }: { isDark: boolean }) {
+
+function sunPath() {
+  return "M12 3v1.5m0 15V21m9-9h-1.5M4.5 12H3m15.364-6.364l-1.06 1.06M6.697 17.303l-1.06 1.06m12.727 0l-1.06-1.06M6.697 6.697l-1.06-1.06M16 12a4 4 0 11-8 0 4 4 0 018 0z";
+}
+
+function moonPath() {
+  return "M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z";
+}
+
+function globePath() {
+  return "M12 21a9 9 0 100-18 9 9 0 000 18zm0 0c2.2-2.4 3.3-5.4 3.3-9S14.2 5.4 12 3m0 18c-2.2-2.4-3.3-5.4-3.3-9S9.8 5.4 12 3M3.5 9h17M3.5 15h17";
+}
+
+function contrastPath() {
+  return "M12 21a9 9 0 100-18 9 9 0 000 18zm0-18v18";
+}
+
+function Icon({ d, className = "h-5 w-5" }: { d: string; className?: string }) {
   return (
-    <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        d={
-          isDark
-            ? "M12 3v1.5m0 15V21m9-9h-1.5M4.5 12H3m15.364-6.364l-1.06 1.06M6.697 17.303l-1.06 1.06m12.727 0l-1.06-1.06M6.697 6.697l-1.06-1.06M16 12a4 4 0 11-8 0 4 4 0 018 0z"
-            : "M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"
-        }
-      />
+    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden="true">
+      <path strokeLinecap="round" strokeLinejoin="round" d={d} />
     </svg>
   );
+}
+
+function ThemeIcon({ isDark }: { isDark: boolean }) {
+  return <Icon d={isDark ? sunPath() : moonPath()} />;
 }
 
 function groupClasses() {
@@ -60,11 +74,22 @@ function BlogLink() {
   );
 }
 
-function Choice({ label, options }: { label: string; options: { text: string; lang?: string; on: boolean; pick: () => void }[] }) {
+type Option = { text: string; mark: ReactNode; lang?: string; on: boolean; pick: () => void };
+
+function Choice({ label, icon, options }: { label: string; icon: string; options: [Option, Option] }) {
+  const second = options[1].on;
   return (
     <fieldset className="m-0 min-w-0 border-0 p-0">
-      <legend className="mb-2 p-0 text-sm font-semibold text-text-muted">{label}</legend>
-      <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-track">
+      <legend className="mb-2 flex items-center gap-2 p-0 text-sm font-semibold text-text-muted">
+        <Icon d={icon} className="h-4 w-4" />
+        {label}
+      </legend>
+      <div className="relative grid grid-cols-2 gap-1 p-1 rounded-full bg-track">
+        <span
+          aria-hidden="true"
+          data-thumb
+          className={`absolute inset-y-1 left-1 w-[calc(50%-0.375rem)] rounded-full bg-text-primary transition-transform duration-300 ease-out motion-reduce:transition-none ${second ? "translate-x-[calc(100%+0.25rem)]" : "translate-x-0"}`}
+        />
         {options.map((o) => (
           <button
             key={o.text}
@@ -72,13 +97,25 @@ function Choice({ label, options }: { label: string; options: { text: string; la
             lang={o.lang}
             aria-pressed={o.on}
             onClick={o.pick}
-            className={`min-h-[48px] rounded-full text-lg font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand touch-manipulation ${o.on ? "bg-text-primary text-canvas" : "text-text-secondary"}`}
+            className={`relative flex items-center justify-center gap-2 min-h-[48px] rounded-full text-lg font-semibold transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand touch-manipulation ${o.on ? "text-canvas" : "text-text-secondary"}`}
           >
+            {o.mark}
             {o.text}
           </button>
         ))}
       </div>
     </fieldset>
+  );
+}
+
+function Badge({ code, on }: { code: string; on: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-bold tracking-wide transition-colors duration-300 ${on ? "bg-accent text-brand dark:text-canvas" : "bg-canvas text-text-secondary"}`}
+    >
+      {code}
+    </span>
   );
 }
 
@@ -92,16 +129,18 @@ function PhoneSettings() {
     <div data-phone-settings className="md:hidden grid gap-4 pt-1 pb-3">
       <Choice
         label={t.nav.language}
+        icon={globePath()}
         options={[
-          { text: "English", lang: "en", on: language === "en", pick: () => setLanguage("en") },
-          { text: "Nederlands", lang: "nl", on: language === "nl", pick: () => setLanguage("nl") },
+          { text: "English", mark: <Badge code="EN" on={language === "en"} />, lang: "en", on: language === "en", pick: () => setLanguage("en") },
+          { text: "Nederlands", mark: <Badge code="NL" on={language === "nl"} />, lang: "nl", on: language === "nl", pick: () => setLanguage("nl") },
         ]}
       />
       <Choice
         label={t.nav.theme}
+        icon={contrastPath()}
         options={[
-          { text: t.nav.lightShort, on: theme === "light", pick: toTheme("light") },
-          { text: t.nav.darkShort, on: theme === "dark", pick: toTheme("dark") },
+          { text: t.nav.lightShort, mark: <span className={theme === "light" ? "text-accent" : ""}><Icon d={sunPath()} /></span>, on: theme === "light", pick: toTheme("light") },
+          { text: t.nav.darkShort, mark: <Icon d={moonPath()} />, on: theme === "dark", pick: toTheme("dark") },
         ]}
       />
     </div>

@@ -97,7 +97,7 @@ test("the menu holds this site's pages and a settings group, and no link to anot
   expect(blog.querySelector("svg[aria-hidden='true']")).not.toBeNull();
   expect(blog.className.split(" ")).toContain("max-md:hidden");
   const settings = screen.getByRole("region", { name: "Settings" });
-  expect([...settings.querySelectorAll("[data-phone-settings] button")].map((b) => b.textContent)).toEqual(["English", "Nederlands", "Light", "Dark"]);
+  expect([...settings.querySelectorAll("[data-phone-settings] button")].map(spoken)).toEqual(["English", "Nederlands", "Light", "Dark"]);
   expect([...settings.querySelectorAll(".max-md\\:hidden button")].map((b) => b.textContent)).toEqual(["Nederlands", "Dark theme"]);
   expect(settings.querySelectorAll("a")).toHaveLength(0);
   expect(container.querySelectorAll("#site-menu section")).toHaveLength(1);
@@ -130,7 +130,7 @@ test("the Dutch menu names its groups and settings in Dutch", () => {
   const settings = screen.getByRole("region", { name: "Instellingen" });
   expect(screen.getByRole("group", { name: "Taal" })).toBeInTheDocument();
   const look = screen.getByRole("group", { name: "Weergave" });
-  expect([...look.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Licht", "Donker"]);
+  expect([...look.querySelectorAll("button")].map(spoken)).toEqual(["Licht", "Donker"]);
   expect([...settings.querySelectorAll(".max-md\\:hidden button")].map((b) => b.textContent)).toEqual(["English", "Donkere modus"]);
   fireEvent.click(screen.getByRole("button", { name: "Donkere modus aanzetten" }));
   expect(screen.getByRole("button", { name: "Lichte modus aanzetten" })).toHaveTextContent("Lichte modus");
@@ -139,7 +139,15 @@ test("the Dutch menu names its groups and settings in Dutch", () => {
   localStorage.setItem("lang", "en");
 });
 
-const pressed = (group: HTMLElement) => [...group.querySelectorAll("button")].map((b) => [b.textContent, b.getAttribute("aria-pressed")]);
+const spoken = (b: Element) =>
+  [...b.childNodes]
+    .filter((n) => !(n instanceof Element && n.getAttribute("aria-hidden") === "true"))
+    .map((n) => n.textContent)
+    .join("");
+const thumb = (group: HTMLElement) => group.querySelector("[data-thumb]")?.className ?? "";
+const badges = () => [...screen.getByRole("group", { name: /Language|Taal/ }).querySelectorAll("button > span")].map((b) => [b.textContent, b.className.includes("bg-accent text-brand"), b.className.includes("bg-canvas")]);
+const sunMark = () => screen.getByRole("group", { name: /Theme|Weergave/ }).querySelector("button > span")?.className;
+const pressed = (group: HTMLElement) => [...group.querySelectorAll("button")].map((b) => [spoken(b), b.getAttribute("aria-pressed")]);
 
 test("on a phone the menu sets language and theme with two segmented controls that show the current choice", () => {
   const { menu } = openOn("/");
@@ -151,8 +159,18 @@ test("on a phone the menu sets language and theme with two segmented controls th
   for (const button of [...language.querySelectorAll("button"), ...theme.querySelectorAll("button")]) {
     expect(button.className).toContain("min-h-[48px]");
     expect(button.className).toContain("text-lg");
-    expect(button.className).toContain(button.getAttribute("aria-pressed") === "true" ? "bg-text-primary text-canvas" : "text-text-secondary");
+    expect(button.className).toContain(button.getAttribute("aria-pressed") === "true" ? "text-canvas" : "text-text-secondary");
   }
+  expect(thumb(language).endsWith(" translate-x-0")).toBe(true);
+  expect(thumb(language)).not.toContain("translate-x-[");
+  expect(thumb(theme)).toContain("bg-text-primary");
+  expect(thumb(theme)).toContain("motion-reduce:transition-none");
+  expect(badges()).toEqual([["EN", true, false], ["NL", false, true]]);
+  expect(sunMark()).toBe("text-accent");
+  const icons = [language.querySelector("legend"), theme.querySelector("legend"), ...theme.querySelectorAll("button")].map(pathOf);
+  expect(icons.every((d) => d.length > 30)).toBe(true);
+  expect(new Set(icons).size).toBe(4);
+  expect([language.querySelector("legend svg"), theme.querySelector("button svg")].map((svg) => svg?.getAttribute("class"))).toEqual(["h-4 w-4", "h-5 w-5"]);
   expect([...language.querySelectorAll("button")].map((b) => b.getAttribute("lang"))).toEqual(["en", "nl"]);
   expect(language.querySelector("legend")).toHaveTextContent("Language");
   const dark = theme.querySelectorAll("button")[1];
@@ -160,6 +178,8 @@ test("on a phone the menu sets language and theme with two segmented controls th
   fireEvent.click(dark);
   expect(document.documentElement.classList.contains("dark")).toBe(true);
   expect(pressed(screen.getByRole("group", { name: "Theme" }))).toEqual([["Light", "false"], ["Dark", "true"]]);
+  expect(thumb(screen.getByRole("group", { name: "Theme" }))).toContain("translate-x-[calc(100%+0.25rem)]");
+  expect(sunMark()).toBe("");
   fireEvent.click(dark);
   expect(document.documentElement.classList.contains("dark")).toBe(true);
   const light = screen.getByRole("group", { name: "Theme" }).querySelectorAll("button")[0];
@@ -172,6 +192,7 @@ test("on a phone the menu sets language and theme with two segmented controls th
   assert.exists(dutch);
   fireEvent.click(dutch);
   expect(pressed(screen.getByRole("group", { name: "Taal" }))).toEqual([["English", "false"], ["Nederlands", "true"]]);
+  expect(badges()).toEqual([["EN", false, true], ["NL", true, false]]);
   const english = screen.getByRole("group", { name: "Taal" }).querySelectorAll("button")[0];
   assert.exists(english);
   fireEvent.click(english);
