@@ -3,7 +3,7 @@ import { drag, endDrag, grab, letGo, startDrag } from "../components/common/page
 
 type Mode = "idle" | "pending" | "horizontal" | "ignored";
 
-interface Touch {
+interface SwipeGesture {
   mode: Mode;
   caught: boolean;
   x: number;
@@ -22,7 +22,7 @@ export function useSwipeNavigation(): RefObject<HTMLDivElement> {
     const el = wrapper.current;
     if (!el) return undefined;
 
-    const touch: Touch = {
+    const touch: SwipeGesture = {
       mode: "idle",
       caught: false,
       x: 0,
