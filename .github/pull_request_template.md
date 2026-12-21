@@ -5,7 +5,9 @@ checks the three headings. -->
 
 <!-- The intent in one or two lines: what a visitor should see differently, and why.
 Then the smallest view that makes it clear (a diff sketch or tree). Casper checks the
-evidence against this, so name every change you meant to make. -->
+evidence against this, so name every change you meant to make. At most 50 words
+outside code blocks; stacking and merge notes go under Merge Danger. Check a draft:
+`node .github/scripts/pr-body.ts body.md`. -->
 
 ## Criteria
 

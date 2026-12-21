@@ -1050,3 +1050,13 @@ void test('the PR description check agents run before posting agrees with the fe
     assert.equal(criteriaProblems(description).length, parsed.problems.length + parsed.criteria.filter((c) => c.error).length, description);
   }
 });
+
+void test('the merge gate counts only the newest run of each check, so a description fixed by an edit unblocks it', async () => {
+  const { latestRuns } = await import('../scripts/check-runs.ts');
+  const runs = [
+    { id: 1, name: 'description', conclusion: 'failure' },
+    { id: 3, name: 'description', conclusion: 'success' },
+    { id: 2, name: 'check', conclusion: 'success' },
+  ];
+  assert.deepEqual(latestRuns(runs).map((r) => r.id), [3, 2]);
+});
