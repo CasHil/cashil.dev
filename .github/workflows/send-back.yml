@@ -76,6 +76,8 @@ jobs:
             --allowedTools "Edit,Write,Read,Glob,Grep,Bash(git add:*),Bash(git commit:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*)"
             --disallowedTools "Bash(git push:*)"
 
+      # Node 26 runs doors.ts (type stripping). The fixed PR may live in a repo
+      # without a .node-version, so the version is named here.
       - uses: actions/setup-node@v7
         if: steps.ready.outputs.go == 'true'
         with:
@@ -93,6 +95,6 @@ jobs:
           git merge-base --is-ancestor "$BEFORE" HEAD || { echo "::error::The fix isn't on top of the PR."; exit 1; }
           mapfile -t changed < <(git diff --name-only "$BEFORE" HEAD)
           curl -fsSL https://raw.githubusercontent.com/CasHil/cashil.dev/main/scripts/doors.ts -o "$RUNNER_TEMP/doors.ts"
-          doors=$( { node "$RUNNER_TEMP/doors.ts" "${changed[@]}"; printf '%s\n' "${changed[@]}" | grep -E '^\.github/|baseline|merge[-_]gate|(^|/)(lint|hooks?)/|^\.pre-commit' || true; } | sort -u)
+          doors=$(node "$RUNNER_TEMP/doors.ts" --any-repo "${changed[@]}")
           if [ -n "$doors" ]; then echo "::error::The fix changed checks, so it was not pushed: $doors"; exit 1; fi
           git push "https://x-access-token:${PUSH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/${REF}"

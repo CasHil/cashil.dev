@@ -20,11 +20,18 @@ const ONE_WAY_DOORS: RegExp[] = [
   /^(.+\/)?tsconfig(\.strict|\.node)?\.json$/,
 ];
 
+const ANY_REPO_DOORS: RegExp[] = [/^\.github\//, /baseline/, /merge[-_]gate/, /(^|\/)(lint|hooks?)\//, /^\.pre-commit/];
+
 export function isDoor(file: string): boolean {
   return file === BASELINE || ONE_WAY_DOORS.some((re) => re.test(file));
 }
 
+function isAnyRepoDoor(file: string): boolean {
+  return isDoor(file) || ANY_REPO_DOORS.some((re) => re.test(file));
+}
+
 if (import.meta.main) {
-  const doors = process.argv.slice(2).filter(isDoor);
+  const [flag, ...rest] = process.argv.slice(2);
+  const doors = flag === '--any-repo' ? rest.filter(isAnyRepoDoor) : process.argv.slice(2).filter(isDoor);
   if (doors.length) console.log(doors.join('\n'));
 }
