@@ -15,7 +15,7 @@ function figureClasses() {
 }
 
 test("each highlight figure has a cream picture for light and a navy one for dark", () => {
-  const [blog, lessons, fractals, olaf] = figureClasses();
+  const [blog, lessons, olaf, fractals] = figureClasses();
   expect(blog).toEqual([
     "swap-picture",
     "bg-[url(/images/highlights/blog-visual.webp)]",
@@ -33,9 +33,9 @@ test("each highlight figure has a cream picture for light and a navy one for dar
     ]),
   );
   expect(fractals).toEqual(
-    expect.arrayContaining(["swap-picture-later", "bg-[url(/images/highlights/fractals-visual.webp)]"]),
+    expect.arrayContaining(["swap-picture-latest", "bg-[url(/images/highlights/fractals-visual.webp)]"]),
   );
-  expect(olaf).toEqual(expect.arrayContaining(["swap-picture-latest", "bg-[url(/images/highlights/olaf-visual.webp)]"]));
+  expect(olaf).toEqual(expect.arrayContaining(["swap-picture-later", "bg-[url(/images/highlights/olaf-visual.webp)]"]));
 });
 
 test("the olaf-rs highlight leaves for its demo at olaf.cashil.dev, in English", () => {
@@ -75,8 +75,8 @@ test("the Fractal Drawer highlight leaves for fractals.cashil.dev, in English", 
   expect([...document.querySelectorAll("img")].map((img) => img.getAttribute("src"))).toEqual([
     "/images/highlights/blog-slide.webp",
     "/images/highlights/lessons-slide.webp",
-    "/images/highlights/fractals-slide.webp",
     "/images/highlights/olaf-slide.webp",
+    "/images/highlights/fractals-slide.webp",
   ]);
   localStorage.removeItem("lang");
 });

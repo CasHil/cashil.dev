@@ -25,8 +25,8 @@ test("the projects page lists the home page's four first, in their own words, th
   expect(names.slice(0, 5)).toEqual([
     t.intro.highlights.blog.title,
     t.intro.highlights.lessons.title,
-    t.intro.highlights.fractals.title,
     t.intro.highlights.olafRs.title,
+    t.intro.highlights.fractals.title,
     t.projects.items.chords.name,
   ]);
   expect(project("Blog").getByText(t.intro.highlights.blog.text)).toBeInTheDocument();
@@ -51,9 +51,9 @@ test("each project links to its site, its code, or both", () => {
   expect(screen.getAllByRole("link").map((a) => a.getAttribute("href")).slice(0, 10)).toEqual([
     "https://blog.cashil.dev",
     "https://informatica.cashil.dev",
-    "https://fractals.cashil.dev",
     "https://olaf.cashil.dev",
     "https://github.com/CasHil/olaf-rs",
+    "https://fractals.cashil.dev",
     "https://chords.cashil.dev",
     "https://github.com/CasHil/cashil.dev",
     "https://github.com/CasHil/slidev-brand",

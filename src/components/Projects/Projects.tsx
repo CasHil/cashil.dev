@@ -23,8 +23,8 @@ function projectLinks(): ProjectLinks[] {
   return [
     { id: "blog", site: BLOG_URL },
     { id: "lessons", site: LESSONS_URL },
-    { id: "fractals", site: "https://fractals.cashil.dev" },
     { id: "olafRs", site: OLAF_URL, code: "https://github.com/CasHil/olaf-rs" },
+    { id: "fractals", site: "https://fractals.cashil.dev" },
     { id: "chords", site: "https://chords.cashil.dev" },
     { id: "cashilDev", code: "https://github.com/CasHil/cashil.dev" },
     { id: "slidevBrand", code: "https://github.com/CasHil/slidev-brand" },
