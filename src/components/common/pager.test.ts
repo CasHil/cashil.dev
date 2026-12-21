@@ -105,6 +105,11 @@ describe("the pager", () => {
     expect(slot(1)).toBe("active");
   });
 
+  test("the next page opens at its own scroll position at once, without smooth scrolling", () => {
+    swipe(0, -0.6, 0);
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
+  });
+
   test("a short drag glides back and leaves the URL alone", () => {
     const navigate = swipe(1, -0.1, 0);
     expect(navigate).not.toHaveBeenCalled();

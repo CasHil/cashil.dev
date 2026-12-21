@@ -52,7 +52,7 @@ function drawnX(el: HTMLElement) {
 
 function scrollNow(top: number) {
   try {
-    window.scrollTo({ top, behavior: "instant" as ScrollBehavior });
+    window.scrollTo({ top, behavior: "instant" });
   } catch {
     const root = document.documentElement;
     root.style.scrollBehavior = "auto";

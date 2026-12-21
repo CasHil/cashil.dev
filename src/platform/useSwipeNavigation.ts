@@ -3,6 +3,18 @@ import { drag, endDrag, grab, letGo, startDrag } from "../components/common/page
 
 type Mode = "idle" | "pending" | "horizontal" | "ignored";
 
+interface Touch {
+  mode: Mode;
+  caught: boolean;
+  x: number;
+  y: number;
+  base: number;
+  width: number;
+  lastX: number;
+  lastTime: number;
+  speed: number;
+}
+
 export function useSwipeNavigation(): RefObject<HTMLDivElement> {
   const wrapper = useRef<HTMLDivElement>(null);
 
@@ -10,8 +22,8 @@ export function useSwipeNavigation(): RefObject<HTMLDivElement> {
     const el = wrapper.current;
     if (!el) return undefined;
 
-    const touch = {
-      mode: "idle" as Mode,
+    const touch: Touch = {
+      mode: "idle",
       caught: false,
       x: 0,
       y: 0,
