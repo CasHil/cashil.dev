@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { chromium } from "playwright";
 import { AxeBuilder } from "@axe-core/playwright";
-import type { Browser } from "playwright";
+import type { Browser, Locator, Page } from "playwright";
 import { preview } from "vite";
 import { z } from "zod";
 
@@ -62,9 +62,74 @@ async function visit(browser: Browser, base: string, route: string, { lang, dark
   return problems;
 }
 
+const MENU_FIX = "FIX: see the phone menu in src/components/layout/Masthead.tsx and the [data-menu] rules in src/index.css.";
+
+async function phonePage(browser: Browser, base: string, width: number, javaScriptEnabled = true): Promise<Page> {
+  const context = await browser.newContext({ viewport: { width, height: 844 }, javaScriptEnabled });
+  const page = await context.newPage();
+  await page.goto(`${base}/work-experience`, { waitUntil: "load" });
+  return page;
+}
+
+async function rowProblems(page: Page): Promise<string[]> {
+  const problems: string[] = [];
+  for (const row of await page.locator("#site-menu a, #site-menu button").filter({ visible: true }).all()) {
+    const height = (await row.boundingBox())?.height ?? 0;
+    const size = await row.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    if (height < 48 || size < 18) problems.push(`menu row "${await row.textContent()}" is ${height}px tall at ${size}px text, needs 48px and 18px`);
+  }
+  return problems;
+}
+
+async function closedProblems(page: Page, button: Locator): Promise<string[]> {
+  const box = (await button.boundingBox()) ?? { width: 0, height: 0 };
+  const small = Math.min(box.width, box.height) < 48 ? [`phone menu button is ${box.width}x${box.height}, needs 48x48 or more`] : [];
+  const shown = (await page.locator("header nav a").first().isVisible()) ? ["the page links show on a phone before the menu is opened"] : [];
+  return [...small, ...shown];
+}
+
+async function groupingProblems(page: Page): Promise<string[]> {
+  const mixed = await page.locator("#site-menu nav").locator("button, [data-external-link]").count();
+  const external = page.locator("#site-menu [data-external-link]").filter({ visible: true });
+  const settings = page.locator("#site-menu section").filter({ has: page.locator("button") }).filter({ hasNot: page.locator("a") });
+  const dot = await page.locator("#site-menu nav a[aria-current=page]").evaluate((el) => getComputedStyle(el, "::before").content !== "none");
+  return [
+    ...(mixed > 0 ? ["the page list also holds settings or links to other sites; keep it to this site's pages"] : []),
+    ...((await external.count()) > 0 ? ["the menu links to another site; keep it to this site's pages and settings (the home page links the blog)"] : []),
+    ...((await settings.count()) !== 1 ? ["language and theme are not in one labelled settings group of their own"] : []),
+    ...(dot ? ["the current page is marked with a decorative dot; use weight, aria-current and the quiet fill"] : []),
+  ];
+}
+
+async function openMenuProblems(page: Page): Promise<string[]> {
+  const button = page.locator("header button[aria-expanded]");
+  if (!(await button.isVisible())) return ["no visible menu button (header button[aria-expanded]) on a phone"];
+  const problems = await closedProblems(page, button);
+  await button.click();
+  if ((await button.getAttribute("aria-expanded")) !== "true") problems.push("the menu button does not set aria-expanded=true");
+  problems.push(...(await rowProblems(page)), ...(await groupingProblems(page)));
+  const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
+  problems.push(...violations.map((v) => `open phone menu: ${v.id} ${v.help}`));
+  if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) problems.push("the open menu scrolls sideways");
+  await page.keyboard.press("Escape");
+  const closed = await button.evaluate((el) => el === document.activeElement && el.getAttribute("aria-expanded") === "false");
+  if (!closed) problems.push("Escape does not close the menu and focus its button");
+  return problems;
+}
+
+async function menuProblems(browser: Browser, base: string): Promise<string[]> {
+  const phone = await phonePage(browser, base, 320);
+  const problems = await openMenuProblems(phone);
+  const noJs = await phonePage(browser, base, 390, false);
+  if (!(await noJs.locator("header nav a").first().isVisible())) problems.push("without JavaScript the page links are hidden");
+  const desktop = await phonePage(browser, base, 1280);
+  if ((await desktop.locator("header button[aria-expanded]").isVisible()) || !(await desktop.locator("header nav a").first().isVisible())) problems.push("at desktop width the menu button shows or the links hide");
+  return problems.map((p) => `Phone menu: ${p}. ${MENU_FIX}`);
+}
+
 const server = await preview({ preview: { port: 5179 }, logLevel: "silent" });
 const browser = await chromium.launch(process.env["CHROMIUM_PATH"] ? { executablePath: process.env["CHROMIUM_PATH"] } : {});
-const problems = [...assetProblems()];
+const problems = [...assetProblems(), ...(await menuProblems(browser, "http://localhost:5179"))];
 for (const route of ROUTES) {
   for (const variant of VARIANTS) problems.push(...(await visit(browser, "http://localhost:5179", route, variant)));
 }

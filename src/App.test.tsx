@@ -252,11 +252,54 @@ test("renders primary navigation header with candidate branding and accessible r
   expect(nameLink).toBeInTheDocument();
 });
 
-test("the header has no menu to open: every route and preference is always visible", () => {
+test("on a phone the menu starts closed and opens to every route and preference", () => {
+  localStorage.setItem("lang", "en");
+  window.history.pushState({}, "", "/");
   const { container } = render(<App />);
-  expect(container.querySelector("header [aria-expanded], header [aria-haspopup]")).toBeNull();
-  expect(container.querySelectorAll("header nav a").length).toBe(4);
-  expect(container.querySelectorAll("header button").length).toBe(2);
+  const menu = screen.getByRole("button", { name: "Menu" });
+  const panel = container.querySelector(`#${menu.getAttribute("aria-controls") ?? "missing"}`);
+  assert.exists(panel);
+  expect(menu).toHaveAttribute("aria-expanded", "false");
+  expect(panel).toHaveAttribute("data-open", "false");
+  fireEvent.click(menu);
+  expect(menu).toHaveAttribute("aria-expanded", "true");
+  expect(menu).toHaveAccessibleName("Close");
+  expect(panel).toHaveAttribute("data-open", "true");
+  expect([...panel.querySelectorAll("nav a")].map((a) => a.textContent)).toEqual(["Overview", "Work", "Education", "CV"]);
+  expect(panel.querySelector("a[data-external-link]")).toHaveAttribute("href", "https://blog.cashil.dev");
+  expect(panel.querySelectorAll("button")).toHaveLength(6);
+  expect(container.querySelectorAll("header [aria-expanded]")).toHaveLength(1);
+});
+
+test("Escape closes the menu and puts focus back on its button", () => {
+  window.history.pushState({}, "", "/");
+  render(<App />);
+  const menu = screen.getByRole("button", { name: "Menu" });
+  fireEvent.click(menu);
+  const work = screen.getAllByRole("link", { name: "Work" })[0];
+  assert.exists(work);
+  work.focus();
+  fireEvent.keyDown(work, { key: "Escape" });
+  expect(menu).toHaveAttribute("aria-expanded", "false");
+  expect(document.activeElement).toBe(menu);
+  fireEvent.keyDown(menu, { key: "Enter" });
+  expect(menu).toHaveAttribute("aria-expanded", "false");
+});
+
+test("following a link closes the menu, and the menu speaks Dutch on the Dutch site", () => {
+  localStorage.setItem("lang", "nl");
+  window.history.pushState({}, "", "/");
+  render(<App />);
+  const menu = screen.getByRole("button", { name: "Menu" });
+  fireEvent.click(menu);
+  expect(menu).toHaveAccessibleName("Sluiten");
+  const work = screen.getAllByRole("link", { name: "Werk" })[0];
+  assert.exists(work);
+  fireEvent.click(work);
+  expect(menu).toHaveAttribute("aria-expanded", "false");
+  expect(menu).toHaveAccessibleName("Menu");
+  localStorage.setItem("lang", "en");
+  window.history.pushState({}, "", "/");
 });
 
 test("the page bar holds only this site's pages; the blog sits apart, marked as another site", () => {

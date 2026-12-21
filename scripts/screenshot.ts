@@ -94,11 +94,15 @@ async function shootNavigation(desktop: Page, phone: Page, base: string): Promis
   await phone.evaluate(() => window.scrollTo(0, 900));
   await settle(phone, 300);
   await phone.screenshot({ path: path.join(OUT, '22_mobile_scrolled.png') });
+  const menu = phone.locator('header button[aria-expanded]');
+  if (await menu.isVisible()) {
+    await menu.click();
+    await settle(phone, 300);
+    await phone.screenshot({ path: path.join(OUT, '23_mobile_menu_open.png') });
+  }
   await phone.click('nav a[href="/education"]');
-  await phone.waitForTimeout(120);
-  await phone.screenshot({ path: path.join(OUT, '23_mobile_nav_sliding.png'), clip: { x: 0, y: 744, width: 390, height: 100 } });
-  await phone.waitForTimeout(500);
-  await phone.screenshot({ path: path.join(OUT, '24_mobile_nav_rest.png'), clip: { x: 0, y: 744, width: 390, height: 100 } });
+  await settle(phone, 700);
+  await phone.screenshot({ path: path.join(OUT, '24_mobile_menu_followed.png') });
 }
 
 const server = process.env['SCREENSHOT_BASE'] ? null : await preview({

@@ -61,15 +61,17 @@ describe("Anti-slop design guardrails", () => {
     }
   });
 
-  test("Navigation never opens: no dropdown, drawer or animation library", () => {
+  test("Navigation opens only as one phone menu that pushes the page down: no dropdown, drawer, scrim, scroll lock or animation library", () => {
     const masthead = fs.readFileSync(
       path.resolve(__dirname, "../src/components/layout/Masthead.tsx"),
       "utf-8"
     );
     expect(masthead).not.toContain("framer-motion");
     expect(masthead).not.toContain("rounded-squircle");
-    expect(masthead).not.toContain("aria-expanded");
-    expect(masthead).not.toContain("useState");
+    expect(masthead.match(/aria-expanded/g)).toHaveLength(1);
+    expect(masthead).toContain("md:hidden inline-flex");
+    expect(masthead).not.toMatch(/(?<![\w-])(fixed|absolute inset-0|backdrop-|bg-black|overflow-hidden"|aria-haspopup|role="dialog")/);
+    expect(masthead).not.toContain("document.body");
   });
 
   test("Rule 15: minimum 12px font size", () => {
