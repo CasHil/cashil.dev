@@ -1,0 +1,110 @@
+import { z } from 'zod';
+import type { Card } from './card.ts';
+import type { Api, Approvals, Target } from './feed.ts';
+import type { Fetcher } from './gate.ts';
+
+export const MAX_FIXES = 2;
+export const GRACE_MS = 30 * 60_000;
+const LOG_LINES = 60;
+const LOG_CHARS = 6000;
+const FAILED = new Set(['failure', 'timed_out', 'startup_failure']);
+const SITE = 'CasHil/cashil.dev';
+
+const record = z.object({ sha: z.string(), since: z.number(), fixes: z.number(), gaveUp: z.boolean() });
+export type FixRecord = z.infer<typeof record>;
+export type Step = 'rerun' | 'wait' | 'fix' | 'give-up' | 'done';
+
+const runList = z.object({ workflow_runs: z.array(z.object({ id: z.number(), workflow_id: z.number(), conclusion: z.string().nullable() })) });
+const jobList = z.object({ jobs: z.array(z.object({ id: z.number(), name: z.string(), conclusion: z.string().nullable() })) });
+const repoInfo = z.object({ private: z.boolean() });
+
+export interface Fixer {
+  api: Api;
+  store: Approvals;
+  token: string;
+  fetcher?: Fetcher;
+  now?: number;
+}
+
+const fixKey = ({ repo, number }: Target): string => `fixing:${repo}#${number}`;
+
+export async function fixRecord(store: Pick<Approvals, 'get'> | null | undefined, target: Target): Promise<FixRecord | null> {
+  const raw = await store?.get(fixKey(target));
+  return raw ? (record.safeParse(JSON.parse(raw)).data ?? null) : null;
+}
+
+export function beingFixed(c: Card, rec: FixRecord | null): boolean {
+  return c.state === 'failing' && rec !== null && rec.sha === c.sha && !rec.gaveUp;
+}
+
+export function nextStep(rec: FixRecord | null, sha: string, now: number): { step: Step; rec: FixRecord } {
+  if (!rec || rec.sha !== sha) return { step: 'rerun', rec: { sha, since: now, fixes: rec?.fixes ?? 0, gaveUp: false } };
+  if (rec.gaveUp) return { step: 'done', rec };
+  if (now - rec.since < GRACE_MS) return { step: 'wait', rec };
+  if (rec.fixes >= MAX_FIXES) return { step: 'give-up', rec: { ...rec, gaveUp: true } };
+  return { step: 'fix', rec: { ...rec, since: now, fixes: rec.fixes + 1 } };
+}
+
+async function failedRuns(api: Api, repo: string, sha: string): Promise<number[]> {
+  const listed = runList.safeParse((await api(repo, `/actions/runs?head_sha=${sha}&per_page=100`)).data).data?.workflow_runs ?? [];
+  const latest = new Map<number, (typeof listed)[number]>();
+  for (const run of listed) if ((latest.get(run.workflow_id)?.id ?? -1) < run.id) latest.set(run.workflow_id, run);
+  return [...latest.values()].filter((run) => FAILED.has(run.conclusion ?? '')).map((run) => run.id);
+}
+
+const clean = (line: string): string => line.replace(/^\S+Z /, '').trimEnd();
+
+export function logTail(log: string): string {
+  const lines = log.split('\n').map(clean).filter(Boolean);
+  const tail = lines.length - LOG_LINES / 2;
+  return lines.filter((l, i) => i >= tail || /error|fail|panic|assert|expected/i.test(l)).slice(-LOG_LINES).join('\n').slice(-LOG_CHARS);
+}
+
+async function failureReport({ api, token, fetcher = fetch }: Fixer, c: Card, runs: number[]): Promise<string> {
+  const { repo } = c;
+  const jobs = (await Promise.all(runs.map(async (id) => jobList.safeParse((await api(repo, `/actions/runs/${id}/jobs?filter=latest&per_page=100`)).data).data?.jobs ?? []))).flat();
+  const failed = jobs.filter((j) => FAILED.has(j.conclusion ?? ''));
+  const logs = await Promise.all(failed.map(async (j) => {
+    const response = await fetcher(`https://api.github.com/repos/${repo}/actions/jobs/${j.id}/logs`, { headers: { authorization: `Bearer ${token}` } });
+    return `### Job "${j.name}"\n\`\`\`\n${response.ok ? logTail(await response.text()) : '(log not readable)'}\n\`\`\``;
+  }));
+  const criteria = c.criteria.filter((k) => !k.ok).map((k) => `- Criterion ${k.n ?? ''} "${k.title ?? ''}": ${k.error ?? 'failed'}`);
+  return [
+    'This PR fails its checks and nobody can merge it. Make the checks pass without changing what the PR is for.',
+    'Fix the cause in the code or the PR\'s own files. If the failure is not caused by this PR (a flaky runner, an outage), change nothing.',
+    ...c.problems.map((p) => `- ${p}`),
+    ...criteria,
+    ...logs,
+  ].join('\n\n');
+}
+
+async function rerun(api: Api, repo: string, runs: number[]): Promise<string> {
+  const answers = await Promise.all(runs.map((id) => api(repo, `/actions/runs/${id}/rerun-failed-jobs`, { method: 'POST' })));
+  const refused = answers.filter((a) => !a.ok).map((a) => a.status);
+  return refused.length ? ` (GitHub refused ${refused.length} rerun(s): ${refused.join(', ')})` : '';
+}
+
+async function sendToFixer(api: Api, c: Card, report: string): Promise<string> {
+  if (repoInfo.safeParse((await api(c.repo, '')).data).data?.private !== false) return 'private repo: the fixer runs in a public repo, so it stays with the thread that opened it';
+  const sent = await api(SITE, '/dispatches', { method: 'POST', body: JSON.stringify({ event_type: 'send-back', client_payload: { repo: c.repo, number: c.number, reason: report } }) });
+  return sent.ok ? 'sent to the fixer' : `the fixer dispatch got ${sent.status}`;
+}
+
+async function act(fixer: Fixer, c: Card, step: Step, rec: FixRecord): Promise<string> {
+  const runs = await failedRuns(fixer.api, c.repo, c.sha);
+  const label = `${c.repo}#${c.number}`;
+  if (step === 'rerun') return `${label}: reran ${runs.length} failed run(s)${await rerun(fixer.api, c.repo, runs)}.`;
+  if (step === 'fix') return `${label}: fix ${rec.fixes} of ${MAX_FIXES}, ${await sendToFixer(fixer.api, c, await failureReport(fixer, c, runs))}.`;
+  return `${label}: still failing after ${MAX_FIXES} fixes, back in the feed for Casper.`;
+}
+
+export async function autofix(fixer: Fixer, cards: Card[]): Promise<string[]> {
+  const done: string[] = [];
+  for (const c of cards.filter((k) => k.state === 'failing')) {
+    const { step, rec } = nextStep(await fixRecord(fixer.store, c), c.sha, fixer.now ?? Date.now());
+    if (step === 'wait' || step === 'done') continue;
+    await fixer.store.put(fixKey(c), JSON.stringify(rec));
+    done.push(await act(fixer, c, step, rec));
+  }
+  return done;
+}
