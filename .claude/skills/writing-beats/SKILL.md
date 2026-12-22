@@ -59,7 +59,7 @@ The article ends when the journey is complete, not when the pile is empty. Most 
 
 ## In this repository
 
-Added for cashil.dev. The upstream skill lives in the home repo under `skills/writing-beats`.
+Added for cashil.dev. The upstream skill lives in the home repo under `tooling/skills/writing-beats`.
 
 Use this skill for the home page story (`story` in `src/i18n/locales/en/intro.ts` and `nl/intro.ts`). The article file is those strings, one paragraph per beat, and the two languages move together.
 
