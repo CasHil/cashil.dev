@@ -14,9 +14,16 @@ on:
   # PR that turned ready, to phones that turned them on in the app.
   schedule:
     - cron: '7-59/15 * * * *'
+  # GitHub can start a schedule hours late, so the checks of a PR here start it too.
+  # Only main's code runs, never the PR's.
+  workflow_run:
+    workflows: [Check and deploy]
+    types: [completed]
 
+# Two groups, because a new run replaces the one that waits: a notify run may never
+# replace a deploy.
 concurrency:
-  group: doubletake
+  group: doubletake-${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && 'deploy' || 'notify' }}
   cancel-in-progress: false
 
 permissions:
@@ -46,7 +53,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
         working-directory: app
       - name: Set up and deploy
-        if: github.event_name != 'schedule'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         working-directory: app
         env: &access
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
