@@ -1,18 +1,18 @@
-import { z } from 'zod/mini';
+export interface Week {
+  needed: number;
+  merged: number;
+  reverted: number;
+  typical: number | null;
+  slowest: number | null;
+  unattended: number | null;
+  share: number | null;
+}
 
-const week = z.object({
-  needed: z.number(),
-  merged: z.number(),
-  reverted: z.number(),
-  typical: z.nullable(z.number()),
-  slowest: z.nullable(z.number()),
-  unattended: z.nullable(z.number()),
-  share: z.nullable(z.number()),
-});
-export type Week = z.infer<typeof week>;
-
-export const numbers = z.object({ at: z.number(), now: week, before: week });
-export type Numbers = z.infer<typeof numbers>;
+export interface Numbers {
+  at: number;
+  now: Week;
+  before: Week;
+}
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;

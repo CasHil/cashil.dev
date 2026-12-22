@@ -102,7 +102,7 @@ export async function track(api: Api, store: Pick<Store, 'get' | 'put'>, cards: 
   const missing = listed.filter((t) => !known.has(keyOf(t)));
   const fresh = await measureAll(api, missing, old.open);
   const merged = [...old.merged, ...fresh].filter((m) => m.merged >= now - 2 * WEEK);
-  const seen = Object.fromEntries(cards.map((c) => [keyOf(c), c.audience ?? 'casper'] as const));
+  const seen = Object.fromEntries(cards.map((c) => [keyOf(c), c.audience] as const));
   const waiting = Object.fromEntries(Object.entries(old.open).filter(([key]) => !merged.some((m) => keyOf(m) === key)));
   await store.put(KEY, JSON.stringify({ at: now, merged, open: { ...waiting, ...seen } } satisfies Saved));
   return `Numbers updated: ${fresh.length} of ${missing.length} newly merged PRs measured.`;
@@ -139,7 +139,7 @@ export function numbersOf(all: Merged[], at: number): Numbers {
   return { at, now: weekOf(all, at - WEEK, at + 1), before: weekOf(all, at - 2 * WEEK, at - WEEK) };
 }
 
-export async function readNumbers(store: Pick<Store, 'get'> | undefined): Promise<Numbers | null> {
-  const found = store ? await load(store) : null;
+export async function readNumbers(store: Pick<Store, 'get'>): Promise<Numbers | null> {
+  const found = await load(store);
   return found ? numbersOf(found.merged, found.at) : null;
 }

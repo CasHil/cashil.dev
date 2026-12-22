@@ -15,12 +15,12 @@
  * either they apply when the repo's .github/pull_request_template.md has that
  * heading (cashil.dev, blog, informatica: the clips job plays them).
  *
- * The rules are the ones the merge gates, the clips job and review.cashil.dev
+ * The rules are the ones the merge gates, the clips job and the pull jobs
  * already apply, with the same limits, so a description that passes here passes
  * there:
  * - "## Summary", "## Evidence" and "## Merge Danger" (merge gates)
- * - a Summary of at most 50 words outside code blocks (review.cashil.dev
- *   review/lib/feed.ts fails the card above that)
+ * - a Summary of at most 50 words outside code blocks (cashil.dev
+ *   pulls/lib/feed.ts counts the PR as failing above that)
  * - nothing about the tool that made it (check_attribution.py)
  * - a "## Criteria" section the clips job can read (CasHil/doubletake
  *   format/criteria.ts)
@@ -52,7 +52,7 @@ function section(body: string, name: string): string | null {
   return match ? withoutComments(match[1] ?? "").trim() : null;
 }
 
-/** Words in the Summary, counted as review.cashil.dev counts them. */
+/** Words in the Summary, counted as cashil.dev pulls/lib/feed.ts counts them. */
 export function summaryWords(body: string): number {
   return (section(body, "Summary") ?? "")
     .replace(/^```[\s\S]*?^```/gm, "")

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Card } from './card.ts';
-import type { Api, Approvals, Target } from './feed.ts';
-import type { Fetcher } from './kv.ts';
+import type { Api, Target } from './feed.ts';
+import type { Fetcher, Store } from './kv.ts';
 
 export const MAX_FIXES = 2;
 export const GRACE_MS = 30 * 60_000;
@@ -20,7 +20,7 @@ const repoInfo = z.object({ private: z.boolean() });
 
 export interface Fixer {
   api: Api;
-  store: Approvals;
+  store: Store;
   token: string;
   fetcher?: Fetcher;
   now?: number;
@@ -28,13 +28,9 @@ export interface Fixer {
 
 const fixKey = ({ repo, number }: Target): string => `fixing:${repo}#${number}`;
 
-export async function fixRecord(store: Pick<Approvals, 'get'> | null | undefined, target: Target): Promise<FixRecord | null> {
-  const raw = await store?.get(fixKey(target));
+async function fixRecord(store: Pick<Store, 'get'>, target: Target): Promise<FixRecord | null> {
+  const raw = await store.get(fixKey(target));
   return raw ? (record.safeParse(JSON.parse(raw)).data ?? null) : null;
-}
-
-export function beingFixed(c: Card, rec: FixRecord | null): boolean {
-  return c.state === 'failing' && rec !== null && rec.sha === c.sha && !rec.gaveUp;
 }
 
 export function nextStep(rec: FixRecord | null, sha: string, now: number): { step: Step; rec: FixRecord } {
@@ -94,7 +90,7 @@ async function sendToFixer(api: Api, c: Card, report: string): Promise<{ sent: b
   const { repo, body } = dispatchFor(c, hidden, report);
   const sent = await api(repo, '/dispatches', { method: 'POST', body });
   const where = hidden ? 'its own fixer' : 'the fixer';
-  return sent.ok ? { sent: true, note: `sent to ${where}` } : { sent: false, note: `${where} dispatch got ${sent.status}, so it is back in the feed` };
+  return sent.ok ? { sent: true, note: `sent to ${where}` } : { sent: false, note: `${where} dispatch got ${sent.status}, so it stays failing` };
 }
 
 async function fix(fixer: Fixer, c: Card, rec: FixRecord, runs: number[]): Promise<string> {
@@ -108,7 +104,7 @@ async function act(fixer: Fixer, c: Card, step: Step, rec: FixRecord): Promise<s
   const label = `${c.repo}#${c.number}`;
   if (step === 'rerun') return `${label}: reran ${runs.length} failed run(s)${await rerun(fixer.api, c.repo, runs)}.`;
   if (step === 'fix') return fix(fixer, c, rec, runs);
-  return `${label}: still failing after ${MAX_FIXES} fixes, back in the feed for Casper.`;
+  return `${label}: still failing after ${MAX_FIXES} fixes, left for Casper.`;
 }
 
 export async function autofix(fixer: Fixer, cards: Card[]): Promise<string[]> {
