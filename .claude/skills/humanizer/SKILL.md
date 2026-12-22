@@ -394,7 +394,7 @@ Keep the details that carry the writer's voice unless they hurt the meaning:
 
 ## In this repository
 
-Added for cashil.dev. The upstream skill lives in the home repo under `skills/humanizer`.
+Added for cashil.dev. The upstream skill lives in the home repo under `tooling/skills/humanizer`.
 
 **Where the prose is.** Site copy is in `src/i18n/locales/en/*.ts` and `src/i18n/locales/nl/*.ts`. Use file mode on those: change string values only, never keys, and change both languages in the same edit. The PDF CVs are generated from that copy (`pnpm run build:cv`), so never edit `cv/*.tex`.
 
