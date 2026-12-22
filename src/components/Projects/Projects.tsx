@@ -1,12 +1,12 @@
 import ContactCta from "../common/ContactCta";
 import PageHeader from "../common/PageHeader";
-import { BLOG_URL, LESSONS_URL, OLAF_URL, pageStack, textLink } from "../common/links";
+import { BLOG_URL, DOUBLETAKE_URL, LESSONS_URL, OLAF_URL, pageStack, textLink } from "../common/links";
 import { useLanguage } from "../../context/LanguageContext";
 import type { TranslationDictionary } from "../../i18n/translations";
 import type { ProjectId } from "../../i18n/projects";
 
 function copyFor(id: ProjectId, t: TranslationDictionary) {
-  if (id === "blog" || id === "lessons" || id === "fractals" || id === "olafRs") {
+  if (id === "doubletake" || id === "blog" || id === "lessons" || id === "fractals" || id === "olafRs") {
     const { title, text } = t.intro.highlights[id];
     return { name: title, text };
   }
@@ -21,6 +21,7 @@ interface ProjectLinks {
 
 function projectLinks(): ProjectLinks[] {
   return [
+    { id: "doubletake", code: DOUBLETAKE_URL },
     { id: "blog", site: BLOG_URL },
     { id: "lessons", site: LESSONS_URL },
     { id: "olafRs", site: OLAF_URL, code: "https://github.com/CasHil/olaf-rs" },

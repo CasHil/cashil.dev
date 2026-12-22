@@ -299,6 +299,10 @@
   animation: swap-picture 10s ease-in-out infinite;
 }
 
+.swap-picture-lead {
+  animation-delay: -1.25s;
+}
+
 .swap-picture-late {
   animation-delay: -5s;
 }

@@ -16,7 +16,14 @@ function figureClasses() {
 }
 
 test("each highlight figure has a cream picture for light and a navy one for dark", () => {
-  const [blog, lessons, olaf, fractals] = figureClasses();
+  const [doubletake, blog, lessons, olaf, fractals] = figureClasses();
+  expect(doubletake).toEqual(
+    expect.arrayContaining([
+      "swap-picture-lead",
+      "bg-[url(/images/highlights/doubletake-visual.webp)]",
+      "dark:bg-[url(/images/highlights/doubletake-visual-dark.webp)]",
+    ]),
+  );
   expect(blog).toEqual([
     "swap-picture",
     "bg-[url(/images/highlights/blog-visual.webp)]",
@@ -56,6 +63,24 @@ test("the olaf-rs highlight leaves for its demo at olaf.cashil.dev, in English",
   localStorage.removeItem("lang");
 });
 
+test("Doubletake comes first, across both columns, and leaves for its code on GitHub", () => {
+  localStorage.setItem("lang", "en");
+  const { container } = render(
+    <LanguageProvider>
+      <Highlights />
+    </LanguageProvider>,
+  );
+  expect(screen.getAllByRole("heading", { level: 3 })[0]).toHaveTextContent("Doubletake");
+  const link = screen.getByRole("link", { name: /View on GitHub/ });
+  expect(link).toHaveAttribute("href", "https://github.com/CasHil/doubletake");
+  expect(link).toHaveAttribute("hreflang", "en");
+  const [lead, ...rest] = Array.from(container.querySelector(".grid")?.children ?? []);
+  expect(lead).toHaveClass("sm:col-span-2", "sm:grid-cols-2");
+  expect(rest).toHaveLength(4);
+  for (const item of rest) expect(item.className).toBe("flex flex-col gap-5");
+  localStorage.removeItem("lang");
+});
+
 test("the highlights sit two by two from 640px", () => {
   const { container } = render(
     <LanguageProvider>
@@ -77,6 +102,7 @@ test("the Fractal Drawer highlight leaves for fractals.cashil.dev, in English", 
   expect(link).toHaveAttribute("hreflang", "en");
   expect(screen.getByRole("heading", { name: "Fractal Drawer" })).toBeInTheDocument();
   expect([...document.querySelectorAll("img")].map((img) => img.getAttribute("src"))).toEqual([
+    "/images/highlights/doubletake-slide.webp",
     "/images/highlights/blog-slide.webp",
     "/images/highlights/lessons-slide.webp",
     "/images/highlights/olaf-slide.webp",
@@ -89,7 +115,7 @@ test("every highlight picture exists in public/", () => {
   const urls = figureClasses()
     .flat()
     .flatMap((name) => /url\((.+)\)/.exec(name)?.slice(1) ?? []);
-  expect(urls).toHaveLength(6);
+  expect(urls).toHaveLength(8);
   for (const url of urls) {
     expect(existsSync(`public${url}`)).toBe(true);
   }

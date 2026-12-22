@@ -14,7 +14,7 @@ function project(name: string) {
   return within(row);
 }
 
-test("the projects page lists the home page's four first, in their own words, then the rest", () => {
+test("the projects page lists the home page's five first, in their own words, then the rest", () => {
   localStorage.setItem("lang", "en");
   render(
     <LanguageProvider>
@@ -22,7 +22,8 @@ test("the projects page lists the home page's four first, in their own words, th
     </LanguageProvider>,
   );
   const names = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
-  expect(names.slice(0, 5)).toEqual([
+  expect(names.slice(0, 6)).toEqual([
+    t.intro.highlights.doubletake.title,
     t.intro.highlights.blog.title,
     t.intro.highlights.lessons.title,
     t.intro.highlights.olafRs.title,
@@ -48,7 +49,8 @@ test("each project links to its site, its code, or both", () => {
   expect(olaf.getByRole("link", { name: "Visit the site" })).toHaveAttribute("href", "https://olaf.cashil.dev");
   expect(olaf.getByRole("link", { name: "See the code" })).toHaveAttribute("href", "https://github.com/CasHil/olaf-rs");
 
-  expect(screen.getAllByRole("link").map((a) => a.getAttribute("href")).slice(0, 10)).toEqual([
+  expect(screen.getAllByRole("link").map((a) => a.getAttribute("href")).slice(0, 11)).toEqual([
+    "https://github.com/CasHil/doubletake",
     "https://blog.cashil.dev",
     "https://informatica.cashil.dev",
     "https://olaf.cashil.dev",

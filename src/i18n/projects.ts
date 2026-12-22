@@ -1,4 +1,4 @@
-export type FeaturedProjectId = "blog" | "lessons" | "fractals" | "olafRs";
+export type FeaturedProjectId = "doubletake" | "blog" | "lessons" | "fractals" | "olafRs";
 
 export type ProjectId =
   | FeaturedProjectId
