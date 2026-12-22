@@ -10,6 +10,10 @@ on:
     branches: [main]
     paths: ['doubletake/**', '.github/workflows/doubletake.yml']
   workflow_dispatch:
+  # Merges the approved PRs that had to wait, then sends a phone notification for each
+  # PR that turned ready, to phones that turned them on in the app.
+  schedule:
+    - cron: '7-59/15 * * * *'
 
 concurrency:
   group: doubletake
@@ -42,10 +46,15 @@ jobs:
       - run: pnpm install --frozen-lockfile
         working-directory: app
       - name: Set up and deploy
+        if: github.event_name != 'schedule'
         working-directory: app
-        env:
+        env: &access
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_REVIEW_TOKEN }}
           DOUBLETAKE_GITHUB_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
           REVIEWER_EMAILS: ${{ secrets.REVIEWER_EMAILS || 'hello@cashil.dev' }}
         run: node review/deploy.ts --settings ../doubletake/settings.json
+      - name: Merge what waited and notify
+        working-directory: app
+        env: *access
+        run: node review/notify.ts --settings ../doubletake/settings.json
