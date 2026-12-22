@@ -287,8 +287,8 @@
 }
 
 /* A highlight picture shows a dark slide from the deck, then fades to a
-   figure from the same deck and back. The second highlight runs half a cycle
-   behind, the third a quarter and the fourth three quarters, so they take turns. Without motion, the slide stays. */
+   figure from the same deck and back. Each highlight starts at its own
+   point in the 10s cycle, so they take turns. Without motion, the slide stays. */
 @keyframes swap-picture {
   0%, 42% { opacity: 0; }
   50%, 92% { opacity: 1; }
