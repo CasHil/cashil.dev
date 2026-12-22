@@ -117,3 +117,9 @@ void test('a run that never got going blocks neither its repo nor the next run',
   assert.equal(pickRepo(['a'], ledger, new Set(), now), 'a');
   assert.ok(budgetForRun(ledger, now, { ...plan, runsPerDay: 1 }) > 0);
 });
+
+void test('a run started by hand skips the spacing but keeps its share', () => {
+  const ledger = { ...empty, runs: [run('a', '2026-12-10T00:00:00Z', 0)] };
+  const daily = { ...plan, monthlyUsd: 10, runsPerDay: 1 };
+  assert.equal(budgetForRun(ledger, new Date('2026-12-10T20:00:00Z'), daily, true), 0.45);
+});

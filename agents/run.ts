@@ -102,7 +102,7 @@ function report(line: string): void {
 
 const now = new Date();
 const ledger = loadLedger(now);
-const budget = budgetForRun(ledger, now, agent.plan);
+const budget = budgetForRun(ledger, now, agent.plan, process.env['GITHUB_EVENT_NAME'] === 'workflow_dispatch');
 const repo = budget > 0 ? pickRepo(repos, ledger, await busyRepos(), now) : undefined;
 report(`${agentName}: cycle since ${ledger.cycleStart.slice(0, 10)}: $${spent(ledger).toFixed(2)} spent, ${ledger.runs.length} runs. This run: $${budget} for ${repo ?? 'nothing'}.`);
 if (repo && !dryRun) {

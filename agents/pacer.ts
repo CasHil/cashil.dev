@@ -53,8 +53,8 @@ function lastRun(ledger: Ledger): number {
   return Math.max(0, ...started(ledger).map((run) => new Date(run.at).getTime()));
 }
 
-export function budgetForRun(ledger: Ledger, now: Date, plan: Plan): number {
-  if (now.getTime() - lastRun(ledger) < DAY_MS / plan.runsPerDay - HOUR_MS) return 0;
+export function budgetForRun(ledger: Ledger, now: Date, plan: Plan, byHand = false): number {
+  if (!byHand && now.getTime() - lastRun(ledger) < DAY_MS / plan.runsPerDay - HOUR_MS) return 0;
   const left = plan.monthlyUsd - spent(ledger);
   const hoursLeft = (nextCycleStart(ledger.cycleStart).getTime() - now.getTime()) / HOUR_MS;
   const runsLeft = Math.max(1, Math.ceil((hoursLeft * plan.runsPerDay) / 24));
