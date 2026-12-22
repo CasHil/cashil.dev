@@ -6,15 +6,8 @@ description: >-
   Lines that should follow the newest release say why: "# latest on purpose: <reason>".
   Needs Node 22.18 or newer and a checkout.
 
-inputs:
-  path:
-    description: The checkout to read.
-    default: .
-
 runs:
   using: composite
   steps:
     - shell: bash
-      env:
-        CHECKOUT: ${{ inputs.path }}
-      run: node "$GITHUB_ACTION_PATH/check.ts" "$CHECKOUT"
+      run: node "$GITHUB_ACTION_PATH/check.ts"
