@@ -1,8 +1,9 @@
 name: Proof
 
-# The PR proof of cashil.dev, for any other *.cashil.dev site: a preview deploy,
-# a comment with only the views that changed (before on main next to after), and
-# a clip per acceptance criterion in the PR description (proof/README.md).
+# Doubletake (CasHil/doubletake) for any other *.cashil.dev site. It builds the base branch
+# and the PR and puts both on their own preview address, then films each criterion of the PR
+# description on both and compares the routes. One comment has the clips and the pages that
+# look different; doubletake.cashil.dev and review.cashil.dev read the same results.
 #
 # A site repo calls it from its own workflow:
 #
@@ -45,7 +46,9 @@ on:
         type: string
         default: dist
       routes:
-        description: JSON list of the paths to shoot, like '["/", "/#/about"]'.
+        description: >-
+          JSON list of the paths to compare, like '["/", "/#/about"]', at most six. Each is
+          compared on a desktop, in dark mode and on a phone.
         type: string
         default: '["/"]'
       pages-project:
@@ -54,12 +57,11 @@ on:
         required: true
       pages-host:
         description: >-
-          The project's pages.dev host, like mysite.pages.dev. Optional: without it the
-          preview address comes from the deploy, and an edited description waits for the next push.
+          The project's pages.dev host. Not needed any more: it comes from Cloudflare.
         type: string
         default: ""
       production-url:
-        description: The live site, built from main. A criterion that already holds there fails.
+        description: The live site. The "before" when the base branch can't be built with this PR's build command.
         type: string
         required: true
       node-version:
@@ -84,24 +86,25 @@ on:
         required: true
 
 jobs:
-  views:
+  preview:
     if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.timeout-minutes }}
     concurrency:
-      group: proof-views-${{ github.repository }}-${{ github.event.pull_request.number }}
+      group: proof-preview-${{ github.repository }}-${{ github.event.pull_request.number }}
       cancel-in-progress: true
     permissions:
       contents: read
-      pull-requests: write
       deployments: write
     outputs:
-      preview: ${{ steps.preview.outputs.url }}
+      before: ${{ steps.before.outputs.built }}
     env:
-      TOOLS: ${{ github.workspace }}/.proof-tools
       SITE: ${{ github.workspace }}/site/${{ inputs.working-directory }}
       BASE: ${{ github.workspace }}/base/${{ inputs.working-directory }}
-      SHOTS: ${{ github.workspace }}/.proof-shots
+      BUILD: ${{ inputs.build }}
+      DIST: ${{ inputs.dist }}
+      # Both previews say which commit of the PR they belong to; the next job waits for it.
+      SHA: ${{ github.event.pull_request.head.sha }}
     steps:
       - name: Checkout the PR
         uses: actions/checkout@v7
@@ -109,38 +112,25 @@ jobs:
           path: site
           submodules: recursive
 
-      - name: Checkout main
+      - name: Checkout the base branch
         uses: actions/checkout@v7
         with:
           ref: ${{ github.base_ref }}
           path: base
           submodules: recursive
 
-      - name: Checkout the proof tools
-        uses: actions/checkout@v7
-        with:
-          repository: CasHil/cashil.dev
-          ref: main
-          path: .proof-tools
-
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
         with:
-          package_json_file: .proof-tools/package.json
+          version: 12.11.2
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version: ${{ inputs.node-version }}
 
-      - name: Install the proof tools
-        working-directory: .proof-tools
-        run: |
-          pnpm install --frozen-lockfile
-          pnpm exec playwright install --with-deps chromium
-
-      - name: The commit of main
-        id: main
+      - name: The commit of the base branch
+        id: base
         run: echo "sha=$(git -C base rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Restore the last build of main
@@ -149,7 +139,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: .site-cache
-          key: site-build-${{ steps.main.outputs.sha }}
+          key: site-build-${{ steps.base.outputs.sha }}
           restore-keys: site-build-
 
       - name: Start both builds from it
@@ -162,44 +152,40 @@ jobs:
             cp -a .site-cache/. "$side/$CACHE/"
           done
 
-      - name: Build and shoot main
+      # The PR that moves a site into its own repo, or changes how it builds, has a base
+      # that this build command can't build. Then the live site is the "before".
+      - name: Build the base branch
+        id: before
         working-directory: base/${{ inputs.working-directory }}
         env:
-          BUILD: ${{ inputs.build }}
-          DIST: ${{ inputs.dist }}
-          ROUTES: ${{ inputs.routes }}
           # This exact commit was built on main: nothing to build again.
           BUILT: ${{ steps.built.outputs.cache-hit }}
-        # The PR that moves a site into its own repo, or changes how it builds, has a
-        # main that this build command can't build. Then there are no "before" shots,
-        # and proof-page.ts says so at the top of the PR comment.
         run: |
           if [ "$BUILT" != true ] && ! bash -c "$BUILD"; then
-            echo "::notice::main does not build with this PR's build command, so every view is shown as new."
+            echo "::notice::The base branch does not build with this PR's build command, so the live site is the before."
             exit 0
           fi
-          node "$TOOLS/proof/shoot.ts" "$DIST" "$ROUTES" "$SHOTS/before"
-          node "$TOOLS/proof/shoot.ts" "$DIST" "$ROUTES" "$SHOTS/before-2"
+          mkdir -p "$DIST/_proof"
+          echo "$SHA" > "$DIST/_proof/sha.txt"
+          echo "built=true" >> "$GITHUB_OUTPUT"
 
-      - name: Build and shoot this PR
+      - name: Build this PR
         working-directory: site/${{ inputs.working-directory }}
-        env:
-          BUILD: ${{ inputs.build }}
-          DIST: ${{ inputs.dist }}
-          ROUTES: ${{ inputs.routes }}
-          PR: ${{ github.event.pull_request.number }}
-          SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           bash -c "$BUILD"
-          node "$TOOLS/proof/shoot.ts" "$DIST" "$ROUTES" "$SHOTS/after"
-          node "$TOOLS/proof/shoot.ts" "$DIST" "$ROUTES" "$SHOTS/after-2"
-          PROOF_AFTER="$SHOTS/after" PROOF_OUT="$PWD/$DIST/_proof" node "$TOOLS/scripts/proof-page.ts" \
-            "PR #$PR at ${SHA:0:7}" "$SHOTS/before" "$SHOTS/comment.md" "$SHOTS/before-2" "$SHOTS/after-2"
-          # The clips job checks this to know the preview is this commit.
+          mkdir -p "$DIST/_proof"
           echo "$SHA" > "$DIST/_proof/sha.txt"
 
+      - name: Deploy the base branch
+        if: steps.before.outputs.built == 'true'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: base/${{ inputs.working-directory }}
+          command: pages deploy ${{ inputs.dist }} --project-name=${{ inputs.pages-project }} --branch=before-${{ github.event.pull_request.number }}
+
       - name: Deploy the PR preview
-        id: deploy
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -207,95 +193,70 @@ jobs:
           workingDirectory: site/${{ inputs.working-directory }}
           command: pages deploy ${{ inputs.dist }} --project-name=${{ inputs.pages-project }} --branch=pr-${{ github.event.pull_request.number }}
 
-      - name: Preview address
-        id: preview
-        env:
-          ALIAS: ${{ steps.deploy.outputs.pages-deployment-alias-url }}
-          URL: ${{ steps.deploy.outputs.deployment-url }}
-        run: echo "url=${ALIAS:-$URL}" >> "$GITHUB_OUTPUT"
-
-      - name: Put the proof on the PR
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          PREVIEW: ${{ steps.preview.outputs.url }}
-        run: |
-          marker='<!-- pr-proof -->'
-          body="$marker
-          $(sed "s|{URL}|$PREVIEW|g" "$SHOTS/comment.md")"
-          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
-            --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty")
-          if [ -n "$id" ]; then
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" > /dev/null
-          else
-            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" > /dev/null
-          fi
-
-  clips:
-    needs: views
+  doubletake:
+    needs: preview
     if: >-
       always()
-      && (needs.views.result == 'success'
-          || (needs.views.result == 'skipped' && github.event.changes.body != null && inputs.pages-host != ''))
+      && (needs.preview.result == 'success'
+          || (needs.preview.result == 'skipped' && github.event.changes.body != null))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
-      group: proof-clips-${{ github.repository }}-${{ github.event.pull_request.number }}
+      group: proof-doubletake-${{ github.repository }}-${{ github.event.pull_request.number }}
       cancel-in-progress: true
     permissions:
+      # contents: the clips go on the doubletake-clips branch; pull-requests: the comment.
       contents: write
       pull-requests: write
-    env:
-      PREVIEW: ${{ needs.views.outputs.preview || format('https://pr-{0}.{1}', github.event.pull_request.number, inputs.pages-host) }}
     steps:
-      - name: Checkout the proof tools
-        uses: actions/checkout@v7
-        with:
-          repository: CasHil/cashil.dev
-          ref: main
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-
-      - name: Install Playwright
+      # Cloudflare can serve the previous deploy for a while: wait up to 2 minutes for this
+      # commit's. After an edited description the preview may still be building; the run
+      # after its deploy plays the clips.
+      - name: Where both branches run
+        id: at
         env:
-          BODY: ${{ github.event.pull_request.body }}
-        run: |
-          pnpm install --frozen-lockfile
-          # "None: <why>" has nothing to play, so it needs no browser.
-          if [ "$(node proof/criteria.ts)" = 0 ]; then exit 0; fi
-          pnpm exec playwright install --with-deps chromium
-          command -v ffmpeg || sudo apt-get install -y ffmpeg
-
-      - name: Record a clip per criterion on the preview
-        id: record
-        env:
-          BODY: ${{ github.event.pull_request.body }}
-          MAIN: ${{ inputs.production-url }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PROJECT: https://api.cloudflare.com/client/v4/accounts/${{ secrets.CLOUDFLARE_ACCOUNT_ID }}/pages/projects/${{ inputs.pages-project }}
+          NUMBER: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
           ACTION: ${{ github.event.action }}
+          LIVE: ${{ inputs.production-url }}
+          ROUTES: ${{ inputs.routes }}
+          BUILT: ${{ needs.preview.outputs.before }}
         run: |
-          # An edited description can arrive before this commit's preview is up.
-          # Then the run after the deploy records the clips, with the new description.
-          live=$(curl -fsS "$PREVIEW/_proof/sha.txt" 2>/dev/null || true)
-          if [ "$live" != "$SHA" ]; then
-            echo "The preview isn't at ${SHA:0:7} yet (it serves '${live:0:7}')."
-            if [ "$ACTION" = edited ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-            exit 1
+          host=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$PROJECT" | jq -er .result.subdomain)
+          serves() { [ "$(curl -fsS "https://$1.$host/_proof/sha.txt" 2>/dev/null)" = "$SHA" ]; }
+          reaches() {
+            for _ in $(seq "$2"); do
+              if serves "$1"; then return 0; fi
+              sleep 5
+            done
+            echo "$1.$host isn't at ${SHA:0:7} yet."
+            return 1
+          }
+          if ! reaches "pr-$NUMBER" "$([ "$ACTION" = edited ] && echo 1 || echo 24)"; then
+            [ "$ACTION" = edited ]
+            exit
           fi
-          printf '%s' "$BODY" > "$RUNNER_TEMP/pr-body.md"
-          node proof/record.ts "$PREVIEW" "$RUNNER_TEMP/pr-body.md" "$RUNNER_TEMP/clips" "$MAIN"
-
-      - name: Post the clips on the PR
-        if: steps.record.outputs.skip != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-        run: proof/publish.sh "$RUNNER_TEMP/clips" "$PREVIEW"
+          before=$LIVE
+          if [ "$BUILT" = true ]; then reaches "before-$NUMBER" 24; fi
+          if serves "before-$NUMBER"; then before="https://before-$NUMBER.$host"; fi
+          {
+            echo "ready=true"
+            echo "before=$before"
+            echo "after=https://pr-$NUMBER.$host"
+            echo "pages<<END"
+            jq -r '.[] | ., "\(.) (dark)", "\(.) (phone)"' <<< "$ROUTES"
+            echo "END"
+          } >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        if: steps.at.outputs.ready == 'true'
+        with:
+          node-version: 26
+      # The same commit as in ci.yml and doubletake.yml: they move together.
+      - uses: CasHil/doubletake/action@5439e7edee4b29e377f6cdcbaa7f5554251f6024
+        if: steps.at.outputs.ready == 'true'
+        with:
+          base-url: ${{ steps.at.outputs.before }}
+          pr-url: ${{ steps.at.outputs.after }}
+          pages: ${{ steps.at.outputs.pages }}

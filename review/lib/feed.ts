@@ -28,28 +28,17 @@ const pull = z.object({
 });
 type Pull = z.infer<typeof pull>;
 
-const proofSchema = z.object({
-  problems: z.array(z.string()).default([]),
-  none: z.string().nullable().default(null),
-  criteria: z.array(
-    z.object({
-      n: z.number().optional(),
-      title: z.string().optional(),
-      ok: z.boolean(),
-      error: z.string().nullish(),
-      clip: z.string().nullish(),
-      options: z.object({ phone: z.boolean().optional() }).optional(),
-    }),
-  ),
-});
-type Proof = z.infer<typeof proofSchema>;
+interface Proof {
+  problems: string[];
+  none: string | null;
+  criteria: { n?: number; title?: string; ok: boolean; error?: string | null; clip?: string | null; options?: { phone?: boolean | undefined } }[];
+}
 
 const runs = z.object({ workflow_runs: z.array(z.object({ id: z.number().optional(), workflow_id: z.number().optional(), name: z.string().optional(), status: z.string(), conclusion: z.string().nullable() })).optional() });
 const jobList = z.object({ jobs: z.array(z.object({ name: z.string(), conclusion: z.string().nullable() })) });
 type Job = z.infer<typeof jobList>['jobs'][number];
 type Run = NonNullable<z.infer<typeof runs>['workflow_runs']>[number];
 const search = z.object({ items: z.array(z.object({ number: z.number(), repository_url: z.string() })) });
-const changes = z.array(z.object({ page: z.string(), variant: z.string(), before: z.string().nullish(), after: z.string() }));
 const message = z.object({ message: z.string() });
 const numbers = z.array(z.object({ number: z.number() }));
 const SETTLE_TRIES = 5;
@@ -83,11 +72,6 @@ const PREVIEW_HOSTS: Record<string, string> = {
   'CasHil/informatica': 'informatica-3jf.pages.dev',
   'CasHil/blog': 'blog-dz9.pages.dev',
 };
-
-function clipsDir(repo: string, pr: Pull): string {
-  if (repo === SITE) return recordedAt(repo, pr.number, pr.head.sha);
-  return `https://raw.githubusercontent.com/${repo}/proof-clips/pr-${pr.number}/${pr.head.sha.slice(0, 7)}`;
-}
 
 function previewOf(repo: string, pr: Pull): string | null {
   const host = PREVIEW_HOSTS[repo];
@@ -168,7 +152,7 @@ export function card(repo: string, pr: Pull, proof: Proof | null, shots: Shot[] 
     ok: c.ok,
     error: c.error ?? null,
     phone: Boolean(c.options?.phone),
-    clip: c.clip ? `${clipsDir(repo, pr)}/${c.clip}` : null,
+    clip: c.clip ? `${recordedAt(repo, pr.number, pr.head.sha)}/${c.clip}` : null,
   }));
   return {
     repo,
@@ -214,27 +198,10 @@ interface Shown {
 
 async function shownOn(repo: string, pr: Pull, fetcher: Fetcher): Promise<Shown> {
   if (!previewOf(repo, pr)) return { proof: NO_CLIPS, shots: null };
-  const response = await fetcher(`${clipsDir(repo, pr)}/results.json`);
+  const folder = recordedAt(repo, pr.number, pr.head.sha);
+  const response = await fetcher(`${folder}/results.json`);
   const data: unknown = response.ok ? await response.json().catch(() => null) : null;
-  if (repo === SITE) return recorded(data, pr.head.sha, clipsDir(repo, pr)) ?? { proof: null, shots: null };
-  return { proof: proofSchema.safeParse(data).data ?? null, shots: await shotsOf(repo, pr, fetcher) };
-}
-
-async function shotsOf(repo: string, pr: Pull, fetcher: Fetcher): Promise<Shot[] | null> {
-  const preview = previewOf(repo, pr);
-  if (!preview) return null;
-  const base = `${preview}/_proof`;
-  const sha = await fetcher(`${base}/sha.txt`);
-  if (!sha.ok || (await sha.text()).trim() !== pr.head.sha) return null;
-  const manifest = await fetcher(`${base}/changes.json`);
-  if (!manifest.ok) return null;
-  const listed = changes.safeParse(await manifest.json().catch(() => null)).data;
-  return listed ? listed.map((c) => ({
-    page: c.page,
-    variant: c.variant,
-    before: c.before ? `${base}/${c.before}` : null,
-    after: `${base}/${c.after}`,
-  })) : null;
+  return recorded(data, pr.head.sha, folder) ?? { proof: null, shots: null };
 }
 
 async function baselineAt(sha: string | undefined, fetcher: Fetcher): Promise<Record<string, number> | null> {

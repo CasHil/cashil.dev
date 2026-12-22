@@ -4,14 +4,9 @@ import assert from 'node:assert/strict';
 import { z } from 'zod';
 import { emailList, parseCerts, reviewer } from './lib/access.ts';
 import { gate } from './lib/gate.ts';
-import { changesManifest } from '../scripts/proof-changes.ts';
-import { changedAgain, pixelDiff } from '../scripts/proof-diff.ts';
 import { buildId, isNewBuild } from './site/update.ts';
 import { snapTarget, inBackground, inStackOrder, keyOf, tapAt, zoomControl, loadCards, sendAway, atMost } from './site/actions.ts';
 import fs from 'node:fs';
-import os from 'node:os';
-import { join } from 'node:path';
-import { PNG } from 'pngjs';
 import { autofix, beingFixed, fixRecord, GRACE_MS, logTail, MAX_FIXES, nextStep } from './lib/autofix.ts';
 import { kvStore, withPushBinding } from './lib/kv.ts';
 import { audience, onlyLowered } from './lib/audience.ts';
@@ -132,7 +127,7 @@ await test('card links clips by commit folder on doubletake-clips', () => {
 await test('lessons and blog PRs link their own preview and clips, so their proof shows too', () => {
   const lessons = card('CasHil/informatica', pr(), held);
   assert.equal(lessons.preview, 'https://pr-7.informatica-3jf.pages.dev');
-  assert.equal(lessons.criteria[0]?.clip, 'https://raw.githubusercontent.com/CasHil/informatica/proof-clips/pr-7/abcdef1/1.gif');
+  assert.equal(lessons.criteria[0]?.clip, 'https://raw.githubusercontent.com/CasHil/informatica/doubletake-clips/pr-7/abcdef1/1.gif');
   assert.equal(card('CasHil/blog', pr(), null).preview, 'https://pr-7.blog-dz9.pages.dev');
 });
 
@@ -165,7 +160,7 @@ function fakeApi(prs: Pull[], homePrs: Pull[] = [], others: Found[] = []): { api
   };
   return { api, calls };
 }
-const DOUBLETAKE = 'https://raw.githubusercontent.com/CasHil/cashil.dev/doubletake-clips';
+const DOUBLETAKE = 'https://raw.githubusercontent.com/CasHil/informatica/doubletake-clips';
 const looks = (path: string, look: string, options = {}): object => ({ path, options, look, before: look === 'different' ? 'b.png' : null, after: look === 'different' ? 'a.png' : null });
 const recordedFrom = ({ problems, none, criteria }: Proof, sha: string, pages: object[] = [looks('/', 'same')]): object => ({
   sha, problems, none, pages,
@@ -174,20 +169,8 @@ const recordedFrom = ({ problems, none, criteria }: Proof, sha: string, pages: o
 const shaAt = (url: string): string => (url.split('/').at(-2) ?? '').replace(/^abcdef1$/, 'abcdef1234');
 const clips = (results: Proof | null, sha?: string, pages?: object[]): Fetcher => async (url) => {
   if (!results || !url.endsWith('/results.json')) return new Response(null, { status: 404 });
-  return Response.json(url.startsWith(DOUBLETAKE) ? recordedFrom(results, sha ?? shaAt(url), pages) : results);
+  return Response.json(recordedFrom(results, sha ?? shaAt(url), pages));
 };
-const preview = (files: Record<string, unknown>): Fetcher => async (url) => {
-  const name = url.split('/').pop() ?? '';
-  const file = files[name];
-  if (file === undefined) return clips(held)(url);
-  return new Response(typeof file === 'string' ? file : JSON.stringify(file));
-};
-const pairs = changesManifest(
-  [['Home', [{ file: '02_mobile.png', isNew: false }, { file: '03_mobile_dark.png', isNew: false }]], ['CV', [{ file: '09_cv.png', isNew: true }]]],
-  (file) => (file.includes('mobile') ? 'phone light' : 'desktop light'),
-);
-const proofUrl = 'https://pr-7.informatica-3jf.pages.dev/_proof';
-
 await test('feed covers both main repos, drops drafts and puts ready PRs first', async () => {
   const home = pr({ number: 9, head: { sha: 'h', ref: 'kb/x', repo: { full_name: 'CasHil/home' } } });
   const { api } = fakeApi([pr({ number: 1, mergeable_state: 'blocked' }), pr({ number: 2 }), pr({ number: 3, draft: true })], [home]);
@@ -234,21 +217,9 @@ await test('a failed job that a later run of the same workflow passed no longer 
 
 const sevenApi: Api = async (_repo, path) => answer(path === '/pulls/7' ? pr() : {});
 
-await test('a lesson PR shows the before/after pairs only when the preview is this commit', async () => {
-  const lesson = { repo: 'CasHil/informatica', number: 7 };
-  const shotsWith = async (files: Record<string, unknown>) => (await cardFor(sevenApi, lesson, preview(files)))?.shots;
-  assert.deepEqual(await shotsWith({ 'sha.txt': 'abcdef1234\n', 'changes.json': pairs }), [
-    { page: 'Home', variant: 'phone light', before: `${proofUrl}/crops/before-02_mobile.png`, after: `${proofUrl}/crops/after-02_mobile.png` },
-    { page: 'CV', variant: 'desktop light', before: null, after: `${proofUrl}/full/09_cv.png` },
-  ]);
-  assert.deepEqual(await shotsWith({ 'sha.txt': 'older', 'changes.json': pairs }), []);
-  assert.deepEqual(await shotsWith({ 'sha.txt': 'abcdef1234' }), []);
-  assert.deepEqual(await shotsWith({}), []);
-});
+const cardWith = async (pages: object[], sha?: string) => cardFor(sevenApi, { repo: 'CasHil/informatica', number: 7 }, clips(held, sha, pages));
 
-const cardWith = async (pages: object[], sha?: string) => cardFor(sevenApi, { repo: 'CasHil/cashil.dev', number: 7 }, clips(held, sha, pages));
-
-await test('a site PR shows the pages Doubletake found different, and waits for the results of its own commit', async () => {
+await test('a lesson PR shows the pages Doubletake found different, and waits for the results of its own commit', async () => {
   assert.deepEqual((await cardWith([looks('/', 'same'), looks('/cv', 'different', { phone: true, locale: 'nl' })]))?.shots, [
     { page: '/cv', variant: 'phone light nl', before: `${DOUBLETAKE}/pr-7/abcdef1/b.png`, after: `${DOUBLETAKE}/pr-7/abcdef1/a.png` },
   ]);
@@ -364,7 +335,7 @@ const doors = (...files: string[]): string => execFileSync('node', ['scripts/doo
 
 await test('send back: a fix that touches checks, workflows or the baseline is not pushed', () => {
   assert.equal(doors('src/App.tsx', 'review/site/app.ts'), '');
-  assert.equal(doors('src/App.tsx', '.github/workflows/ci.yml', 'lint/baseline.json', 'proof/record.ts'), '.github/workflows/ci.yml\nlint/baseline.json\nproof/record.ts');
+  assert.equal(doors('src/App.tsx', '.github/workflows/ci.yml', 'lint/baseline.json', 'doubletake/setup.ts'), '.github/workflows/ci.yml\nlint/baseline.json\ndoubletake/setup.ts');
   assert.equal(doors('--any-repo', 'src/a.ts', 'tooling/hooks/pre.py', 'tooling/scripts/merge_gate.py', 'informatica/baseline.json', '.pre-commit-config.yaml'), 'tooling/hooks/pre.py\ntooling/scripts/merge_gate.py\ninformatica/baseline.json\n.pre-commit-config.yaml');
 });
 
@@ -473,32 +444,6 @@ await test('kv: finds the namespace by title, reads, writes and fails loudly', a
   await assert.rejects(kv.put('broken', 'x'), /Workers KV put broken: 403/);
   assert.deepEqual(kvCalls, ['GET ?per_page=100', 'GET /ns/values/vapid%3Apublic', 'GET /ns/values/missing', 'PUT /ns/values/broken']);
   await assert.rejects(kvStore({ account: 'acc', token: 't', title: 'other' }, kvFetch), /No other namespace/);
-});
-
-function shot(dir: string, file: string, red: boolean): PNG {
-  const png = new PNG({ width: 40, height: 40, fill: true });
-  png.data.fill(255);
-  if (red) for (let i = 0; i < 400 * 4; i += 4) png.data.set([255, 0, 0, 255], i);
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(join(dir, file), PNG.sync.write(png));
-  return PNG.sync.read(fs.readFileSync(join(dir, file)));
-}
-
-void test('a view that differs in one capture pair but not the other is not a change', () => {
-  const root = fs.mkdtempSync(join(os.tmpdir(), 'proof-'));
-  const dirs = { before: join(root, 'b2'), after: join(root, 'a2') };
-  assert.equal(pixelDiff(shot(join(root, 'b1'), 'v.png', false), shot(join(root, 'a1'), 'v.png', true)).changed, true);
-  shot(dirs.before, 'v.png', false);
-  shot(dirs.after, 'v.png', false);
-  assert.equal(changedAgain('v.png', dirs), false);
-  shot(dirs.after, 'v.png', true);
-  assert.equal(changedAgain('v.png', dirs), true);
-});
-
-void test('without a second capture pair, a changed view stays changed', () => {
-  const root = fs.mkdtempSync(join(os.tmpdir(), 'proof-'));
-  assert.equal(changedAgain('v.png', null), true);
-  assert.equal(changedAgain('missing.png', { before: root, after: root }), true);
 });
 
 function served(files: Record<string, string>): (file: string) => Promise<Response> {
@@ -1222,26 +1167,26 @@ await test('a repo that doesn\'t say it is public counts as private, so its log 
   assert.deepEqual(calls.filter((c) => c.endsWith('/dispatches')), ['POST CasHil/olaf-rs/dispatches']);
 });
 
-void test('the PR description check agents run before posting agrees with the feed and the clips job', async () => {
+const step = (text: string): string => `1. **Menu**\n   Given /\n   - ${text}`;
+const given = (line: string): string => `1. **Menu**\n   ${line}\n   - Then see "Work"`;
+
+void test('the PR description check agents run before posting agrees with the feed and knows broken criteria', async () => {
   const { summaryWords, criteriaProblems } = await import('../.github/scripts/pr-body.ts');
-  const { parseCriteria } = await import('../proof/criteria.ts');
   const page = '1. **Menu**\n   Given / (phone)\n   - When click "Menu"\n   - Then see "Work"';
-  const bodies = [
+  const summaries = [
     `## Summary\n\n${'word '.repeat(50)}`,
     `## Summary\n\n${'word '.repeat(51)}`,
     `## Summary\n\nShort.\n\n\`\`\`\n${'sketch '.repeat(60)}\n\`\`\`\n<!-- ${'hidden '.repeat(60)} -->`,
-    `## Criteria\n\n${page}`,
-    '## Criteria\n\nNone: CI only.',
-    '## Criteria\n\nSome text.',
-    '## Criteria\n\n1. **Menu**\n   - When click "Menu"',
-    '## Criteria\n\n1. **Menu**\n   Given /\n   - When tap "Menu"',
-    `## Criteria\n\n${[page, page, page, page].join('\n')}`,
   ];
-  for (const description of bodies) {
-    assert.equal(summaryWords(description) > 50, longSummary(description) !== null, description);
-    const parsed = parseCriteria(description);
-    assert.equal(criteriaProblems(description).length, parsed.problems.length + parsed.criteria.filter((c) => c.error).length, description);
-  }
+  for (const description of summaries) assert.equal(summaryWords(description) > 50, longSummary(description) !== null, description);
+  const problems = (section: string): number => criteriaProblems(`## Criteria\n\n${section}`).length;
+  assert.deepEqual([page, 'None: CI only.'].map(problems), [0, 0]);
+  assert.deepEqual(['Some text.', '1. **Menu**\n   - When click "Menu"', '1. **Menu**\n   Given /\n   - When tap "Menu"', [page, page, page, page].join('\n')].map(problems), [1, 1, 1, 1]);
+  const four = [page, page, page, page].join('\n');
+  const read = [given('Given / (dark, phone, kept)'), given('Page: /work (pt-BR)'), step('not see "Work"'), step('wait 500ms'), `${four}\n<!-- doubletake: allow-more -->`];
+  const unreadable = [given('Given / (tablet)'), given('Given work'), given('Given https://cashil.dev/'), given('Given //cashil.dev'), step('click Menu'), step('type "a"'), step('wait long')];
+  assert.deepEqual(read.map(problems), read.map(() => 0), 'Doubletake reads these');
+  assert.deepEqual(unreadable.map(problems), unreadable.map(() => 1), 'Doubletake refuses these');
 });
 
 void test('the merge gate counts only the newest run of each check, so a description fixed by an edit unblocks it', async () => {

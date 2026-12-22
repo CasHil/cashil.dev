@@ -2,8 +2,8 @@
 
 A private, phone-first feed of the open PRs in every CasHil repo the GitHub token
 can see (one search, `is:pr is:open archived:false user:CasHil`): one full-screen card per PR with
-its summary and the criteria clips: from Doubletake for cashil.dev, from `proof/` for
-the blog and informatica. PRs in other repos have no clips, so their card shows the
+its summary and the criteria clips, which Doubletake records for cashil.dev, the blog
+and informatica. PRs in other repos have no clips, so their card shows the
 summary and a link, and is ready once GitHub says the checks are green. Swipe right to merge,
 left to send it back with a reason. Only Casper can open it.
 

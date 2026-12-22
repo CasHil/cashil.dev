@@ -28,7 +28,6 @@ export default {
           "^src/server/render\\.tsx$",
           "^functions/",
           "^scripts/",
-          "^proof/",
           "^lint/",
           "\\.config\\.(js|ts|cjs|mjs)$",
           "^\\.dependency-cruiser\\.ts$",
@@ -64,9 +63,9 @@ export default {
       name: "site-does-not-import-tooling",
       severity: "error",
       comment:
-        "WHY: scripts/, proof/, lint/ and functions/ are build and CI tooling; the site bundle must not pull them in. FIX: move the shared code into src/ and import it from the tooling instead.",
+        "WHY: scripts/, lint/ and functions/ are build and CI tooling; the site bundle must not pull them in. FIX: move the shared code into src/ and import it from the tooling instead.",
       from: { path: "^src/", pathNot: TESTS },
-      to: { path: "^(scripts|proof|lint|functions)/" },
+      to: { path: "^(scripts|lint|functions)/" },
     },
     {
       name: "no-dev-deps-in-the-site",

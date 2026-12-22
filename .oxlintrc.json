@@ -116,7 +116,6 @@
       "files": [
         "**/*.test.ts",
         "**/*.test.tsx",
-        "proof/tests.ts",
         "review/tests.ts"
       ],
       "rules": {
