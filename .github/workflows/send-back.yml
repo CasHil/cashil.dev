@@ -114,9 +114,9 @@ jobs:
           edit() { GH_TOKEN="$PUSH_TOKEN" gh api -X PATCH "repos/$REPO/pulls/$NUMBER" -F body=@"$1" --silent; }
           describe() {
             if cmp -s "$RUNNER_TEMP/pr/description.md" "$RUNNER_TEMP/description-before.md"; then return; fi
-            curl -fsSL https://raw.githubusercontent.com/CasHil/cashil.dev/main/.github/scripts/pr-body.ts -o "$RUNNER_TEMP/pr-body.ts"
-            if ! node "$RUNNER_TEMP/pr-body.ts" "$RUNNER_TEMP/pr/description.md"; then
-              echo "::warning::The new description fails its check, so the PR keeps the old one."
+            if ! curl -fsSL https://raw.githubusercontent.com/CasHil/cashil.dev/main/.github/scripts/pr-body.ts -o "$RUNNER_TEMP/pr-body.ts" \
+              || ! node "$RUNNER_TEMP/pr-body.ts" "$RUNNER_TEMP/pr/description.md"; then
+              echo "::warning::The new description fails its check, or the check didn't load, so the PR keeps the old one."
               return
             fi
             if quotes; then echo "::warning::The new description quotes the feedback, so the PR keeps the old one."; return; fi
