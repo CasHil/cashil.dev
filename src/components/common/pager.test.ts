@@ -16,7 +16,7 @@ import {
 function build(pages = ROUTES) {
   document.body.innerHTML = `
     <div data-nav-pill></div>
-    <main><div data-pager-track>${pages
+    <main tabindex="-1"><div data-pager-track>${pages
       .map((route) => `<div data-page="${route}"><a href="#">link</a></div>`)
       .join("")}</div></main>`;
 }
@@ -396,6 +396,27 @@ describe("the pager", () => {
       vi.advanceTimersByTime(1);
       expect(moveTime()).toBe("0ms");
     });
+  });
+
+  test("a swipe away from a focused link hands focus to the page container", () => {
+    const link = document.querySelector<HTMLElement>(`[data-page="${ROUTES[1]}"] a`);
+    assert.exists(link);
+    link.focus();
+    expect(document.activeElement).toBe(link);
+    swipe(1, 1, 0);
+    expect(document.activeElement).toBe(document.querySelector("main"));
+  });
+
+  test("a browser without instant scrolling falls back to a plain scroll to the top", () => {
+    const scrollTo = vi
+      .spyOn(window, "scrollTo")
+      .mockImplementationOnce(() => {
+        throw new TypeError("no scroll options");
+      })
+      .mockImplementation(() => {});
+    swipe(1, 1, 0);
+    expect(scrollTo).toHaveBeenCalledWith(0, expect.any(Number));
+    expect(document.documentElement.style.scrollBehavior).toBe("");
   });
 
   test.each([
