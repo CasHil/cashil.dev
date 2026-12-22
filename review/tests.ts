@@ -1085,8 +1085,7 @@ interface Fake {
   body?: string;
 }
 
-function fakeGithub(prs: Record<number, Fake>, unreachable: number[] = []): { api: Api; calls: string[] } {
-  const calls: string[] = [];
+function fakeGithub(prs: Record<number, Fake>, unreachable: number[] = []): Api {
   const replyTo = (path: string): unknown => {
     if (path.startsWith('/search')) return { items: Object.keys(prs).map((n) => ({ number: Number(n), repository_url: `https://api.github.com/repos/${SITE_REPO}` })) };
     if (path.startsWith('/actions/runs')) return { workflow_runs: [{ status: 'completed', updated_at: iso(NOON - DAY - 5 * MIN) }, { status: 'completed', updated_at: iso(NOON) }, { status: 'in_progress', updated_at: iso(NOON - DAY - MIN) }] };
@@ -1097,7 +1096,7 @@ function fakeGithub(prs: Record<number, Fake>, unreachable: number[] = []): { ap
     if (section === 'commits') return [{ sha: `${id}a`.repeat(20), commit: { message: 'Work' } }];
     return { title: 'A PR', body: found.body ?? null, created_at: iso(NOON - DAY - 25 * MIN), merged_at: iso(NOON - DAY), merge_commit_sha: `${id}b`.repeat(20), head: { sha: 'head' } };
   };
-  return { calls, api: (_repo, path) => { calls.push(path); return Promise.resolve({ ok: true, status: 200, data: replyTo(path), needs: null }); } };
+  return (_repo, path) => Promise.resolve({ ok: true, status: 200, data: replyTo(path), needs: null });
 }
 
 void test('a PR is ready when its last check before the merge finished, or when it opened', () => {
@@ -1136,14 +1135,14 @@ void test('a revert by PR number or by commit counts against the PR it undoes, n
 
 void test('track measures each merged PR once and keeps the audience seen while it was open', async () => {
   const kv = metricsStore(JSON.stringify({ at: 0, merged: [mergedPr(9, { merged: NOON - 15 * DAY })], open: { [`${SITE_REPO}#1`]: 'auto' } }));
-  const { api, calls } = fakeGithub({ 1: { file: 'src/a.ts' }, 2: { file: 'src/a.ts' }, 3: { file: 'review/a.ts', body: `Reverts ${SITE_REPO}#2` } });
-  assert.equal(await track(api, kv, [], NOON), 'Numbers updated: 3 of 3 newly merged PRs measured.');
+  const prs = { 1: { file: 'src/a.ts' }, 2: { file: 'src/a.ts' }, 3: { file: 'review/a.ts', body: `Reverts ${SITE_REPO}#2` } };
+  assert.equal(await track(fakeGithub(prs), kv, [], NOON), 'Numbers updated: 3 of 3 newly merged PRs measured.');
   const found = await readNumbers(kv);
   assert.deepEqual(found?.now, { needed: 1, merged: 3, reverted: 1, typical: 5 * MIN, slowest: 5 * MIN, unattended: 5 * MIN, share: 0.2 });
   assert.equal(found?.before.merged, 0);
-  calls.length = 0;
-  assert.equal(await track(api, kv, [], NOON), 'Numbers updated: 0 of 0 newly merged PRs measured.');
-  assert.equal(calls.length, 1);
+  const later = fakeGithub(prs, [1, 2, 3]);
+  assert.equal(await track(later, kv, [], NOON), 'Numbers updated: 0 of 0 newly merged PRs measured.');
+  assert.deepEqual(await readNumbers(kv), found);
 });
 
 const refusingApi: Api = () => Promise.resolve({ ok: false, status: 403, data: null, needs: null });
@@ -1152,8 +1151,8 @@ void test('a PR GitHub fails on is tried again next time, with the audience from
   const kv = metricsStore();
   const open: Card = { repo: SITE_REPO, number: 1, title: '', sha: 's', url: '', preview: null, summary: '', none: null, problems: [], criteria: [], shots: [], state: 'ready', audience: 'auto' };
   const prs = { 1: { file: 'src/a.ts' } };
-  assert.equal(await track(fakeGithub(prs, [1]).api, kv, [open], NOON), 'Numbers updated: 0 of 1 newly merged PRs measured.');
-  await track(fakeGithub(prs).api, kv, [], NOON);
+  assert.equal(await track(fakeGithub(prs, [1]), kv, [open], NOON), 'Numbers updated: 0 of 1 newly merged PRs measured.');
+  await track(fakeGithub(prs), kv, [], NOON);
   assert.equal((await readNumbers(kv))?.now.needed, 0);
   assert.match(await track(refusingApi, kv, [], NOON), /not updated/);
   assert.equal((await readNumbers(kv))?.now.merged, 1);
