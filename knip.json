@@ -8,8 +8,7 @@
     "scripts/merge-gate.ts",
     "scripts/sync-secrets.ts",
     "scripts/strip-comments.ts",
-    "scripts/site-data.ts",
-    "scripts/retire-review-site.ts"
+    "scripts/site-data.ts"
   ],
   "ignoreBinaries": ["vale", "tectonic", "ffmpeg"],
   "ignore": [".github/scripts/**"]
