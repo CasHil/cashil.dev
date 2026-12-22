@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';
 import { emailList } from './lib/access.ts';
-import { kvStore, withPushBinding } from './lib/kv.ts';
+import { kvStore, withPushBinding } from '../pulls/lib/kv.ts';
 import { newVapidKeys } from './lib/push.ts';
 
 const { CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account, REVIEWER_EMAILS: emails = '' } = process.env;

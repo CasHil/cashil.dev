@@ -24,7 +24,7 @@
     "screenshot": "node scripts/screenshot.ts",
     "check:pages": "node scripts/page-check.ts",
     "check:deps": "node scripts/dependency-check.ts",
-    "check": "node scripts/lint-ratchet.ts && node scripts/dependency-check.ts && pnpm run lint:deps && node scripts/lint-copy.ts && node scripts/lint-prose.ts && vitest run && node --test review/tests.ts agents/tests.ts && pnpm run build && node scripts/page-check.ts",
+    "check": "node scripts/lint-ratchet.ts && node scripts/dependency-check.ts && pnpm run lint:deps && node scripts/lint-copy.ts && node scripts/lint-prose.ts && vitest run && node --test pulls/tests.ts review/tests.ts agents/tests.ts && pnpm run build && node scripts/page-check.ts",
     "deploy": "wrangler pages deploy dist --project-name casperhildebrand",
     "stats": "node scripts/stats.ts"
   },

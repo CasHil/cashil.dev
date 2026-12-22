@@ -3,7 +3,7 @@ import { audience, type Audience } from './audience.ts';
 import type { Card } from './card.ts';
 import { filesOf, namesOf, type Api, type Target } from './feed.ts';
 import type { Numbers, Week } from './numbers.ts';
-import type { Store } from './push.ts';
+import type { Store } from './kv.ts';
 
 const KEY = 'metrics';
 const WEEK = 7 * 24 * 60 * 60 * 1000;

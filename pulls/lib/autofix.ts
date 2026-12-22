@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Card } from './card.ts';
 import type { Api, Approvals, Target } from './feed.ts';
-import type { Fetcher } from './gate.ts';
+import type { Fetcher } from './kv.ts';
 
 export const MAX_FIXES = 2;
 export const GRACE_MS = 30 * 60_000;

@@ -116,7 +116,8 @@
       "files": [
         "**/*.test.ts",
         "**/*.test.tsx",
-        "review/tests.ts"
+        "review/tests.ts",
+        "pulls/tests.ts"
       ],
       "rules": {
         "max-lines-per-function": "off",

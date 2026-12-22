@@ -1,4 +1,4 @@
-import { readNumbers } from '../../lib/metrics.ts';
+import { readNumbers } from '../../../pulls/lib/metrics.ts';
 import type { Context } from '../../lib/pages.ts';
 
 export async function onRequestGet({ env }: Context): Promise<Response> {

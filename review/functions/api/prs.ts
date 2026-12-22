@@ -1,4 +1,4 @@
-import { github, openPrs } from '../../lib/feed.ts';
+import { github, openPrs } from '../../../pulls/lib/feed.ts';
 import type { Context } from '../../lib/pages.ts';
 
 export async function onRequestGet({ env }: Context): Promise<Response> {

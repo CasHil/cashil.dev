@@ -1,7 +1,7 @@
 import { z } from 'zod/mini';
-import type { Card, State } from '../lib/card.ts';
+import type { Card, State } from '../../pulls/lib/card.ts';
 import { snapTarget, inBackground, keyOf, tapAt, zoomControl, type Pair, type Side, loadCards, atMost, sendAway, type Outcome, type PrRef } from './actions.ts';
-import { numbers, rowsOf, type Numbers } from '../lib/numbers.ts';
+import { numbers, rowsOf, type Numbers } from '../../pulls/lib/numbers.ts';
 import { buildId, isNewBuild } from './update.ts';
 
 document.documentElement.dataset['started'] = 'yes';
