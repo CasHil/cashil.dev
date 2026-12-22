@@ -22,7 +22,8 @@
  * - a Summary of at most 50 words outside code blocks (review.cashil.dev
  *   review/lib/feed.ts fails the card above that)
  * - nothing about the tool that made it (check_attribution.py)
- * - a "## Criteria" section the clips job can read (cashil.dev proof/criteria.ts)
+ * - a "## Criteria" section the clips job can read (CasHil/doubletake
+ *   format/criteria.ts)
  */
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -59,11 +60,12 @@ export function summaryWords(body: string): number {
     .filter((word) => /\w/.test(word)).length;
 }
 
-// The "## Criteria" grammar of cashil.dev proof/criteria.ts, which the clips job
-// in cashil.dev, blog and informatica uses. Keep the two in step.
+// The "## Criteria" grammar of CasHil/doubletake format/criteria.ts, which the clips
+// job in cashil.dev, blog and informatica uses. Keep the two in step.
 const SOFT_LIMIT = 3;
-const ALLOW_MORE = "<!-- proof: allow-more -->";
-const PAGE_OPTIONS = ["phone", "dark", "nl", "en", "kept"];
+const ALLOW_MORE = "<!-- doubletake: allow-more -->";
+const PAGE_OPTIONS = ["phone", "dark", "kept"];
+const LANGUAGE = /^[a-z]{2}(?:-[a-z]{2})?$/;
 const GIVEN = /^(?:Page:|Given(?:\s+page)?)\s*(\S+)(?:\s*\(([^)]*)\))?\s*$/i;
 const NONE = /^None[:.]\s*([^\n]+)/i;
 const KEYWORD = /^(?:when|then|and)\s+/i;
@@ -115,7 +117,7 @@ export function criteriaProblems(body: string): string[] {
     if (page) {
       current.path = (page[1] ?? "").replace(/^`|`$/g, "");
       for (const option of (page[2] || "").split(",").map((o) => o.trim().toLowerCase()).filter(Boolean)) {
-        if (!PAGE_OPTIONS.includes(option)) current.error ??= `Unknown page option "${option}" (known: ${PAGE_OPTIONS.join(", ")}).`;
+        if (!PAGE_OPTIONS.includes(option) && !LANGUAGE.test(option)) current.error ??= `Unknown page option "${option}" (known: ${PAGE_OPTIONS.join(", ")}, or a language like nl).`;
       }
       continue;
     }
@@ -132,7 +134,7 @@ export function criteriaProblems(body: string): string[] {
   }
   criteria.forEach((c, i) => {
     if (!c.path) c.error ??= 'No "Page:" line (like "Page: /" or "Given /work (phone)").';
-    else if (!c.path.startsWith("/")) c.error ??= `Page "${c.path}" should be a path on the site, starting with /.`;
+    else if (!/^\/(?!\/)/.test(c.path)) c.error ??= `Page "${c.path}" should be a path on the site, starting with one /.`;
     if (c.steps === 0) c.error ??= 'No steps (like "- When click \\"Menu\\"" and "- Then see \\"Work\\"").';
     if (c.error) problems.push(`Criterion ${i + 1} (${c.title}): ${c.error}`);
   });
