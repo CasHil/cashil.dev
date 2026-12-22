@@ -4,13 +4,9 @@ import assert from 'node:assert/strict';
 import { z } from 'zod';
 import { emailList, parseCerts, reviewer } from './lib/access.ts';
 import { gate } from './lib/gate.ts';
-import { changedAgain, pixelDiff } from '../scripts/proof-diff.ts';
 import { buildId, isNewBuild } from './site/update.ts';
 import { snapTarget, inBackground, inStackOrder, keyOf, tapAt, zoomControl, loadCards, sendAway, atMost } from './site/actions.ts';
 import fs from 'node:fs';
-import os from 'node:os';
-import { join } from 'node:path';
-import { PNG } from 'pngjs';
 import { autofix, beingFixed, fixRecord, GRACE_MS, logTail, MAX_FIXES, nextStep } from './lib/autofix.ts';
 import { kvStore, withPushBinding } from './lib/kv.ts';
 import { audience, onlyLowered } from './lib/audience.ts';
@@ -339,7 +335,7 @@ const doors = (...files: string[]): string => execFileSync('node', ['scripts/doo
 
 await test('send back: a fix that touches checks, workflows or the baseline is not pushed', () => {
   assert.equal(doors('src/App.tsx', 'review/site/app.ts'), '');
-  assert.equal(doors('src/App.tsx', '.github/workflows/ci.yml', 'lint/baseline.json', 'proof/record.ts'), '.github/workflows/ci.yml\nlint/baseline.json\nproof/record.ts');
+  assert.equal(doors('src/App.tsx', '.github/workflows/ci.yml', 'lint/baseline.json', 'doubletake/setup.ts'), '.github/workflows/ci.yml\nlint/baseline.json\ndoubletake/setup.ts');
   assert.equal(doors('--any-repo', 'src/a.ts', 'tooling/hooks/pre.py', 'tooling/scripts/merge_gate.py', 'informatica/baseline.json', '.pre-commit-config.yaml'), 'tooling/hooks/pre.py\ntooling/scripts/merge_gate.py\ninformatica/baseline.json\n.pre-commit-config.yaml');
 });
 
@@ -448,32 +444,6 @@ await test('kv: finds the namespace by title, reads, writes and fails loudly', a
   await assert.rejects(kv.put('broken', 'x'), /Workers KV put broken: 403/);
   assert.deepEqual(kvCalls, ['GET ?per_page=100', 'GET /ns/values/vapid%3Apublic', 'GET /ns/values/missing', 'PUT /ns/values/broken']);
   await assert.rejects(kvStore({ account: 'acc', token: 't', title: 'other' }, kvFetch), /No other namespace/);
-});
-
-function shot(dir: string, file: string, red: boolean): PNG {
-  const png = new PNG({ width: 40, height: 40, fill: true });
-  png.data.fill(255);
-  if (red) for (let i = 0; i < 400 * 4; i += 4) png.data.set([255, 0, 0, 255], i);
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(join(dir, file), PNG.sync.write(png));
-  return PNG.sync.read(fs.readFileSync(join(dir, file)));
-}
-
-void test('a view that differs in one capture pair but not the other is not a change', () => {
-  const root = fs.mkdtempSync(join(os.tmpdir(), 'proof-'));
-  const dirs = { before: join(root, 'b2'), after: join(root, 'a2') };
-  assert.equal(pixelDiff(shot(join(root, 'b1'), 'v.png', false), shot(join(root, 'a1'), 'v.png', true)).changed, true);
-  shot(dirs.before, 'v.png', false);
-  shot(dirs.after, 'v.png', false);
-  assert.equal(changedAgain('v.png', dirs), false);
-  shot(dirs.after, 'v.png', true);
-  assert.equal(changedAgain('v.png', dirs), true);
-});
-
-void test('without a second capture pair, a changed view stays changed', () => {
-  const root = fs.mkdtempSync(join(os.tmpdir(), 'proof-'));
-  assert.equal(changedAgain('v.png', null), true);
-  assert.equal(changedAgain('missing.png', { before: root, after: root }), true);
 });
 
 function served(files: Record<string, string>): (file: string) => Promise<Response> {
@@ -1197,26 +1167,18 @@ await test('a repo that doesn\'t say it is public counts as private, so its log 
   assert.deepEqual(calls.filter((c) => c.endsWith('/dispatches')), ['POST CasHil/olaf-rs/dispatches']);
 });
 
-void test('the PR description check agents run before posting agrees with the feed and the clips job', async () => {
+void test('the PR description check agents run before posting agrees with the feed and knows broken criteria', async () => {
   const { summaryWords, criteriaProblems } = await import('../.github/scripts/pr-body.ts');
-  const { parseCriteria } = await import('../proof/criteria.ts');
   const page = '1. **Menu**\n   Given / (phone)\n   - When click "Menu"\n   - Then see "Work"';
-  const bodies = [
+  const summaries = [
     `## Summary\n\n${'word '.repeat(50)}`,
     `## Summary\n\n${'word '.repeat(51)}`,
     `## Summary\n\nShort.\n\n\`\`\`\n${'sketch '.repeat(60)}\n\`\`\`\n<!-- ${'hidden '.repeat(60)} -->`,
-    `## Criteria\n\n${page}`,
-    '## Criteria\n\nNone: CI only.',
-    '## Criteria\n\nSome text.',
-    '## Criteria\n\n1. **Menu**\n   - When click "Menu"',
-    '## Criteria\n\n1. **Menu**\n   Given /\n   - When tap "Menu"',
-    `## Criteria\n\n${[page, page, page, page].join('\n')}`,
   ];
-  for (const description of bodies) {
-    assert.equal(summaryWords(description) > 50, longSummary(description) !== null, description);
-    const parsed = parseCriteria(description);
-    assert.equal(criteriaProblems(description).length, parsed.problems.length + parsed.criteria.filter((c) => c.error).length, description);
-  }
+  for (const description of summaries) assert.equal(summaryWords(description) > 50, longSummary(description) !== null, description);
+  const problems = (section: string): number => criteriaProblems(`## Criteria\n\n${section}`).length;
+  assert.deepEqual([page, 'None: CI only.'].map(problems), [0, 0]);
+  assert.deepEqual(['Some text.', '1. **Menu**\n   - When click "Menu"', '1. **Menu**\n   Given /\n   - When tap "Menu"', [page, page, page, page].join('\n')].map(problems), [1, 1, 1, 1]);
 });
 
 void test('the merge gate counts only the newest run of each check, so a description fixed by an edit unblocks it', async () => {

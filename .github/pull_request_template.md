@@ -15,7 +15,7 @@ outside code blocks; stacking and merge notes go under Merge Danger. Check a dra
 Then, from the conversation (Casper doesn't write these; he reviews them). CI plays
 each on the preview and posts a clip, and replays it on main: a criterion that
 already holds on main doesn't show this change and fails, unless its page says
-"kept" (behaviour that must keep working). Steps and options: proof/README.md.
+"kept" (behaviour that must keep working). Steps and options: https://github.com/CasHil/doubletake/blob/main/docs/pages/criteria.md.
 Only when nothing a visitor sees or does changes (tooling, CI), replace the list
 with one line, "None: <why>". Anything else here fails the doubletake job. -->
 
