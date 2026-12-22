@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { LanguageProvider } from "../../context/LanguageContext";
+import { enContact } from "../../i18n/locales/en/contact";
 import CopyEmail from "./CopyEmail";
 import { EMAIL } from "./links";
 
@@ -26,18 +27,18 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-test("the copy button says Copied, then goes back to Copy two seconds later", async () => {
+test("the copy button says so, then goes back to Copy two seconds later", async () => {
   const writeText = await clickCopyWithWorkingClipboard();
   expect(writeText).toHaveBeenCalledWith(EMAIL);
   expect(screen.getByRole("button").dataset["copied"]).toBe("true");
-  expect(screen.getByRole("status").textContent).toBe("Copied");
+  expect(screen.getByRole("status").textContent).toBe(enContact.copied);
   expect(screen.queryByText("Copy")).toBeNull();
-  const copiedLabel = screen.getByText("Copied", { selector: ".label-in" });
+  const copiedLabel = screen.getByText(enContact.copied, { selector: ".label-in" });
   expect(copiedLabel.className).toBe("label-in text-text-primary");
   await act(async () => {
     vi.advanceTimersByTime(1999);
   });
-  expect(screen.getByRole("status").textContent).toBe("Copied");
+  expect(screen.getByRole("status").textContent).toBe(enContact.copied);
   await act(async () => {
     vi.advanceTimersByTime(1);
   });

@@ -55,8 +55,10 @@ export default function CopyEmail() {
           <Icon path={copyIcon} strokeWidth="2" className="copy-icon-copy" />
           <Icon path={checkIcon} strokeWidth="2.5" className="copy-icon-check text-text-primary" />
         </span>
-        <span key={String(copied)} className={`label-in ${copied ? "text-text-primary" : ""}`}>
-          {copied ? t.contact.copied : t.contact.copyHint}
+        <span className="inline-block min-w-[10ch]">
+          <span key={String(copied)} className={`label-in ${copied ? "text-text-primary" : ""}`}>
+            {copied ? t.contact.copied : t.contact.copyHint}
+          </span>
         </span>
       </span>
       <output className="sr-only">
