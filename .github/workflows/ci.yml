@@ -326,3 +326,48 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
         run: proof/publish.sh "$RUNNER_TEMP/clips" "https://pr-$PR.casperhildebrand.pages.dev"
+
+  # The same criteria, played by CasHil/doubletake: on main and on this PR, with both
+  # takes side by side. doubletake.cashil.dev shows them. Runs next to `clips`, which
+  # review.cashil.dev still reads; when that app stops, `clips` and proof/ can go.
+  doubletake:
+    needs: proof
+    if: >-
+      always() && github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && (needs.proof.result == 'success'
+          || (needs.proof.result == 'skipped' && github.event.changes.body != null))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: doubletake-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      # contents: the clips go on the doubletake-clips branch; pull-requests: the comment.
+      contents: write
+      pull-requests: write
+    env:
+      PREVIEW: https://pr-${{ github.event.pull_request.number }}.casperhildebrand.pages.dev
+    steps:
+      # Doubletake can't tell an old preview from this commit's. After an edited
+      # description the preview may be behind; the run after its deploy plays the clips.
+      - name: Is the preview this commit?
+        id: preview
+        env:
+          SHA: ${{ github.event.pull_request.head.sha }}
+          ACTION: ${{ github.event.action }}
+        run: |
+          live=$(curl -fsS "$PREVIEW/_proof/sha.txt" 2>/dev/null || true)
+          if [ "$live" = "$SHA" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "The preview isn't at ${SHA:0:7} yet (it serves '${live:0:7}')."
+          [ "$ACTION" = edited ]
+      - uses: actions/setup-node@v7
+        if: steps.preview.outputs.ready == 'true'
+        with:
+          node-version: 26
+      - uses: CasHil/doubletake/action@f8f1956dc8b02c75ec42a6f6fe52a01ddbd7051c
+        if: steps.preview.outputs.ready == 'true'
+        with:
+          base-url: https://casperhildebrand.pages.dev
+          pr-url: ${{ env.PREVIEW }}
+          setup: doubletake/setup.ts
