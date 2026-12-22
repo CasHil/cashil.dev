@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 
 const SOFT_LIMIT = 3;
 export const ALLOW_MORE = '<!-- proof: allow-more -->';
@@ -133,4 +134,9 @@ export function parseStep(source: string): Step | { error: string } {
     return { error: `"${source}": put the text in quotes, like ${STEPS[verb].example}.` };
   }
   return { verb, args, source };
+}
+
+if (import.meta.main) {
+  const body = process.argv[2] ? fs.readFileSync(process.argv[2], 'utf8') : (process.env['BODY'] ?? '');
+  console.log(parseCriteria(body).criteria.length);
 }
