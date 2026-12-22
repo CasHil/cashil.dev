@@ -21,6 +21,7 @@ export interface Plan {
   runsPerDay: number;
   maxPerRunUsd: number;
   minPerRunUsd: number;
+  reserveUsd: number;
 }
 
 export const EVAL = 'eval';
@@ -43,6 +44,19 @@ export function currentCycle(ledger: Ledger | undefined, now: Date, firstStart: 
   return cycle;
 }
 
+function anchoredStart(anchor: string, now: Date): string {
+  let start = new Date(anchor);
+  while (nextCycleStart(start.toISOString()) <= now) start = nextCycleStart(start.toISOString());
+  return start.toISOString();
+}
+
+export function anchoredCycle(ledger: Ledger | undefined, now: Date, anchor: string): Ledger {
+  const cycleStart = anchoredStart(anchor, now);
+  if (!ledger) return { cycleStart, exhausted: false, runs: [] };
+  const runs = ledger.runs.filter((run) => run.at >= cycleStart);
+  return { cycleStart, exhausted: ledger.exhausted && ledger.cycleStart >= cycleStart, runs };
+}
+
 export function spent(ledger: Ledger): number {
   return ledger.runs.reduce((sum, run) => sum + run.costUsd, 0);
 }
@@ -57,7 +71,7 @@ function lastRun(ledger: Ledger): number {
 
 export function budgetForRun(ledger: Ledger, now: Date, plan: Plan, byHand = false): number {
   if (!byHand && now.getTime() - lastRun(ledger) < DAY_MS / plan.runsPerDay - HOUR_MS) return 0;
-  const left = plan.monthlyUsd - spent(ledger);
+  const left = plan.monthlyUsd - plan.reserveUsd - spent(ledger);
   const hoursLeft = (nextCycleStart(ledger.cycleStart).getTime() - now.getTime()) / HOUR_MS;
   const runsLeft = Math.max(1, Math.ceil((hoursLeft * plan.runsPerDay) / 24));
   const share = Math.min(plan.maxPerRunUsd, left / runsLeft);
@@ -70,7 +84,7 @@ function lastAttempt(ledger: Ledger, repo: string): number {
 }
 
 export function pickRepo(repos: string[], ledger: Ledger, busy: Set<string>, now: Date): string | undefined {
-  const ready = repos.filter((repo) => !busy.has(repo) && now.getTime() - lastAttempt(ledger, repo) >= DAY_MS);
+  const ready = repos.filter((repo) => !busy.has(repo) && now.getTime() - lastAttempt(ledger, repo) >= HOUR_MS);
   return ready.toSorted((a, b) => lastAttempt(ledger, a) - lastAttempt(ledger, b))[0];
 }
 
