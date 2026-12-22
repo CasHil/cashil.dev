@@ -36,7 +36,7 @@ describe('GitHub keys', () => {
       'lesson-check.yml: AGENT_GITHUB_TOKEN',
       'pull-jobs.yml: REVIEW_GITHUB_TOKEN',
       'send-back.yml: AGENT_GITHUB_TOKEN',
-      'sync-secrets.yml: SYNC_GITHUB_TOKEN',
+      'sync-secrets.yml: REVIEW_GITHUB_TOKEN',
     ]);
   });
 
