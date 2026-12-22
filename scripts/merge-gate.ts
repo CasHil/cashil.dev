@@ -12,7 +12,7 @@ const TOOL_LINES = /Generated with|claude\.ai\/code|Co-Authored-By/i;
 const pullRequest = z.object({
   state: z.string(),
   body: z.string().nullable(),
-  base: z.object({ sha: z.string() }),
+  base: z.object({ sha: z.string(), ref: z.string() }),
   head: z.object({ sha: z.string() }),
 });
 type PullRequest = z.infer<typeof pullRequest>;
@@ -73,6 +73,10 @@ function notGreen(repo: string, sha: string): string[] | null {
 export function verdict(repo: string, number: string): string | null {
   const pr = pullRequest.parse(gh(`repos/${repo}/pulls/${number}`));
   if (pr.state !== 'open') return null;
+  if (pr.base.ref !== 'main') {
+    return `PR #${number} merges into ${pr.base.ref}, not main. Merge the PR under it first, ` +
+      "wait until GitHub shows main as this one's base, then merge.";
+  }
   const files = pages(`repos/${repo}/pulls/${number}/files`, (data) => z.array(changedFile).parse(data)).map((f) => f.filename);
   const doors = files.filter((f) => f !== BASELINE && isDoor(f));
   if (doors.length) {
