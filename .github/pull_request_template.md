@@ -17,7 +17,7 @@ each on the preview and posts a clip, and replays it on main: a criterion that
 already holds on main doesn't show this change and fails, unless its page says
 "kept" (behaviour that must keep working). Steps and options: proof/README.md.
 Only when nothing a visitor sees or does changes (tooling, CI), replace the list
-with one line, "None: <why>". Anything else here fails the clips job. -->
+with one line, "None: <why>". Anything else here fails the doubletake job. -->
 
 1. **<what holds once this is merged>**
    Given /

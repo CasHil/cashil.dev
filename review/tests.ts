@@ -119,9 +119,9 @@ await test('verdict: ready only when clean and every criterion holds', () => {
   assert.equal(verdict(pr({ mergeable_state: 'blocked' }), null, true), 'failing');
 });
 
-await test('card links clips by commit folder on proof-clips', () => {
+await test('card links clips by commit folder on doubletake-clips', () => {
   const c = card('CasHil/cashil.dev', pr(), held);
-  assert.equal(c.criteria[0]?.clip, 'https://raw.githubusercontent.com/CasHil/cashil.dev/proof-clips/pr-7/abcdef1/1.gif');
+  assert.equal(c.criteria[0]?.clip, 'https://raw.githubusercontent.com/CasHil/cashil.dev/doubletake-clips/pr-7/abcdef1/1.gif');
   assert.equal(c.criteria[0]?.phone, true);
   assert.equal(c.preview, 'https://pr-7.casperhildebrand.pages.dev');
   assert.equal(card('CasHil/cashil.dev', pr(), { ...held, criteria: [{ n: 1, title: 't', ok: false, error: 'x' }] }).criteria[0]?.clip, null);
@@ -165,7 +165,17 @@ function fakeApi(prs: Pull[], homePrs: Pull[] = [], others: Found[] = []): { api
   };
   return { api, calls };
 }
-const clips = (results: Proof | null): Fetcher => async (url) => (results && url.endsWith('/results.json') ? Response.json(results) : new Response(null, { status: 404 }));
+const DOUBLETAKE = 'https://raw.githubusercontent.com/CasHil/cashil.dev/doubletake-clips';
+const looks = (path: string, look: string, options = {}): object => ({ path, options, look, before: look === 'different' ? 'b.png' : null, after: look === 'different' ? 'a.png' : null });
+const recordedFrom = ({ problems, none, criteria }: Proof, sha: string, pages: object[] = [looks('/', 'same')]): object => ({
+  sha, problems, none, pages,
+  criteria: criteria.map(({ n = 1, title = '', ok, error = null, clip = null, options = {} }) => ({ n, title, options, verdict: ok ? 'pass' : 'fail', reason: error, after: { clip } })),
+});
+const shaAt = (url: string): string => (url.split('/').at(-2) ?? '').replace(/^abcdef1$/, 'abcdef1234');
+const clips = (results: Proof | null, sha?: string, pages?: object[]): Fetcher => async (url) => {
+  if (!results || !url.endsWith('/results.json')) return new Response(null, { status: 404 });
+  return Response.json(url.startsWith(DOUBLETAKE) ? recordedFrom(results, sha ?? shaAt(url), pages) : results);
+};
 const preview = (files: Record<string, unknown>): Fetcher => async (url) => {
   const name = url.split('/').pop() ?? '';
   const file = files[name];
@@ -176,7 +186,7 @@ const pairs = changesManifest(
   [['Home', [{ file: '02_mobile.png', isNew: false }, { file: '03_mobile_dark.png', isNew: false }]], ['CV', [{ file: '09_cv.png', isNew: true }]]],
   (file) => (file.includes('mobile') ? 'phone light' : 'desktop light'),
 );
-const proofUrl = 'https://pr-7.casperhildebrand.pages.dev/_proof';
+const proofUrl = 'https://pr-7.informatica-3jf.pages.dev/_proof';
 
 await test('feed covers both main repos, drops drafts and puts ready PRs first', async () => {
   const home = pr({ number: 9, head: { sha: 'h', ref: 'kb/x', repo: { full_name: 'CasHil/home' } } });
@@ -222,16 +232,27 @@ await test('a failed job that a later run of the same workflow passed no longer 
   assert.equal(await checksFailed([ciRun(3, 'failure'), runOf(6, 'ci', null, 'in_progress')], rerun), false);
 });
 
-await test('cards show the before/after pairs only when the preview is this commit', async () => {
-  const { api } = fakeApi([pr()]);
-  const [fresh] = await feed(api, preview({ 'sha.txt': 'abcdef1234\n', 'changes.json': pairs }));
-  assert.deepEqual(fresh?.shots, [
+const sevenApi: Api = async (_repo, path) => answer(path === '/pulls/7' ? pr() : {});
+
+await test('a lesson PR shows the before/after pairs only when the preview is this commit', async () => {
+  const lesson = { repo: 'CasHil/informatica', number: 7 };
+  const shotsWith = async (files: Record<string, unknown>) => (await cardFor(sevenApi, lesson, preview(files)))?.shots;
+  assert.deepEqual(await shotsWith({ 'sha.txt': 'abcdef1234\n', 'changes.json': pairs }), [
     { page: 'Home', variant: 'phone light', before: `${proofUrl}/crops/before-02_mobile.png`, after: `${proofUrl}/crops/after-02_mobile.png` },
     { page: 'CV', variant: 'desktop light', before: null, after: `${proofUrl}/full/09_cv.png` },
   ]);
-  assert.deepEqual((await feed(api, preview({ 'sha.txt': 'older', 'changes.json': pairs })))[0]?.shots, []);
-  assert.deepEqual((await feed(api, preview({ 'sha.txt': 'abcdef1234' })))[0]?.shots, []);
-  assert.deepEqual((await feed(api, preview({})))[0]?.shots, []);
+  assert.deepEqual(await shotsWith({ 'sha.txt': 'older', 'changes.json': pairs }), []);
+  assert.deepEqual(await shotsWith({ 'sha.txt': 'abcdef1234' }), []);
+  assert.deepEqual(await shotsWith({}), []);
+});
+
+const cardWith = async (pages: object[], sha?: string) => cardFor(sevenApi, { repo: 'CasHil/cashil.dev', number: 7 }, clips(held, sha, pages));
+
+await test('a site PR shows the pages Doubletake found different, and waits for the results of its own commit', async () => {
+  assert.deepEqual((await cardWith([looks('/', 'same'), looks('/cv', 'different', { phone: true, locale: 'nl' })]))?.shots, [
+    { page: '/cv', variant: 'phone light nl', before: `${DOUBLETAKE}/pr-7/abcdef1/b.png`, after: `${DOUBLETAKE}/pr-7/abcdef1/a.png` },
+  ]);
+  assert.equal((await cardWith([looks('/', 'same')], 'abcdef1999'))?.state, 'waiting');
 });
 
 const broken: Fetcher = async (url) => (url.endsWith('/results.json') ? Response.json({ criteria: 'nope' }) : new Response(null, { status: 404 }));
@@ -857,22 +878,17 @@ await test('the card says who it is for, counting both names of a renamed file',
   assert.equal((await cardFor(api, { repo: 'CasHil/cashil.dev', number: 7 }, clips(held)))?.audience, 'casper');
 });
 
-await test('site code counts as unseen only when this commit\'s preview changed no view and the criteria say None', async () => {
+await test('site code counts as unseen only when Doubletake found every page the same and the criteria say None', async () => {
   const { api } = fakeApi([pr()]);
   const code = withFiles(api, { 7: ['src/i18n/career.ts'] });
   const none: Proof = { problems: [], none: 'types only', criteria: [] };
-  const show = (files: Record<string, unknown>, proof: Proof): Fetcher => async (url) => {
-    const file = files[url.split('/').pop() ?? ''];
-    if (url.endsWith('/results.json')) return Response.json(proof);
-    return file === undefined ? new Response(null, { status: 404 }) : new Response(typeof file === 'string' ? file : JSON.stringify(file));
-  };
-  const target = { repo: 'CasHil/cashil.dev', number: 7 };
-  assert.equal((await cardFor(code, target, show({ 'sha.txt': 'abcdef1234', 'changes.json': [] }, none)))?.audience, 'auto');
-  assert.equal((await cardFor(code, target, show({ 'sha.txt': 'abcdef1234', 'changes.json': pairs }, none)))?.audience, 'casper');
-  assert.equal((await cardFor(code, target, show({ 'sha.txt': 'older', 'changes.json': [] }, none)))?.audience, 'casper');
-  assert.equal((await cardFor(code, target, show({ 'sha.txt': 'abcdef1234' }, none)))?.audience, 'casper');
-  assert.equal((await cardFor(code, target, show({ 'sha.txt': 'abcdef1234', 'changes.json': 'not json' }, none)))?.audience, 'casper');
-  assert.equal((await cardFor(code, target, show({ 'sha.txt': 'abcdef1234', 'changes.json': [] }, held)))?.audience, 'casper');
+  const audienceOf = async (proof: Proof, pages: object[], sha?: string) => (await cardFor(code, { repo: 'CasHil/cashil.dev', number: 7 }, clips(proof, sha, pages)))?.audience;
+  assert.equal(await audienceOf(none, [looks('/', 'same')]), 'auto');
+  assert.equal(await audienceOf(none, [looks('/', 'same'), looks('/cv', 'different')]), 'casper');
+  assert.equal(await audienceOf(none, [looks('/', 'same'), looks('/cv', 'unchecked')]), 'casper');
+  assert.equal(await audienceOf(none, []), 'casper');
+  assert.equal(await audienceOf(none, [looks('/', 'same')], 'older'), 'casper');
+  assert.equal(await audienceOf(held, [looks('/', 'same')]), 'casper');
 });
 
 await test('ready internal PRs merge by themselves; Casper\'s, and internal ones not ready yet, stay', async () => {

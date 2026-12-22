@@ -96,6 +96,8 @@ The swipe feed that reads `results.json` from `proof-clips` lives in
 
 ## Other *.cashil.dev sites
 
+cashil.dev itself uses [Doubletake](https://github.com/CasHil/doubletake) for this.
+
 `.github/workflows/proof.yml` is the same proof as a reusable workflow, for any
 site repo: it builds main and the PR, shoots the routes it is given with
 `proof/shoot.ts` (desktop light and dark, phone light), writes the before/after

@@ -5,6 +5,7 @@
     "agents/run.ts",
     "doubletake/setup.ts",
     "scripts/merge-gate.ts",
+    "scripts/proof-page.ts",
     "scripts/sync-secrets.ts",
     "scripts/strip-comments.ts",
     "scripts/site-data.ts",
