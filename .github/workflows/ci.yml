@@ -256,7 +256,7 @@ jobs:
         if: steps.preview.outputs.ready == 'true'
         with:
           node-version: 26
-      - uses: CasHil/doubletake/action@9d240e88305313d0b4443ccfc120a00ff1aa72e8
+      - uses: CasHil/doubletake/action@148b940daa6e999a4ca7566a9820c191a676ce4e
         if: steps.preview.outputs.ready == 'true'
         with:
           base-url: https://casperhildebrand.pages.dev
