@@ -278,10 +278,11 @@ async function record(browser: Browser, c: Criterion, n: number): Promise<Criter
 
 const { criteria, problems, none } = parseCriteria(fs.readFileSync(bodyFile, 'utf8'));
 const chromiumPath = process.env['CHROMIUM_PATH'];
-const browser = await chromium.launch(chromiumPath ? { executablePath: chromiumPath } : {});
 const results: CriterionResult[] = [];
-for (const [i, c] of criteria.entries()) results.push(await record(browser, c, i + 1));
-
-await browser.close();
+if (criteria.length) {
+  const browser = await chromium.launch(chromiumPath ? { executablePath: chromiumPath } : {});
+  for (const [i, c] of criteria.entries()) results.push(await record(browser, c, i + 1));
+  await browser.close();
+}
 for (const p of problems) console.log(`::error title=Proof criteria::${p}`);
 fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify({ problems, none, criteria: results }, null, 2));
