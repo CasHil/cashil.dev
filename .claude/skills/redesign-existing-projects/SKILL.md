@@ -7,7 +7,7 @@ description: Upgrades existing websites and apps to premium quality. Audits curr
 
 ## In this repository (read first)
 
-Added for cashil.dev. The upstream skill lives in the home repo under `skills/redesign-existing-projects`. Where this section and the audit below disagree, this section and `AGENTS.md` win.
+Added for cashil.dev. The upstream skill lives in the home repo under `tooling/skills/redesign-existing-projects`. Where this section and the audit below disagree, this section and `AGENTS.md` win.
 
 **Use the audit, skip most of the upgrades.** The site is a recruiter-facing portfolio that should read as a document. Use the Scan, Diagnose and Fix sequence and the audit lists. Do not apply these parts of the skill here:
 
