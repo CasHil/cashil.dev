@@ -64,7 +64,7 @@ jobs:
       - name: Save the results
         if: always() && steps.check.outcome != 'skipped'
         env:
-          GH_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
         run: |
           cd "$RUNNER_TEMP/results"
           rm -f results.json

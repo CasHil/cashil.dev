@@ -29,13 +29,13 @@ jobs:
         id: pr
         env:
           TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          GH_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
         run: |
           while IFS= read -r line; do
             if [ -n "${line// }" ]; then echo "::add-mask::$line"; fi
           done < <(jq -r '.client_payload.reason // ""' "$GITHUB_EVENT_PATH")
           if [ -z "$TOKEN" ] || [ -z "$GH_TOKEN" ]; then
-            echo "::notice::Needs CLAUDE_CODE_OAUTH_TOKEN and REVIEW_GITHUB_TOKEN, so nobody fixes sent-back PRs."
+            echo "::notice::Needs CLAUDE_CODE_OAUTH_TOKEN and AGENT_GITHUB_TOKEN, so nobody fixes sent-back PRs."
             exit 0
           fi
           repo=$(jq -r '.client_payload.repo' "$GITHUB_EVENT_PATH")
@@ -49,7 +49,7 @@ jobs:
         with:
           repository: ${{ steps.pr.outputs.repo }}
           ref: ${{ steps.pr.outputs.ref }}
-          token: ${{ secrets.REVIEW_GITHUB_TOKEN }}
+          token: ${{ secrets.AGENT_GITHUB_TOKEN }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -57,7 +57,7 @@ jobs:
         id: ready
         if: steps.pr.outputs.set == 'true' && steps.pr.outputs.same == 'true' && steps.pr.outputs.open == 'true'
         env:
-          GH_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
           REPO: ${{ steps.pr.outputs.repo }}
           NUMBER: ${{ steps.pr.outputs.number }}
         run: |
@@ -101,7 +101,7 @@ jobs:
           REF: ${{ steps.pr.outputs.ref }}
           REPO: ${{ steps.pr.outputs.repo }}
           NUMBER: ${{ steps.pr.outputs.number }}
-          PUSH_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
+          PUSH_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
         run: |
           words() { tr '[:upper:]' '[:lower:]' < "$1" | tr -cs '[:alnum:]' ' '; }
           # Six words in a row from the feedback that the old description didn't have.

@@ -50,7 +50,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: CasHil/home
-          token: ${{ secrets.REVIEW_GITHUB_TOKEN }}
+          token: ${{ secrets.AGENT_GITHUB_TOKEN }}
           path: repos/home
           fetch-depth: 0
           persist-credentials: false
@@ -103,7 +103,7 @@ jobs:
           key: agent-ledger-${{ github.run_id }}
       - name: Put the report in the home repo
         env:
-          GH_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
           BRANCH: eval/${{ github.run_id }}
         run: |
           out="$GITHUB_WORKSPACE/eval-out"

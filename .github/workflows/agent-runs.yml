@@ -30,7 +30,7 @@ jobs:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
-      GH_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
+      GH_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
       AGENT_REPOS: ${{ vars.AGENT_REPOS }}
       CREDIT_CYCLE_START: ${{ vars.CREDIT_CYCLE_START }}
       DRY_RUN: ${{ inputs.dry_run || false }}

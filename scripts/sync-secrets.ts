@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { z } from 'zod';
 
-export const SHARED = ['CLAUDE_CODE_OAUTH_TOKEN', 'REVIEW_GITHUB_TOKEN', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID'];
+export const SHARED = ['CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID'];
 const HUB = 'CasHil/cashil.dev';
 
 const repoList = z.array(z.object({ full_name: z.string(), archived: z.boolean(), fork: z.boolean() }));
