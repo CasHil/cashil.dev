@@ -55,9 +55,14 @@ function labelOf(result: Gemini | undefined, creditEmpty: boolean): string {
   return result.error ? 'error' : 'success';
 }
 
+function textOf(result: Gemini | undefined, stdout: string): string {
+  if (!result) return stdout;
+  return result.error?.message ?? result.response ?? '';
+}
+
 export function geminiOutcome(stdout: string, budgetUsd: number): Outcome {
   const result = parsed(stdout);
   const creditEmpty = CREDIT_EMPTY.test(result ? (result.error?.message ?? '') : stdout);
   const costUsd = creditEmpty ? 0 : costOf(result, budgetUsd);
-  return { costUsd, label: labelOf(result, creditEmpty), creditEmpty, links: prLinks(result?.response ?? '') };
+  return { costUsd, label: labelOf(result, creditEmpty), creditEmpty, links: prLinks(result?.response ?? ''), text: textOf(result, stdout) };
 }
