@@ -1,0 +1,176 @@
+{
+  "version": 2,
+  "sha": "a66ad654c6c7757e0790613bc4a130e340f2d3c6",
+  "baseSha": "7af928622e0843d40b06d86bef2d1f1472d7ecca",
+  "preview": "https://pr-143.casperhildebrand.pages.dev",
+  "problems": [],
+  "none": "only tooling changes, not the site.",
+  "criteria": [],
+  "pages": [
+    {
+      "path": "/",
+      "options": {},
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "path": "/",
+      "options": {
+        "dark": true
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "path": "/work-experience",
+      "options": {},
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "path": "/work-experience",
+      "options": {
+        "dark": true
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "path": "/projects",
+      "options": {},
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "path": "/education",
+      "options": {},
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "path": "/education",
+      "options": {
+        "dark": true
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "path": "/cv",
+      "options": {},
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "path": "/",
+      "options": {
+        "phone": true
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "path": "/",
+      "options": {
+        "phone": true,
+        "dark": true
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "path": "/work-experience",
+      "options": {
+        "phone": true
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "path": "/education",
+      "options": {
+        "phone": true
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "path": "/cv",
+      "options": {
+        "phone": true
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "path": "/",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "path": "/work-experience",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "path": "/education",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "path": "/cv",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    }
+  ]
+}
