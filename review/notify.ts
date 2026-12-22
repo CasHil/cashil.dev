@@ -1,6 +1,7 @@
 import { approvalKey, feed, github, mergeUnreviewed } from './lib/feed.ts';
 import { autofix } from './lib/autofix.ts';
 import { kvStore } from './lib/kv.ts';
+import { track } from './lib/metrics.ts';
 import { announce, loadVapidKeys, vapidHeaders } from './lib/push.ts';
 
 const { CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account, REVIEW_GITHUB_TOKEN: githubToken } = process.env;
@@ -15,3 +16,4 @@ const merged = await mergeUnreviewed(api, cards, fetch, kv);
 for (const outcome of merged) console.log(outcome.message);
 const result = await announce({ cards: cards.filter((c) => c.audience !== 'auto' && approved.get(approvalKey(c)) !== c.sha), kv, send });
 console.log(`${result.fresh} newly ready PRs, ${result.sent} notifications sent${result.retry ? ', will retry' : ''}.`);
+console.log(await track(api, kv, cards));

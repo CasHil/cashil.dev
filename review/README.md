@@ -40,6 +40,13 @@ left to send it back with a reason. Only Casper can open it.
   `lib/audience.ts` itself), the built site's files (`public/`, `index.html`,
   `functions/`, Vite config), a project under home's `tooling/projects/`, or lives in
   any other repo (blog, informatica, profile, olaf-rs).
+- **Review speed** is the last card, and shows under "All clear": the last 7 days next
+  to the week before. A PR counts as ready when its last check before the merge
+  finished, so the wait is from there to the merge. PRs that needed Casper are kept
+  apart from the ones that merged without him: the audience of the open card, or the
+  file rule for a PR that merged before it was seen. A PR counts as reverted when a
+  later merged PR says `Reverts #N` or holds a `This reverts commit` for it; a fix-up
+  PR does not count.
 
 ## Parts
 
@@ -49,8 +56,9 @@ left to send it back with a reason. Only Casper can open it.
 | `functions/_middleware.ts` | Refuses every request without a valid Cloudflare Access token for an address in `REVIEWER_EMAILS` (`lib/access.ts` checks the signature, audience, issuer and expiry), and cross-site POSTs. |
 | `functions/api/prs.ts` | The open PRs (repo and number) from one GitHub search (`lib/feed.ts`). The app then asks for each card separately, because a Pages Function on the free plan may make at most 50 GitHub calls per request and a full feed needs about five per PR. |
 | `functions/api/prs/[number].ts` | `GET ?repo=` gives one card: the PR, its proof `results.json`, preview crops and CI state, where a failed job counts only while the latest run of that workflow on the commit has not passed it. A PR stacked on another branch can be approved but not merged. `POST {action: "merge", repo, sha}` or `{action: "sendback", repo, reason}`; any repo outside the two is refused. |
+| `lib/metrics.ts`, `functions/api/numbers.ts` | Review speed and reverts. Every notify run measures the newly merged PRs and keeps two weeks of them in Workers KV (`metrics`); the route only reads that. |
 | `functions/api/push.ts`, `site/worker/sw.ts` | The phone's push subscription, stored in Workers KV (`cashil-review-push`); the service worker shows "Ready to review" with the PR's title. |
-| `notify.ts`, `.github/workflows/review-notify.yml` | After every CI run and every 15 minutes: merges the ready PRs that need no review, then one push per PR commit that turned ready (`lib/push.ts`, VAPID signed, no payload). Phones that unsubscribed are dropped. |
+| `notify.ts`, `.github/workflows/review-notify.yml` | After every CI run and every 15 minutes: merges the ready PRs that need no review, then one push per PR commit that turned ready (`lib/push.ts`, VAPID signed, no payload), then updates the review speed numbers. Phones that unsubscribed are dropped. |
 | `setup.ts` | Idempotent Cloudflare setup: the `cashil-review` Pages project, the `review.cashil.dev` domain and DNS record, the Access app (email code login, only `REVIEWER_EMAILS`), and the KV namespace with the VAPID keys, bound as `PUSH` by writing its id into `wrangler.json` just before the deploy (a Pages project with a `wrangler.json` ignores bindings set on the project). Prints the Access audience tag. |
 | `.github/workflows/review-site.yml` | Runs `setup.ts`, sets the Pages secrets, builds and deploys, on every push to `main` that touches `review/`, or by hand. |
 

@@ -240,11 +240,11 @@ async function tightened(repo: string, pr: Pull, files: string[] | null, fetcher
   return before !== null && after !== null && onlyLowered(before, after);
 }
 
-async function filesOf(api: Api, repo: string, number: number): Promise<ChangedFiles | null> {
+export async function filesOf(api: Api, repo: string, number: number): Promise<ChangedFiles | null> {
   return fileList.safeParse((await api(repo, `/pulls/${number}/files?per_page=${MAX_FILES}`)).data).data ?? null;
 }
 
-const namesOf = (listed: ChangedFiles | null): string[] | null => (listed ? listed.flatMap((f) => [f.filename, ...(f.previous_filename ? [f.previous_filename] : [])]) : null);
+export const namesOf = (listed: ChangedFiles | null): string[] | null => (listed ? listed.flatMap((f) => [f.filename, ...(f.previous_filename ? [f.previous_filename] : [])]) : null);
 
 const UNREACHABLE = (): Response => new Response(null, { status: 504 });
 
