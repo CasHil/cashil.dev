@@ -1,6 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
+    "agents/eval.ts",
     "agents/run.ts",
     "scripts/merge-gate.ts",
     "scripts/sync-secrets.ts",
