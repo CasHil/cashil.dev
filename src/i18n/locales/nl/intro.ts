@@ -14,6 +14,11 @@ export const nlIntro: IntroTranslations = {
   ],
   highlightsHeading: "Waar ik aan werk",
   highlights: {
+    doubletake: {
+      title: "Doubletake",
+      text: "Mijn opensourcetool om pull requests te controleren: hij filmt elke wijziging voor en na, zodat je die vanaf je telefoon kunt goedkeuren.",
+      button: "Bekijk op GitHub",
+    },
     blog: {
       title: "Blog",
       text: "Wat ik leer over software bouwen met AI-agents, met de slides en alle bronnen.",

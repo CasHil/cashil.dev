@@ -32,7 +32,7 @@ The page header with the title and one line, then one reverse-chronological list
 
 Question: what has he built himself, and can I try it?
 
-The page header, then every project, the four from the home page first. Each has its name, one line that says what it is (at most 22 words), and links to the live site, the code, or both. Only projects he can show: no private repositories, and nothing confidential from Tikkie.
+The page header, then every project, the five from the home page first. Each has its name, one line that says what it is (at most 22 words), and links to the live site, the code, or both. Only projects he can show: no private repositories, and nothing confidential from Tikkie.
 
 ## Education (`/education`)
 

@@ -14,6 +14,11 @@ export const enIntro: IntroTranslations = {
   ],
   highlightsHeading: "Things I work on",
   highlights: {
+    doubletake: {
+      title: "Doubletake",
+      text: "My open-source tool for checking pull requests: it films each change before and after, so you can approve it from your phone.",
+      button: "View on GitHub",
+    },
     blog: {
       title: "Blog",
       text: "What I learn about building software with AI agents, with the slides and every source.",
