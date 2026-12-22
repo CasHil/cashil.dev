@@ -110,3 +110,10 @@ void test('a Gemini run that fails before any JSON keeps its message', () => {
   const stderr = 'Gemini CLI is not running in a trusted directory.';
   assert.deepEqual(geminiOutcome(stderr, 0.3), { costUsd: 0.3, label: 'no result', creditEmpty: false, links: [], text: stderr });
 });
+
+void test('a run that never got going blocks neither its repo nor the next run', () => {
+  const ledger = { ...empty, runs: [{ ...run('a', '2026-12-10T00:00:00Z', 0.3), outcome: 'no result' }] };
+  const now = new Date('2026-12-10T01:00:00Z');
+  assert.equal(pickRepo(['a'], ledger, new Set(), now), 'a');
+  assert.ok(budgetForRun(ledger, now, { ...plan, runsPerDay: 1 }) > 0);
+});

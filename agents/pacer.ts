@@ -45,8 +45,12 @@ export function spent(ledger: Ledger): number {
   return ledger.runs.reduce((sum, run) => sum + run.costUsd, 0);
 }
 
+function started(ledger: Ledger): Run[] {
+  return ledger.runs.filter((run) => run.outcome !== 'no result');
+}
+
 function lastRun(ledger: Ledger): number {
-  return Math.max(0, ...ledger.runs.map((run) => new Date(run.at).getTime()));
+  return Math.max(0, ...started(ledger).map((run) => new Date(run.at).getTime()));
 }
 
 export function budgetForRun(ledger: Ledger, now: Date, plan: Plan): number {
@@ -59,7 +63,7 @@ export function budgetForRun(ledger: Ledger, now: Date, plan: Plan): number {
 }
 
 function lastAttempt(ledger: Ledger, repo: string): number {
-  const times = ledger.runs.filter((run) => run.repo === repo).map((run) => new Date(run.at).getTime());
+  const times = started(ledger).filter((run) => run.repo === repo).map((run) => new Date(run.at).getTime());
   return Math.max(0, ...times);
 }
 
