@@ -14,16 +14,39 @@ jobs:
     # An edited description changes no code: only the clips job runs again.
     if: github.event.action != 'edited'
     runs-on: ubuntu-latest
+    concurrency:
+      group: check-${{ github.event.pull_request.number || github.sha }}-${{ github.event.action == 'edited' }}
+      cancel-in-progress: true
     permissions:
+      # actions: looks up the checked-<tree> artifact below.
+      actions: read
       contents: read
       deployments: write
-      # The PR comment that links the preview and its screenshots.
+      # The attribution check removes the cloud-session footer from the description.
       pull-requests: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           fetch-depth: 2
+
+      # A PR runs on its merge with main. When main hasn't moved since, the merge gives
+      # exactly the files that already passed, so main only builds and deploys them. A
+      # PR that passes leaves an empty artifact named after its git tree to tell.
+      - name: Did these exact files pass on their PR?
+        id: tree
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          [ "$GITHUB_EVENT_NAME" = push ] || exit 0
+          passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=checked-$tree&per_page=100" \
+            --jq '[.artifacts[] | select(.expired | not) | select(.workflow_run.head_repository_id == .workflow_run.repository_id)] | length') || passed=0
+          if [ "$passed" -gt 0 ]; then
+            echo "passed=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::These exact files passed every check on their PR, so this run only builds and deploys them."
+          fi
 
       # PRs describe the change, not the tool: fails on a Claude author,
       # Co-Authored-By: Claude, Claude-Session or claude.ai session links in the PR's
@@ -56,16 +79,23 @@ jobs:
 
       # The page check in `pnpm run check` drives the built site in Chromium.
       - name: Install Chromium for the page check
+        if: steps.tree.outputs.passed != 'true'
         run: pnpm exec playwright install --with-deps chromium
 
       - name: Check (the same command as locally)
+        if: steps.tree.outputs.passed != 'true'
         run: pnpm run check
+
+      - name: Build only
+        if: steps.tree.outputs.passed == 'true'
+        run: pnpm run build
 
       # Dead links: every link in the built site, internal and external, must
       # answer. 403/429/999 mean a site blocks bots, not a dead page. LinkedIn
       # refuses all bots, so it is skipped. Pages serves /education from
       # education.html, hence the fallback extension. Its own URLs resolve to this build.
       - name: Dead links
+        if: steps.tree.outputs.passed != 'true'
         uses: lycheeverse/lychee-action@v2
         with:
           args: >-
@@ -76,15 +106,70 @@ jobs:
           fail: true
           jobSummary: true
 
-      # Proof: every PR from this repo gets a preview deploy and a comment with the
-      # least evidence that shows the change: each view is shot on a build of main
-      # and on this build, and only the views that changed appear, cropped
-      # to the changed area, before next to after, with the change boxed in
-      # yellow and one view per page. Unchanged views stay behind a link. The repo is public, so these minutes are free. Fork PRs get no
-      # secrets and skip this.
+      - name: Remember that these files passed
+        if: github.event_name == 'pull_request'
+        run: touch "$RUNNER_TEMP/passed"
+      - uses: actions/upload-artifact@v7
+        if: github.event_name == 'pull_request'
+        with:
+          name: checked-${{ steps.tree.outputs.tree }}
+          path: ${{ runner.temp }}/passed
+          retention-days: 14
+          overwrite: true
+
+      - name: Deploy to Cloudflare Pages
+        if: github.event_name != 'pull_request'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=casperhildebrand
+
+  # Proof: every PR from this repo gets a preview deploy and a comment with the
+  # least evidence that shows the change: each view is shot on a build of main
+  # and on this build, and only the views that changed appear, cropped
+  # to the changed area, before next to after, with the change boxed in
+  # yellow and one view per page. Unchanged views stay behind a link. Runs next to
+  # `check`, not after it. The repo is public, so these minutes are free. Fork PRs
+  # get no secrets and skip this.
+  proof:
+    if: >-
+      github.event_name == 'pull_request' && github.event.action != 'edited'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    concurrency:
+      group: proof-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    permissions:
+      contents: read
+      deployments: write
+      # The PR comment that links the preview and its screenshots.
+      pull-requests: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+
+      - name: Install Tectonic
+        run: |
+          mkdir -p "$HOME/bin"
+          curl -fsSL "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-x86_64-unknown-linux-musl.tar.gz" | tar -xz -C "$HOME/bin"
+          echo "$HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Build this PR
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
       - name: Proof of what changed
-        id: proof
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         env:
           PR: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
@@ -107,7 +192,6 @@ jobs:
 
       - name: Deploy the PR preview
         id: preview
-        if: steps.proof.outcome == 'success'
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -115,7 +199,6 @@ jobs:
           command: pages deploy dist --project-name=casperhildebrand --branch=pr-${{ github.event.pull_request.number }}
 
       - name: Put the proof on the PR
-        if: steps.preview.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
           PR: ${{ github.event.pull_request.number }}
@@ -132,14 +215,6 @@ jobs:
           else
             gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" > /dev/null
           fi
-
-      - name: Deploy to Cloudflare Pages
-        if: github.event_name != 'pull_request'
-        uses: cloudflare/wrangler-action@v4
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=casperhildebrand
 
   # PR size: over 400 changed lines (lockfiles, the lint baseline and images don't
   # count) fails, unless the description says why it can't be split. Runs on
@@ -169,12 +244,12 @@ jobs:
   # comment. A criterion that doesn't hold fails this job. proof/ has no ties to
   # the site, so it can become its own Action later.
   clips:
-    needs: check
+    needs: proof
     if: >-
       always() && github.event_name == 'pull_request'
       && github.event.pull_request.head.repo.full_name == github.repository
-      && (needs.check.result == 'success'
-          || (needs.check.result == 'skipped' && github.event.changes.body != null))
+      && (needs.proof.result == 'success'
+          || (needs.proof.result == 'skipped' && github.event.changes.body != null))
     runs-on: ubuntu-latest
     concurrency:
       group: clips-${{ github.event.pull_request.number }}
