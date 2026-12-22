@@ -15,6 +15,10 @@ The runs bill API credits, not the Claude or Google AI plans. This repo is publi
 
 `.github/workflows/agent-eval.yml`, run by hand, replays the cases in the home repo (`tooling/evals/`) on the same Anthropic credit. It gets at most a quarter of the credit left (`agents/eval.ts`), and its cost goes into the same ledger, so the quality runs after it get a slightly smaller share and none is skipped. The log here shows case ids, scores and cost. The full report goes to an `eval/` branch in the private home repo.
 
+## Lesson check
+
+`.github/workflows/lesson-check.yml`, run by hand, reads the informatica lessons for mistakes on the same credit, up to the amount you give it. The script, its two passes and its budget rule are in CasHil/informatica (`feitencheck/LESCHECK.md`), and the findings go to the `lescheck/results` branch there. Its cost goes into the same ledger, listed as an eval.
+
 ## Setup, once
 
 1. claude.ai, Settings, Billing, API credits: link a Console organization.
