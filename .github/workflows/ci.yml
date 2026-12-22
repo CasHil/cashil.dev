@@ -365,9 +365,16 @@ jobs:
         if: steps.preview.outputs.ready == 'true'
         with:
           node-version: 26
-      - uses: CasHil/doubletake/action@f8f1956dc8b02c75ec42a6f6fe52a01ddbd7051c
+      - uses: CasHil/doubletake/action@7d79d20c19573b7f77da0530949a3d9355c62f58
         if: steps.preview.outputs.ready == 'true'
         with:
           base-url: https://casperhildebrand.pages.dev
           pr-url: ${{ env.PREVIEW }}
           setup: doubletake/setup.ts
+          pages: |
+            /
+            /work-experience
+            /projects
+            /education
+            /cv
+            / (phone, dark, nl)
