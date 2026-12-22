@@ -23,6 +23,8 @@ export interface Plan {
   minPerRunUsd: number;
 }
 
+export const EVAL = 'eval';
+
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 
@@ -46,7 +48,7 @@ export function spent(ledger: Ledger): number {
 }
 
 function started(ledger: Ledger): Run[] {
-  return ledger.runs.filter((run) => run.outcome !== 'no result');
+  return ledger.runs.filter((run) => run.outcome !== 'no result' && run.repo !== EVAL);
 }
 
 function lastRun(ledger: Ledger): number {

@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { evalCap, evalCost, recordEval } from './eval.ts';
 import { geminiOutcome, modelCost } from './gemini.ts';
 import { budgetForRun, currentCycle, nextCycleStart, pickRepo, record, spent, type Ledger } from './pacer.ts';
 import { claudeOutcome } from './result.ts';
@@ -116,4 +117,22 @@ void test('a run that never got going blocks neither its repo nor the next run',
   const now = new Date('2026-12-10T01:00:00Z');
   assert.equal(pickRepo(['a'], ledger, new Set(), now), 'a');
   assert.ok(budgetForRun(ledger, now, { ...plan, runsPerDay: 1 }) > 0);
+});
+
+void test('an eval gets at most a quarter of the credit left', () => {
+  assert.equal(evalCap(empty, 15), 15);
+  assert.equal(evalCap({ ...empty, runs: [run('a', '2026-12-10T00:00:00Z', 60)] }, 15), 10);
+  assert.equal(evalCap({ ...empty, runs: [run('a', '2026-12-10T00:00:00Z', 101)] }, 15), 0);
+});
+
+void test('an eval counts as spent, but the next quality run still goes ahead', () => {
+  const ledger = recordEval(empty, '2026-12-16T00:00:00Z', 12);
+  assert.equal(spent(ledger), 12);
+  assert.equal(budgetForRun(ledger, new Date('2026-12-16T01:00:00Z'), plan), 1.38);
+});
+
+void test('an eval that left no result counts for its whole cap', () => {
+  assert.equal(evalCost('{"costUsd":3.2,"runs":[]}', 15), 3.2);
+  assert.equal(evalCost(undefined, 15), 15);
+  assert.equal(evalCost('{}', 15), 15);
 });
