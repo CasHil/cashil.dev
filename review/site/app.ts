@@ -1,6 +1,7 @@
 import { z } from 'zod/mini';
 import type { Card, State } from '../lib/card.ts';
 import { snapTarget, inBackground, keyOf, tapAt, zoomControl, type Pair, type Side, loadCards, atMost, sendAway, type Outcome, type PrRef } from './actions.ts';
+import { numbers, rowsOf, type Numbers } from '../lib/numbers.ts';
 import { buildId, isNewBuild } from './update.ts';
 
 document.documentElement.dataset['started'] = 'yes';
@@ -358,6 +359,7 @@ function setAside(node: HTMLElement): () => void {
   return () => {
     feedEl.querySelector('.empty')?.remove();
     place.parent?.insertBefore(node, place.next?.isConnected ? place.next : null);
+    if (latest && !feedEl.querySelector('.numbers-card')) feedEl.append(numbersCard(latest));
     fling(node, 0);
     node.scrollIntoView({ block: 'start' });
   };
@@ -425,8 +427,29 @@ function message(title: string, text: string): HTMLDivElement {
   return el('div', { className: 'empty' }, [el('h2', { textContent: title }), el('p', { textContent: text })]);
 }
 
+let latest: Numbers | null = null;
+
+const day = (at: number): string => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+
+function numbersNode(found: Numbers): HTMLElement {
+  const waited = found.now.share === null ? [] : [el('p', { className: 'share' }, [el('b', { textContent: `${Math.round(found.now.share * 100)}%` }), ' of the time PRs that needed you were open, they were ready and waiting.'])];
+  const cells = rowsOf(found).map((r) => el('tr', {}, [el('th', { scope: 'row', textContent: r.label }), el('td', { textContent: r.now }), el('td', { textContent: r.before })]));
+  const head = el('tr', {}, [el('td'), el('th', { scope: 'col', textContent: '7 days' }), el('th', { scope: 'col', textContent: 'Week before' })]);
+  return el('section', { className: 'numbers' }, [el('h2', { textContent: `Review speed to ${day(found.at)}` }), ...waited, el('table', {}, [el('thead', {}, [head]), el('tbody', {}, cells)])]);
+}
+
+const numbersCard = (found: Numbers): HTMLElement => el('article', { className: 'card note numbers-card', ariaLabel: 'Review speed' }, [el('div', { className: 'sheet' }, [numbersNode(found)])]);
+
+async function loadNumbers(): Promise<void> {
+  const response = await fetch('/api/numbers');
+  latest = response.ok ? (numbers.safeParse(await response.json()).data ?? null) : null;
+}
+
 function emptyCheck(): void {
-  if (!feedEl.querySelector('.card')) feedEl.replaceChildren(message('All clear', 'Nothing left to review. Your phone buzzes when the next PR is ready.'));
+  if (feedEl.querySelector('.card:not(.numbers-card)')) return;
+  const clear = message('All clear', 'Nothing left to review. Your phone buzzes when the next PR is ready.');
+  if (latest) clear.append(numbersNode(latest));
+  feedEl.replaceChildren(clear);
 }
 
 async function subscribe(registration: ServiceWorkerRegistration): Promise<Outcome> {
@@ -475,14 +498,14 @@ function failedText(status: number): string {
 const ASK_WAIT_MS = 3000;
 
 async function load(): Promise<void> {
-  const [{ status, cards: prs, missing }, ask] = await Promise.all([loadCards((url, init) => fetch(url, init), showProgress), atMost(notifications(), ASK_WAIT_MS)]);
+  const [{ status, cards: prs, missing }, ask] = await Promise.all([loadCards((url, init) => fetch(url, init), showProgress), atMost(notifications(), ASK_WAIT_MS), atMost(loadNumbers(), ASK_WAIT_MS)]);
   if (!prs) {
     feedEl.replaceChildren(message('Could not load the PRs', failedText(status)));
     return;
   }
   const open = prs.filter((pr) => !pending.has(keyOf(pr)));
   const gap = missing ? [message(`${missing} PR${missing === 1 ? '' : 's'} did not load`, 'GitHub took too long or answered with an error. Reopen the app to try again.')] : [];
-  feedEl.replaceChildren(...(ask ? [ask] : []), ...open.map((pr, i) => card(pr, i, open.length)), ...gap);
+  feedEl.replaceChildren(...(ask ? [ask] : []), ...open.map((pr, i) => card(pr, i, open.length)), ...gap, ...(latest ? [numbersCard(latest)] : []));
   emptyCheck();
 }
 
