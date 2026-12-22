@@ -74,6 +74,14 @@ jobs:
           curl -fsSL "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-x86_64-unknown-linux-musl.tar.gz" | tar -xz -C "$HOME/bin"
           echo "$HOME/bin" >> "$GITHUB_PATH"
 
+      # The packages Tectonic downloads to build the CV: about a minute without them.
+      - name: Cache the LaTeX packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/Tectonic
+          key: tectonic-0.17.0-${{ hashFiles('scripts/generate-cv-tex.ts') }}
+          restore-keys: tectonic-0.17.0-
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
@@ -164,6 +172,14 @@ jobs:
           curl -fsSL "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-x86_64-unknown-linux-musl.tar.gz" | tar -xz -C "$HOME/bin"
           echo "$HOME/bin" >> "$GITHUB_PATH"
 
+      # The packages Tectonic downloads to build the CV: about a minute without them.
+      - name: Cache the LaTeX packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/Tectonic
+          key: tectonic-0.17.0-${{ hashFiles('scripts/generate-cv-tex.ts') }}
+          restore-keys: tectonic-0.17.0-
+
       - name: Build this PR
         run: |
           pnpm install --frozen-lockfile
@@ -179,13 +195,14 @@ jobs:
           # Before: main, built and shot here the same way, so only the PR differs.
           git fetch --depth=1 origin "$BASE_REF"
           git worktree add "$RUNNER_TEMP/base" FETCH_HEAD
+          (cd "$RUNNER_TEMP/base" && pnpm install --frozen-lockfile && pnpm run build)
           # Each side is shot twice: a view counts as changed only when both pairs differ,
           # so a font or animation that settles late can't show up as a change.
-          (cd "$RUNNER_TEMP/base" && pnpm install --frozen-lockfile && pnpm run build \
-            && SCREENSHOT_OUT="$GITHUB_WORKSPACE/screenshots-before" node "$GITHUB_WORKSPACE/scripts/screenshot.ts" \
-            && SCREENSHOT_OUT="$GITHUB_WORKSPACE/screenshots-before-2" node "$GITHUB_WORKSPACE/scripts/screenshot.ts")
-          pnpm run screenshot
-          SCREENSHOT_OUT=screenshots-2 node scripts/screenshot.ts
+          shoot() { SCREENSHOT_OUT="$GITHUB_WORKSPACE/$1" node "$GITHUB_WORKSPACE/scripts/screenshot.ts" && SCREENSHOT_OUT="$GITHUB_WORKSPACE/$2" node "$GITHUB_WORKSPACE/scripts/screenshot.ts"; }
+          # Main and the PR at the same time, each served on its own port.
+          (cd "$RUNNER_TEMP/base" && SCREENSHOT_PORT=5180 && export SCREENSHOT_PORT && shoot screenshots-before screenshots-before-2) & before=$!
+          shoot screenshots screenshots-2
+          wait "$before"
           node scripts/proof-page.ts "PR #$PR at ${SHA:0:7}" screenshots-before proof-comment.md screenshots-before-2 screenshots-2
           # The clips job checks this to know the preview is this commit.
           echo "$SHA" > dist/_proof/sha.txt

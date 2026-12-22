@@ -105,11 +105,12 @@ async function shootNavigation(desktop: Page, phone: Page, base: string): Promis
   await phone.screenshot({ path: path.join(OUT, '24_mobile_menu_followed.png') });
 }
 
+const PORT = Number(process.env['SCREENSHOT_PORT'] ?? 5178);
 const server = process.env['SCREENSHOT_BASE'] ? null : await preview({
-  preview: { port: 5178 },
+  preview: { port: PORT, strictPort: true },
 });
 
-const BASE = process.env['SCREENSHOT_BASE'] || 'http://localhost:5178';
+const BASE = process.env['SCREENSHOT_BASE'] || `http://localhost:${PORT}`;
 console.log('Shooting', BASE);
 
 const browser = await chromium.launch();
