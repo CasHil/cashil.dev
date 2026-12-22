@@ -14,6 +14,11 @@ on:
   # PR that turned ready, to phones that turned them on in the app.
   schedule:
     - cron: '7-59/15 * * * *'
+  # GitHub can start a schedule hours late, so the checks of a PR here start it too.
+  # Only main's code runs, never the PR's.
+  workflow_run:
+    workflows: [Check and deploy]
+    types: [completed]
 
 concurrency:
   group: doubletake
