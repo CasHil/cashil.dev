@@ -11,11 +11,7 @@ function renderButton() {
   );
 }
 
-afterEach(() => {
-  vi.useRealTimers();
-});
-
-test("the copy button says Copied, then goes back to Copy two seconds later", async () => {
+async function clickCopyWithWorkingClipboard() {
   vi.useFakeTimers();
   const writeText = vi.fn<(text: string) => Promise<void>>(async () => undefined);
   Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
@@ -23,6 +19,15 @@ test("the copy button says Copied, then goes back to Copy two seconds later", as
   await act(async () => {
     fireEvent.click(screen.getByRole("button"));
   });
+  return writeText;
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+test("the copy button says Copied, then goes back to Copy two seconds later", async () => {
+  const writeText = await clickCopyWithWorkingClipboard();
   expect(writeText).toHaveBeenCalledWith(EMAIL);
   expect(screen.getByRole("button").dataset["copied"]).toBe("true");
   expect(screen.getByRole("status").textContent).toBe("Copied");
@@ -50,4 +55,39 @@ test("the copy and check icons carry the classes that swap and draw them", () =>
     ["copy-icon absolute inset-0 h-5 w-5 copy-icon-copy", "2"],
     ["copy-icon absolute inset-0 h-5 w-5 copy-icon-check text-text-primary", "2.5"],
   ]);
+});
+
+test("when the clipboard refuses, the button opens a mail to the address and does not say Copied", async () => {
+  const writeText = vi.fn<(text: string) => Promise<void>>(async () => {
+    throw new Error("denied");
+  });
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  const location = { href: "" };
+  vi.stubGlobal("location", location);
+  renderButton();
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button"));
+  });
+  vi.unstubAllGlobals();
+  expect(location.href).toBe(`mailto:${EMAIL}`);
+  expect(screen.getByRole("button").dataset["copied"]).toBe("false");
+  expect(screen.getByRole("status").textContent).toBe("");
+});
+
+test("copying again restarts the two seconds", async () => {
+  await clickCopyWithWorkingClipboard();
+  await act(async () => {
+    vi.advanceTimersByTime(1500);
+  });
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button"));
+  });
+  await act(async () => {
+    vi.advanceTimersByTime(1500);
+  });
+  expect(screen.getByRole("button").dataset["copied"]).toBe("true");
+  await act(async () => {
+    vi.advanceTimersByTime(500);
+  });
+  expect(screen.getByRole("button").dataset["copied"]).toBe("false");
 });

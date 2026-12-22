@@ -11,6 +11,10 @@ The runs bill API credits, not the Claude or Google AI plans. This repo is publi
 - **Ledger:** what each run cost, kept in the Actions cache. When the API says the credit is used up, runs stop costing anything; the first run that works again starts the next cycle.
 - **Logs:** only the repo, the cost and PR links, because runs read private repos.
 
+## Evals
+
+`.github/workflows/agent-eval.yml`, run by hand, replays the cases in the home repo (`tooling/evals/`) on the same Anthropic credit. It gets at most a quarter of the credit left (`agents/eval.ts`), and its cost goes into the same ledger, so the quality runs after it get a slightly smaller share and none is skipped. The log here shows case ids, scores and cost. The full report goes to an `eval/` branch in the private home repo.
+
 ## Setup, once
 
 1. claude.ai, Settings, Billing, API credits: link a Console organization.

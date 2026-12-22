@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { evalCap, evalCost, recordEval } from './eval.ts';
 import { geminiOutcome, modelCost } from './gemini.ts';
-import { budgetForRun, currentCycle, nextCycleStart, pickRepo, record, spent, type Ledger } from './pacer.ts';
+import { anchoredCycle, budgetForRun, currentCycle, nextCycleStart, pickRepo, record, spent, type Ledger } from './pacer.ts';
 import { claudeOutcome } from './result.ts';
 
 const start = '2026-12-01T00:00:00.000Z';
-const plan = { monthlyUsd: 100, runsPerDay: 4, maxPerRunUsd: 5, minPerRunUsd: 0.05 };
+const plan = { monthlyUsd: 100, runsPerDay: 4, maxPerRunUsd: 5, minPerRunUsd: 0.05, reserveUsd: 0 };
 const empty: Ledger = { cycleStart: start, exhausted: false, runs: [] };
 const run = (repo: string, at: string, costUsd = 1) => ({ repo, at, costUsd, outcome: 'success' });
 
@@ -36,8 +37,8 @@ void test('no run when the credit is used up', () => {
   assert.equal(budgetForRun({ ...empty, runs: [run('a', '2026-12-02T00:00:00Z', 100)] }, new Date('2026-12-17T00:00:00Z'), plan), 0);
 });
 
-void test('picks the repo tried longest ago, skipping busy ones and those tried in the last day', () => {
-  const ledger = { ...empty, runs: [run('a', '2026-12-03T00:00:00Z'), run('b', '2026-12-02T00:00:00Z'), run('c', '2026-12-04T12:00:00Z')] };
+void test('picks the repo tried longest ago, skipping busy ones and those tried in the last hour', () => {
+  const ledger = { ...empty, runs: [run('a', '2026-12-03T00:00:00Z'), run('b', '2026-12-02T00:00:00Z'), run('c', '2026-12-04T23:30:00Z')] };
   const now = new Date('2026-12-05T00:00:00Z');
   assert.equal(pickRepo(['a', 'b', 'c', 'd'], ledger, new Set(['d']), now), 'b');
   assert.equal(pickRepo(['a', 'b', 'c', 'd'], ledger, new Set(['b', 'd']), now), 'a');
@@ -118,8 +119,37 @@ void test('a run that never got going blocks neither its repo nor the next run',
   assert.ok(budgetForRun(ledger, now, { ...plan, runsPerDay: 1 }) > 0);
 });
 
+void test('an eval gets at most a quarter of the credit left', () => {
+  assert.equal(evalCap(empty, 15), 15);
+  assert.equal(evalCap({ ...empty, runs: [run('a', '2026-12-10T00:00:00Z', 60)] }, 15), 10);
+  assert.equal(evalCap(empty, Number('$15')), 0);
+  assert.equal(evalCap({ ...empty, runs: [run('a', '2026-12-10T00:00:00Z', 101)] }, 15), 0);
+});
+
+void test('an eval counts as spent, but the next quality run still goes ahead', () => {
+  const ledger = recordEval(empty, '2026-12-16T00:00:00Z', 12);
+  assert.equal(spent(ledger), 12);
+  assert.equal(budgetForRun(ledger, new Date('2026-12-16T01:00:00Z'), plan), 1.38);
+});
+
+void test('an eval that left no result counts for its whole cap', () => {
+  assert.equal(evalCost('{"costUsd":3.2,"runs":[]}', 15), 3.2);
+  assert.equal(evalCost(undefined, 15), 15);
+  assert.equal(evalCost('{}', 15), 15);
+});
+
 void test('a run started by hand skips the spacing but keeps its share', () => {
   const ledger = { ...empty, runs: [run('a', '2026-12-10T00:00:00Z', 0)] };
   const daily = { ...plan, monthlyUsd: 10, runsPerDay: 1 };
   assert.equal(budgetForRun(ledger, new Date('2026-12-10T20:00:00Z'), daily, true), 0.45);
+});
+
+void test('a credit with a known refill day paces to that day and keeps runs since the refill', () => {
+  const saved = { cycleStart: '2026-12-22T00:00:00.000Z', exhausted: false, runs: [run('a', '2026-11-30T00:00:00.000Z', 3), run('b', '2026-12-22T01:00:00.000Z', 1)] };
+  const now = new Date('2026-12-25T00:00:00Z');
+  const ledger = anchoredCycle(saved, now, '2026-10-27T00:00:00Z');
+  assert.equal(ledger.cycleStart, '2026-11-27T00:00:00.000Z');
+  assert.deepEqual(ledger.runs.map((r) => r.repo), ['a', 'b']);
+  assert.deepEqual(anchoredCycle(saved, new Date('2026-12-28T00:00:00Z'), '2026-10-27T00:00:00Z').runs, []);
+  assert.equal(budgetForRun(ledger, now, { ...plan, maxPerRunUsd: 50, reserveUsd: 16 }), 10);
 });
