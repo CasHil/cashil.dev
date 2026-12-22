@@ -1179,6 +1179,13 @@ void test('the PR description check agents run before posting agrees with the fe
   const problems = (section: string): number => criteriaProblems(`## Criteria\n\n${section}`).length;
   assert.deepEqual([page, 'None: CI only.'].map(problems), [0, 0]);
   assert.deepEqual(['Some text.', '1. **Menu**\n   - When click "Menu"', '1. **Menu**\n   Given /\n   - When tap "Menu"', [page, page, page, page].join('\n')].map(problems), [1, 1, 1, 1]);
+  const step = (text: string): string => `1. **Menu**\n   Given /\n   - ${text}`;
+  const given = (line: string): string => `1. **Menu**\n   ${line}\n   - Then see "Work"`;
+  const four = [page, page, page, page].join('\n');
+  const read = [given('Given / (dark, phone, kept)'), given('Page: /work (pt-BR)'), step('not see "Work"'), step('wait 500ms'), `${four}\n<!-- doubletake: allow-more -->`];
+  const refused = [given('Given / (tablet)'), given('Given work'), given('Given https://cashil.dev/'), given('Given //cashil.dev'), step('click Menu'), step('type "a"'), step('wait long')];
+  assert.deepEqual(read.map(problems), read.map(() => 0), 'Doubletake reads these');
+  assert.deepEqual(refused.map(problems), refused.map(() => 1), 'Doubletake refuses these');
 });
 
 void test('the merge gate counts only the newest run of each check, so a description fixed by an edit unblocks it', async () => {
