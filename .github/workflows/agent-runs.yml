@@ -38,14 +38,14 @@ jobs:
       - name: Needs secrets
         if: env.ANTHROPIC_API_KEY == '' || env.GH_TOKEN == ''
         run: echo "::warning::Set the ANTHROPIC_API_KEY secret (agents/README.md), then run this workflow again."
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: env.ANTHROPIC_API_KEY != '' && env.GH_TOKEN != ''
         with:
           sparse-checkout: |
             agents
             .node-version
             package.json
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         if: env.ANTHROPIC_API_KEY != '' && env.GH_TOKEN != ''
         with:
           node-version-file: .node-version
@@ -64,7 +64,7 @@ jobs:
           git config --global user.email 42659828+CasHil@users.noreply.github.com
       - name: Restore ledger
         if: env.ANTHROPIC_API_KEY != '' && env.GH_TOKEN != ''
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: agents/.ledger
           key: agent-ledger-${{ github.run_id }}
@@ -78,7 +78,7 @@ jobs:
         run: AGENT=claude node agents/run.ts
       - name: Save ledger
         if: always() && env.ANTHROPIC_API_KEY != '' && env.GH_TOKEN != '' && env.DRY_RUN != 'true'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: agents/.ledger
           key: agent-ledger-${{ github.run_id }}

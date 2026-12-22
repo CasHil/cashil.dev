@@ -38,12 +38,12 @@ jobs:
       MAX: ${{ inputs.max }}
       MODEL: ${{ inputs.model }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: CasHil/informatica
           ref: ${{ inputs.ref }}
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
       - run: npm install --no-save --no-package-lock --ignore-scripts @anthropic-ai/sdk@1.24.0 zod@4.6.7
@@ -91,13 +91,13 @@ jobs:
       COST: ${{ needs.check.outputs.cost }}
       CREDIT_CYCLE_START: ${{ vars.CREDIT_CYCLE_START }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
       - run: npm install --prefix agents --no-save --no-package-lock "zod@$(node -p 'require("./package.json").devDependencies.zod')"
       - name: Restore ledger
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: agents/.ledger
           key: agent-ledger-${{ github.run_id }}
@@ -107,7 +107,7 @@ jobs:
           echo "{\"costUsd\": $COST}" > "$RUNNER_TEMP/cost.json"
           node agents/eval.ts record "$COST" "$RUNNER_TEMP/cost.json"
       - name: Save ledger
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: agents/.ledger
           key: agent-ledger-${{ github.run_id }}

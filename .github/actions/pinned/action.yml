@@ -1,0 +1,13 @@
+name: Fixed versions
+description: >-
+  Fails when a workflow, script or tool server config installs something without a
+  fixed version: an action not pinned to a commit SHA, npx or npm install without
+  name@1.2.3, a download from a moving branch, a package range without a lockfile.
+  Lines that should follow the newest release say why: "# latest on purpose: <reason>".
+  Needs Node 22.18 or newer and a checkout.
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: node "$GITHUB_ACTION_PATH/check.ts"
