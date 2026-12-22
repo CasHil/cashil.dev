@@ -39,8 +39,8 @@ function versioned(word: string, separator: string): boolean {
   return at > 0 && EXACT.test(word.slice(at + separator.length));
 }
 
-function firstLoose(rest: string, separator: string, known: Known): string | null {
-  return words(rest).find((word) => !isLocal(word) && !versioned(word, separator) && !known.has(word)) ?? null;
+function firstLoose(rest: string, separator: string): string | null {
+  return words(rest).find((word) => !isLocal(word) && !versioned(word, separator)) ?? null;
 }
 
 function looseRunner(rest: string, known: Known): string | null {
@@ -53,6 +53,11 @@ function looseRunner(rest: string, known: Known): string | null {
 const command = (names: string): RegExp => new RegExp(`${START}(?:${names})(\\s.*)?$`);
 const say = (loose: string | null, fix: string): string | null => (loose ? `${loose} has no fixed version. ${fix}` : null);
 
+function installer(name: string, names: string, separator: string, fixed: RegExp): Rule {
+  const problem = (m: RegExpMatchArray): string | null => (fixed.test(m[1] ?? '') ? null : say(firstLoose(m[1] ?? '', separator), `Write name${separator}1.2.3.`));
+  return { name, pattern: command(names), problem };
+}
+
 const RULES: Rule[] = [
   {
     name: 'npx',
@@ -63,21 +68,12 @@ const RULES: Rule[] = [
     name: 'npm install',
     pattern: command('npm (?:i|install|add)|pnpm add|yarn add|bun add'),
     problem: (m) => {
-      const rest = m[1] ?? '';
-      if (words(rest).length === 0) return 'This installs whatever is newest in range. Use npm ci with a committed lockfile.';
-      return say(firstLoose(rest, '@', new Set()), 'Write name@1.2.3.');
+      if (words(m[1] ?? '').length === 0) return 'This installs whatever is newest in range. Use npm ci with a committed lockfile.';
+      return say(firstLoose(m[1] ?? '', '@'), 'Write name@1.2.3.');
     },
   },
-  {
-    name: 'pip install',
-    pattern: command('(?:python3? -m )?pip3? install|pipx install|uv tool install|uv pip install'),
-    problem: (m) => (/(^|\s)(-r|--requirement)\b/.test(m[1] ?? '') ? null : say(firstLoose(m[1] ?? '', '==', new Set()), 'Write name==1.2.3.')),
-  },
-  {
-    name: 'cargo install',
-    pattern: command('cargo (?:install|binstall)'),
-    problem: (m) => (/--(version|path|rev|tag)\b/.test(m[1] ?? '') ? null : say(firstLoose(m[1] ?? '', '@', new Set()), 'Write name@1.2.3.')),
-  },
+  installer('pip install', '(?:python3? -m )?pip3? install|pipx install|uv tool install|uv pip install', '==', /(^|\s)(-r|--requirement)\b/),
+  installer('cargo install', 'cargo (?:install|binstall)', '@', /--(version|path|rev|tag)\b/),
   {
     name: 'piped installer',
     pattern: /curl .*\|\s*(?:sudo\s+)?(?:ba|z)?sh\b(.*)$/,
