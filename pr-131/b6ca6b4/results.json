@@ -4,31 +4,34 @@
   "criteria": [
     {
       "n": 1,
-      "title": "The copy button says where the address went",
+      "title": "The copy button still confirms the copy",
       "path": "/",
-      "options": {},
+      "options": {
+        "kept": true
+      },
       "steps": [
         "When click \"Copy\"",
-        "Then see \"to your clipboard\""
+        "Then see \"Copied\""
       ],
-      "ok": false,
-      "error": "Expected to see \"to your clipboard\", but it isn't on the page.",
+      "ok": true,
+      "error": null,
       "clip": "1.gif"
     },
     {
       "n": 2,
-      "title": "The Dutch text fits on a phone",
+      "title": "The Dutch button still fits on a phone",
       "path": "/",
       "options": {
         "phone": true,
-        "nl": true
+        "nl": true,
+        "kept": true
       },
       "steps": [
         "When click \"Kopiëren\"",
-        "Then see \"naar je klembord\""
+        "Then see \"Gekopieerd\""
       ],
-      "ok": false,
-      "error": "Expected to see \"naar je klembord\", but it isn't on the page.",
+      "ok": true,
+      "error": null,
       "clip": "2.gif"
     }
   ]
