@@ -1167,6 +1167,9 @@ await test('a repo that doesn\'t say it is public counts as private, so its log 
   assert.deepEqual(calls.filter((c) => c.endsWith('/dispatches')), ['POST CasHil/olaf-rs/dispatches']);
 });
 
+const step = (text: string): string => `1. **Menu**\n   Given /\n   - ${text}`;
+const given = (line: string): string => `1. **Menu**\n   ${line}\n   - Then see "Work"`;
+
 void test('the PR description check agents run before posting agrees with the feed and knows broken criteria', async () => {
   const { summaryWords, criteriaProblems } = await import('../.github/scripts/pr-body.ts');
   const page = '1. **Menu**\n   Given / (phone)\n   - When click "Menu"\n   - Then see "Work"';
@@ -1179,13 +1182,11 @@ void test('the PR description check agents run before posting agrees with the fe
   const problems = (section: string): number => criteriaProblems(`## Criteria\n\n${section}`).length;
   assert.deepEqual([page, 'None: CI only.'].map(problems), [0, 0]);
   assert.deepEqual(['Some text.', '1. **Menu**\n   - When click "Menu"', '1. **Menu**\n   Given /\n   - When tap "Menu"', [page, page, page, page].join('\n')].map(problems), [1, 1, 1, 1]);
-  const step = (text: string): string => `1. **Menu**\n   Given /\n   - ${text}`;
-  const given = (line: string): string => `1. **Menu**\n   ${line}\n   - Then see "Work"`;
   const four = [page, page, page, page].join('\n');
   const read = [given('Given / (dark, phone, kept)'), given('Page: /work (pt-BR)'), step('not see "Work"'), step('wait 500ms'), `${four}\n<!-- doubletake: allow-more -->`];
-  const refused = [given('Given / (tablet)'), given('Given work'), given('Given https://cashil.dev/'), given('Given //cashil.dev'), step('click Menu'), step('type "a"'), step('wait long')];
+  const unreadable = [given('Given / (tablet)'), given('Given work'), given('Given https://cashil.dev/'), given('Given //cashil.dev'), step('click Menu'), step('type "a"'), step('wait long')];
   assert.deepEqual(read.map(problems), read.map(() => 0), 'Doubletake reads these');
-  assert.deepEqual(refused.map(problems), refused.map(() => 1), 'Doubletake refuses these');
+  assert.deepEqual(unreadable.map(problems), unreadable.map(() => 1), 'Doubletake refuses these');
 });
 
 void test('the merge gate counts only the newest run of each check, so a description fixed by an edit unblocks it', async () => {
