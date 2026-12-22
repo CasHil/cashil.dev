@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { z } from 'zod';
 import { emailList, parseCerts, reviewer } from './lib/access.ts';
 import { gate } from './lib/gate.ts';
-import { changesManifest } from '../scripts/proof-changes.ts';
 import { changedAgain, pixelDiff } from '../scripts/proof-diff.ts';
 import { buildId, isNewBuild } from './site/update.ts';
 import { snapTarget, inBackground, inStackOrder, keyOf, tapAt, zoomControl, loadCards, sendAway, atMost } from './site/actions.ts';
@@ -132,7 +131,7 @@ await test('card links clips by commit folder on doubletake-clips', () => {
 await test('lessons and blog PRs link their own preview and clips, so their proof shows too', () => {
   const lessons = card('CasHil/informatica', pr(), held);
   assert.equal(lessons.preview, 'https://pr-7.informatica-3jf.pages.dev');
-  assert.equal(lessons.criteria[0]?.clip, 'https://raw.githubusercontent.com/CasHil/informatica/proof-clips/pr-7/abcdef1/1.gif');
+  assert.equal(lessons.criteria[0]?.clip, 'https://raw.githubusercontent.com/CasHil/informatica/doubletake-clips/pr-7/abcdef1/1.gif');
   assert.equal(card('CasHil/blog', pr(), null).preview, 'https://pr-7.blog-dz9.pages.dev');
 });
 
@@ -165,7 +164,7 @@ function fakeApi(prs: Pull[], homePrs: Pull[] = [], others: Found[] = []): { api
   };
   return { api, calls };
 }
-const DOUBLETAKE = 'https://raw.githubusercontent.com/CasHil/cashil.dev/doubletake-clips';
+const DOUBLETAKE = 'https://raw.githubusercontent.com/CasHil/informatica/doubletake-clips';
 const looks = (path: string, look: string, options = {}): object => ({ path, options, look, before: look === 'different' ? 'b.png' : null, after: look === 'different' ? 'a.png' : null });
 const recordedFrom = ({ problems, none, criteria }: Proof, sha: string, pages: object[] = [looks('/', 'same')]): object => ({
   sha, problems, none, pages,
@@ -174,20 +173,8 @@ const recordedFrom = ({ problems, none, criteria }: Proof, sha: string, pages: o
 const shaAt = (url: string): string => (url.split('/').at(-2) ?? '').replace(/^abcdef1$/, 'abcdef1234');
 const clips = (results: Proof | null, sha?: string, pages?: object[]): Fetcher => async (url) => {
   if (!results || !url.endsWith('/results.json')) return new Response(null, { status: 404 });
-  return Response.json(url.startsWith(DOUBLETAKE) ? recordedFrom(results, sha ?? shaAt(url), pages) : results);
+  return Response.json(recordedFrom(results, sha ?? shaAt(url), pages));
 };
-const preview = (files: Record<string, unknown>): Fetcher => async (url) => {
-  const name = url.split('/').pop() ?? '';
-  const file = files[name];
-  if (file === undefined) return clips(held)(url);
-  return new Response(typeof file === 'string' ? file : JSON.stringify(file));
-};
-const pairs = changesManifest(
-  [['Home', [{ file: '02_mobile.png', isNew: false }, { file: '03_mobile_dark.png', isNew: false }]], ['CV', [{ file: '09_cv.png', isNew: true }]]],
-  (file) => (file.includes('mobile') ? 'phone light' : 'desktop light'),
-);
-const proofUrl = 'https://pr-7.informatica-3jf.pages.dev/_proof';
-
 await test('feed covers both main repos, drops drafts and puts ready PRs first', async () => {
   const home = pr({ number: 9, head: { sha: 'h', ref: 'kb/x', repo: { full_name: 'CasHil/home' } } });
   const { api } = fakeApi([pr({ number: 1, mergeable_state: 'blocked' }), pr({ number: 2 }), pr({ number: 3, draft: true })], [home]);
@@ -234,21 +221,9 @@ await test('a failed job that a later run of the same workflow passed no longer 
 
 const sevenApi: Api = async (_repo, path) => answer(path === '/pulls/7' ? pr() : {});
 
-await test('a lesson PR shows the before/after pairs only when the preview is this commit', async () => {
-  const lesson = { repo: 'CasHil/informatica', number: 7 };
-  const shotsWith = async (files: Record<string, unknown>) => (await cardFor(sevenApi, lesson, preview(files)))?.shots;
-  assert.deepEqual(await shotsWith({ 'sha.txt': 'abcdef1234\n', 'changes.json': pairs }), [
-    { page: 'Home', variant: 'phone light', before: `${proofUrl}/crops/before-02_mobile.png`, after: `${proofUrl}/crops/after-02_mobile.png` },
-    { page: 'CV', variant: 'desktop light', before: null, after: `${proofUrl}/full/09_cv.png` },
-  ]);
-  assert.deepEqual(await shotsWith({ 'sha.txt': 'older', 'changes.json': pairs }), []);
-  assert.deepEqual(await shotsWith({ 'sha.txt': 'abcdef1234' }), []);
-  assert.deepEqual(await shotsWith({}), []);
-});
+const cardWith = async (pages: object[], sha?: string) => cardFor(sevenApi, { repo: 'CasHil/informatica', number: 7 }, clips(held, sha, pages));
 
-const cardWith = async (pages: object[], sha?: string) => cardFor(sevenApi, { repo: 'CasHil/cashil.dev', number: 7 }, clips(held, sha, pages));
-
-await test('a site PR shows the pages Doubletake found different, and waits for the results of its own commit', async () => {
+await test('a lesson PR shows the pages Doubletake found different, and waits for the results of its own commit', async () => {
   assert.deepEqual((await cardWith([looks('/', 'same'), looks('/cv', 'different', { phone: true, locale: 'nl' })]))?.shots, [
     { page: '/cv', variant: 'phone light nl', before: `${DOUBLETAKE}/pr-7/abcdef1/b.png`, after: `${DOUBLETAKE}/pr-7/abcdef1/a.png` },
   ]);

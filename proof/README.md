@@ -96,12 +96,8 @@ The swipe feed that reads `results.json` from `proof-clips` lives in
 
 ## Other *.cashil.dev sites
 
-cashil.dev itself uses [Doubletake](https://github.com/CasHil/doubletake) for this.
-
-`.github/workflows/proof.yml` is the same proof as a reusable workflow, for any
-site repo: it builds main and the PR, shoots the routes it is given with
-`proof/shoot.ts` (desktop light and dark, phone light), writes the before/after
-comment with `scripts/proof-page.ts`, deploys the PR to its Cloudflare Pages
-project as `pr-<n>` and plays the criteria there against the live site. Its header
-shows the caller. Sites in the private home repo don't run it in Actions: they
+cashil.dev itself uses [Doubletake](https://github.com/CasHil/doubletake) for this, and so
+does every site that calls `.github/workflows/proof.yml`: it builds the base branch and
+the PR, puts both on their own preview address, and lets Doubletake play the criteria on
+both and compare the routes. Its header shows the caller. Sites in the private home repo don't run it in Actions: they
 build on Casper's Mac and post the same proof from there.
