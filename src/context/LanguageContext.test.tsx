@@ -28,3 +28,9 @@ test("the written copy itself stays as it is", async () => {
   expect(shown).not.toBe(written);
   expect(JSON.stringify(written)).not.toContain("ABN\u00a0AMRO");
 });
+
+test("useLanguage outside its provider says what to wrap", async () => {
+  vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const { useLanguage } = await import("./LanguageContext");
+  expect(() => renderHook(() => useLanguage())).toThrow("useLanguage must be used within a LanguageProvider");
+});
