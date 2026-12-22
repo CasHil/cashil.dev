@@ -332,7 +332,7 @@ test("clicking the email address copies it and says so", async () => {
   assert.exists(address);
   fireEvent.click(address);
   expect(writeText).toHaveBeenCalledWith("hello@cashil.dev");
-  expect((await screen.findAllByRole("status")).some((s) => s.textContent === "Copied")).toBe(true);
+  expect((await screen.findAllByRole("status")).some((s) => s.textContent === translations.en.contact.copied)).toBe(true);
 });
 
 test("the email button is named by what it shows: the address and the hint, not the hidden \"Copied\"", () => {
