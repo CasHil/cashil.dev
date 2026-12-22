@@ -203,9 +203,12 @@ function glide(el: HTMLElement, to: number) {
   state.timer = window.setTimeout(rest, ms + 200);
 }
 
-const inReach = (index: number) => [state.active, state.left, state.right].includes(index);
+function inReach(index: number) {
+  return [state.active, state.left, state.right].includes(index);
+}
 
 function putBeside(el: HTMLElement, index: number) {
+  // Stryker disable next-line EqualityOperator: a page beside the active one is never the active one itself
   if (index > state.active) state.right = index;
   else state.left = index;
   state.scroll.delete(index);
@@ -312,17 +315,21 @@ export function drag(x: number, w: number) {
   setPill(pillAt(to, w), null);
 }
 
+function hasPage(index: number) {
+  return index >= 0;
+}
+
 function flickTarget(speed: number) {
   const { x, active, left, right } = state;
-  const next = speed < 0 ? right : left;
-  const turnedBack = speed < 0 ? x > 0 : x < 0;
-  return turnedBack || next < 0 ? active : next;
+  const next = Math.sign(speed) === -1 ? right : left;
+  const turnedBack = speed * x < 0;
+  return turnedBack || !hasPage(next) ? active : next;
 }
 
 function dragTarget(w: number) {
   const { x, active, left, right } = state;
-  if (x < -w * 0.3 && right >= 0) return right;
-  if (x > w * 0.3 && left >= 0) return left;
+  if (x < -w * 0.3 && hasPage(right)) return right;
+  if (x > w * 0.3 && hasPage(left)) return left;
   return active;
 }
 
