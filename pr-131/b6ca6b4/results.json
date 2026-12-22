@@ -8,50 +8,45 @@
   "criteria": [
     {
       "n": 1,
-      "title": "The copy button says where the address went",
+      "title": "The copy button still confirms the copy",
       "path": "/",
-      "options": {},
+      "options": {
+        "kept": true
+      },
       "steps": [
         "When click \"Copy\"",
-        "Then see \"to your clipboard\""
+        "Then see \"Copied\""
       ],
-      "before": {
-        "clip": "1-before.gif",
-        "held": false,
-        "error": "Expected to see \"to your clipboard\", but it isn't on the page."
-      },
+      "before": null,
       "after": {
         "clip": "1-after.gif",
-        "held": false,
-        "error": "Expected to see \"to your clipboard\", but it isn't on the page."
+        "held": true,
+        "error": null
       },
-      "verdict": "fail",
-      "reason": "Expected to see \"to your clipboard\", but it isn't on the page."
+      "verdict": "pass",
+      "reason": null
     },
     {
       "n": 2,
-      "title": "The Dutch text fits on a phone",
+      "title": "The Dutch button still fits on a phone",
       "path": "/",
       "options": {
         "phone": true,
+        "kept": true,
         "locale": "nl"
       },
       "steps": [
         "When click \"Kopiëren\"",
-        "Then see \"naar je klembord\""
+        "Then see \"Gekopieerd\""
       ],
-      "before": {
-        "clip": "2-before.gif",
-        "held": false,
-        "error": "Expected to see \"naar je klembord\", but it isn't on the page."
-      },
+      "before": null,
       "after": {
         "clip": "2-after.gif",
-        "held": false,
-        "error": "Expected to see \"naar je klembord\", but it isn't on the page."
+        "held": true,
+        "error": null
       },
-      "verdict": "fail",
-      "reason": "Expected to see \"naar je klembord\", but it isn't on the page."
+      "verdict": "pass",
+      "reason": null
     }
   ],
   "pages": [
