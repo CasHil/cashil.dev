@@ -122,6 +122,7 @@ void test('a run that never got going blocks neither its repo nor the next run',
 void test('an eval gets at most a quarter of the credit left', () => {
   assert.equal(evalCap(empty, 15), 15);
   assert.equal(evalCap({ ...empty, runs: [run('a', '2026-12-10T00:00:00Z', 60)] }, 15), 10);
+  assert.equal(evalCap(empty, Number('$15')), 0);
   assert.equal(evalCap({ ...empty, runs: [run('a', '2026-12-10T00:00:00Z', 101)] }, 15), 0);
 });
 

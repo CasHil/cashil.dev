@@ -8,8 +8,9 @@ const MAX_SHARE = 0.25;
 const ResultsSchema = z.object({ costUsd: z.number().nonnegative() });
 
 export function evalCap(ledger: Ledger, askedUsd: number): number {
+  const asked = Number.isFinite(askedUsd) ? askedUsd : 0;
   const left = MONTHLY_USD - spent(ledger);
-  return Math.max(0, Math.floor(Math.min(askedUsd, left * MAX_SHARE) * 100) / 100);
+  return Math.max(0, Math.floor(Math.min(asked, left * MAX_SHARE) * 100) / 100);
 }
 
 export function evalCost(results: string | undefined, capUsd: number): number {
