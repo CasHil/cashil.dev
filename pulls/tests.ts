@@ -11,8 +11,6 @@ import { kvStore, type Fetcher, type Store } from './lib/kv.ts';
 import { numbersOf, readNumbers, readyAt, revertsIn, track, type Merged } from './lib/metrics.ts';
 import { duration, rowsOf, type Numbers, type Week } from './lib/numbers.ts';
 import { publish, reportOf } from './lib/report.ts';
-import { seed } from './lib/seed.ts';
-import { retire, type Cloudflare } from '../scripts/retire-review-site.ts';
 
 type Pull = Parameters<typeof verdict>[0];
 type Proof = NonNullable<Parameters<typeof verdict>[1]>;
@@ -196,19 +194,18 @@ await test('send back: a fix that touches checks, workflows or the baseline is n
 const kvCalls: string[] = [];
 async function kvFetch(url: string, init: RequestInit = {}): Promise<Response> {
   kvCalls.push(`${init.method ?? 'GET'} ${url.replace('https://api.cloudflare.com/client/v4/accounts/acc/storage/kv/namespaces', '')}`);
-  if (url.endsWith('per_page=100')) return Response.json({ result: [{ title: 'cashil-review-push', id: 'old' }, { title: 'cashil-pull-jobs', id: 'ns' }] });
+  if (url.endsWith('per_page=100')) return Response.json({ result: [{ title: 'cashil-doubletake', id: 'other' }, { title: 'cashil-pull-jobs', id: 'ns' }] });
   if (url.includes('missing')) return new Response('', { status: 404 });
   if (url.includes('broken')) return new Response('', { status: 403 });
   return new Response('v');
 }
 
 await test('kv: finds the namespace by title, reads, writes and fails loudly', async () => {
-  const kv = await kvStore({ account: 'acc', token: 't', title: 'cashil-pull-jobs' }, kvFetch);
+  const kv = await kvStore({ account: 'acc', token: 't' }, kvFetch);
   assert.equal(await kv.get('fixing:a'), 'v');
   assert.equal(await kv.get('missing'), null);
   await assert.rejects(kv.put('broken', 'x'), /Workers KV put broken: 403/);
   assert.deepEqual(kvCalls, ['GET ?per_page=100', 'GET /ns/values/fixing%3Aa', 'GET /ns/values/missing', 'PUT /ns/values/broken']);
-  await assert.rejects(kvStore({ account: 'acc', token: 't', title: 'other' }, kvFetch), /No other namespace/);
 });
 
 void test('a write the token may not do says which repo and which permission', () => {
@@ -742,58 +739,4 @@ void test('numbers that did not change make no commit', async () => {
   const { api, calls } = pageApi(reportOf(sample));
   assert.equal(await publish(api, sample), 'Numbers page unchanged.');
   assert.equal(calls.length, 1);
-});
-
-const storeOf = (data: Map<string, string>) => ({
-  get: async (key: string) => data.get(key) ?? null,
-  put: async (key: string, value: string) => { data.set(key, value); },
-  list: async (prefix: string) => [...data].filter(([key]) => key.startsWith(prefix)).map(([key, value]) => ({ key, value })),
-});
-
-void test('the first run takes over the numbers and the fixes under way, and no phone or approval; later runs leave the old storage alone', async () => {
-  const old = new Map([['metrics', 'm'], ['fixing:CasHil/blog#1', 'f'], ['sub:phone', 's'], ['approved:CasHil/blog#1', 'a']]);
-  const fresh = new Map<string, string>();
-  await seed(storeOf(fresh), async () => storeOf(old));
-  assert.deepEqual([...fresh], [['fixing:CasHil/blog#1', 'f'], ['metrics', 'm']]);
-  assert.equal(await seed(storeOf(fresh), () => Promise.reject(new Error('gone'))), 'Storage ready.');
-});
-
-const PROJECT = '/accounts/a/pages/projects/cashil-review';
-const KV = '/accounts/a/storage/kv/namespaces';
-
-function fakeCloudflare(changed: Record<string, unknown> = {}): { cf: Cloudflare; deleted: string[] } {
-  const deleted: string[] = [];
-  const answers: Record<string, unknown> = {
-    [`${KV}?per_page=100`]: [{ id: 'old', title: 'cashil-review-push' }, { id: 'jobs', title: 'cashil-pull-jobs' }, { id: 'dt', title: 'cashil-doubletake' }],
-    [`${KV}/jobs/keys?prefix=metrics`]: [{ name: 'metrics' }],
-    '/zones?name=cashil.dev': [{ id: 'z', name: 'cashil.dev' }],
-    '/zones/z/dns_records?name=review.cashil.dev': [{ id: 'r', type: 'CNAME', name: 'review.cashil.dev', content: 'cashil-review.pages.dev' }],
-    [PROJECT]: {},
-    [`${PROJECT}/domains`]: [{ name: 'review.cashil.dev' }],
-    [`${PROJECT}/deployments?per_page=25&page=1`]: [{ id: 'd1' }],
-    '/accounts/a/access/apps?per_page=100': [{ id: 'l1', name: 'PR review', domain: 'review.cashil.dev' }, { id: 'l2', name: 'Icons', domain: 'review.cashil.dev/pwa' }, { id: 'dt', name: 'Doubletake', domain: 'doubletake.cashil.dev' }],
-    ...changed,
-  };
-  const cf: Cloudflare = async (method, path) => {
-    if (method === 'DELETE') deleted.push(path);
-    return method === 'DELETE' || answers[path] !== undefined ? { status: 200, result: answers[path] } : { status: 404, result: null };
-  };
-  return { cf, deleted };
-}
-
-void test('retiring the old site deletes only its own parts, the logins last, and nothing without --delete', async () => {
-  const dry = fakeCloudflare();
-  assert.equal((await retire(dry.cf, 'a', false)).length, 6);
-  assert.deepEqual(dry.deleted, []);
-  const real = fakeCloudflare();
-  await retire(real.cf, 'a', true);
-  assert.deepEqual(real.deleted, [`${KV}/old`, '/zones/z/dns_records/r', `${PROJECT}/domains/review.cashil.dev`, `${PROJECT}/deployments/d1?force=true`, PROJECT, '/accounts/a/access/apps/l1', '/accounts/a/access/apps/l2']);
-});
-
-void test('nothing is deleted before the pull jobs have the numbers, or when the project serves another host', async () => {
-  for (const changed of [{ [`${KV}/jobs/keys?prefix=metrics`]: [] }, { [`${PROJECT}/domains`]: [{ name: 'other.cashil.dev' }] }]) {
-    const { cf, deleted } = fakeCloudflare(changed);
-    await assert.rejects(retire(cf, 'a', true));
-    assert.deepEqual(deleted, []);
-  }
 });
