@@ -12,8 +12,7 @@ import fs from "fs";
 import path from "path";
 import { allStrings } from "./i18n/all-strings";
 
-// Stryker runs the tests in a copy of the repo with rewritten sources. The rules about source text read the originals.
-const SRC = __dirname.replace(/node_modules\/\.cache\/stryker\/[^/]+\//, "");
+const SRC_OUTSIDE_STRYKER_COPY = __dirname.replace(/node_modules\/\.cache\/stryker\/[^/]+\//, "");
 
 function renderWithProviders(ui: React.ReactElement) {
   return render(
@@ -39,8 +38,8 @@ function componentSources(): { file: string; content: string }[] {
     }
   }
 
-  walk(SRC);
-  return files.map((file) => ({ file: path.relative(SRC, file), content: fs.readFileSync(file, "utf-8") }));
+  walk(SRC_OUTSIDE_STRYKER_COPY);
+  return files.map((file) => ({ file: path.relative(SRC_OUTSIDE_STRYKER_COPY, file), content: fs.readFileSync(file, "utf-8") }));
 }
 
 describe("Anti-slop design guardrails", () => {
@@ -65,7 +64,7 @@ describe("Anti-slop design guardrails", () => {
 
   test("Navigation opens only as one phone menu that pushes the page down: no dropdown, drawer, scrim, scroll lock or animation library", () => {
     const masthead = fs.readFileSync(
-      path.resolve(SRC, "components/layout/Masthead.tsx"),
+      path.resolve(SRC_OUTSIDE_STRYKER_COPY, "components/layout/Masthead.tsx"),
       "utf-8"
     );
     expect(masthead).not.toContain("framer-motion");
@@ -114,7 +113,7 @@ describe("Anti-slop design guardrails", () => {
 
   test("Rule 22: no cards on the home page and no boxed timeline entries", () => {
     const timelineContent = fs.readFileSync(
-      path.resolve(SRC, "components/Timeline/TimelineItem.tsx"),
+      path.resolve(SRC_OUTSIDE_STRYKER_COPY, "components/Timeline/TimelineItem.tsx"),
       "utf-8"
     );
     expect(timelineContent).not.toContain("bg-surface");
@@ -136,7 +135,7 @@ describe("Anti-slop design guardrails", () => {
 
   test("Rule 23: no eyebrow or kicker above the hero heading", () => {
     const heroContent = fs.readFileSync(
-      path.resolve(SRC, "components/Intro/HeroSection.tsx"),
+      path.resolve(SRC_OUTSIDE_STRYKER_COPY, "components/Intro/HeroSection.tsx"),
       "utf-8"
     );
     const beforeH1 = heroContent.split("<h1")[0]?.split("return (")[1];
@@ -176,13 +175,13 @@ describe("Anti-slop design guardrails", () => {
   });
 
   test("Colour tokens accept opacity modifiers", () => {
-    const content = fs.readFileSync(path.resolve(SRC, "../tailwind.config.ts"), "utf-8");
+    const content = fs.readFileSync(path.resolve(SRC_OUTSIDE_STRYKER_COPY, "../tailwind.config.ts"), "utf-8");
     expect(content).toContain("<alpha-value>");
     expect(content).not.toMatch(/"var\(--/);
   });
 
   test("Rule 31: genuine monospace configuration in tailwind.config.ts", () => {
-    const content = fs.readFileSync(path.resolve(SRC, "../tailwind.config.ts"), "utf-8");
+    const content = fs.readFileSync(path.resolve(SRC_OUTSIDE_STRYKER_COPY, "../tailwind.config.ts"), "utf-8");
     expect(content).not.toMatch(/mono:\s*\[\s*["']system-ui["']/);
     expect(content).toContain("ui-monospace");
     expect(content).toContain("monospace");
