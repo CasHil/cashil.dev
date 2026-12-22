@@ -65,6 +65,14 @@ on:
       node-version:
         type: string
         default: "26"
+      cache:
+        description: >-
+          Folder with the site and everything its build reuses, relative to
+          working-directory, like dist. Optional, for a site that rebuilds only what
+          changed: both builds start from the last build of main. The site repo saves it on
+          main with actions/cache, path .site-cache and key site-build-<commit>.
+        type: string
+        default: ""
       timeout-minutes:
         description: For the job that builds main and the PR; raise it for a slow build.
         type: number
@@ -131,17 +139,42 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm exec playwright install --with-deps chromium
 
+      - name: The commit of main
+        id: main
+        run: echo "sha=$(git -C base rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore the last build of main
+        id: built
+        if: inputs.cache != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: .site-cache
+          key: site-build-${{ steps.main.outputs.sha }}
+          restore-keys: site-build-
+
+      - name: Start both builds from it
+        if: steps.built.outputs.cache-matched-key != ''
+        env:
+          CACHE: ${{ inputs.cache }}
+        run: |
+          for side in "$BASE" "$SITE"; do
+            mkdir -p "$side/$CACHE"
+            cp -a .site-cache/. "$side/$CACHE/"
+          done
+
       - name: Build and shoot main
         working-directory: base/${{ inputs.working-directory }}
         env:
           BUILD: ${{ inputs.build }}
           DIST: ${{ inputs.dist }}
           ROUTES: ${{ inputs.routes }}
+          # This exact commit was built on main: nothing to build again.
+          BUILT: ${{ steps.built.outputs.cache-hit }}
         # The PR that moves a site into its own repo, or changes how it builds, has a
         # main that this build command can't build. Then there are no "before" shots,
         # and proof-page.ts says so at the top of the PR comment.
         run: |
-          if ! bash -c "$BUILD"; then
+          if [ "$BUILT" != true ] && ! bash -c "$BUILD"; then
             echo "::notice::main does not build with this PR's build command, so every view is shown as new."
             exit 0
           fi
