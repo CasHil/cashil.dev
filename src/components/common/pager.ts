@@ -150,6 +150,11 @@ function swap(el: HTMLElement, side: "left" | "right") {
   draw(el, state.x, null);
 }
 
+function swapPastHalf(el: HTMLElement, w: number) {
+  if (state.x <= -w / 2) swap(el, "right");
+  else if (state.x >= w / 2) swap(el, "left");
+}
+
 function stopTimer() {
   window.clearTimeout(state.timer);
 }
@@ -161,8 +166,7 @@ function rest() {
   if (!el || !el.isConnected) return;
 
   const w = width(el);
-  if (state.x <= -w / 2) swap(el, "right");
-  else if (state.x >= w / 2) swap(el, "left");
+  swapPastHalf(el, w);
 
   state.heading = state.active;
   state.left = neighbour(state.active - 1);
@@ -199,24 +203,30 @@ function glide(el: HTMLElement, to: number) {
   state.timer = window.setTimeout(rest, ms + 200);
 }
 
+const inReach = (index: number) => [state.active, state.left, state.right].includes(index);
+
+function putBeside(el: HTMLElement, index: number) {
+  if (index > state.active) state.right = index;
+  else state.left = index;
+  state.scroll.delete(index);
+  place(el);
+}
+
+function restingX(index: number, w: number) {
+  if (index === state.active) return 0;
+  return index === state.right ? -w : w;
+}
+
 function head(el: HTMLElement, to: number) {
   if (state.moving) halt(el);
   else if (state.x === 0) place(el);
   const w = width(el);
 
-  if (to !== state.active && to !== state.left && to !== state.right) {
-    if (state.x <= -w / 2 && state.right >= 0) swap(el, "right");
-    else if (state.x >= w / 2 && state.left >= 0) swap(el, "left");
-    if (to !== state.active && to !== state.left && to !== state.right) {
-      if (to > state.active) state.right = to;
-      else state.left = to;
-      state.scroll.delete(to);
-      place(el);
-    }
-  }
+  if (!inReach(to)) swapPastHalf(el, w);
+  if (!inReach(to)) putBeside(el, to);
 
   state.heading = to;
-  glide(el, to === state.active ? 0 : to === state.right ? -w : w);
+  glide(el, restingX(to, w));
 }
 
 function onTransitionEnd(event: TransitionEvent) {
@@ -286,8 +296,7 @@ export function startDrag() {
   if (!el || state.active < 0) return null;
   if (state.moving) halt(el);
   const w = width(el);
-  if (state.x <= -w / 2) swap(el, "right");
-  else if (state.x >= w / 2) swap(el, "left");
+  swapPastHalf(el, w);
   place(el);
   el.style.willChange = "transform";
   state.dragging = true;
@@ -303,19 +312,25 @@ export function drag(x: number, w: number) {
   setPill(pillAt(to, w), null);
 }
 
+function flickTarget(speed: number) {
+  const { x, active, left, right } = state;
+  const next = speed < 0 ? right : left;
+  const turnedBack = speed < 0 ? x > 0 : x < 0;
+  return turnedBack || next < 0 ? active : next;
+}
+
+function dragTarget(w: number) {
+  const { x, active, left, right } = state;
+  if (x < -w * 0.3 && right >= 0) return right;
+  if (x > w * 0.3 && left >= 0) return left;
+  return active;
+}
+
 export function endDrag(speed: number) {
   const el = row();
   state.dragging = false;
   if (!el || state.active < 0) return;
-  const w = width(el);
-  const { x, active, left, right } = state;
-
-  let to = active;
-  if (Math.abs(speed) > 0.35) {
-    if (speed < 0) to = x > 0 ? active : right >= 0 ? right : active;
-    else to = x < 0 ? active : left >= 0 ? left : active;
-  } else if (x < -w * 0.3 && right >= 0) to = right;
-  else if (x > w * 0.3 && left >= 0) to = left;
+  const to = Math.abs(speed) > 0.35 ? flickTarget(speed) : dragTarget(width(el));
 
   head(el, to);
   const path = ROUTES[to];

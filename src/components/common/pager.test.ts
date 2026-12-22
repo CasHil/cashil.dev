@@ -4,6 +4,7 @@ import {
   drag,
   endDrag,
   grab,
+  letGo,
   reset,
   routeIndex,
   setNavigate,
@@ -125,6 +126,81 @@ describe("the pager", () => {
     const navigate = swipe(0, 1, 1);
     expect(navigate).not.toHaveBeenCalled();
     expect(slot(0)).toBe("active");
+  });
+
+  test("a caught page that is let go without a drag finishes its move", () => {
+    sync(0);
+    sync(1);
+    expect(grab()).toBe(true);
+    letGo();
+    vi.runAllTimers();
+    expect(slots()).toEqual(["left", "active", "right", "off"]);
+    expect(pillAt()).toBe(1);
+  });
+
+  test("letting go of a row at rest, or before there is one, does nothing", () => {
+    letGo();
+    sync(1);
+    letGo();
+    expect(slots()).toEqual(["left", "active", "right", "off"]);
+    document.body.innerHTML = "";
+    expect(letGo).not.toThrow();
+  });
+
+  test("letting go of a row that is already on its way doesn't restart it", () => {
+    sync(0);
+    sync(1);
+    vi.advanceTimersByTime(500);
+    letGo();
+    vi.advanceTimersByTime(300);
+    expect(slot(1)).toBe("active");
+  });
+
+  test.each([
+    ["a third to the left", 1, -0.31, 0, "/education"],
+    ["a third to the right", 1, 0.31, 0, "/"],
+    ["just under a third to the left", 1, -0.3, 0, null],
+    ["just under a third to the right", 1, 0.3, 0, null],
+    ["a slow release to the left", 1, -0.1, -0.35, null],
+    ["a fast release to the left", 1, -0.1, -0.36, "/education"],
+    ["a fast release from the middle to the left", 1, 0, -1, "/education"],
+    ["a fast release from the middle to the right", 1, 0, 1, "/"],
+    ["dragged right, then flicked back left", 1, 0.6, -1, null],
+    ["dragged left, then flicked back right", 1, -0.6, 1, null],
+    ["flicked past the last page", 3, -0.1, -1, null],
+    ["dragged past the last page", 3, -1, 0, null],
+  ])("%s", (_name, from, share, speed, path) => {
+    const navigate = swipe(from, share, speed);
+    if (path === null) expect(navigate).not.toHaveBeenCalled();
+    else expect(navigate).toHaveBeenCalledWith(path);
+    expect(slot(path === null ? from : routeIndex(path))).toBe("active");
+  });
+
+  test.each([
+    ["short of halfway", -0.49, 0],
+    ["at halfway", -0.5, 1],
+  ])("a jump to a far page from a row held %s leaves from the nearest page", (_name, share, nearest) => {
+    sync(0);
+    const start = startDrag();
+    assert.exists(start);
+    drag(share * start.width, start.width);
+    endDrag(0);
+    grab();
+    drag(share * start.width, start.width);
+    sync(3);
+    expect(slot(nearest)).toBe("active");
+    expect(slot(3)).toBe("right");
+    vi.runAllTimers();
+    expect(slots()).toEqual(["off", "off", "left", "active"]);
+  });
+
+  test("a jump back to a far page comes in from the left", () => {
+    sync(3);
+    sync(0);
+    expect(slot(0)).toBe("left");
+    expect(document.querySelector<HTMLElement>("[data-pager-track]")?.style.transform).toBe("translate3d(1.0px, 0, 0)");
+    vi.runAllTimers();
+    expect(slots()).toEqual(["active", "right", "off", "off"]);
   });
 
   test("the URL does not move the row while a finger holds it", () => {
