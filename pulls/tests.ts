@@ -284,6 +284,7 @@ await test('a change to what visitors get, or to the checks, always waits for Ca
   assert.equal(home(['tooling/projects/slidev-brand']), 'casper');
   assert.equal(home(['tooling/projects/agentic-engineering-talk/slides.md']), 'casper');
   assert.equal(home(['tooling/scripts/check_kb.py']), 'casper');
+  assert.equal(home(['tooling/skills/tdd/SKILL.md', 'tooling/skills/sources.json']), 'casper');
   assert.equal(home(['AGENTS.md']), 'casper');
 });
 

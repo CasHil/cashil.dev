@@ -8,7 +8,7 @@ interface Repo {
   quiet: RegExp[];
 }
 
-const HOME_DOORS = [/^\.github\//, /^\.claude\//, /^\.pre-commit-config\.yaml$/, /^\.gitleaks\.toml$/, /^AGENTS\.md$/, /^CLAUDE\.md$/, /^tooling\/scripts\//];
+const HOME_DOORS = [/^\.github\//, /^\.claude\//, /^\.pre-commit-config\.yaml$/, /^\.gitleaks\.toml$/, /^AGENTS\.md$/, /^CLAUDE\.md$/, /^tooling\/scripts\//, /^tooling\/skills\/sources\.json$/];
 
 const COMPARED_SRC = /^src\/(?!components\/layout\/|index\.css$)/;
 const REPOS: Record<string, Repo> = {
