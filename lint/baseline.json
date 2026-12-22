@@ -1,7 +1,3 @@
 {
-  "functions/cv/[file].ts eslint(complexity)": 1,
-  "src/context/LanguageContext.tsx typescript(no-unsafe-return)": 1,
-  "src/server/render.test.tsx typescript(no-unsafe-assignment)": 3,
-  "src/server/render.test.tsx typescript(no-unsafe-call)": 2,
-  "src/server/render.test.tsx typescript(no-unsafe-member-access)": 7
+  "functions/cv/[file].ts eslint(complexity)": 1
 }
