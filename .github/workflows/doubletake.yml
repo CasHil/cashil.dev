@@ -51,7 +51,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
         working-directory: app
       - name: Set up and deploy
-        if: github.event_name != 'schedule'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         working-directory: app
         env: &access
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
