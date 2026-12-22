@@ -1,0 +1,113 @@
+name: Lesson check
+
+# By hand: reads the informatica lessons for mistakes and unclear explanations on the
+# Anthropic API credit (CasHil/informatica, feitencheck/LESCHECK.md). It changes no
+# lesson: the findings go to the lescheck/results branch there, and a next run skips
+# the lessons that already have a result. Its cost goes into the ledger that the other
+# credit runs share. Only that step waits in their queue.
+on:
+  workflow_dispatch:
+    inputs:
+      lessons:
+        description: Lesson codes, separated by commas (empty is all)
+        default: ''
+      max:
+        description: Most it may spend, in dollars
+        default: '3'
+      model:
+        description: Model that reads the lessons
+        default: claude-sonnet-5-6
+      ref:
+        description: Branch of CasHil/informatica to check
+        default: main
+
+concurrency:
+  group: lesson-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: read
+    outputs:
+      cost: ${{ steps.cost.outputs.cost }}
+    env:
+      LESSONS: ${{ inputs.lessons }}
+      MAX: ${{ inputs.max }}
+      MODEL: ${{ inputs.model }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: CasHil/informatica
+          ref: ${{ inputs.ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm install --no-save --no-package-lock --ignore-scripts @anthropic-ai/sdk@1.24.0 zod@4.6.7
+      - name: Get the earlier results
+        run: |
+          git clone --quiet --depth 1 --branch lescheck/results https://github.com/CasHil/informatica.git "$RUNNER_TEMP/results" \
+            || git init --quiet --initial-branch lescheck/results "$RUNNER_TEMP/results"
+      - name: Check the lessons
+        id: check
+        shell: bash
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: node scripts/lescheck/lescheck.ts --lessen "$LESSONS" --max "$MAX" --model "$MODEL" --uit "$RUNNER_TEMP/results" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Read the cost
+        id: cost
+        if: always() && steps.check.outcome != 'skipped'
+        run: echo "cost=$(jq .costUsd "$RUNNER_TEMP/results/results.json" || echo "$MAX")" >> "$GITHUB_OUTPUT"
+      - name: Save the results
+        if: always() && steps.check.outcome != 'skipped'
+        env:
+          GH_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
+        run: |
+          cd "$RUNNER_TEMP/results"
+          rm -f results.json
+          git add .
+          git diff --cached --quiet && exit 0
+          git config user.name "Casper Hildebrand"
+          git config user.email 42659828+CasHil@users.noreply.github.com
+          git commit --quiet -m "Lesson check results"
+          gh auth setup-git
+          git push --quiet https://github.com/CasHil/informatica.git HEAD:refs/heads/lescheck/results
+
+  record:
+    needs: check
+    if: always() && needs.check.outputs.cost != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: agent-runs
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: write
+    env:
+      COST: ${{ needs.check.outputs.cost }}
+      CREDIT_CYCLE_START: ${{ vars.CREDIT_CYCLE_START }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - run: npm install --prefix agents --no-save --no-package-lock "zod@$(node -p 'require("./package.json").devDependencies.zod')"
+      - name: Restore ledger
+        uses: actions/cache/restore@v6
+        with:
+          path: agents/.ledger
+          key: agent-ledger-${{ github.run_id }}
+          restore-keys: agent-ledger-
+      - name: Record the cost
+        run: |
+          echo "{\"costUsd\": $COST}" > "$RUNNER_TEMP/cost.json"
+          node agents/eval.ts record "$COST" "$RUNNER_TEMP/cost.json"
+      - name: Save ledger
+        uses: actions/cache/save@v6
+        with:
+          path: agents/.ledger
+          key: agent-ledger-${{ github.run_id }}
