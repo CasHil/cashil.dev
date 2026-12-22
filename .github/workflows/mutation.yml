@@ -39,7 +39,8 @@ jobs:
       - name: Mutate the lines changed since then
         id: mutate
         env:
-          BASE: ${{ steps.since.outputs.base }}
+          # A PR only tries the workflow out, on its own lines: last week's survivors aren't its fault.
+          BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || steps.since.outputs.base }}
         # shell: bash adds pipefail, so a survivor still fails the step behind tee.
         shell: bash
         run: node scripts/mutate-changed.ts "$BASE" 2>&1 | tee "$RUNNER_TEMP/mutation.txt"

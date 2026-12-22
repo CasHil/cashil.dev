@@ -21,8 +21,7 @@
   "cleanTempDir": "always",
   "ignoreStatic": true,
   "vitest": {
-    "related": false,
-    "configFile": "vitest.mutation.config.ts"
+    "related": false
   },
   "clearTextReporter": {
     "reportTests": false,
