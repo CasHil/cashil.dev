@@ -4,9 +4,10 @@ name: Send back
 # dispatch (client_payload: repo, number, reason), never as a PR comment, so nobody
 # else reads it. The reason is masked before anything can log it and reaches Claude
 # only as a file inside .git, which is never committed. Claude fixes the PR (any of
-# Casper's public repos) on its branch, the last step pushes, and the new proof
-# brings the PR back to the feed. Commits are authored as Casper. Runs on Casper's
-# Claude subscription (CLAUDE_CODE_OAUTH_TOKEN); without it the job skips.
+# Casper's public repos) on its branch, and its description when that is no longer
+# true. The last step pushes both, and the new proof brings the PR back to the feed.
+# Commits are authored as Casper. Runs on Casper's Claude subscription
+# (CLAUDE_CODE_OAUTH_TOKEN); without it the job skips.
 
 on:
   repository_dispatch:
@@ -55,8 +56,15 @@ jobs:
       - name: Hand Claude the feedback as a file
         id: ready
         if: steps.pr.outputs.set == 'true' && steps.pr.outputs.same == 'true' && steps.pr.outputs.open == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
+          REPO: ${{ steps.pr.outputs.repo }}
+          NUMBER: ${{ steps.pr.outputs.number }}
         run: |
           jq -r '.client_payload.reason' "$GITHUB_EVENT_PATH" > .git/send-back-feedback.md
+          mkdir "$RUNNER_TEMP/pr"
+          gh api "repos/$REPO/pulls/$NUMBER" --jq '.body // ""' > "$RUNNER_TEMP/pr/description.md"
+          cp "$RUNNER_TEMP/pr/description.md" "$RUNNER_TEMP/description-before.md"
           echo "go=true" >> "$GITHUB_OUTPUT"
 
       # Claude may only read, edit and commit. It can't run code, push or comment.
@@ -69,10 +77,12 @@ jobs:
           prompt: |
             Casper sent PR #${{ steps.pr.outputs.number }} of ${{ steps.pr.outputs.repo }} back from his phone review. His feedback is in .git/send-back-feedback.md: read it first.
             Change the PR so the feedback is met, following the repo's AGENTS.md.
+            The PR's description is in ${{ runner.temp }}/pr/description.md. If the feedback changes what the PR does, edit that file so its Summary, Criteria and Evidence are true again: the criteria are played on the fixed PR, so each one must match what the page now shows. Keep its headings, and at most 50 words in the Summary. The description is public: never quote or paraphrase the feedback in it.
             Commit on the current branch. Do not push. Commit messages describe the change only: never quote or paraphrase the feedback, no Co-Authored-By, no Claude-Session, no 'Generated with' line, no links.
             Never touch .github, lint baselines or the checks themselves; such a commit is not pushed.
           claude_args: |
             --max-turns 60
+            --add-dir ${{ runner.temp }}/pr
             --allowedTools "Edit,Write,Read,Glob,Grep,Bash(git add:*),Bash(git commit:*),Bash(git status:*),Bash(git diff:*),Bash(git log:*)"
             --disallowedTools "Bash(git push:*)"
 
@@ -83,18 +93,30 @@ jobs:
         with:
           node-version: 26
 
-      - name: Push the fix, unless it touches the checks
+      # The description goes first: the push starts the clips, which read the criteria.
+      - name: Push the fix and its description, unless it touches the checks
         if: steps.ready.outputs.go == 'true'
         env:
           BEFORE: ${{ steps.pr.outputs.sha }}
           REF: ${{ steps.pr.outputs.ref }}
           REPO: ${{ steps.pr.outputs.repo }}
+          NUMBER: ${{ steps.pr.outputs.number }}
           PUSH_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
         run: |
-          if [ "$(git rev-parse HEAD)" = "$BEFORE" ]; then echo "No commit to push."; exit 0; fi
+          describe() {
+            if cmp -s "$RUNNER_TEMP/pr/description.md" "$RUNNER_TEMP/description-before.md"; then return; fi
+            curl -fsSL https://raw.githubusercontent.com/CasHil/cashil.dev/main/.github/scripts/pr-body.ts -o "$RUNNER_TEMP/pr-body.ts"
+            if ! node "$RUNNER_TEMP/pr-body.ts" "$RUNNER_TEMP/pr/description.md"; then
+              echo "::warning::The new description fails its check, so the PR keeps the old one."
+              return
+            fi
+            GH_TOKEN="$PUSH_TOKEN" gh api -X PATCH "repos/$REPO/pulls/$NUMBER" -F body=@"$RUNNER_TEMP/pr/description.md" --silent
+          }
+          if [ "$(git rev-parse HEAD)" = "$BEFORE" ]; then echo "No commit to push."; describe; exit 0; fi
           git merge-base --is-ancestor "$BEFORE" HEAD || { echo "::error::The fix isn't on top of the PR."; exit 1; }
           mapfile -t changed < <(git diff --name-only "$BEFORE" HEAD)
           curl -fsSL https://raw.githubusercontent.com/CasHil/cashil.dev/main/scripts/doors.ts -o "$RUNNER_TEMP/doors.ts"
           doors=$(node "$RUNNER_TEMP/doors.ts" --any-repo "${changed[@]}")
           if [ -n "$doors" ]; then echo "::error::The fix changed checks, so it was not pushed: $doors"; exit 1; fi
+          describe
           git push "https://x-access-token:${PUSH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/${REF}"
