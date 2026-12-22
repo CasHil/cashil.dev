@@ -3,8 +3,8 @@ name: Doubletake
 # doubletake.cashil.dev: the review app of CasHil/doubletake, next to
 # review.cashil.dev, with the settings in doubletake/settings.json. Sets up its own
 # Pages project, domain, login and storage, then deploys the pinned commit below.
-# List only public repos in the settings: a sent-back PR is fixed in this repo's
-# public logs.
+# A sent-back PR is fixed in this repo's public logs, so one in a private repo (home) gets
+# a comment instead.
 on:
   push:
     branches: [main]
@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: CasHil/doubletake
-          ref: 5439e7edee4b29e377f6cdcbaa7f5554251f6024
+          ref: 9d240e88305313d0b4443ccfc120a00ff1aa72e8
           path: app
           persist-credentials: false
       - uses: pnpm/action-setup@v6
