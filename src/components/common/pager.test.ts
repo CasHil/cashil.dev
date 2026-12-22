@@ -16,7 +16,7 @@ import {
 function build(pages = ROUTES) {
   document.body.innerHTML = `
     <div data-nav-pill></div>
-    <main><div data-pager-track>${pages
+    <main tabindex="-1"><div data-pager-track>${pages
       .map((route) => `<div data-page="${route}"><a href="#">link</a></div>`)
       .join("")}</div></main>`;
 }
@@ -26,6 +26,11 @@ const slot = (index: number) =>
 const slots = () => ROUTES.map((_, index) => slot(index));
 const pillAt = () =>
   Number(document.querySelector<HTMLElement>("[data-nav-pill]")?.style.getPropertyValue("--pos"));
+
+const pillStyle = (property: string) =>
+  document.querySelector<HTMLElement>("[data-nav-pill]")?.style.getPropertyValue(property);
+const pillPosition = () => pillStyle("--pos");
+const moveTime = () => pillStyle("--move-time");
 
 const track = () => document.querySelector<HTMLElement>("[data-pager-track]");
 
@@ -300,6 +305,118 @@ describe("the pager", () => {
     endDrag(0);
     expect(pill?.hasAttribute("data-dragging")).toBe(false);
     vi.runAllTimers();
+  });
+
+  describe("with a row 1000px wide", () => {
+    beforeEach(() => {
+      Object.defineProperty(track(), "offsetWidth", { configurable: true, value: 1000 });
+    });
+
+    test("the row is as wide as the page plus the gap between pages", () => {
+      const style = document.createElement("div").style;
+      style.paddingLeft = "10px";
+      vi.spyOn(window, "getComputedStyle").mockReturnValue(style);
+      sync(0);
+      expect(startDrag()?.width).toBe(1020);
+    });
+
+    test("the pill sits between two pages as far as the finger has moved", () => {
+      sync(1);
+      drag(-250, 1000);
+      expect(pillPosition()).toBe("1.2500");
+      drag(500, 1000);
+      expect(pillPosition()).toBe("0.5000");
+    });
+
+    test("the row follows the finger up to one page width and no further", () => {
+      sync(1);
+      drag(-400, 1000);
+      expect(track()?.style.transform).toBe("translate3d(-400.0px, 0, 0)");
+      drag(-2500, 1000);
+      expect(track()?.style.transform).toBe("translate3d(-1000.0px, 0, 0)");
+      drag(2500, 1000);
+      expect(track()?.style.transform).toBe("translate3d(1000.0px, 0, 0)");
+    });
+
+    test("dragging past the first or last page resists", () => {
+      sync(0);
+      drag(100, 1000);
+      expect(track()?.style.transform).toBe("translate3d(18.0px, 0, 0)");
+      sync(3);
+      vi.runAllTimers();
+      drag(-100, 1000);
+      expect(track()?.style.transform).toBe("translate3d(-18.0px, 0, 0)");
+    });
+
+    test("the pill stays on its page when there is no page to drag towards", () => {
+      sync(3);
+      drag(-100, 1000);
+      expect(pillPosition()).toBe("3.0000");
+      sync(0);
+      vi.runAllTimers();
+      drag(100, 1000);
+      expect(pillPosition()).toBe("0.0000");
+    });
+
+    test("the pill covers the whole distance to a far page, not one step of it", () => {
+      sync(0);
+      sync(3);
+      drawnAt(-250);
+      expect(grab()).toBe(true);
+      expect(pillPosition()).toBe("0.7500");
+    });
+
+    test("the pill covers the whole distance back to a far page, not one step of it", () => {
+      sync(3);
+      sync(0);
+      drawnAt(250);
+      expect(grab()).toBe(true);
+      expect(pillPosition()).toBe("2.2500");
+    });
+
+    test("a move takes longer the further it goes, and its pill takes the same time", () => {
+      sync(0);
+      sync(1);
+      expect(moveTime()).toBe("560ms");
+      expect(track()?.style.transition).toBe("transform 560ms cubic-bezier(0.32, 0.72, 0, 1)");
+      vi.runAllTimers();
+      startDrag();
+      drag(-100, 1000);
+      endDrag(0);
+      expect(moveTime()).toBe("254ms");
+      expect(track()?.style.transition).toBe("transform 254ms cubic-bezier(0.32, 0.72, 0, 1)");
+      vi.runAllTimers();
+    });
+
+    test("a move that never reports its end is finished 200ms after it should have ended", () => {
+      sync(0);
+      sync(1);
+      vi.advanceTimersByTime(759);
+      expect(moveTime()).toBe("560ms");
+      vi.advanceTimersByTime(1);
+      expect(moveTime()).toBe("0ms");
+    });
+  });
+
+  test("a swipe away from a focused link hands focus to the page container", () => {
+    const link = document.querySelector<HTMLElement>(`[data-page="${ROUTES[1]}"] a`);
+    assert.exists(link);
+    link.focus();
+    expect(document.activeElement).toBe(link);
+    swipe(1, 1, 0);
+    expect(document.activeElement).toBe(document.querySelector("main"));
+  });
+
+  test("a browser without instant scrolling falls back to a plain scroll to the top", () => {
+    const scrollTo = vi
+      .spyOn(window, "scrollTo")
+      .mockImplementationOnce(() => {
+        throw new TypeError("no scroll options");
+      })
+      .mockImplementation(() => {});
+    swipe(1, 1, 0);
+    expect(scrollTo).toHaveBeenCalledWith(0, expect.any(Number));
+    expect(document.documentElement.style.scrollBehavior).toBe("");
   });
 
   test.each([
