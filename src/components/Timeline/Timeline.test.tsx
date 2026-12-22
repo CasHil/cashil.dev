@@ -28,8 +28,10 @@ test("lists one article per entry in order, led by the title, then the children"
   show(entries);
   const articles = screen.getAllByRole("article");
   expect(articles).toHaveLength(2);
-  expect(within(articles[0]!).getByRole("heading").textContent).toBe("First title");
-  expect(within(articles[1]!).getByRole("heading").textContent).toBe("Second title");
+  expect(articles.map((article) => within(article).getByRole("heading").textContent)).toEqual([
+    "First title",
+    "Second title",
+  ]);
   expect(screen.getByText("after the list")).toBeInTheDocument();
 });
 
