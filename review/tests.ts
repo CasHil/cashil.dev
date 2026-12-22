@@ -858,6 +858,7 @@ await test('site code whose proof shows no changed view and no criteria merges w
 await test('other repos, and any PR whose files are unknown or too many, wait for Casper', () => {
   for (const repo of ['CasHil/blog', 'CasHil/informatica', 'CasHil/CasHil', 'CasHil/olaf-rs']) assert.equal(audience({ repo, files: ['scripts/deploy.mjs'], unseen: true }), 'casper');
   assert.equal(audience({ repo: 'CasHil/cashil.dev', files: null, unseen: true }), 'casper');
+  for (const file of ['src/components/layout/Masthead.tsx', 'src/index.css']) assert.equal(site([file], true), 'casper');
   assert.equal(site([]), 'casper');
   assert.equal(site(Array.from({ length: 100 }, (_, i) => `review/x${i}.ts`)), 'casper');
 });
