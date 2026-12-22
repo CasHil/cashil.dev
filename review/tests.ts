@@ -1121,6 +1121,90 @@ await test('a new commit starts over with a rerun but keeps the fix count, and a
   assert.equal(logTail('2026-12-21T14:21:32.46Z a\n2026-12-21T14:21:33Z b'), 'a\nb');
 });
 
+const CLOCK = 1_000_000;
+const inGrace = (extra: object = {}): string => JSON.stringify({ sha: 'sha7', since: CLOCK, fixes: 0, gaveUp: false, ...extra });
+const FIXING = 'fixing:CasHil/olaf-rs#7';
+
+async function reportFor(c: Card, fetcher: Fetcher): Promise<{ event: string; repo?: string | undefined; number: number; reason: string }> {
+  const bodies: string[] = [];
+  const { api } = fixApi();
+  const spy: Api = async (target, path, init = {}) => { if (path === '/dispatches') bodies.push(typeof init.body === 'string' ? init.body : ''); return api(target, path, init); };
+  await autofix({ api: spy, store: memoryStore({ [FIXING]: inGrace() }), token: 't', fetcher, now: CLOCK + GRACE_MS }, [c]);
+  const sent = z.object({ event_type: z.string(), client_payload: z.object({ repo: z.string().optional(), number: z.number(), reason: z.string() }) }).parse(JSON.parse(bodies[0] ?? 'null'));
+  return { event: sent.event_type, ...sent.client_payload };
+}
+
+await test('the fixer is told which PR it is, what doesn\'t hold and why, and nothing about what does', async () => {
+  const criteria = [
+    { n: 1, title: 'Menu opens', ok: false, error: 'no "Work"', phone: false, clip: null },
+    { n: 2, title: 'Menu closes', ok: true, error: null, phone: false, clip: null },
+    { n: 3, title: 'Menu stays', ok: false, error: null, phone: false, clip: null },
+  ];
+  const { event, repo, number, reason } = await reportFor({ ...failingCard(), problems: ['The summary is 60 words.'], criteria }, logs);
+  assert.deepEqual([event, repo, number], ['send-back', 'CasHil/olaf-rs', 7]);
+  assert.deepEqual(reason.split('\n\n').slice(2), [
+    '- The summary is 60 words.',
+    '- Criterion 1 "Menu opens": no "Work"',
+    '- Criterion 3 "Menu stays": failed',
+    '### Job "wasm"\n```\nsetting up\nerror[E0308]: mismatched types\n```',
+  ]);
+});
+
+await test('a job log is asked for with the token, and one GitHub refuses is named as not readable', async () => {
+  const asked: unknown[] = [];
+  const { reason } = await reportFor(failingCard(), async (url, init) => {
+    asked.push([url, init?.headers]);
+    return new Response('secret page', { status: 403 });
+  });
+  assert.deepEqual(asked, [['https://api.github.com/repos/CasHil/olaf-rs/actions/jobs/5/logs', { authorization: 'Bearer t' }]]);
+  assert.match(reason, /### Job "wasm"\n```\n\(log not readable\)\n```$/);
+  assert.doesNotMatch(reason, /secret page/);
+});
+
+await test('a long log keeps its last 30 lines and the error lines before them, up to 60 lines and 6000 characters', () => {
+  const quiet = Array.from({ length: 100 }, (_, i) => `step ${i}`);
+  const kept = logTail(['Error: first', ...quiet].join('\n\n')).split('\n');
+  assert.deepEqual([kept.length, kept[0], kept[1], kept.at(-1)], [31, 'Error: first', 'step 70', 'step 99']);
+  assert.equal(logTail(Array.from({ length: 100 }, (_, i) => `error ${i}`).join('\n')).split('\n').length, 60);
+  assert.equal(logTail(`error ${'x'.repeat(9000)}`).length, 6000);
+});
+
+await test('only failing cards are touched, and only the newest run of a workflow is rerun', async () => {
+  const calls: string[] = [];
+  const runs = [
+    { id: 4, workflow_id: 9, conclusion: 'success' },
+    { id: 2, workflow_id: 9, conclusion: 'failure' },
+    { id: 5, workflow_id: 8, conclusion: 'timed_out' },
+    { id: 6, workflow_id: 7, conclusion: 'startup_failure' },
+    { id: 7, workflow_id: 6, conclusion: null },
+  ];
+  const api: Api = async (_repo, path, init = {}) => {
+    if (init.method === 'POST') calls.push(path);
+    return path.startsWith('/actions/runs?') ? answer({ workflow_runs: runs }) : { ok: path.includes('/5/'), status: 403, data: null, needs: null };
+  };
+  const cards = [{ ...failingCard(), number: 8, state: 'waiting' as const }, failingCard()];
+  assert.deepEqual(await autofix({ api, store: memoryStore(), token: 't', now: CLOCK }, cards), ['CasHil/olaf-rs#7: reran 2 failed run(s) (GitHub refused 1 rerun(s): 403).']);
+  assert.deepEqual(calls, ['/actions/runs/5/rerun-failed-jobs', '/actions/runs/6/rerun-failed-jobs']);
+});
+
+await test('the wait counts from the rerun, and a fix that could not be sent doesn\'t count as one', async () => {
+  const { api } = fixApi(true);
+  const refusing: Api = async (repo, path, init) => (path === '/dispatches' ? { ok: false, status: 500, data: null, needs: null } : api(repo, path, init));
+  const kept = memoryStore({ [FIXING]: inGrace({ fixes: 1 }) });
+  const at = (now: number): Promise<string[]> => autofix({ api: refusing, store: kept, token: 't', fetcher: logs, now }, [failingCard()]);
+  assert.deepEqual(await at(CLOCK + GRACE_MS - 1), []);
+  assert.equal((await at(CLOCK + GRACE_MS)).length, 1);
+  assert.deepEqual(JSON.parse(kept.data.get(FIXING) ?? ''), { sha: 'sha7', since: CLOCK + GRACE_MS, fixes: 1, gaveUp: true });
+  assert.equal(GRACE_MS, 1_800_000);
+});
+
+await test('a repo that doesn\'t say it is public counts as private, so its log never reaches the public fixer', async () => {
+  const { api, calls } = fixApi();
+  const silent: Api = async (repo, path, init) => (path === '' ? answer(null) : api(repo, path, init));
+  await autofix({ api: silent, store: memoryStore({ [FIXING]: inGrace() }), token: 't', fetcher: logs, now: CLOCK + GRACE_MS }, [failingCard()]);
+  assert.deepEqual(calls.filter((c) => c.endsWith('/dispatches')), ['POST CasHil/olaf-rs/dispatches']);
+});
+
 void test('the PR description check agents run before posting agrees with the feed and the clips job', async () => {
   const { summaryWords, criteriaProblems } = await import('../.github/scripts/pr-body.ts');
   const { parseCriteria } = await import('../proof/criteria.ts');
