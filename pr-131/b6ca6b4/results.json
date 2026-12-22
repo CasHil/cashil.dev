@@ -1,0 +1,35 @@
+{
+  "problems": [],
+  "none": null,
+  "criteria": [
+    {
+      "n": 1,
+      "title": "The copy button says where the address went",
+      "path": "/",
+      "options": {},
+      "steps": [
+        "When click \"Copy\"",
+        "Then see \"to your clipboard\""
+      ],
+      "ok": false,
+      "error": "Expected to see \"to your clipboard\", but it isn't on the page.",
+      "clip": "1.gif"
+    },
+    {
+      "n": 2,
+      "title": "The Dutch text fits on a phone",
+      "path": "/",
+      "options": {
+        "phone": true,
+        "nl": true
+      },
+      "steps": [
+        "When click \"Kopiëren\"",
+        "Then see \"naar je klembord\""
+      ],
+      "ok": false,
+      "error": "Expected to see \"naar je klembord\", but it isn't on the page.",
+      "clip": "2.gif"
+    }
+  ]
+}
