@@ -2,7 +2,7 @@ name: Check and deploy
 
 on:
   pull_request:
-    # edited: a new description can change the criteria, so their clips run again.
+    # edited: a new description can change the criteria, so they are played again.
     types: [opened, synchronize, reopened, edited]
   push:
     branches:
@@ -11,7 +11,7 @@ on:
 
 jobs:
   check:
-    # An edited description changes no code: only the clips job runs again.
+    # An edited description changes no code: only the doubletake job runs again.
     if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     concurrency:
@@ -133,26 +133,19 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist --project-name=casperhildebrand
 
-  # Proof: every PR from this repo gets a preview deploy and a comment with the
-  # least evidence that shows the change: each view is shot on a build of main
-  # and on this build, and only the views that changed appear, cropped
-  # to the changed area, before next to after, with the change boxed in
-  # yellow and one view per page. Unchanged views stay behind a link. Runs next to
-  # `check`, not after it. The repo is public, so these minutes are free. Fork PRs
-  # get no secrets and skip this.
-  proof:
+  # The preview: this PR's build on its own address, for Doubletake below and to look
+  # around in. Runs next to `check`, not after it. Fork PRs get no secrets and skip this.
+  preview:
     if: >-
       github.event_name == 'pull_request' && github.event.action != 'edited'
       && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     concurrency:
-      group: proof-${{ github.event.pull_request.number }}
+      group: preview-${{ github.event.pull_request.number }}
       cancel-in-progress: true
     permissions:
       contents: read
       deployments: write
-      # The PR comment that links the preview and its screenshots.
-      pull-requests: write
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -181,57 +174,21 @@ jobs:
           restore-keys: tectonic-0.17.0-
 
       - name: Build this PR
+        env:
+          SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           pnpm install --frozen-lockfile
           pnpm run build
-
-      - name: Proof of what changed
-        env:
-          PR: ${{ github.event.pull_request.number }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-          BASE_REF: ${{ github.base_ref }}
-        run: |
-          pnpm exec playwright install --with-deps chromium
-          # Before: main, built and shot here the same way, so only the PR differs.
-          git fetch --depth=1 origin "$BASE_REF"
-          git worktree add "$RUNNER_TEMP/base" FETCH_HEAD
-          (cd "$RUNNER_TEMP/base" && pnpm install --frozen-lockfile && pnpm run build)
-          # Each side is shot twice: a view counts as changed only when both pairs differ,
-          # so a font or animation that settles late can't show up as a change.
-          shoot() { SCREENSHOT_OUT="$GITHUB_WORKSPACE/$1" node "$GITHUB_WORKSPACE/scripts/screenshot.ts" && SCREENSHOT_OUT="$GITHUB_WORKSPACE/$2" node "$GITHUB_WORKSPACE/scripts/screenshot.ts"; }
-          # Main and the PR at the same time, each served on its own port.
-          (cd "$RUNNER_TEMP/base" && SCREENSHOT_PORT=5180 && export SCREENSHOT_PORT && shoot screenshots-before screenshots-before-2) & before=$!
-          shoot screenshots screenshots-2
-          wait "$before"
-          node scripts/proof-page.ts "PR #$PR at ${SHA:0:7}" screenshots-before proof-comment.md screenshots-before-2 screenshots-2
-          # The clips job checks this to know the preview is this commit.
+          # Doubletake checks this to know the preview is this commit.
+          mkdir -p dist/_proof
           echo "$SHA" > dist/_proof/sha.txt
 
       - name: Deploy the PR preview
-        id: preview
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist --project-name=casperhildebrand --branch=pr-${{ github.event.pull_request.number }}
-
-      - name: Put the proof on the PR
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-          URL: ${{ steps.preview.outputs.pages-deployment-alias-url || steps.preview.outputs.deployment-url }}
-        run: |
-          marker='<!-- pr-proof -->'
-          body="$marker
-          $(sed "s|{URL}|$URL|g" proof-comment.md)"
-          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments?per_page=100" \
-            --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty")
-          if [ -n "$id" ]; then
-            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" > /dev/null
-          else
-            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" > /dev/null
-          fi
 
   # PR size: over 400 changed lines (lockfiles, the lint baseline and images don't
   # count) fails, unless the description says why it can't be split. Runs on
@@ -256,87 +213,16 @@ jobs:
           BODY: ${{ github.event.pull_request.body }}
         run: node scripts/pr-size.ts HEAD^1
 
-  # Criteria clips (proof/): each acceptance criterion in the PR description is
-  # played on the PR's preview and recorded as a short clip, posted in one
-  # comment. A criterion that doesn't hold fails this job. proof/ has no ties to
-  # the site, so it can become its own Action later.
-  clips:
-    needs: proof
-    if: >-
-      always() && github.event_name == 'pull_request'
-      && github.event.pull_request.head.repo.full_name == github.repository
-      && (needs.proof.result == 'success'
-          || (needs.proof.result == 'skipped' && github.event.changes.body != null))
-    runs-on: ubuntu-latest
-    concurrency:
-      group: clips-${{ github.event.pull_request.number }}
-      cancel-in-progress: true
-    permissions:
-      # contents: the clips go on the proof-clips branch; pull-requests: the comment.
-      contents: write
-      pull-requests: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-
-      - name: Install Playwright
-        env:
-          BODY: ${{ github.event.pull_request.body }}
-        run: |
-          pnpm install --frozen-lockfile
-          # "None: <why>" has nothing to play, so it needs no browser.
-          if [ "$(node proof/criteria.ts)" = 0 ]; then exit 0; fi
-          pnpm exec playwright install --with-deps chromium
-          command -v ffmpeg || sudo apt-get install -y ffmpeg
-
-      - name: Record a clip per criterion on the preview
-        id: record
-        env:
-          BODY: ${{ github.event.pull_request.body }}
-          PREVIEW: https://pr-${{ github.event.pull_request.number }}.casperhildebrand.pages.dev
-          # Production, built from main: a criterion that already holds there doesn't
-          # show this change, so it fails (unless its page says "kept").
-          MAIN: https://casperhildebrand.pages.dev
-          SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          # An edited description can arrive before this commit's preview is up.
-          # Then the run after the deploy records the clips, with the new description.
-          live=$(curl -fsS "$PREVIEW/_proof/sha.txt" 2>/dev/null || true)
-          if [ "$live" != "$SHA" ]; then
-            echo "The preview isn't at ${SHA:0:7} yet (it serves '${live:0:7}')."
-            if [ "${{ github.event.action }}" = edited ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-            exit 1
-          fi
-          printf '%s' "$BODY" > "$RUNNER_TEMP/pr-body.md"
-          node proof/record.ts "$PREVIEW" "$RUNNER_TEMP/pr-body.md" "$RUNNER_TEMP/clips" "$MAIN"
-
-      - name: Post the clips on the PR
-        if: steps.record.outputs.skip != 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-        run: proof/publish.sh "$RUNNER_TEMP/clips" "https://pr-$PR.casperhildebrand.pages.dev"
-
-  # The same criteria, played by CasHil/doubletake: on main and on this PR, with both
-  # takes side by side. doubletake.cashil.dev shows them. Runs next to `clips`, which
-  # review.cashil.dev still reads; when that app stops, `clips` and proof/ can go.
+  # Proof: each criterion in the description, played on main and on this PR, and the
+  # pages below, compared on both. One comment has the clips and the pages that look
+  # different; doubletake.cashil.dev and review.cashil.dev read the same results.
   doubletake:
-    needs: proof
+    needs: preview
     if: >-
       always() && github.event_name == 'pull_request'
       && github.event.pull_request.head.repo.full_name == github.repository
-      && (needs.proof.result == 'success'
-          || (needs.proof.result == 'skipped' && github.event.changes.body != null))
+      && (needs.preview.result == 'success'
+          || (needs.preview.result == 'skipped' && github.event.changes.body != null))
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
@@ -373,8 +259,19 @@ jobs:
           setup: doubletake/setup.ts
           pages: |
             /
+            / (dark)
             /work-experience
+            /work-experience (dark)
             /projects
             /education
+            /education (dark)
             /cv
-            / (phone, dark, nl)
+            / (phone)
+            / (phone, dark)
+            /work-experience (phone)
+            /education (phone)
+            /cv (phone)
+            / (phone, nl)
+            /work-experience (phone, nl)
+            /education (phone, nl)
+            /cv (phone, nl)

@@ -3,6 +3,7 @@ import type { Card, Shot, State } from './card.ts';
 import type { Fetcher } from './gate.ts';
 import type { Store } from './push.ts';
 import { audience, MAX_FILES, onlyLowered } from './audience.ts';
+import { recorded, recordedAt } from './doubletake.ts';
 import { areasOf, checksOf } from './evidence.ts';
 import { BASELINE } from '../../scripts/doors.ts';
 
@@ -84,6 +85,7 @@ const PREVIEW_HOSTS: Record<string, string> = {
 };
 
 function clipsDir(repo: string, pr: Pull): string {
+  if (repo === SITE) return recordedAt(repo, pr.number, pr.head.sha);
   return `https://raw.githubusercontent.com/${repo}/proof-clips/pr-${pr.number}/${pr.head.sha.slice(0, 7)}`;
 }
 
@@ -205,10 +207,17 @@ export function github(token: string | undefined, fetcher: Fetcher = fetch): Api
   };
 }
 
-async function proofOf(repo: string, pr: Pull, fetcher: Fetcher): Promise<Proof | null> {
-  if (!previewOf(repo, pr)) return NO_CLIPS;
+interface Shown {
+  proof: Proof | null;
+  shots: Shot[] | null;
+}
+
+async function shownOn(repo: string, pr: Pull, fetcher: Fetcher): Promise<Shown> {
+  if (!previewOf(repo, pr)) return { proof: NO_CLIPS, shots: null };
   const response = await fetcher(`${clipsDir(repo, pr)}/results.json`);
-  return response.ok ? (proofSchema.safeParse(await response.json().catch(() => null)).data ?? null) : null;
+  const data: unknown = response.ok ? await response.json().catch(() => null) : null;
+  if (repo === SITE) return recorded(data, pr.head.sha, clipsDir(repo, pr)) ?? { proof: null, shots: null };
+  return { proof: proofSchema.safeParse(data).data ?? null, shots: await shotsOf(repo, pr, fetcher) };
 }
 
 async function shotsOf(repo: string, pr: Pull, fetcher: Fetcher): Promise<Shot[] | null> {
@@ -257,9 +266,8 @@ export async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetch
   const proofFetch = patient(fetcher);
   const pr = pull.safeParse((await api(repo, `/pulls/${number}`)).data).data;
   if (!pr) return null;
-  const [proof, shots, checks, changed] = await Promise.all([
-    proofOf(repo, pr, proofFetch),
-    shotsOf(repo, pr, proofFetch),
+  const [{ proof, shots }, checks, changed] = await Promise.all([
+    shownOn(repo, pr, proofFetch),
     api(repo, `/actions/runs?head_sha=${pr.head.sha}&per_page=100`),
     filesOf(api, repo, number),
   ]);
@@ -300,7 +308,7 @@ async function mergeable(api: Api, { repo, number, sha }: Target & { sha: string
   if (refused) return { refused };
   const pr = pull.safeParse((await api(repo, `/pulls/${number}`)).data).data;
   if (!pr || pr.head.sha !== sha) return { refused: { ok: false, stale: true, message: `#${number} got new commits since you saw it. It is back with them.` } };
-  const state = verdict(pr, await proofOf(repo, pr, fetcher));
+  const state = verdict(pr, (await shownOn(repo, pr, fetcher)).proof);
   return state === 'ready' ? { pr } : { refused: { ok: false, message: `Not ready to merge: ${state}.` } };
 }
 

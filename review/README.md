@@ -2,9 +2,9 @@
 
 A private, phone-first feed of the open PRs in every CasHil repo the GitHub token
 can see (one search, `is:pr is:open archived:false user:CasHil`): one full-screen card per PR with
-its summary and, for cashil.dev, the criteria clips from `proof/`. PRs in other
-repos have no clips yet, so their card shows the summary and a link, and is ready
-once GitHub says the checks are green. Swipe right to merge,
+its summary and the criteria clips: from Doubletake for cashil.dev, from `proof/` for
+the blog and informatica. PRs in other repos have no clips, so their card shows the
+summary and a link, and is ready once GitHub says the checks are green. Swipe right to merge,
 left to send it back with a reason. Only Casper can open it.
 
 - **Merge** (swipe right or the button) waits 4 seconds for Undo, then merges the
@@ -35,7 +35,8 @@ left to send it back with a reason. Only Casper can open it.
   merges by itself once it is ready, and never shows in the feed. That is any PR in
   cashil.dev or home that touches only internal files (this review app, tooling,
   tests, notes), plus cashil.dev site code whose proof changed no view and whose
-  criteria say `None`. Lowering `lint/baseline.json` is fine; raising or adding a
+  criteria say `None`. The page bar and the stylesheet are the exception, because no
+  listed page has the phone menu open. Lowering `lint/baseline.json` is fine; raising or adding a
   finding is not. A PR waits for Casper when it touches any other door (the checks, or
   `lib/audience.ts` itself), the built site's files (`public/`, `index.html`,
   `functions/`, Vite config), a project under home's `tooling/projects/`, or lives in

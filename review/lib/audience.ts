@@ -10,11 +10,12 @@ interface Repo {
 
 const HOME_DOORS = [/^\.github\//, /^\.claude\//, /^\.pre-commit-config\.yaml$/, /^\.gitleaks\.toml$/, /^AGENTS\.md$/, /^CLAUDE\.md$/, /^tooling\/scripts\//];
 
+const COMPARED_SRC = /^src\/(?!components\/layout\/|index\.css$)/;
 const REPOS: Record<string, Repo> = {
   'CasHil/cashil.dev': {
     door: (file, tightened) => isDoor(file) && !(tightened && file === BASELINE),
     outward: [/^src\/(?!setupTests\.ts$)(?!.*\.test\.tsx?$)/, /^public\//, /^functions\//, /^index\.html$/, /^wrangler\.json$/, /^(vite|tailwind|postcss)\.config\.ts$/, /^package\.json$/, /^pnpm-lock\.yaml$/],
-    quiet: [/^src\//, /^package\.json$/, /^pnpm-lock\.yaml$/],
+    quiet: [COMPARED_SRC, /^package\.json$/, /^pnpm-lock\.yaml$/],
   },
   'CasHil/home': {
     door: (file) => HOME_DOORS.some((re) => re.test(file)),
