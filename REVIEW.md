@@ -2,7 +2,7 @@
 
 What a reviewer checks on every PR here, after CI is green. CI already enforces the
 rules in the AGENTS.md table (lint ratchet, complexity, duplication, dependency rules,
-mutation tests, design rules, criteria clips), so don't repeat those. Look for what no
+design rules, criteria clips), so don't repeat those. Look for what no
 check can catch. Report only real problems, each with the line and a concrete fix;
 say nothing about style a linter would own.
 

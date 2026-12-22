@@ -1,0 +1,30 @@
+name: Mutation testing since
+description: >-
+  The commit weekly mutation testing compares with: the last one this workflow
+  passed on. So a surviving mutant stays in range until a test catches it. Without
+  a passed run: a week ago, or the first commit of a younger repo. Needs a checkout
+  with fetch-depth 0 and the actions read permission.
+
+outputs:
+  base:
+    description: The commit to diff against.
+    value: ${{ steps.base.outputs.base }}
+
+runs:
+  using: composite
+  steps:
+    - id: base
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        BRANCH: ${{ github.event.repository.default_branch }}
+      run: |
+        file=${GITHUB_WORKFLOW_REF%@*}
+        base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/${file##*/}/runs?branch=$BRANCH&status=success&per_page=50" \
+          --jq '[.workflow_runs[] | select(.event != "pull_request")][0].head_sha // empty' 2>/dev/null) || base=
+        if [ -z "$base" ] || ! git merge-base --is-ancestor "$base" HEAD 2>/dev/null; then
+          base=$(git rev-list -1 --first-parent --before='7 days ago' HEAD)
+        fi
+        [ -n "$base" ] || base=$(git rev-list --first-parent --max-parents=0 HEAD | tail -1)
+        echo "Mutating the lines changed since $(git log -1 --format='%h (%cs)' "$base")"
+        echo "base=$base" >> "$GITHUB_OUTPUT"

@@ -12,6 +12,7 @@ This is a paid API run, not the daily subscription run. The procedure after this
 
 Beyond the procedure's list, in this order:
 
+0. **The open issue "Weekly mutation testing: changes no test catches"**, if the repo has one. Mutation testing runs once a week, not on PRs, so this issue is the only place its survivors show up. Write the tests that catch them; the next weekly run closes the issue.
 1. **Tests that prove behaviour.** Code with no test, or a test that would still pass if the code broke. Run the repo's coverage or mutation tool where it has one (`pnpm run mutate`, `cargo mutants`, `vitest --coverage`) and kill survivors.
 2. **Lint and type findings** the repo's tools report on `main` (Oxlint, `tsc`, Knip, clippy, Vale), fixed at the cause.
 3. **Repeated mistakes without a check.** A rule in `AGENTS.md` under "Judgment calls", or a fix that recent commits made twice, that a test or script could catch.

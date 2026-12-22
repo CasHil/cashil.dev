@@ -1,0 +1,50 @@
+name: Mutation testing issue
+description: >-
+  Keeps one issue per repo with the mutants no test catches: opened or updated when
+  the run failed, closed when it passed. Needs the issues write permission.
+
+inputs:
+  outcome:
+    description: The mutation step's outcome. Anything but success or failure does nothing.
+    required: true
+  report:
+    description: File with the run's output. The issue shows its last 50,000 characters.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      if: inputs.outcome == 'success' || inputs.outcome == 'failure'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        OUTCOME: ${{ inputs.outcome }}
+        REPORT: ${{ inputs.report }}
+        RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        title='Weekly mutation testing: changes no test catches'
+        api="repos/$GITHUB_REPOSITORY/issues"
+        number=$(gh api "$api?state=open&creator=github-actions%5Bbot%5D&per_page=100" \
+          | jq -r --arg title "$title" '[.[] | select(.title == $title)][0].number // empty')
+        if [ "$OUTCOME" = success ]; then
+          [ -n "$number" ] || exit 0
+          gh api "$api/$number/comments" -f body="Every mutant is caught: $RUN" > /dev/null
+          gh api -X PATCH "$api/$number" -f state=closed > /dev/null
+          exit 0
+        fi
+        body="$RUNNER_TEMP/mutation-issue.md"
+        {
+          echo "The tests still pass when the code is broken in the ways below. Add or sharpen a test so each one fails. Never delete a test or lower the threshold. The next weekly run closes this issue once all are caught."
+          echo
+          echo "Run: $RUN"
+          echo
+          echo '~~~~text'
+          sed 's/\x1b\[[0-9;]*[A-Za-z]//g' "$REPORT" | tail -c 50000
+          echo
+          echo '~~~~'
+        } > "$body"
+        if [ -n "$number" ]; then
+          gh api -X PATCH "$api/$number" -F body=@"$body" > /dev/null
+        else
+          gh api "$api" -f title="$title" -F body=@"$body" > /dev/null
+        fi
