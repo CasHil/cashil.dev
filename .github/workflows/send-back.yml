@@ -103,6 +103,15 @@ jobs:
           NUMBER: ${{ steps.pr.outputs.number }}
           PUSH_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
         run: |
+          words() { tr '[:upper:]' '[:lower:]' < "$1" | tr -cs '[:alnum:]' ' '; }
+          # Six words in a row from the feedback that the old description didn't have.
+          quotes() {
+            awk -v old=" $(words "$RUNNER_TEMP/description-before.md") " -v new=" $(words "$RUNNER_TEMP/pr/description.md") " '
+              { for (i = 1; i + 5 <= NF; i++) { six = " " $i; for (j = 1; j < 6; j++) six = six " " $(i + j); six = six " "
+                if (index(new, six) && !index(old, six)) found = 1 } }
+              END { exit !found }' < <(words .git/send-back-feedback.md)
+          }
+          edit() { GH_TOKEN="$PUSH_TOKEN" gh api -X PATCH "repos/$REPO/pulls/$NUMBER" -F body=@"$1" --silent; }
           describe() {
             if cmp -s "$RUNNER_TEMP/pr/description.md" "$RUNNER_TEMP/description-before.md"; then return; fi
             curl -fsSL https://raw.githubusercontent.com/CasHil/cashil.dev/main/.github/scripts/pr-body.ts -o "$RUNNER_TEMP/pr-body.ts"
@@ -110,7 +119,8 @@ jobs:
               echo "::warning::The new description fails its check, so the PR keeps the old one."
               return
             fi
-            GH_TOKEN="$PUSH_TOKEN" gh api -X PATCH "repos/$REPO/pulls/$NUMBER" -F body=@"$RUNNER_TEMP/pr/description.md" --silent
+            if quotes; then echo "::warning::The new description quotes the feedback, so the PR keeps the old one."; return; fi
+            if edit "$RUNNER_TEMP/pr/description.md"; then described=true; else echo "::warning::The description couldn't be updated."; fi
           }
           if [ "$(git rev-parse HEAD)" = "$BEFORE" ]; then echo "No commit to push."; describe; exit 0; fi
           git merge-base --is-ancestor "$BEFORE" HEAD || { echo "::error::The fix isn't on top of the PR."; exit 1; }
@@ -119,4 +129,8 @@ jobs:
           doors=$(node "$RUNNER_TEMP/doors.ts" --any-repo "${changed[@]}")
           if [ -n "$doors" ]; then echo "::error::The fix changed checks, so it was not pushed: $doors"; exit 1; fi
           describe
-          git push "https://x-access-token:${PUSH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/${REF}"
+          if ! git push "https://x-access-token:${PUSH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/${REF}"; then
+            if [ "${described:-}" = true ]; then edit "$RUNNER_TEMP/description-before.md"; fi
+            echo "::error::The fix could not be pushed."
+            exit 1
+          fi
