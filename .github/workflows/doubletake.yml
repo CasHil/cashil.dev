@@ -1,0 +1,51 @@
+name: Doubletake
+
+# doubletake.cashil.dev: the review app of CasHil/doubletake, next to
+# review.cashil.dev, with the settings in doubletake/settings.json. Sets up its own
+# Pages project, domain, login and storage, then deploys the pinned commit below.
+# List only public repos in the settings: a sent-back PR is fixed in this repo's
+# public logs.
+on:
+  push:
+    branches: [main]
+    paths: ['doubletake/**', '.github/workflows/doubletake.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: doubletake
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: doubletake
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: CasHil/doubletake
+          ref: cb5860dc4474d316764361c5a26e1009e97a808b
+          path: app
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: app/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: app/.node-version
+      - run: pnpm install --frozen-lockfile
+        working-directory: app
+      - name: Set up and deploy
+        working-directory: app
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_REVIEW_TOKEN }}
+          DOUBLETAKE_GITHUB_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
+          REVIEWER_EMAILS: ${{ secrets.REVIEWER_EMAILS || 'hello@cashil.dev' }}
+        run: node review/deploy.ts --settings ../doubletake/settings.json

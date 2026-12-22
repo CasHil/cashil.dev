@@ -10,7 +10,7 @@ name: Send back
 
 on:
   repository_dispatch:
-    types: [send-back]
+    types: [send-back, doubletake-send-back]
 
 concurrency:
   group: send-back
