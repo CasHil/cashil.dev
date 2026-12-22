@@ -1,0 +1,119 @@
+name: Agent eval
+
+# By hand: replays past tasks (home repo, tooling/evals) on the Anthropic API credit and
+# scores them. Shares the credit ledger and the queue with "Agent runs", so the two never
+# spend at the same time. This log is public: it shows case ids, scores and cost. The full
+# report goes to an eval/ branch in the private home repo.
+on:
+  workflow_dispatch:
+    inputs:
+      cap:
+        description: Most it may spend, in dollars (never over a quarter of the credit left)
+        default: '15'
+      runs:
+        description: Runs per case and condition
+        default: '3'
+      cases:
+        description: Case ids, separated by commas (empty is all)
+        default: ''
+      conditions:
+        description: then,now or only one of them
+        default: then,now
+      rules:
+        description: Branch of the home repo whose rules to test
+        default: main
+
+concurrency:
+  group: agent-runs
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    permissions:
+      contents: read
+      actions: write
+    env:
+      CAP: ${{ inputs.cap }}
+      RUNS: ${{ inputs.runs }}
+      CASES: ${{ inputs.cases }}
+      CONDITIONS: ${{ inputs.conditions }}
+      RULES: ${{ inputs.rules }}
+      CREDIT_CYCLE_START: ${{ vars.CREDIT_CYCLE_START }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: repos/cashil.dev
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: CasHil/home
+          token: ${{ secrets.REVIEW_GITHUB_TOKEN }}
+          path: repos/home
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: CasHil/blog
+          path: repos/blog
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: CasHil/CasHil
+          path: repos/CasHil
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: repos/cashil.dev/.node-version
+      - name: Install zod and Claude Code
+        working-directory: repos/cashil.dev
+        run: |
+          npm install --prefix agents --no-save --no-package-lock "zod@$(node -p 'require("./package.json").devDependencies.zod')"
+          npm install --global @anthropic-ai/claude-code@2.1.353
+      - name: Check the cases against the past work
+        run: node repos/home/tooling/evals/run.ts past
+      - name: Restore ledger
+        uses: actions/cache/restore@v6
+        with:
+          path: agents/.ledger
+          key: agent-ledger-${{ github.run_id }}
+          restore-keys: agent-ledger-
+      - name: Run the eval
+        id: eval
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          cap=$(node repos/cashil.dev/agents/eval.ts cap "$CAP")
+          echo "cap=$cap" >> "$GITHUB_OUTPUT"
+          node repos/home/tooling/evals/run.ts run --out eval-out --cap "$cap" --runs "$RUNS" --cases "$CASES" --conditions "$CONDITIONS" --rules "origin/$RULES" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Record the cost
+        if: always() && steps.eval.outputs.cap != ''
+        env:
+          SPENT_CAP: ${{ steps.eval.outputs.cap }}
+        run: node repos/cashil.dev/agents/eval.ts record "$SPENT_CAP" eval-out/results.json
+      - name: Save ledger
+        if: always() && steps.eval.outputs.cap != ''
+        uses: actions/cache/save@v6
+        with:
+          path: agents/.ledger
+          key: agent-ledger-${{ github.run_id }}
+      - name: Put the report in the home repo
+        env:
+          GH_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
+          BRANCH: eval/${{ github.run_id }}
+        run: |
+          out="$GITHUB_WORKSPACE/eval-out"
+          cd repos/home
+          git config user.name "Casper Hildebrand"
+          git config user.email 42659828+CasHil@users.noreply.github.com
+          git checkout --quiet -b "$BRANCH" origin/main
+          mkdir -p tooling/evals/results
+          cp "$out/report.md" "$out/results.json" tooling/evals/results/
+          git add tooling/evals/results
+          git commit --quiet -m "Eval results"
+          gh auth setup-git
+          git push --quiet https://github.com/CasHil/home.git "HEAD:refs/heads/$BRANCH"
