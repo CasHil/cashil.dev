@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: CasHil/doubletake
-          ref: 7d79d20c19573b7f77da0530949a3d9355c62f58
+          ref: 5439e7edee4b29e377f6cdcbaa7f5554251f6024
           path: app
           persist-credentials: false
       - uses: pnpm/action-setup@v6
