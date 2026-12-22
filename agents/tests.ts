@@ -57,16 +57,16 @@ void test('a run after the credit ran out starts a new cycle', () => {
 void test('reads the cost and PR links from the CLI result', () => {
   const link = 'https://github.com/CasHil/blog/pull/31';
   const stdout = JSON.stringify({ subtype: 'success', is_error: false, total_cost_usd: 0.71, result: `${link} fixes a dead link. ${link}` });
-  assert.deepEqual(claudeOutcome(stdout, 1), { costUsd: 0.71, label: 'success', creditEmpty: false, links: [link] });
+  assert.deepEqual(claudeOutcome(stdout, 1), { costUsd: 0.71, label: 'success', creditEmpty: false, links: [link], text: `${link} fixes a dead link. ${link}` });
 });
 
 void test('counts the whole budget when the CLI gives no result', () => {
-  assert.deepEqual(claudeOutcome('', 0.8), { costUsd: 0.8, label: 'no result', creditEmpty: false, links: [] });
+  assert.deepEqual(claudeOutcome('', 0.8), { costUsd: 0.8, label: 'no result', creditEmpty: false, links: [], text: '' });
 });
 
 void test('spots an empty credit balance', () => {
   const stdout = JSON.stringify({ subtype: 'success', is_error: true, total_cost_usd: 0, result: 'Credit balance is too low' });
-  assert.deepEqual(claudeOutcome(stdout, 1), { costUsd: 0, label: 'credit empty', creditEmpty: true, links: [] });
+  assert.deepEqual(claudeOutcome(stdout, 1), { costUsd: 0, label: 'credit empty', creditEmpty: true, links: [], text: 'Credit balance is too low' });
   assert.equal(claudeOutcome('Credit balance is too low', 1).costUsd, 0);
 });
 
@@ -87,13 +87,13 @@ void test('reads the cost and PR links from the Gemini CLI result', () => {
   const link = 'https://github.com/CasHil/home/pull/400';
   const tokens = { prompt: 200_000, cached: 0, candidates: 0, thoughts: 0 };
   const stdout = JSON.stringify({ response: `Opened ${link}`, stats: { models: { 'gemini-3.1-flash-lite': { tokens } } } });
-  assert.deepEqual(geminiOutcome(stdout, 1), { costUsd: 0.05, label: 'success', creditEmpty: false, links: [link] });
+  assert.deepEqual(geminiOutcome(stdout, 1), { costUsd: 0.05, label: 'success', creditEmpty: false, links: [link], text: `Opened ${link}` });
 });
 
 void test('spots an empty Gemini balance and counts the budget when there is no result', () => {
   const stdout = JSON.stringify({ error: { message: 'Request failed with status 402: prepay balance is empty' } });
-  assert.deepEqual(geminiOutcome(stdout, 1), { costUsd: 0, label: 'credit empty', creditEmpty: true, links: [] });
-  assert.deepEqual(geminiOutcome('', 0.4), { costUsd: 0.4, label: 'no result', creditEmpty: false, links: [] });
+  assert.deepEqual(geminiOutcome(stdout, 1), { costUsd: 0, label: 'credit empty', creditEmpty: true, links: [], text: 'Request failed with status 402: prepay balance is empty' });
+  assert.deepEqual(geminiOutcome('', 0.4), { costUsd: 0.4, label: 'no result', creditEmpty: false, links: [], text: '' });
 });
 
 void test('a PR numbered 402 or a run that mentions the credit is not an empty balance', () => {
@@ -103,5 +103,10 @@ void test('a PR numbered 402 or a run that mentions the credit is not an empty b
   assert.equal(geminiOutcome(gemini, 1).label, 'success');
   assert.equal(geminiOutcome(gemini, 1).creditEmpty, false);
   const claude = JSON.stringify({ subtype: 'success', is_error: false, total_cost_usd: 0.5, result: 'Fixed the "credit balance is too low" message' });
-  assert.deepEqual(claudeOutcome(claude, 1), { costUsd: 0.5, label: 'success', creditEmpty: false, links: [] });
+  assert.deepEqual(claudeOutcome(claude, 1), { costUsd: 0.5, label: 'success', creditEmpty: false, links: [], text: 'Fixed the "credit balance is too low" message' });
+});
+
+void test('a Gemini run that fails before any JSON keeps its message', () => {
+  const stderr = 'Gemini CLI is not running in a trusted directory.';
+  assert.deepEqual(geminiOutcome(stderr, 0.3), { costUsd: 0.3, label: 'no result', creditEmpty: false, links: [], text: stderr });
 });

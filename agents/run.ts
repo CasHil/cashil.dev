@@ -21,7 +21,7 @@ const AGENTS: Record<string, Agent> = {
   },
   gemini: {
     plan: { monthlyUsd: 10, runsPerDay: 1, maxPerRunUsd: 1, minPerRunUsd: 0.1 },
-    args: (text) => ['-p', text, '--model', process.env['GEMINI_MODEL'] || 'gemini-3.8-flash', '--output-format', 'json', '--approval-mode', 'yolo'],
+    args: (text) => ['-p', text, '--model', process.env['GEMINI_MODEL'] || 'gemini-3.8-flash', '--output-format', 'json', '--approval-mode', 'yolo', '--skip-trust'],
     outcome: geminiOutcome,
   },
 };
@@ -41,6 +41,7 @@ const repos = (process.env['AGENT_REPOS'] || DEFAULT_REPOS).split(/\s+/).filter(
 const token = process.env['GH_TOKEN'] ?? '';
 const dryRun = process.env['DRY_RUN'] === 'true';
 const PullsSchema = z.array(z.object({ head: z.object({ ref: z.string() }) }));
+const RepoSchema = z.object({ private: z.boolean() });
 
 async function github(path: string, accept = 'application/vnd.github+json'): Promise<Response> {
   return fetch(`https://api.github.com${path}`, {
@@ -68,6 +69,11 @@ function saveLedger(ledger: Ledger): void {
   fs.writeFileSync(ledgerPath, `${JSON.stringify(ledger, null, 2)}\n`);
 }
 
+async function isPublic(repo: string): Promise<boolean> {
+  const found = RepoSchema.safeParse(await (await github(`/repos/${repo}`)).json());
+  return found.success && !found.data.private;
+}
+
 function clone(repo: string): string {
   const dir = fs.mkdtempSync(join(os.tmpdir(), 'agent-'));
   execFileSync('git', ['clone', '--quiet', '--depth', '50', `https://x-access-token:${token}@github.com/${repo}.git`, dir], { stdio: 'ignore' });
@@ -85,7 +91,8 @@ function prompt(repo: string, procedure: string, budget: number): string {
 }
 
 function runAgent(dir: string, text: string, budget: number): string {
-  return spawnSync(agentName, agent.args(text, budget), { cwd: dir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] }).stdout;
+  const run = spawnSync(agentName, agent.args(text, budget), { cwd: dir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] });
+  return run.stdout.trim() ? run.stdout : run.stderr;
 }
 
 function report(line: string): void {
@@ -103,6 +110,7 @@ if (repo && !dryRun) {
   const outcome = agent.outcome(runAgent(clone(repo), prompt(repo, procedure, budget), budget), budget);
   saveLedger(record(ledger, { at: now.toISOString(), repo, costUsd: outcome.costUsd, outcome: outcome.label }, outcome.creditEmpty));
   report(`${repo}: ${outcome.label}, $${outcome.costUsd.toFixed(2)}. ${outcome.links.join(' ')}`);
+  if (await isPublic(repo)) report(outcome.text.slice(0, 1000));
 } else if (!dryRun) {
   saveLedger(ledger);
 }

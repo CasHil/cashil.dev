@@ -12,6 +12,7 @@ export interface Outcome {
   label: string;
   creditEmpty: boolean;
   links: string[];
+  text: string;
 }
 
 const PR_LINK = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+/g;
@@ -34,7 +35,7 @@ export function claudeOutcome(stdout: string, budgetUsd: number): Outcome {
   const result = parsed(stdout);
   const creditEmpty = result ? result.is_error && CREDIT_EMPTY.test(result.result ?? '') : CREDIT_EMPTY.test(stdout);
   if (!result) {
-    return { costUsd: creditEmpty ? 0 : budgetUsd, label: creditEmpty ? 'credit empty' : 'no result', creditEmpty, links: [] };
+    return { costUsd: creditEmpty ? 0 : budgetUsd, label: creditEmpty ? 'credit empty' : 'no result', creditEmpty, links: [], text: stdout };
   }
   const text = result.result ?? '';
   return {
@@ -42,5 +43,6 @@ export function claudeOutcome(stdout: string, budgetUsd: number): Outcome {
     label: creditEmpty ? 'credit empty' : result.subtype,
     creditEmpty,
     links: prLinks(text),
+    text,
   };
 }
