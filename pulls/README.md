@@ -24,4 +24,17 @@ minutes. He reviews the rest in [doubletake.cashil.dev](https://doubletake.cashi
 The jobs keep their notes in the Workers KV namespace `cashil-pull-jobs`. They use the
 secrets `CLOUDFLARE_REVIEW_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `REVIEW_GITHUB_TOKEN`.
 
+## GitHub keys
+
+One key per kind of work, all fine-grained tokens kept in this repo's secrets. "The six
+repos" are cashil.dev, home, blog, informatica, olaf-rs and doubletake.
+
+| Secret | Used by | Repositories | Permissions |
+| --- | --- | --- | --- |
+| `REVIEW_GITHUB_TOKEN` | Doubletake, `pull-jobs.yml`: merge, rerun checks, start a fix | the six repos | Contents, Pull requests and Actions: write |
+| `AGENT_GITHUB_TOKEN` ([new](https://github.com/settings/personal-access-tokens/new?name=Agent+runs&expires_in=366&contents=write&pull_requests=write&issues=write&actions=read)) | `agent-runs.yml`, `agent-eval.yml`, `lesson-check.yml`, `send-back.yml`: push branches, open and edit PRs | the six repos | Contents, Pull requests and Issues: write; Actions: read |
+| `SYNC_GITHUB_TOKEN` ([new](https://github.com/settings/personal-access-tokens/new?name=Sync+secrets&expires_in=366&secrets=write&contents=read)) | `sync-secrets.yml`: read which secrets the workflows use, and set them | all | Secrets: write; Contents: read |
+
+A job that only touches its own repo uses the built-in `github.token`.
+
 Tests: `node --test pulls/tests.ts` (part of `pnpm run check`).
