@@ -11,6 +11,7 @@ import { kvStore, type Fetcher, type Store } from './lib/kv.ts';
 import { numbersOf, readNumbers, readyAt, revertsIn, track, type Merged } from './lib/metrics.ts';
 import { duration, rowsOf, type Numbers, type Week } from './lib/numbers.ts';
 import { publish, reportOf } from './lib/report.ts';
+import { seed } from './lib/seed.ts';
 import { retire, type Cloudflare } from '../scripts/retire-review-site.ts';
 
 type Pull = Parameters<typeof verdict>[0];
@@ -202,11 +203,12 @@ async function kvFetch(url: string, init: RequestInit = {}): Promise<Response> {
 }
 
 await test('kv: finds the namespace by title, reads, writes and fails loudly', async () => {
-  const kv = await kvStore({ account: 'acc', token: 't' }, kvFetch);
+  const kv = await kvStore({ account: 'acc', token: 't', title: 'cashil-pull-jobs' }, kvFetch);
   assert.equal(await kv.get('fixing:a'), 'v');
   assert.equal(await kv.get('missing'), null);
   await assert.rejects(kv.put('broken', 'x'), /Workers KV put broken: 403/);
   assert.deepEqual(kvCalls, ['GET ?per_page=100', 'GET /ns/values/fixing%3Aa', 'GET /ns/values/missing', 'PUT /ns/values/broken']);
+  await assert.rejects(kvStore({ account: 'acc', token: 't', title: 'other' }, kvFetch), /No other namespace/);
 });
 
 void test('a write the token may not do says which repo and which permission', () => {
@@ -218,8 +220,8 @@ void test('a write the token may not do says which repo and which permission', (
   assert.equal(refusal('CasHil/blog', { ok: false, status: 500, needs: null, data: null }).message, 'GitHub answered 500');
 });
 
-function memoryStore(seed: Record<string, string> = {}): Store & { data: Map<string, string> } {
-  const data = new Map(Object.entries(seed));
+function memoryStore(entries: Record<string, string> = {}): Store & { data: Map<string, string> } {
+  const data = new Map(Object.entries(entries));
   return { data, get: async (k) => data.get(k) ?? null, put: async (k, v) => { data.set(k, v); } };
 }
 
@@ -617,8 +619,8 @@ const mergedPr = (number: number, extra: Partial<Merged> = {}): Merged => ({
   repo: SITE_REPO, number, audience: 'casper', created: NOON - DAY - 20 * MIN, ready: NOON - DAY - 10 * MIN, merged: NOON - DAY, shas: [`${number}`.repeat(40)], reverts: [], ...extra,
 });
 
-function metricsStore(seed?: string): { get: (key: string) => Promise<string | null>; put: (key: string, value: string) => Promise<void> } {
-  const data = new Map<string, string>(seed ? [['metrics', seed]] : []);
+function metricsStore(saved?: string): { get: (key: string) => Promise<string | null>; put: (key: string, value: string) => Promise<void> } {
+  const data = new Map<string, string>(saved ? [['metrics', saved]] : []);
   return { get: (key) => Promise.resolve(data.get(key) ?? null), put: (key, value) => { data.set(key, value); return Promise.resolve(); } };
 }
 
@@ -740,6 +742,20 @@ void test('numbers that did not change make no commit', async () => {
   const { api, calls } = pageApi(reportOf(sample));
   assert.equal(await publish(api, sample), 'Numbers page unchanged.');
   assert.equal(calls.length, 1);
+});
+
+const storeOf = (data: Map<string, string>) => ({
+  get: async (key: string) => data.get(key) ?? null,
+  put: async (key: string, value: string) => { data.set(key, value); },
+  list: async (prefix: string) => [...data].filter(([key]) => key.startsWith(prefix)).map(([key, value]) => ({ key, value })),
+});
+
+void test('the first run takes over the numbers and the fixes under way, and no phone or approval; later runs leave the old storage alone', async () => {
+  const old = new Map([['metrics', 'm'], ['fixing:CasHil/blog#1', 'f'], ['sub:phone', 's'], ['approved:CasHil/blog#1', 'a']]);
+  const fresh = new Map<string, string>();
+  await seed(storeOf(fresh), async () => storeOf(old));
+  assert.deepEqual([...fresh], [['fixing:CasHil/blog#1', 'f'], ['metrics', 'm']]);
+  assert.equal(await seed(storeOf(fresh), () => Promise.reject(new Error('gone'))), 'Storage ready.');
 });
 
 const PROJECT = '/accounts/a/pages/projects/cashil-review';
