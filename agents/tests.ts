@@ -137,3 +137,9 @@ void test('an eval that left no result counts for its whole cap', () => {
   assert.equal(evalCost(undefined, 15), 15);
   assert.equal(evalCost('{}', 15), 15);
 });
+
+void test('a run started by hand skips the spacing but keeps its share', () => {
+  const ledger = { ...empty, runs: [run('a', '2026-12-10T00:00:00Z', 0)] };
+  const daily = { ...plan, monthlyUsd: 10, runsPerDay: 1 };
+  assert.equal(budgetForRun(ledger, new Date('2026-12-10T20:00:00Z'), daily, true), 0.45);
+});

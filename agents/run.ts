@@ -21,7 +21,7 @@ const AGENTS: Record<string, Agent> = {
   },
   gemini: {
     plan: { monthlyUsd: 10, runsPerDay: 1, maxPerRunUsd: 1, minPerRunUsd: 0.1 },
-    args: (text) => ['-p', text, '--model', process.env['GEMINI_MODEL'] || 'gemini-3.8-flash', '--output-format', 'json', '--approval-mode', 'yolo', '--skip-trust'],
+    args: (text) => ['-p', text, '--model', process.env['GEMINI_MODEL'] || 'gemini-3.6-flash', '--output-format', 'json', '--approval-mode', 'yolo', '--skip-trust'],
     outcome: geminiOutcome,
   },
 };
@@ -102,7 +102,7 @@ function report(line: string): void {
 
 const now = new Date();
 const ledger = loadLedger(now);
-const budget = budgetForRun(ledger, now, agent.plan);
+const budget = budgetForRun(ledger, now, agent.plan, process.env['GITHUB_EVENT_NAME'] === 'workflow_dispatch');
 const repo = budget > 0 ? pickRepo(repos, ledger, await busyRepos(), now) : undefined;
 report(`${agentName}: cycle since ${ledger.cycleStart.slice(0, 10)}: $${spent(ledger).toFixed(2)} spent, ${ledger.runs.length} runs. This run: $${budget} for ${repo ?? 'nothing'}.`);
 if (repo && !dryRun) {

@@ -17,6 +17,9 @@ import { kvStore, withPushBinding } from './lib/kv.ts';
 import { audience, onlyLowered } from './lib/audience.ts';
 import { areaOf, areasOf, checksOf } from './lib/evidence.ts';
 import { stamp } from './lib/stamp.ts';
+import { onRequestGet as numbersRoute } from './functions/api/numbers.ts';
+import { numbersOf, readNumbers, readyAt, revertsIn, track, type Merged } from './lib/metrics.ts';
+import { duration, rowsOf } from './lib/numbers.ts';
 import { announce, loadVapidKeys, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.ts';
 import { onRequestGet as cardRoute, onRequestPost as decide } from './functions/api/prs/[number].ts';
 import { card, cardFor, checksFailed, feed, github, longSummary, merge, mergeUnreviewed, openPrs, refusal, sendBack, summary, verdict, type Answer, type Api, type Approvals } from './lib/feed.ts';
@@ -1059,4 +1062,113 @@ void test('the merge gate counts only the newest run of each check, so a descrip
     { id: 2, name: 'check', conclusion: 'success' },
   ];
   assert.deepEqual(latestRuns(runs).map((r) => r.id), [3, 2]);
+});
+
+const MIN = 60_000;
+const DAY = 24 * 60 * MIN;
+const SITE_REPO = 'CasHil/cashil.dev';
+const NOON = Date.parse('2026-12-22T12:00:00Z');
+
+const mergedPr = (number: number, extra: Partial<Merged> = {}): Merged => ({
+  repo: SITE_REPO, number, audience: 'casper', created: NOON - DAY - 20 * MIN, ready: NOON - DAY - 10 * MIN, merged: NOON - DAY, shas: [`${number}`.repeat(40)], reverts: [], ...extra,
+});
+
+function metricsStore(seed?: string): { get: (key: string) => Promise<string | null>; put: (key: string, value: string) => Promise<void> } {
+  const data = new Map<string, string>(seed ? [['metrics', seed]] : []);
+  return { get: (key) => Promise.resolve(data.get(key) ?? null), put: (key, value) => { data.set(key, value); return Promise.resolve(); } };
+}
+
+const iso = (at: number): string => new Date(at).toISOString();
+
+interface Fake {
+  file: string;
+  body?: string;
+}
+
+function fakeGithub(prs: Record<number, Fake>, unreachable: number[] = []): Api {
+  const replyTo = (path: string): unknown => {
+    if (path.startsWith('/search')) return { items: Object.keys(prs).map((n) => ({ number: Number(n), repository_url: `https://api.github.com/repos/${SITE_REPO}` })) };
+    if (path.startsWith('/actions/runs')) return { workflow_runs: [{ status: 'completed', updated_at: iso(NOON - DAY - 5 * MIN) }, { status: 'completed', updated_at: iso(NOON) }, { status: 'in_progress', updated_at: iso(NOON - DAY - MIN) }] };
+    const [, id, section] = /^\/pulls\/(\d+)(?:\/(\w+))?/.exec(path) ?? [];
+    const found = prs[Number(id)];
+    if (!found || unreachable.includes(Number(id))) return null;
+    if (section === 'files') return [{ filename: found.file }];
+    if (section === 'commits') return [{ sha: `${id}a`.repeat(20), commit: { message: 'Work' } }];
+    return { title: 'A PR', body: found.body ?? null, created_at: iso(NOON - DAY - 25 * MIN), merged_at: iso(NOON - DAY), merge_commit_sha: `${id}b`.repeat(20), head: { sha: 'head' } };
+  };
+  return (_repo, path) => Promise.resolve({ ok: true, status: 200, data: replyTo(path), needs: null });
+}
+
+void test('a PR is ready when its last check before the merge finished, or when it opened', () => {
+  assert.equal(readyAt(10, 50, [20, 40, 60]), 40);
+  assert.equal(readyAt(10, 50, [60]), 10);
+  assert.equal(readyAt(30, 50, [20]), 30);
+});
+
+void test('reverts are read from GitHub revert PRs and from git revert commits, not from prose', () => {
+  assert.deepEqual(revertsIn(SITE_REPO, ['Reverts CasHil/home#12', 'Reverts #7']), ['CasHil/home#12', `${SITE_REPO}#7`]);
+  assert.deepEqual(revertsIn(SITE_REPO, ['Revert "Menu"\n\nThis reverts commit abcdef1234, reversing\nchanges']), ['abcdef1234']);
+  assert.deepEqual(revertsIn(SITE_REPO, ['Two-way door: reverting this PR is easy.']), []);
+});
+
+void test('PRs that needed Casper are timed apart from the ones that merged without him', () => {
+  const { now, before } = numbersOf([
+    mergedPr(1),
+    mergedPr(2, { ready: NOON - DAY - 2 * MIN }),
+    mergedPr(3, { ready: NOON - DAY - 20 * MIN }),
+    mergedPr(4, { audience: 'auto', ready: NOON - DAY - MIN }),
+    mergedPr(5, { created: NOON - 9 * DAY, ready: NOON - 8 * DAY - 30 * MIN, merged: NOON - 8 * DAY }),
+  ], NOON);
+  assert.deepEqual(now, { needed: 3, merged: 4, reverted: 0, typical: 10 * MIN, slowest: 20 * MIN, unattended: MIN, share: 32 / 60 });
+  assert.equal(before.typical, 30 * MIN);
+  assert.equal(before.unattended, null);
+});
+
+const revertedBy = (reverts: string[]): number => numbersOf([mergedPr(1), mergedPr(2, { reverts })], NOON).now.reverted;
+
+void test('a revert by PR number or by commit counts against the PR it undoes, never the reverting PR', () => {
+  assert.equal(revertedBy([`${SITE_REPO}#1`]), 1);
+  assert.equal(revertedBy(['1111111']), 1);
+  assert.equal(revertedBy(['2222222']), 0);
+  assert.equal(revertedBy(['CasHil/home#1']), 0);
+});
+
+void test('track measures each merged PR once and keeps the audience seen while it was open', async () => {
+  const kv = metricsStore(JSON.stringify({ at: 0, merged: [mergedPr(9, { merged: NOON - 15 * DAY })], open: { [`${SITE_REPO}#1`]: 'auto' } }));
+  const prs = { 1: { file: 'src/a.ts' }, 2: { file: 'src/a.ts' }, 3: { file: 'review/a.ts', body: `Reverts ${SITE_REPO}#2` } };
+  assert.equal(await track(fakeGithub(prs), kv, [], NOON), 'Numbers updated: 3 of 3 newly merged PRs measured.');
+  const found = await readNumbers(kv);
+  assert.deepEqual(found?.now, { needed: 1, merged: 3, reverted: 1, typical: 5 * MIN, slowest: 5 * MIN, unattended: 5 * MIN, share: 0.2 });
+  assert.equal(found?.before.merged, 0);
+  const later = fakeGithub(prs, [1, 2, 3]);
+  assert.equal(await track(later, kv, [], NOON), 'Numbers updated: 0 of 0 newly merged PRs measured.');
+  assert.deepEqual(await readNumbers(kv), found);
+});
+
+const refusingApi: Api = () => Promise.resolve({ ok: false, status: 403, data: null, needs: null });
+
+void test('a PR GitHub fails on is tried again next time, with the audience from its open card', async () => {
+  const kv = metricsStore();
+  const open: Card = { repo: SITE_REPO, number: 1, title: '', sha: 's', url: '', preview: null, summary: '', none: null, problems: [], criteria: [], shots: [], state: 'ready', audience: 'auto' };
+  const prs = { 1: { file: 'src/a.ts' } };
+  assert.equal(await track(fakeGithub(prs, [1]), kv, [open], NOON), 'Numbers updated: 0 of 1 newly merged PRs measured.');
+  await track(fakeGithub(prs), kv, [], NOON);
+  assert.equal((await readNumbers(kv))?.now.needed, 0);
+  assert.match(await track(refusingApi, kv, [], NOON), /not updated/);
+  assert.equal((await readNumbers(kv))?.now.merged, 1);
+});
+
+void test('the route answers 503 until there are numbers, then the two weeks', async () => {
+  const get = (push?: ReturnType<typeof metricsStore>): Promise<Response> => numbersRoute({ request: new Request('https://review.cashil.dev/api/numbers'), env: push ? { PUSH: { ...push, delete: () => Promise.resolve() } } : {}, params: {}, next: () => Promise.resolve(new Response()) });
+  assert.equal((await get()).status, 503);
+  const reply = await get(metricsStore(JSON.stringify({ at: NOON, merged: [mergedPr(1)], open: {} })));
+  assert.equal(reply.status, 200);
+  assert.match(await reply.text(), /"typical":600000/);
+});
+
+void test('waits read as words, and an empty week says none', () => {
+  assert.deepEqual([null, 0, 90_000, 90 * MIN, 60 * MIN, 36 * 60 * MIN].map(duration), ['none', '< 1 min', '1 min', '1.5 hours', '1 hour', '1.5 days']);
+  const rows = rowsOf(numbersOf([mergedPr(1)], NOON));
+  assert.deepEqual(rows[0], { label: 'Needed you', now: '1 of 1', before: '0 of 0' });
+  assert.deepEqual(rows[1], { label: 'Typical wait for you', now: '10 min', before: 'none' });
 });
