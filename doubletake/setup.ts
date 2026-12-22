@@ -6,8 +6,6 @@ interface Setup {
   options: { dark?: boolean; locale?: string };
 }
 
-// The site keeps the language and theme in localStorage and doesn't follow the
-// system's dark mode, so Doubletake sets them before it films.
 export default async function setup({ page, origin, options }: Setup): Promise<void> {
   const settings = {
     theme: options.dark ? 'dark' : 'light',
