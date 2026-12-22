@@ -14,10 +14,18 @@ function typesetText(text: string): string {
     .replace(/De Lage Waard/g, "De\u00a0Lage\u00a0Waard");
 }
 
+function typesetWithin(node: object) {
+  const entries: [string, unknown][] = Object.entries(node);
+  for (const [key, value] of entries) {
+    if (value instanceof Object) typesetWithin(value);
+    if (typeof value === "string") Reflect.set(node, key, typesetText(value));
+  }
+}
+
 function typeset(dictionary: TranslationDictionary): TranslationDictionary {
-  return JSON.parse(JSON.stringify(dictionary), (_key, value: unknown) =>
-    typeof value === "string" ? typesetText(value) : value
-  );
+  const copy = structuredClone(dictionary);
+  typesetWithin(copy);
+  return copy;
 }
 
 const typesetTranslations: Record<Language, TranslationDictionary> = {
