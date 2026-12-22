@@ -9,10 +9,8 @@
     "scripts/sync-secrets.ts",
     "scripts/strip-comments.ts",
     "scripts/site-data.ts",
-    "review/functions/**/*.ts",
-    "review/site/app.ts",
-    "review/site/worker/sw.ts"
+    "scripts/retire-review-site.ts"
   ],
   "ignoreBinaries": ["vale", "tectonic", "ffmpeg"],
-  "ignore": ["review/site/style.css", ".github/scripts/**"]
+  "ignore": [".github/scripts/**"]
 }
