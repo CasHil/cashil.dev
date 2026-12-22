@@ -4,6 +4,7 @@ import {
   drag,
   endDrag,
   grab,
+  letGo,
   reset,
   routeIndex,
   setNavigate,
@@ -25,6 +26,14 @@ const slot = (index: number) =>
 const slots = () => ROUTES.map((_, index) => slot(index));
 const pillAt = () =>
   Number(document.querySelector<HTMLElement>("[data-nav-pill]")?.style.getPropertyValue("--pos"));
+
+const track = () => document.querySelector<HTMLElement>("[data-pager-track]");
+
+function drawnAt(x: number) {
+  const style = document.createElement("div").style;
+  style.transform = `matrix(1, 0, 0, 1, ${x}, 0)`;
+  vi.spyOn(window, "getComputedStyle").mockReturnValue(style);
+}
 
 function swipe(from: number, share: number, speed: number) {
   const navigate = vi.fn<(path: string) => void>();
@@ -49,6 +58,7 @@ describe("the pager", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   test("a path is the same page with a trailing slash or capitals", () => {
@@ -127,6 +137,144 @@ describe("the pager", () => {
     expect(slot(0)).toBe("active");
   });
 
+  test("a caught page that is let go without a drag finishes its move", () => {
+    sync(0);
+    sync(1);
+    expect(grab()).toBe(true);
+    letGo();
+    vi.runAllTimers();
+    expect(slots()).toEqual(["left", "active", "right", "off"]);
+    expect(pillAt()).toBe(1);
+  });
+
+  test("letting go of a row at rest, or before there is one, does nothing", () => {
+    letGo();
+    sync(1);
+    letGo();
+    expect(slots()).toEqual(["left", "active", "right", "off"]);
+    document.body.innerHTML = "";
+    expect(letGo).not.toThrow();
+  });
+
+  test("letting go of a row that is already on its way doesn't restart it", () => {
+    sync(0);
+    sync(1);
+    vi.advanceTimersByTime(500);
+    letGo();
+    vi.advanceTimersByTime(300);
+    expect(slot(1)).toBe("active");
+  });
+
+  test.each([
+    { name: "a third to the left", from: 1, share: -0.31, speed: 0, to: 2, opened: [["/education"]] },
+    { name: "a third to the right", from: 1, share: 0.31, speed: 0, to: 0, opened: [["/"]] },
+    { name: "just under a third to the left", from: 1, share: -0.3, speed: 0, to: 1, opened: [] },
+    { name: "just under a third to the right", from: 1, share: 0.3, speed: 0, to: 1, opened: [] },
+    { name: "a slow release to the left", from: 1, share: -0.1, speed: -0.35, to: 1, opened: [] },
+    { name: "a fast release to the left", from: 1, share: -0.1, speed: -0.36, to: 2, opened: [["/education"]] },
+    { name: "a fast release from the middle to the left", from: 1, share: 0, speed: -1, to: 2, opened: [["/education"]] },
+    { name: "a fast release from the middle to the right", from: 1, share: 0, speed: 1, to: 0, opened: [["/"]] },
+    { name: "dragged right, then flicked back left", from: 1, share: 0.6, speed: -1, to: 1, opened: [] },
+    { name: "dragged left, then flicked back right", from: 1, share: -0.6, speed: 1, to: 1, opened: [] },
+    { name: "flicked past the last page", from: 3, share: -0.1, speed: -1, to: 3, opened: [] },
+    { name: "dragged past the last page", from: 3, share: -1, speed: 0, to: 3, opened: [] },
+  ])("$name", ({ from, share, speed, to, opened }) => {
+    const navigate = swipe(from, share, speed);
+    expect(navigate.mock.calls).toEqual(opened);
+    expect(slot(to)).toBe("active");
+  });
+
+  test.each([
+    ["short of halfway", -0.49, 0],
+    ["at halfway", -0.5, 1],
+  ])("a jump to a far page from a row held %s leaves from the nearest page", (_name, share, nearest) => {
+    sync(0);
+    sync(1);
+    drawnAt(share);
+    expect(grab()).toBe(true);
+    sync(3);
+    expect(slot(nearest)).toBe("active");
+    expect(slot(3)).toBe("right");
+    vi.runAllTimers();
+    expect(slots()).toEqual(["off", "off", "left", "active"]);
+  });
+
+  test.each([
+    ["a flick past the last page", 3, -0.1, -1],
+    ["a drag past the last page", 3, -1, 0],
+    ["a flick before the first page", 0, 0.1, 1],
+    ["a drag before the first page", 0, 1, 0],
+  ])("%s sends the row straight back", (_name, from, share, speed) => {
+    sync(from);
+    const start = startDrag();
+    assert.exists(start);
+    drag((share * start.width) / 0.18, start.width);
+    endDrag(speed);
+    expect(track()?.style.transform).toBe("");
+  });
+
+  test("a page taken hold of past halfway is the active one, and the page it left keeps its scroll position", () => {
+    vi.spyOn(window, "scrollY", "get").mockReturnValue(300);
+    sync(0);
+    sync(1);
+    drawnAt(-0.6);
+    expect(startDrag()?.x).toBeCloseTo(0.4);
+    expect(slot(1)).toBe("active");
+    endDrag(0);
+    sync(0);
+    vi.mocked(window.scrollTo).mockClear();
+    vi.runAllTimers();
+    expect(slot(0)).toBe("active");
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 300, behavior: "instant" });
+  });
+
+  test("a page taken hold of at exactly halfway to the right is the active one", () => {
+    sync(1);
+    sync(0);
+    drawnAt(0.5);
+    expect(startDrag()?.x).toBe(-0.5);
+    expect(slot(0)).toBe("active");
+    endDrag(0);
+    vi.runAllTimers();
+  });
+
+  test("a jump to a far page opens it at the top, whatever its scroll position was before", () => {
+    vi.spyOn(window, "scrollY", "get").mockReturnValue(300);
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(1000);
+    sync(0);
+    for (const next of [1, 2]) {
+      sync(next);
+      drawnAt(-800);
+      startDrag();
+      expect(slot(next)).toBe("active");
+      endDrag(0);
+    }
+    drawnAt(0);
+    sync(0);
+    vi.mocked(window.scrollTo).mockClear();
+    vi.runAllTimers();
+    expect(slot(0)).toBe("active");
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "instant" });
+  });
+
+  test("a move turned around past halfway goes straight back to the page it left", () => {
+    sync(0);
+    sync(1);
+    drawnAt(-0.6);
+    sync(0);
+    expect(slot(0)).toBe("active");
+    vi.runAllTimers();
+  });
+
+  test("a jump back to a far page comes in from the left", () => {
+    sync(3);
+    sync(0);
+    expect(slot(0)).toBe("left");
+    expect(track()?.style.transform).toBe("translate3d(1.0px, 0, 0)");
+    vi.runAllTimers();
+    expect(slots()).toEqual(["active", "right", "off", "off"]);
+  });
+
   test("the URL does not move the row while a finger holds it", () => {
     sync(0);
     startDrag();
@@ -164,7 +312,7 @@ describe("the pager", () => {
     style.transform = drawn;
     vi.spyOn(window, "getComputedStyle").mockReturnValue(style);
     expect(grab()).toBe(true);
-    expect(document.querySelector<HTMLElement>("[data-pager-track]")?.style.transform).toBe(held);
+    expect(track()?.style.transform).toBe(held);
     vi.runAllTimers();
   });
 });
