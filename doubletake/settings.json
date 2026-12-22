@@ -1,0 +1,12 @@
+{
+  "title": "Doubletake",
+  "show": {
+    "repos": ["CasHil/cashil.dev", "CasHil/doubletake", "CasHil/blog", "CasHil/informatica", "CasHil/olaf-rs"]
+  },
+  "hostname": "doubletake.cashil.dev",
+  "cloudflareProject": "cashil-doubletake",
+  "accessTeam": "steep-block-e89f",
+  "summaryWordLimit": 50,
+  "mergeWithoutProof": true,
+  "sendBack": { "via": "dispatch", "repo": "CasHil/cashil.dev" }
+}
