@@ -1,0 +1,111 @@
+{
+  "version": 2,
+  "sha": "b6ca6b47297d1f13e117a58f0d04b9177ca6bc8e",
+  "baseSha": "1606ab62279a6a16416e1ab78e040496e8a6cb5f",
+  "preview": "https://pr-131.casperhildebrand.pages.dev",
+  "problems": [],
+  "none": null,
+  "criteria": [
+    {
+      "n": 1,
+      "title": "The copy button says where the address went",
+      "path": "/",
+      "options": {},
+      "steps": [
+        "When click \"Copy\"",
+        "Then see \"to your clipboard\""
+      ],
+      "before": {
+        "clip": "1-before.gif",
+        "held": false,
+        "error": "Expected to see \"to your clipboard\", but it isn't on the page."
+      },
+      "after": {
+        "clip": "1-after.gif",
+        "held": false,
+        "error": "Expected to see \"to your clipboard\", but it isn't on the page."
+      },
+      "verdict": "fail",
+      "reason": "Expected to see \"to your clipboard\", but it isn't on the page."
+    },
+    {
+      "n": 2,
+      "title": "The Dutch text fits on a phone",
+      "path": "/",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      },
+      "steps": [
+        "When click \"Kopiëren\"",
+        "Then see \"naar je klembord\""
+      ],
+      "before": {
+        "clip": "2-before.gif",
+        "held": false,
+        "error": "Expected to see \"naar je klembord\", but it isn't on the page."
+      },
+      "after": {
+        "clip": "2-after.gif",
+        "held": false,
+        "error": "Expected to see \"naar je klembord\", but it isn't on the page."
+      },
+      "verdict": "fail",
+      "reason": "Expected to see \"naar je klembord\", but it isn't on the page."
+    }
+  ],
+  "pages": [
+    {
+      "path": "/",
+      "options": {},
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "path": "/work-experience",
+      "options": {},
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "path": "/projects",
+      "options": {},
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "path": "/education",
+      "options": {},
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "path": "/cv",
+      "options": {},
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "path": "/",
+      "options": {
+        "phone": true,
+        "dark": true,
+        "locale": "nl"
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    }
+  ]
+}
