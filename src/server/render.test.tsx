@@ -34,6 +34,7 @@ test("an unknown address renders the 404 page, which search engines should not k
   const { html, head } = render("/nope");
   expect(head.url).toBeNull();
   expect(head.title).toBe(en.meta.notFoundTitle);
+  expect(html).toContain("or the page has moved.");
   expect(html).toContain(en.meta.notFoundHome);
   expect(html).not.toContain("Get in touch");
 });
