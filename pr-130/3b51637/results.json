@@ -1,0 +1,33 @@
+{
+  "problems": [],
+  "none": null,
+  "criteria": [
+    {
+      "n": 1,
+      "title": "A wrong address gets an explanation",
+      "path": "/nothing-here",
+      "options": {},
+      "steps": [
+        "Then see \"or the page has moved\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "1.gif"
+    },
+    {
+      "n": 2,
+      "title": "The Dutch explanation reads well on a phone",
+      "path": "/nothing-here",
+      "options": {
+        "phone": true,
+        "nl": true
+      },
+      "steps": [
+        "Then see \"of de pagina is verhuisd\""
+      ],
+      "ok": true,
+      "error": null,
+      "clip": "2.gif"
+    }
+  ]
+}
