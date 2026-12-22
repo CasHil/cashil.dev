@@ -398,6 +398,21 @@ describe("the pager", () => {
     });
   });
 
+  test("a move ends when the row finishes its transform transition, and not for other properties", () => {
+    sync(0);
+    sync(1);
+    const row = track();
+    assert.exists(row);
+    row.dispatchEvent(new Event("transitionend"));
+    expect(slot(1)).not.toBe("active");
+    const other = Object.assign(new Event("transitionend"), { propertyName: "opacity" });
+    row.dispatchEvent(other);
+    expect(slot(1)).not.toBe("active");
+    const done = Object.assign(new Event("transitionend"), { propertyName: "transform" });
+    row.dispatchEvent(done);
+    expect(slot(1)).toBe("active");
+  });
+
   test("a swipe away from a focused link hands focus to the page container", () => {
     const link = document.querySelector<HTMLElement>(`[data-page="${ROUTES[1]}"] a`);
     assert.exists(link);
