@@ -9,5 +9,6 @@ export const nlMeta: MetaTranslations = {
   description:
     "Software engineer bij Tikkie Zakelijk (ABN AMRO), opgeleid als docent informatica. TypeScript, React en AWS.",
   notFoundTitle: "Pagina niet gevonden",
+  notFoundReason: "Dit adres bestaat niet, of de pagina is verhuisd.",
   notFoundHome: "Naar het overzicht",
 };
