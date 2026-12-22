@@ -7,5 +7,5 @@ export const nlContact: ContactTranslations = {
   emailBtn: "Mail me",
   cvBtn: "Download CV (pdf)",
   copyHint: "Kopiëren",
-  copied: "Gekopieerd",
+  copied: "Gekopieerd naar je klembord",
 };

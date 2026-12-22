@@ -7,5 +7,5 @@ export const enContact: ContactTranslations = {
   emailBtn: "Email me",
   cvBtn: "Download CV (PDF)",
   copyHint: "Copy",
-  copied: "Copied",
+  copied: "Copyed to your clipboard",
 };
