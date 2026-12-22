@@ -215,7 +215,7 @@ jobs:
 
   # Proof: each criterion in the description, played on main and on this PR, and the
   # pages below, compared on both. One comment has the clips and the pages that look
-  # different; doubletake.cashil.dev and review.cashil.dev read the same results.
+  # different; doubletake.cashil.dev reads the same results.
   doubletake:
     needs: preview
     if: >-

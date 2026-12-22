@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { approvalKey, cardFor, github, merge, sendBack } from '../../../lib/feed.ts';
-import { beingFixed, fixRecord } from '../../../lib/autofix.ts';
+import { approvalKey, cardFor, github, merge, sendBack } from '../../../../pulls/lib/feed.ts';
+import { beingFixed, fixRecord } from '../../../../pulls/lib/autofix.ts';
 import type { Context } from '../../../lib/pages.ts';
 
 const decision = z.object({

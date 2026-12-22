@@ -3,7 +3,7 @@ name: Proof
 # Doubletake (CasHil/doubletake) for any other *.cashil.dev site. It builds the base branch
 # and the PR and puts both on their own preview address, then films each criterion of the PR
 # description on both and compares the routes. One comment has the clips and the pages that
-# look different; doubletake.cashil.dev and review.cashil.dev read the same results.
+# look different; doubletake.cashil.dev reads the same results.
 #
 # A site repo calls it from its own workflow:
 #

@@ -7,21 +7,20 @@ import { gate } from './lib/gate.ts';
 import { buildId, isNewBuild } from './site/update.ts';
 import { snapTarget, inBackground, inStackOrder, keyOf, tapAt, zoomControl, loadCards, sendAway, atMost } from './site/actions.ts';
 import fs from 'node:fs';
-import { autofix, beingFixed, fixRecord, GRACE_MS, logTail, MAX_FIXES, nextStep } from './lib/autofix.ts';
-import { kvStore, withPushBinding } from './lib/kv.ts';
-import { audience, onlyLowered } from './lib/audience.ts';
-import { areaOf, areasOf, checksOf } from './lib/evidence.ts';
+import { autofix, beingFixed, fixRecord, GRACE_MS, logTail, MAX_FIXES, nextStep } from '../pulls/lib/autofix.ts';
+import { kvStore, withPushBinding } from '../pulls/lib/kv.ts';
+import { audience, onlyLowered } from '../pulls/lib/audience.ts';
+import { areaOf, areasOf, checksOf } from '../pulls/lib/evidence.ts';
 import { stamp } from './lib/stamp.ts';
 import { onRequestGet as numbersRoute } from './functions/api/numbers.ts';
-import { numbersOf, readNumbers, readyAt, revertsIn, track, type Merged } from './lib/metrics.ts';
-import { duration, rowsOf } from './lib/numbers.ts';
+import { numbersOf, readNumbers, readyAt, revertsIn, track, type Merged } from '../pulls/lib/metrics.ts';
+import { duration, rowsOf } from '../pulls/lib/numbers.ts';
 import { announce, loadVapidKeys, newVapidKeys, subscription, subscriptionKey, vapidHeaders } from './lib/push.ts';
 import { onRequestGet as cardRoute, onRequestPost as decide } from './functions/api/prs/[number].ts';
-import { card, cardFor, checksFailed, feed, github, longSummary, merge, mergeUnreviewed, openPrs, refusal, sendBack, summary, verdict, type Answer, type Api, type Approvals } from './lib/feed.ts';
-import type { Fetcher } from './lib/gate.ts';
-import type { Store } from './lib/push.ts';
+import { card, cardFor, checksFailed, feed, github, longSummary, merge, mergeUnreviewed, openPrs, refusal, sendBack, summary, verdict, type Answer, type Api, type Approvals } from '../pulls/lib/feed.ts';
+import type { Fetcher, Store } from '../pulls/lib/kv.ts';
 import type { Outcome } from './site/actions.ts';
-import type { Card, State } from './lib/card.ts';
+import type { Card, State } from '../pulls/lib/card.ts';
 
 type Pull = Parameters<typeof verdict>[0];
 type Proof = NonNullable<Parameters<typeof verdict>[1]>;
@@ -787,7 +786,7 @@ await test('a change to what visitors get, or to the checks, always waits for Ca
   assert.equal(site(['index.html'], true), 'casper');
   assert.equal(site(['functions/stats.ts'], true), 'casper');
   assert.equal(site(['review/site/app.ts', '.github/workflows/ci.yml']), 'casper');
-  assert.equal(site(['review/lib/audience.ts']), 'casper');
+  assert.equal(site(['pulls/lib/audience.ts']), 'casper');
   assert.equal(site(['lint/baseline.json']), 'casper');
   assert.equal(home(['tooling/projects/slidev-brand']), 'casper');
   assert.equal(home(['tooling/projects/agentic-engineering-talk/slides.md']), 'casper');
@@ -856,12 +855,11 @@ await test('the app leaves internal PRs out of the feed', async () => {
   assert.deepEqual((await loadCards(server)).cards?.map((c) => c.number), [2]);
 });
 
-await test('the notify job checks out only review/ and scripts/doors.ts, so doors.ts may import nothing', () => {
+await test('the pull jobs check out only pulls/ and scripts/doors.ts, so doors.ts may import nothing', () => {
   const doorList = fs.readFileSync(new URL('../scripts/doors.ts', import.meta.url), 'utf8');
   assert.doesNotMatch(doorList, /^\s*import\b|\bfrom\s+['"]|import\(/m);
-  const workflow = fs.readFileSync(new URL('../.github/workflows/review-notify.yml', import.meta.url), 'utf8');
+  const workflow = fs.readFileSync(new URL('../.github/workflows/pull-jobs.yml', import.meta.url), 'utf8');
   assert.match(workflow, /^\s+scripts\/doors\.ts$/m);
-  assert.match(fs.readFileSync(new URL('../.github/workflows/review-site.yml', import.meta.url), 'utf8'), /paths:.*'scripts\/doors\.ts'/);
 });
 
 const baselines = (before: unknown, after: unknown): Fetcher => async (url) => {

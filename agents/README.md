@@ -31,6 +31,6 @@ For Gemini:
 2. In AI Studio (<https://aistudio.google.com>), redeem the credits, set up billing and prepay $5, with auto-reload off. The monthly credits are spent before the prepaid balance.
 3. Create a key at <https://aistudio.google.com/apikey> and add it as the repo secret `GEMINI_API_KEY`.
 
-`REVIEW_GITHUB_TOKEN` (review/README.md) gives the runs push and PR access. Optional variable `CREDIT_CYCLE_START` (an ISO date of a credit deposit) sets the cycle from the first run; without it, the first run starts the cycle.
+`REVIEW_GITHUB_TOKEN` (pulls/README.md) gives the runs push and PR access. Optional variable `CREDIT_CYCLE_START` (an ISO date of a credit deposit) sets the cycle from the first run; without it, the first run starts the cycle.
 
 To see what the next run would do without spending anything: run the workflow by hand with "dry run" on.

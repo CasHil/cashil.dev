@@ -1,3 +1,4 @@
+import type { Fetcher } from '../../pulls/lib/kv.ts';
 import { certsUrl, emailList, parseCerts, reviewer } from './access.ts';
 
 const PUBLIC = '/pwa/';
@@ -7,8 +8,6 @@ export interface AccessEnv {
   ACCESS_AUD?: string;
   REVIEWER_EMAILS?: string;
 }
-
-export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 
 function refuse(text: string, status: number): Response {
   return new Response(text, { status });

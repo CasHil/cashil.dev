@@ -1,6 +1,6 @@
 name: Send back
 
-# Swiping a PR left on review.cashil.dev sends the reason here as a repository
+# Sending a PR back in doubletake.cashil.dev sends the reason here as a repository
 # dispatch (client_payload: repo, number, reason), never as a PR comment, so nobody
 # else reads it. The reason is masked before anything can log it and reaches Claude
 # only as a file inside .git, which is never committed. Claude fixes the PR (any of

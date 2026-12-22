@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Store } from '../../pulls/lib/kv.ts';
 
 const SUBJECT = 'mailto:hello@cashil.dev';
 const DAY = 24 * 60 * 60;
@@ -7,13 +8,6 @@ const ECDSA = { name: 'ECDSA', namedCurve: 'P-256' };
 export interface VapidKeys {
   publicKey: string;
   privateJwk: JsonWebKey;
-}
-
-export interface Store {
-  get: (key: string) => Promise<string | null>;
-  put: (key: string, body: string) => Promise<void>;
-  delete: (key: string) => Promise<void>;
-  list: (prefix: string) => Promise<{ key: string; value: string | null }[]>;
 }
 
 interface Announced {

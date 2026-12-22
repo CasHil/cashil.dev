@@ -23,4 +23,4 @@ Beyond the procedure's list, in this order:
 
 Another run is already working on these. Leave them out:
 
-- cashil.dev: entries in `lint/baseline.json` (branches `chore/ratchet-*`) and tests for `review/` (branches `chore/review-tests-*`).
+- cashil.dev: entries in `lint/baseline.json` (branches `chore/ratchet-*`) and tests for `pulls/` (branches `chore/pulls-tests-*`).

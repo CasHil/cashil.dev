@@ -1,5 +1,5 @@
 import { z } from 'zod/mini';
-import { card, type Card } from '../lib/card.ts';
+import { card, type Card } from '../../pulls/lib/card.ts';
 
 export interface PrRef {
   repo: string;

@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import type { Card, Shot, State } from './card.ts';
-import type { Fetcher } from './gate.ts';
-import type { Store } from './push.ts';
+import type { Fetcher, Store } from './kv.ts';
 import { audience, MAX_FILES, onlyLowered } from './audience.ts';
 import { recorded, recordedAt } from './doubletake.ts';
 import { areasOf, checksOf } from './evidence.ts';
@@ -182,7 +181,7 @@ export function github(token: string | undefined, fetcher: Fetcher = fetch): Api
       headers: {
         accept: 'application/vnd.github+json',
         authorization: `Bearer ${token}`,
-        'user-agent': 'review.cashil.dev',
+        'user-agent': 'cashil-pull-jobs',
         'x-github-api-version': '2022-11-28',
       },
     });
@@ -341,7 +340,7 @@ async function approvedAt(approvals: Approvals | null, c: Card): Promise<boolean
 }
 
 async function mergesNow(c: Card, approvals: Approvals | null): Promise<boolean> {
-  return c.state === 'ready' && (c.audience === 'auto' || (!c.onto && (await approvedAt(approvals, c))));
+  return c.state === 'ready' && !c.onto && (c.audience === 'auto' || (await approvedAt(approvals, c)));
 }
 
 export async function mergeUnreviewed(api: Api, cards: Card[], fetcher: Fetcher = fetch, approvals: Approvals | null = null): Promise<Outcome[]> {

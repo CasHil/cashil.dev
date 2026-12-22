@@ -1,6 +1,13 @@
 import { z } from 'zod';
-import type { Fetcher } from './gate.ts';
-import type { Store } from './push.ts';
+
+export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
+
+export interface Store {
+  get: (key: string) => Promise<string | null>;
+  put: (key: string, body: string) => Promise<void>;
+  delete: (key: string) => Promise<void>;
+  list: (prefix: string) => Promise<{ key: string; value: string | null }[]>;
+}
 
 const API = 'https://api.cloudflare.com/client/v4/accounts';
 const PUSH_STORE = 'cashil-review-push';
