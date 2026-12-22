@@ -17,8 +17,8 @@ interface Agent {
 
 const AGENTS: Record<string, Agent> = {
   claude: {
-    plan: { monthlyUsd: 100, runsPerDay: 4, maxPerRunUsd: 15, minPerRunUsd: 0.05, reserveUsd: 15 },
-    refillAnchor: '2026-11-27T00:00:00Z',
+    plan: { monthlyUsd: 100, runsPerDay: 4, maxPerRunUsd: 15, minPerRunUsd: 0.05, reserveUsd: 5 },
+    refillAnchor: '2026-11-26T17:48:00Z',
     minutes: 90,
     args: (text, budget) => ['-p', text, '--model', 'claude-sonnet-5-5', '--max-budget-usd', String(budget), '--output-format', 'json', '--dangerously-skip-permissions'],
     outcome: claudeOutcome,
