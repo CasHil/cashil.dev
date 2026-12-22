@@ -20,8 +20,10 @@ on:
     workflows: [Check and deploy]
     types: [completed]
 
+# Two groups, because a new run replaces the one that waits: a notify run may never
+# replace a deploy.
 concurrency:
-  group: doubletake
+  group: doubletake-${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && 'deploy' || 'notify' }}
   cancel-in-progress: false
 
 permissions:
