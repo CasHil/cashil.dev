@@ -3,7 +3,7 @@ name: Agent eval
 # By hand: replays past tasks (home repo, tooling/evals) on the Anthropic API credit and
 # scores them. Shares the credit ledger and the queue with "Agent runs", so the two never
 # spend at the same time. This log is public: it shows case ids, scores and cost. The full
-# report goes to an eval/ branch in the private home repo.
+# report goes to the eval/results branch in the private home repo, one folder per run.
 on:
   workflow_dispatch:
     inputs:
@@ -104,16 +104,15 @@ jobs:
       - name: Put the report in the home repo
         env:
           GH_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
-          BRANCH: eval/${{ github.run_id }}
+          RUN: ${{ github.run_id }}
         run: |
-          out="$GITHUB_WORKSPACE/eval-out"
-          cd repos/home
-          git config user.name "Casper Hildebrand"
-          git config user.email 42659828+CasHil@users.noreply.github.com
-          git checkout --quiet -b "$BRANCH" origin/main
-          mkdir -p tooling/evals/results
-          cp "$out/report.md" "$out/results.json" tooling/evals/results/
-          git add tooling/evals/results
-          git commit --quiet -m "Eval results"
+          home=https://github.com/CasHil/home.git
           gh auth setup-git
-          git push --quiet https://github.com/CasHil/home.git "HEAD:refs/heads/$BRANCH"
+          git clone --quiet --depth 1 --branch eval/results "$home" "$RUNNER_TEMP/results" \
+            || git init --quiet --initial-branch eval/results "$RUNNER_TEMP/results"
+          mkdir -p "$RUNNER_TEMP/results/$RUN"
+          cp eval-out/report.md eval-out/results.json "$RUNNER_TEMP/results/$RUN/"
+          cd "$RUNNER_TEMP/results"
+          git add .
+          git -c user.name="Casper Hildebrand" -c user.email=42659828+CasHil@users.noreply.github.com commit --quiet -m "Eval results"
+          git push --quiet "$home" HEAD:refs/heads/eval/results
