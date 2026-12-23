@@ -1,8 +1,23 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { SHARED, plan, usedSecrets } from './sync-secrets.ts';
+import { SHARED, plan, targets, usedSecrets, workflowText } from './sync-secrets.ts';
 
 const WORKFLOWS = '.github/workflows';
+const encode = (text: string) => ({ content: Buffer.from(text).toString('base64') });
+const notFound = (): unknown => {
+  throw new Error('404');
+};
+const workflowApi = (path: string): unknown => {
+  if (path.endsWith('/contents/.github/workflows')) {
+    return [
+      { name: 'a.yml', path: '.github/workflows/a.yml', type: 'file' },
+      { name: 'b.yaml', path: '.github/workflows/b.yaml', type: 'file' },
+      { name: 'notes.md', path: '.github/workflows/notes.md', type: 'file' },
+      { name: 'sub.yml', path: '.github/workflows/sub.yml', type: 'dir' },
+    ];
+  }
+  return encode(path.endsWith('a.yml') ? 'one' : 'two');
+};
 const isGithubKey = (secret: string): boolean => secret.endsWith('_GITHUB_TOKEN');
 
 describe('secrets sync', () => {
@@ -21,6 +36,27 @@ describe('secrets sync', () => {
       { repo: 'CasHil/home', secret: 'CLAUDE_CODE_OAUTH_TOKEN' },
       { repo: 'CasHil/blog', secret: 'CLOUDFLARE_API_TOKEN' },
     ]);
+  });
+});
+
+describe('reading GitHub', () => {
+  const repos = [
+    { full_name: 'CasHil/cashil.dev', archived: false, fork: false },
+    { full_name: 'CasHil/home', archived: false, fork: false },
+    { full_name: 'CasHil/old', archived: true, fork: false },
+    { full_name: 'CasHil/forked', archived: false, fork: true },
+  ];
+
+  it('targets live, owned, unforked repos other than the hub', () => {
+    expect(targets(() => repos)).toEqual(['CasHil/home']);
+  });
+
+  it('joins the YAML workflows of a repo, decoded from base64', () => {
+    expect(workflowText('CasHil/home', workflowApi)).toBe('one\ntwo');
+  });
+
+  it('reads a repo without workflows as no text', () => {
+    expect(workflowText('CasHil/home', notFound)).toBe('');
   });
 });
 
