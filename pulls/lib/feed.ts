@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import type { Card, State } from './card.ts';
 import type { Fetcher } from './kv.ts';
-import { audience, MAX_FILES, onlyLowered } from './audience.ts';
+import { audience, MAX_FILES, onlyLowered, type Doors } from './audience.ts';
 import { recorded, recordedAt, type Proof } from './doubletake.ts';
-import { BASELINE } from '../../scripts/doors.ts';
+import { BASELINE, MANIFEST, onlyVersionsMoved, weakenedTests } from '../../scripts/doors.ts';
 
 const SITE = 'CasHil/cashil.dev';
 const OWNER = 'CasHil';
@@ -13,6 +13,9 @@ const RANK = ['ready', 'waiting', 'failing'];
 const FILMED = new Set([SITE, 'CasHil/informatica', 'CasHil/blog']);
 const NO_CLIPS: Proof = { problems: [], none: null, criteria: [], allSame: false };
 const UPSTREAM_TIMEOUT_MS = 8000;
+const HOME = 'CasHil/home';
+const HOME_DOORS = '/contents/tooling/scripts/doors.json?ref=main';
+const MUST_PASS: Record<string, string[]> = { [SITE]: ['check', 'doubletake'], [HOME]: ['checks'] };
 const FAILED = new Set(['failure', 'cancelled', 'timed_out', 'action_required', 'startup_failure']);
 
 const pull = z.object({
@@ -33,7 +36,9 @@ const search = z.object({ items: z.array(z.object({ number: z.number(), reposito
 const message = z.object({ message: z.string() });
 const numbers = z.array(z.object({ number: z.number() }));
 const baselineCounts = z.record(z.string(), z.number());
-const fileList = z.array(z.object({ filename: z.string(), previous_filename: z.string().optional() }));
+const doorList = z.object({ doors: z.array(z.string()).min(1), except: z.array(z.string()) });
+const contents = z.object({ content: z.string() });
+const fileList = z.array(z.object({ filename: z.string(), status: z.string().optional(), previous_filename: z.string().optional(), additions: z.number().optional(), deletions: z.number().optional() }));
 type ChangedFiles = z.infer<typeof fileList>;
 
 export interface Answer {
@@ -81,14 +86,26 @@ export type JobsOf = (id: number) => Promise<Job[]>;
 
 const newestOf = (group: Run[]): Run | undefined => group.at(-1);
 
-async function stillFailing(group: Run[], jobsOf: JobsOf): Promise<boolean> {
-  if (runFailed(newestOf(group))) return true;
-  if (!group.some(runFailed)) return false;
+async function latestJobs(group: Run[], jobsOf: JobsOf): Promise<Map<string, string>> {
   const latest = new Map<string, string>();
   for (const jobs of await Promise.all(group.map((run) => jobsOf(run.id ?? 0)))) {
     for (const job of jobs) if (job.conclusion !== 'skipped') latest.set(job.name, job.conclusion ?? 'running');
   }
-  return [...latest.values()].some((conclusion) => FAILED.has(conclusion));
+  return latest;
+}
+
+async function stillFailing(group: Run[], jobsOf: JobsOf): Promise<boolean> {
+  if (runFailed(newestOf(group))) return true;
+  if (!group.some(runFailed)) return false;
+  return [...(await latestJobs(group, jobsOf)).values()].some((conclusion) => FAILED.has(conclusion));
+}
+
+async function mustHavePassed(names: string[], list: Run[] | undefined, jobsOf: JobsOf): Promise<boolean> {
+  const latest = await Promise.all(byWorkflow(list).map((group) => latestJobs(group, jobsOf)));
+  return names.length > 0 && names.every((name) => {
+    const found = latest.flatMap((jobs) => jobs.get(name) ?? []);
+    return found.length > 0 && found.every((conclusion) => conclusion === 'success');
+  });
 }
 
 const stillRunning = (list: Run[] | undefined): boolean => byWorkflow(list).some((group) => newestOf(group)?.status !== 'completed');
@@ -159,16 +176,42 @@ async function proofOf(repo: string, pr: Pull, fetcher: Fetcher): Promise<Proof 
   return recorded(data, pr.head.sha);
 }
 
-async function baselineAt(sha: string | undefined, fetcher: Fetcher): Promise<Record<string, number> | null> {
+async function siteFile(sha: string | undefined, file: string, fetcher: Fetcher): Promise<unknown> {
   if (!sha) return null;
-  const response = await fetcher(`https://raw.githubusercontent.com/${SITE}/${sha}/${BASELINE}`);
-  return response.ok ? (baselineCounts.safeParse(await response.json().catch(() => null)).data ?? null) : null;
+  const response = await fetcher(`https://raw.githubusercontent.com/${SITE}/${sha}/${file}`);
+  return response.ok ? response.json().catch(() => null) : null;
 }
 
-async function tightened(repo: string, pr: Pull, files: string[] | null, fetcher: Fetcher): Promise<boolean> {
-  if (repo !== SITE || !files?.includes(BASELINE)) return false;
-  const [before, after] = await Promise.all([baselineAt(pr.base?.sha, fetcher), baselineAt(pr.head.sha, fetcher)]);
-  return before !== null && after !== null && onlyLowered(before, after);
+interface Compared {
+  repo: string;
+  pr: Pull;
+  files: string[] | null;
+}
+
+async function bothSides({ repo, pr, files }: Compared, file: string, fetcher: Fetcher): Promise<[before: unknown, after: unknown]> {
+  if (repo !== SITE || !files?.includes(file)) return [null, null];
+  return Promise.all([siteFile(pr.base?.sha, file, fetcher), siteFile(pr.head.sha, file, fetcher)]);
+}
+
+async function tightened(compared: Compared, fetcher: Fetcher): Promise<boolean> {
+  const [before, after] = (await bothSides(compared, BASELINE, fetcher)).map((data) => baselineCounts.safeParse(data).data);
+  return before !== undefined && after !== undefined && onlyLowered(before, after);
+}
+
+const bumped = async (compared: Compared, fetcher: Fetcher): Promise<boolean> => onlyVersionsMoved(...(await bothSides(compared, MANIFEST, fetcher)));
+
+function parsed(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
+async function homeDoors(api: Api, repo: string): Promise<Doors | null> {
+  if (repo !== HOME) return null;
+  const file = contents.safeParse((await api(HOME, HOME_DOORS)).data).data;
+  return doorList.safeParse(parsed(Buffer.from(file?.content ?? '', 'base64').toString('utf8'))).data ?? null;
 }
 
 export async function filesOf(api: Api, repo: string, number: number): Promise<ChangedFiles | null> {
@@ -183,6 +226,13 @@ function patient(fetcher: Fetcher): Fetcher {
   return (url) => fetcher(url, { signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) }).catch(UNREACHABLE);
 }
 
+const jobsIn = (api: Api, repo: string): JobsOf => async (id) => jobList.safeParse((await api(repo, `/actions/runs/${id}/jobs?filter=latest&per_page=100`)).data).data?.jobs ?? [];
+
+async function passedHere(api: Api, { repo, sha }: Card): Promise<boolean> {
+  const listed = runs.safeParse((await api(repo, `/actions/runs?head_sha=${sha}&per_page=100`)).data).data?.workflow_runs;
+  return mustHavePassed(MUST_PASS[repo] ?? [], listed, jobsIn(api, repo));
+}
+
 export async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetcher = fetch): Promise<Card | null> {
   if (!OWN_REPO.test(repo)) return null;
   const proofFetch = patient(fetcher);
@@ -193,14 +243,16 @@ export async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetch
     api(repo, `/actions/runs?head_sha=${pr.head.sha}&per_page=100`),
     filesOf(api, repo, number),
   ]);
-  const jobsOf: JobsOf = async (id) => jobList.safeParse((await api(repo, `/actions/runs/${id}/jobs?filter=latest&per_page=100`)).data).data?.jobs ?? [];
+  const jobsOf = jobsIn(api, repo);
   const files = namesOf(changed);
   const workflowRuns = runs.safeParse(checks.data).data?.workflow_runs;
+  const compared = { repo, pr, files };
+  const [lowered, versions, doors] = await Promise.all([tightened(compared, proofFetch), bumped(compared, proofFetch), homeDoors(api, repo)]);
   const unseen = typeof proof?.none === 'string' && proof.allSame;
   return {
     ...card(repo, pr, proof),
     state: verdict(pr, proof, await checksFailed(workflowRuns, jobsOf), stillRunning(workflowRuns)),
-    audience: audience({ repo, files, unseen, tightened: await tightened(repo, pr, files, proofFetch) }),
+    audience: audience({ repo, files: pr.head.repo?.full_name === repo ? files : null, unseen, tightened: lowered, bumped: versions, weakensTest: weakenedTests(changed ?? []).length > 0, doors }),
   };
 }
 
@@ -261,6 +313,8 @@ const mergesNow = (c: Card): boolean => c.state === 'ready' && !c.onto && c.audi
 
 export async function mergeUnreviewed(api: Api, cards: Card[], fetcher: Fetcher = fetch): Promise<Outcome[]> {
   const outcomes: Outcome[] = [];
-  for (const { repo, number, sha } of cards.filter(mergesNow)) outcomes.push(await merge(api, { repo, number, sha }, fetcher));
+  for (const c of cards.filter(mergesNow)) {
+    if (await passedHere(api, c)) outcomes.push(await merge(api, { repo: c.repo, number: c.number, sha: c.sha }, fetcher));
+  }
   return outcomes;
 }
