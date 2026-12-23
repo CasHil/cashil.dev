@@ -222,7 +222,7 @@ function PageLinks({ onFollow }: { onFollow: () => void }) {
   return (
     <nav aria-label={t.nav.main} className="md:ml-auto">
       <div className="relative md:p-1 md:rounded-full md:bg-track md:w-[27rem]" style={{ "--count": count }}>
-        {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari drops list semantics from a list without bullets */}
+        {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari drops list semantics from a list without bullets: https://bugs.webkit.org/show_bug.cgi?id=170179 */}
         <ul role="list" className="md:grid md:grid-cols-[repeat(var(--count),minmax(0,1fr))]">
           {navItems.map((item) => (
             <li key={item.to}>

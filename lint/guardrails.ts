@@ -1,14 +1,20 @@
-interface Comment {
-  value: string;
-  loc: unknown;
+import { commentsIn, mayStay } from "../.github/actions/no-new-comments/comments.ts";
+
+interface Position {
+  line: number;
+  column: number;
 }
 
 interface RuleContext {
-  sourceCode: { getAllComments(): Comment[] };
-  report(problem: { loc: unknown; messageId: string }): void;
+  filename: string;
+  sourceCode: { text: string };
+  report(problem: { loc: { start: Position; end: Position }; messageId: string }): void;
 }
 
-const DIRECTIVE = /^\s*(oxlint-disable|eslint-disable|@ts-expect-error|@vitest-environment|\/ <reference|Stryker disable next-line \w+: \S)/;
+function positionAt(text: string, offset: number): Position {
+  const before = text.slice(0, offset).split("\n");
+  return { line: before.length, column: before.at(-1)?.length ?? 0 };
+}
 
 const noComments = {
   meta: {
@@ -16,15 +22,17 @@ const noComments = {
     docs: { description: "Code explains itself through names, types and tests, not comments." },
     messages: {
       comment:
-        "No comments. WHY: comments go stale and give an agent a place to justify a shortcut instead of fixing it. FIX: say it in a name (extract a function or constant), a type or a test. A real exception goes on the line as `// oxlint-disable-next-line guardrails/no-comments -- <reason>`.",
+        "No comments. WHY: comments go stale and give an agent a place to justify a shortcut instead of fixing it. FIX: say it in a name (extract a function or constant), a type or a test. Only a comment about something outside this code (a vendor, platform or protocol) may stay, with a link to the docs, issue or RFC that shows it.",
     },
   },
   create(context: RuleContext) {
     return {
       Program() {
-        for (const comment of context.sourceCode.getAllComments()) {
-          if (DIRECTIVE.test(comment.value)) continue;
-          context.report({ loc: comment.loc, messageId: "comment" });
+        const { filename, sourceCode } = context;
+        for (const comment of commentsIn(filename, sourceCode.text)) {
+          if (mayStay(filename, comment)) continue;
+          const [start, end] = [comment.start, comment.end].map((offset) => positionAt(sourceCode.text, offset));
+          if (start && end) context.report({ loc: { start, end }, messageId: "comment" });
         }
       },
     };

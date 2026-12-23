@@ -90,6 +90,9 @@ jobs:
         if: steps.tree.outputs.passed != 'true'
         run: pnpm exec playwright install --with-deps chromium
 
+      - name: No new code comments
+        uses: ./.github/actions/no-new-comments
+
       - name: Check (the same command as locally)
         if: steps.tree.outputs.passed != 'true'
         run: pnpm run check
