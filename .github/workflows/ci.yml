@@ -11,7 +11,7 @@ on:
 
 jobs:
   check:
-    # An edited description changes no code: only the doubletake job runs again.
+    name: ${{ github.event.action == 'edited' && 'check (description edited)' || 'check' }}
     if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     concurrency:
