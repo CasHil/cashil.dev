@@ -25,14 +25,16 @@ function gh(args: string[], input?: string): string {
   return execFileSync('gh', args, { encoding: 'utf8', input, stdio: ['pipe', 'pipe', 'pipe'] });
 }
 
-const api = (path: string): unknown => JSON.parse(gh(['api', path]));
+type Api = (path: string) => unknown;
 
-function targets(): string[] {
+const ghApi: Api = (path) => JSON.parse(gh(['api', path]));
+
+export function targets(api: Api): string[] {
   const repos = repoList.parse(api('user/repos?affiliation=owner&per_page=100'));
   return repos.filter((r) => !r.archived && !r.fork && r.full_name !== HUB).map((r) => r.full_name);
 }
 
-function workflowText(repo: string): string {
+export function workflowText(repo: string, api: Api): string {
   try {
     const files = dirList.parse(api(`repos/${repo}/contents/.github/workflows`)).filter((f) => f.type === 'file' && /\.ya?ml$/.test(f.name));
     return files.map((f) => Buffer.from(fileContent.parse(api(`repos/${repo}/contents/${f.path}`)).content, 'base64').toString('utf8')).join('\n');
@@ -45,7 +47,7 @@ const value = (secret: string): string => process.env[secret] ?? '';
 
 if (import.meta.main) {
   const dryRun = process.argv.includes('--dry-run');
-  const uses = new Map(targets().map((repo) => [repo, usedSecrets(workflowText(repo))]));
+  const uses = new Map(targets(ghApi).map((repo) => [repo, usedSecrets(workflowText(repo, ghApi))]));
   const copies = plan(uses, (secret) => value(secret) !== '');
   for (const { repo, secret } of copies) {
     if (!dryRun) gh(['secret', 'set', secret, '--repo', repo], value(secret));
