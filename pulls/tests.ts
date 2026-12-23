@@ -359,6 +359,26 @@ await test('ready internal PRs merge by themselves; Casper\'s, and internal ones
   assert.deepEqual(calls.filter((c) => c.startsWith('PUT')), ['PUT site/pulls/1/merge']);
 });
 
+const asks = (...logins: string[]): Pull => pr({ mergeable_state: 'blocked', requested_reviewers: logins.map((login) => ({ login })) });
+
+await test('a PR that needs no look but touches an owned file gets the owner review, on the exact commit, before it merges', async () => {
+  const writes = async (change: Pull) => {
+    const { api, calls } = fakeApi([change]);
+    const internal = withFiles(withJobs(api, GREEN), { 7: ['docs/a.md'] });
+    const bodies: unknown[] = [];
+    const seen: Api = (repo, path, init) => {
+      if (path.endsWith('/reviews')) bodies.push(init?.body);
+      return internal(repo, path, init);
+    };
+    await mergeUnreviewed(seen, await feed(seen, clips(held)), clips(held));
+    return { calls: calls.filter((c) => /^(POST|PUT)/.test(c)), bodies };
+  };
+  assert.deepEqual(await writes(asks('CasHil')), { calls: ['POST site/pulls/7/reviews', 'PUT site/pulls/7/merge'], bodies: ['{"commit_id":"abcdef1234","event":"APPROVE"}'] });
+  for (const change of [asks('someone'), asks('CasHil', 'someone'), { ...asks('CasHil'), requested_teams: [{}] }]) assert.deepEqual((await writes(change)).calls, []);
+  assert.equal(verdict(asks('CasHil'), held, false, true), 'waiting');
+  assert.equal(verdict(asks('CasHil'), held, true), 'failing');
+});
+
 async function mergedWith(jobs: Record<string, string>): Promise<number> {
   const internal = withFiles(withJobs(fakeApi([pr()]).api, jobs), { 7: ['docs/a.md'] });
   return (await mergeUnreviewed(internal, await feed(internal, clips(held)), clips(held))).length;

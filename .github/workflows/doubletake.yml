@@ -32,6 +32,9 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment:
+      name: main-only
+      deployment: false
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -41,7 +44,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: CasHil/doubletake
-          ref: 14532e86e5b2a0d6c3a64c8df45d8416515433a0 # v0.1.1
+          ref: f325a01ab85283b14dbbd9cf29a3ebcdb5c80673 # main, 23 December 2026
           path: app
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1

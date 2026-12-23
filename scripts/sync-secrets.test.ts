@@ -71,9 +71,24 @@ describe('GitHub keys', () => {
       'doubletake.yml: REVIEW_GITHUB_TOKEN',
       'lesson-check.yml: AGENT_GITHUB_TOKEN',
       'pull-jobs.yml: REVIEW_GITHUB_TOKEN',
+      'seal-keys.yml: REVIEW_GITHUB_TOKEN',
       'send-back.yml: AGENT_GITHUB_TOKEN',
       'sync-secrets.yml: REVIEW_GITHUB_TOKEN',
     ]);
+  });
+
+  it('uses the key that can approve and merge only in jobs that GitHub limits to main', () => {
+    const open = readdirSync(WORKFLOWS).filter((file) => {
+      const text = readFileSync(`${WORKFLOWS}/${file}`, 'utf8');
+      return usedSecrets(text).includes('REVIEW_GITHUB_TOKEN') && !/environment:\n +name: main-only\n/.test(text);
+    });
+    expect(open).toEqual(['seal-keys.yml']);
+  });
+
+  it('prints the keys only encrypted for the main-only environment, never for a key someone passes in', () => {
+    const text = readFileSync(`${WORKFLOWS}/seal-keys.yml`, 'utf8');
+    expect(text).toContain('PUBLIC_KEY: i32qDtFclJnjey1rEQDoLNzJuEFbXqV3WdeAFKzgg3A=');
+    expect(text).not.toMatch(/inputs/);
   });
 
   it('never copies a GitHub key to another repo', () => {

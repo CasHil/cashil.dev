@@ -23,6 +23,8 @@ const pull = z.object({
   body: z.string().nullish(),
   draft: z.boolean().optional(),
   mergeable_state: z.string().optional(),
+  requested_reviewers: z.array(z.object({ login: z.string() })).optional(),
+  requested_teams: z.array(z.unknown()).optional(),
   head: z.object({ sha: z.string(), ref: z.string(), repo: z.object({ full_name: z.string() }).nullish() }),
   base: z.object({ ref: z.string(), sha: z.string().optional(), repo: z.object({ default_branch: z.string() }).nullish() }).optional(),
 });
@@ -129,7 +131,12 @@ export function verdict(pr: Pull, proof: Proof | null, failed = false, running =
   if (failingNow(pr, failed)) return 'failing';
   if (!proof) return 'waiting';
   if (!holds(proof)) return 'failing';
-  return byMergeState(pr.mergeable_state, running);
+  return byMergeState(waitsForOwner(pr) && !running ? 'clean' : pr.mergeable_state, running);
+}
+
+function waitsForOwner(pr: Pull): boolean {
+  const [reviewer, ...others] = [...(pr.requested_reviewers ?? []), ...(pr.requested_teams ?? []).map(() => ({ login: null }))];
+  return pr.mergeable_state === 'blocked' && reviewer?.login === OWNER && others.length === 0;
 }
 
 const WAITING = new Set(['blocked', 'unknown']);
@@ -302,6 +309,8 @@ export async function merge(api: Api, target: Target & { sha: string }, fetcher:
   if (refused) return refused;
   const onto = stackedOn(pr);
   if (onto) return { ok: false, message: `#${number} sits on ${onto}, not main. Merge the PR below it first.` };
+  const review = waitsForOwner(pr) ? await api(repo, `/pulls/${number}/reviews`, { method: 'POST', body: JSON.stringify({ commit_id: sha, event: 'APPROVE' }) }) : null;
+  if (review?.ok === false) return refusal(repo, review);
   const merged = await api(repo, `/pulls/${number}/merge`, { method: 'PUT', body: JSON.stringify({ sha, merge_method: 'merge' }) });
   if (!merged.ok) return refusal(repo, merged);
   await liftAbove(api, repo, pr);

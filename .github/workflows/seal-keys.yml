@@ -1,0 +1,29 @@
+name: Seal keys
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  seal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: npm install --no-save --no-package-lock --ignore-scripts libsodium-wrappers@0.7.15
+      - name: Print each key encrypted for the main-only environment
+        env:
+          PUBLIC_KEY: i32qDtFclJnjey1rEQDoLNzJuEFbXqV3WdeAFKzgg3A=
+          REVIEW_GITHUB_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
+          CLOUDFLARE_REVIEW_TOKEN: ${{ secrets.CLOUDFLARE_REVIEW_TOKEN }}
+        run: |
+          node --input-type=commonjs -e '
+            const sodium = require("libsodium-wrappers");
+            sodium.ready.then(() => {
+              const key = sodium.from_base64(process.env.PUBLIC_KEY, sodium.base64_variants.ORIGINAL);
+              for (const name of ["REVIEW_GITHUB_TOKEN", "CLOUDFLARE_REVIEW_TOKEN"]) {
+                console.log(name, sodium.to_base64(sodium.crypto_box_seal(process.env[name], key), sodium.base64_variants.ORIGINAL));
+              }
+            });
+          '

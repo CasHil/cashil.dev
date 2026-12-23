@@ -18,6 +18,9 @@ concurrency:
 jobs:
   pulls:
     runs-on: ubuntu-latest
+    environment:
+      name: main-only
+      deployment: false
     timeout-minutes: 5
     permissions:
       contents: read
