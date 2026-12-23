@@ -60,6 +60,10 @@ describe('reading GitHub', () => {
   });
 });
 
+it('names who may log in to the review app in the workflow, where a change needs the owner of the checks', () => {
+  expect(readFileSync(`${WORKFLOWS}/doubletake.yml`, 'utf8')).toMatch(/^ +REVIEWER_EMAILS: hello@cashil\.dev$/m);
+});
+
 describe('GitHub keys', () => {
   it('gives each workflow only the key of its own kind of work', () => {
     const keys = readdirSync(WORKFLOWS).flatMap((file) =>
