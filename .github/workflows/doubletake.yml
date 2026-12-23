@@ -62,7 +62,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_REVIEW_TOKEN }}
           DOUBLETAKE_GITHUB_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
-          REVIEWER_EMAILS: ${{ secrets.REVIEWER_EMAILS || 'hello@cashil.dev' }}
+          REVIEWER_EMAILS: hello@cashil.dev
         run: node review/deploy.ts --settings ../doubletake/settings.json
       - name: Merge what waited and notify
         working-directory: app
