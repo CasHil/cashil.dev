@@ -5,12 +5,15 @@ What happens to open PRs without Casper, in every CasHil repo the GitHub token c
 minutes. He reviews the rest in [doubletake.cashil.dev](https://doubletake.cashil.dev).
 
 - **No review needed** (`lib/audience.ts`): a ready PR that changes nothing visitors get
-  merges by itself. That is any PR in cashil.dev or home that touches only internal files,
-  plus cashil.dev site code whose proof changed no page and whose criteria say `None`. A PR
-  waits for Casper when it touches a door (the checks, or `lib/audience.ts` itself), the
-  built site's files, a project under home's `tooling/projects/`, or lives in any other
-  repo. Lowering `lint/baseline.json` is fine; raising it is not. A stacked PR waits until
-  the one below it is merged.
+  merges by itself, once the main checks ran on its last commit and passed. That is any PR
+  in cashil.dev or home that touches only internal files, plus cashil.dev site code whose
+  proof changed no page and whose criteria say `None`. A PR waits for Casper when it
+  touches a door (the checks and their config, or code that runs with a key: this folder's
+  code, `agents/`), removes tests, comes from a fork, changes the built site's files or a
+  project under home's `tooling/projects/`, or lives in any other repo. cashil.dev's doors
+  are in `scripts/doors.ts`, home's in its own `tooling/scripts/doors.json`. In
+  `package.json` only newer version numbers are fine. Lowering `lint/baseline.json` is
+  fine; raising it is not. A stacked PR waits until the one below it is merged.
 - **Failing PRs fix themselves** (`lib/autofix.ts`): each new failing commit gets one rerun.
   If it still fails 30 minutes later, the failing log lines go to
   `.github/workflows/send-back.yml`, twice per PR at most. A private repo's PR goes to that

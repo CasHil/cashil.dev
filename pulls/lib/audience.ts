@@ -1,24 +1,27 @@
-import { BASELINE, isDoor } from '../../scripts/doors.ts';
+import { BASELINE, isDoor, MANIFEST } from '../../scripts/doors.ts';
 
 export type Audience = 'casper' | 'auto';
 
 interface Repo {
-  door: (file: string, tightened: boolean) => boolean;
+  door: (file: string, change: Change) => boolean;
   outward: RegExp[];
   quiet: RegExp[];
 }
 
-const HOME_DOORS = [/^\.github\//, /^\.claude\//, /^\.pre-commit-config\.yaml$/, /^\.gitleaks\.toml$/, /^AGENTS\.md$/, /^CLAUDE\.md$/, /^tooling\/scripts\//, /^tooling\/skills\/sources\.json$/];
+const literal = (text: string): string => text.replace(/[.+?^${}()|[\]\\]/g, String.raw`\$&`);
+const matchesGlob = (file: string, glob: string): boolean => new RegExp(`^${glob.split('*').map(literal).join('.*')}$`, 'is').test(file);
+const among = (globs: string[], file: string): boolean => globs.some((glob) => matchesGlob(file, glob));
 
 const COMPARED_SRC = /^src\/(?!components\/layout\/|index\.css$)/;
+const BUILDS_THE_SITE = /^scripts\/(build-cv|generate-cv-tex|load-translations|prerender|site-data)\.ts$/;
 const REPOS: Record<string, Repo> = {
   'CasHil/cashil.dev': {
-    door: (file, tightened) => isDoor(file) && !(tightened && file === BASELINE),
-    outward: [/^src\/(?!setupTests\.ts$)(?!.*\.test\.tsx?$)/, /^public\//, /^functions\//, /^index\.html$/, /^wrangler\.json$/, /^(vite|tailwind|postcss)\.config\.ts$/, /^package\.json$/, /^pnpm-lock\.yaml$/],
-    quiet: [COMPARED_SRC, /^package\.json$/, /^pnpm-lock\.yaml$/],
+    door: (file, { tightened, bumped }) => isDoor(file) && !(tightened && file === BASELINE) && !(bumped && file === MANIFEST),
+    outward: [/^src\/(?!.*\.test\.tsx?$)/, BUILDS_THE_SITE, /^public\//, /^functions\//, /^index\.html$/, /^wrangler\.json$/, /^(vite|tailwind|postcss)\.config\.ts$/, /^package\.json$/, /^pnpm-lock\.yaml$/],
+    quiet: [COMPARED_SRC, BUILDS_THE_SITE, /^package\.json$/, /^pnpm-lock\.yaml$/],
   },
   'CasHil/home': {
-    door: (file) => HOME_DOORS.some((re) => re.test(file)),
+    door: (file, { doors }) => !doors || (among(doors.doors, file) && !among(doors.except, file)),
     outward: [/^tooling\/projects\/(?!xir-lineage\/)(?!.*\/(AGENTS|README|DESIGN)\.md$)/],
     quiet: [],
   },
@@ -26,11 +29,19 @@ const REPOS: Record<string, Repo> = {
 
 export const MAX_FILES = 100;
 
+export interface Doors {
+  doors: string[];
+  except: string[];
+}
+
 export interface Change {
   repo: string;
   files: string[] | null;
   unseen: boolean;
   tightened?: boolean;
+  bumped?: boolean;
+  weakensTest?: boolean;
+  doors?: Doors | null;
 }
 
 export type Counts = Record<string, number>;
@@ -41,10 +52,11 @@ export function onlyLowered(before: Counts, after: Counts): boolean {
 
 const matches = (patterns: RegExp[], file: string): boolean => patterns.some((re) => re.test(file));
 
-export function audience({ repo, files, unseen, tightened = false }: Change): Audience {
+export function audience(change: Change): Audience {
+  const { repo, files, unseen } = change;
   const rules = REPOS[repo];
-  if (!rules || !files || files.length === 0 || files.length >= MAX_FILES) return 'casper';
-  if (files.some((file) => rules.door(file, tightened))) return 'casper';
+  if (!rules || !files || files.length === 0 || files.length >= MAX_FILES || change.weakensTest) return 'casper';
+  if (files.some((file) => rules.door(file, change))) return 'casper';
   const outward = files.filter((file) => matches(rules.outward, file));
   if (outward.length === 0) return 'auto';
   return unseen && outward.every((file) => matches(rules.quiet, file)) ? 'auto' : 'casper';

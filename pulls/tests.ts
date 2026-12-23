@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { z } from 'zod';
 import { autofix, GRACE_MS, logTail, MAX_FIXES, nextStep } from './lib/autofix.ts';
 import { audience, onlyLowered } from './lib/audience.ts';
+import { onlyVersionsMoved } from '../scripts/doors.ts';
 import { cleanBranches, CLOSED_FOR, finished, type Pulls } from './lib/branches.ts';
 import type { Card, State } from './lib/card.ts';
 import { card, cardFor, checksFailed, feed, longSummary, merge, mergeUnreviewed, refusal, verdict, type Answer, type Api } from './lib/feed.ts';
@@ -187,7 +188,8 @@ await test('merge merges the seen commit and deletes the branch', async () => {
 const doors = (...files: string[]): string => execFileSync('node', ['scripts/doors.ts', ...files], { encoding: 'utf8' }).trim();
 
 await test('send back: a fix that touches checks, workflows or the baseline is not pushed', () => {
-  assert.equal(doors('src/App.tsx', 'pulls/run.ts'), '');
+  assert.equal(doors('src/App.tsx', 'pulls/tests.ts'), '');
+  assert.equal(doors('--any-repo', 'package.json', 'Cargo.toml'), '');
   assert.equal(doors('src/App.tsx', '.github/workflows/ci.yml', 'lint/baseline.json', 'doubletake/setup.ts'), '.github/workflows/ci.yml\nlint/baseline.json\ndoubletake/setup.ts');
   assert.equal(doors('--any-repo', 'src/a.ts', 'tooling/hooks/pre.py', 'tooling/scripts/merge_gate.py', 'informatica/baseline.json', '.pre-commit-config.yaml'), 'tooling/hooks/pre.py\ntooling/scripts/merge_gate.py\ninformatica/baseline.json\n.pre-commit-config.yaml');
 });
@@ -265,11 +267,12 @@ await test('a summary over 50 words fails the card and says why, so a PR stays s
 });
 
 const site = (files: string[], unseen = false) => audience({ repo: 'CasHil/cashil.dev', files, unseen });
-const home = (files: string[]) => audience({ repo: 'CasHil/home', files, unseen: false });
+const HOME_LIST = { doors: ['.github/*', '.claude/*', '.pre-commit-config.yaml', '.gitleaks.toml', 'AGENTS.md', 'CLAUDE.md', 'tooling/scripts/*', 'tooling/global-rules/*', 'tooling/skills/sources.json'], except: ['tooling/global-rules/*.test.ts'] };
+const home = (files: string[]) => audience({ repo: 'CasHil/home', files, unseen: false, doors: HOME_LIST });
 
-await test('internal PRs need no review: this folder, tooling, tests and notes', () => {
-  assert.equal(site(['pulls/run.ts', 'pulls/tests.ts']), 'auto');
-  assert.equal(site(['scripts/build-cv.ts', 'src/App.test.tsx', 'README.md']), 'auto');
+await test('internal PRs need no review: tests, tooling that decides nothing, and notes', () => {
+  assert.equal(site(['pulls/README.md', 'pulls/tests.ts']), 'auto');
+  assert.equal(site(['scripts/stats.ts', 'src/App.test.tsx', 'README.md']), 'auto');
   assert.equal(home(['money/banks.md', 'INDEX.md']), 'auto');
   assert.equal(home(['tooling/projects/life-map/README.md', 'tooling/projects/xir-lineage/run.py']), 'auto');
 });
@@ -287,10 +290,17 @@ await test('a change to what visitors get, or to the checks, always waits for Ca
   assert.equal(home(['tooling/scripts/check_kb.py']), 'casper');
   assert.equal(home(['tooling/skills/tdd/SKILL.md', 'tooling/skills/sources.json']), 'casper');
   assert.equal(home(['AGENTS.md']), 'casper');
+  for (const file of ['pulls/run.ts', 'pulls/lib/feed.ts', 'agents/run.ts', 'agents/credit-run.md', 'scripts/check-runs.ts', 'vitest.config.ts', 'pnpm-workspace.yaml', '.npmrc', 'src/.oxlintrc.json', 'src/setupTests.ts']) assert.equal(site([file], true), 'casper', file);
+  for (const file of ['tooling/global-rules/rules.md', 'tooling/Global-Rules/install.py']) assert.equal(home([file]), 'casper', file);
+  assert.equal(home(['tooling/global-rules/install.test.ts']), 'auto');
+  assert.equal(audience({ repo: 'CasHil/home', files: ['me/voice.md'], unseen: false }), 'casper');
+  assert.equal(site(['scripts/prerender.ts']), 'casper');
 });
 
 await test('site code whose proof shows no changed view and no criteria merges without review, like a type migration', () => {
-  assert.equal(site(['src/i18n/career.ts', 'package.json', 'pnpm-lock.yaml'], true), 'auto');
+  const files = ['src/i18n/career.ts', 'package.json', 'pnpm-lock.yaml'];
+  assert.equal(audience({ repo: 'CasHil/cashil.dev', files, unseen: true, bumped: true }), 'auto');
+  assert.equal(site(files, true), 'casper');
   assert.equal(site(['src/i18n/career.ts'], false), 'casper');
 });
 
@@ -311,9 +321,9 @@ function withFiles(api: Api, byNumber: Record<number, string[]>): Api {
 
 await test('the card says who it is for, counting both names of a renamed file', async () => {
   const { api } = fakeApi([pr()]);
-  const internal = await cardFor(withFiles(api, { 7: ['pulls/run.ts'] }), { repo: 'CasHil/cashil.dev', number: 7 }, clips(held));
+  const internal = await cardFor(withFiles(api, { 7: ['pulls/tests.ts'] }), { repo: 'CasHil/cashil.dev', number: 7 }, clips(held));
   assert.equal(internal?.audience, 'auto');
-  const renamed: Api = async (repo, path, init) => (path.includes('/files') ? answer([{ filename: 'pulls/old.ts', previous_filename: 'src/old.ts' }]) : api(repo, path, init));
+  const renamed: Api = async (repo, path, init) => (path.includes('/files') ? answer([{ filename: 'docs/old.ts', previous_filename: 'src/old.ts' }]) : api(repo, path, init));
   assert.equal((await cardFor(renamed, { repo: 'CasHil/cashil.dev', number: 7 }, clips(held)))?.audience, 'casper');
   assert.equal((await cardFor(api, { repo: 'CasHil/cashil.dev', number: 7 }, clips(held)))?.audience, 'casper');
 });
@@ -331,13 +341,75 @@ await test('site code counts as unseen only when Doubletake found every page the
   assert.equal(await audienceOf(held, [looks('same')]), 'casper');
 });
 
+function withJobs(api: Api, jobs: Record<string, string>): Api {
+  return async (repo, path, init) => {
+    if (path.startsWith('/actions/runs?')) return answer({ workflow_runs: Object.keys(jobs).length ? [ciRun(1, 'success')] : [] });
+    if (path.startsWith('/actions/runs/1/jobs')) return answer({ jobs: Object.entries(jobs).map(([name, conclusion]) => ({ name, conclusion })) });
+    return api(repo, path, init);
+  };
+}
+const GREEN = { check: 'success', doubletake: 'success' };
+
 await test('ready internal PRs merge by themselves; Casper\'s, and internal ones not ready yet, stay', async () => {
   const { api, calls } = fakeApi([pr({ number: 1 }), pr({ number: 2 }), pr({ number: 3, mergeable_state: 'blocked' })]);
-  const files = withFiles(api, { 1: ['pulls/run.ts'], 2: ['src/App.tsx'], 3: ['pulls/lib/feed.ts'] });
+  const files = withFiles(withJobs(api, GREEN), { 1: ['pulls/tests.ts'], 2: ['src/App.tsx'], 3: ['docs/a.md'] });
   const cards = await feed(files, clips(held));
   assert.deepEqual(cards.map((c) => `${c.number} ${c.state} ${c.audience}`), ['1 ready auto', '2 ready casper', '3 waiting auto']);
   assert.deepEqual(await mergeUnreviewed(files, cards, clips(held)), [{ ok: true, message: 'Merged #1.' }]);
   assert.deepEqual(calls.filter((c) => c.startsWith('PUT')), ['PUT site/pulls/1/merge']);
+});
+
+async function mergedWith(jobs: Record<string, string>): Promise<number> {
+  const internal = withFiles(withJobs(fakeApi([pr()]).api, jobs), { 7: ['docs/a.md'] });
+  return (await mergeUnreviewed(internal, await feed(internal, clips(held)), clips(held))).length;
+}
+
+await test('nothing merges by itself unless its main checks ran on this commit and passed', async () => {
+  assert.equal(await mergedWith(GREEN), 1);
+  assert.equal(await mergedWith({}), 0);
+  assert.equal(await mergedWith({ check: 'success' }), 0);
+  assert.equal(await mergedWith({ ...GREEN, check: 'skipped' }), 0);
+});
+
+const encoded = (data: unknown) => answer({ content: Buffer.from(JSON.stringify(data)).toString('base64') });
+
+await test('home\'s doors come from home\'s own list, and without that list every home PR waits', async () => {
+  const change = pr({ number: 9, head: { sha: 'h', ref: 'kb/x', repo: { full_name: 'CasHil/home' } } });
+  const audienceWith = async (file: string, list: unknown): Promise<string | undefined> => {
+    const { api } = fakeApi([], [change]);
+    const listed: Api = async (repo, path, init) => (path.startsWith('/contents/tooling/scripts/doors.json') ? encoded(list) : withFiles(api, { 9: [file] })(repo, path, init));
+    return (await cardFor(listed, { repo: 'CasHil/home', number: 9 }, clips(null)))?.audience;
+  };
+  assert.equal(await audienceWith('me/voice.md', HOME_LIST), 'auto');
+  assert.equal(await audienceWith('tooling/global-rules/rules.md', HOME_LIST), 'casper');
+  assert.equal(await audienceWith('me/voice.md', { doors: [], except: [] }), 'casper');
+  assert.equal(await audienceWith('me/voice.md', 'x'), 'casper');
+});
+
+async function audienceOfFile(change: Pull, file: object): Promise<string | undefined> {
+  const { api } = fakeApi([change]);
+  const listed: Api = async (repo, path, init) => (path.includes('/files') ? answer([file]) : api(repo, path, init));
+  return (await cardFor(listed, { repo: 'CasHil/cashil.dev', number: 7 }, clips(held)))?.audience;
+}
+
+await test('a PR from a fork, or one that removes tests, waits for Casper', async () => {
+  const note = { filename: 'docs/a.md', status: 'modified' };
+  assert.equal(await audienceOfFile(pr(), note), 'auto');
+  assert.equal(await audienceOfFile(pr({ head: { sha: 'abcdef1234', ref: 'x', repo: { full_name: 'someone/cashil.dev' } } }), note), 'casper');
+  assert.equal(await audienceOfFile(pr(), { filename: 'src/a.test.ts', status: 'removed' }), 'casper');
+  assert.equal(await audienceOfFile(pr(), { filename: 'docs/a.md', previous_filename: 'src/a.test.ts', status: 'renamed' }), 'casper');
+  assert.equal(await audienceOfFile(pr(), { filename: 'src/a.test.ts', status: 'modified', additions: 1, deletions: 9 }), 'casper');
+  assert.equal(await audienceOfFile(pr(), { filename: 'src/a.test.ts', status: 'modified', additions: 9, deletions: 1 }), 'auto');
+});
+
+await test('package.json is no door when only version numbers moved', () => {
+  const before = { scripts: { check: 'x' }, dependencies: { react: '^18.2.0' }, devDependencies: { zod: '4.6.7' } };
+  assert.equal(onlyVersionsMoved(before, { ...before, devDependencies: { zod: '4.10.0' } }), true);
+  assert.equal(onlyVersionsMoved(before, { ...before, devDependencies: { zod: '4.5.9' } }), false);
+  assert.equal(onlyVersionsMoved(before, { ...before, scripts: { check: 'y' } }), false);
+  assert.equal(onlyVersionsMoved(before, { ...before, dependencies: { react: '^18.2.0', other: '1.0.0' } }), false);
+  assert.equal(onlyVersionsMoved(before, { ...before, devDependencies: { zod: 'npm:other@4.6.8' } }), false);
+  assert.equal(onlyVersionsMoved(null, null), false);
 });
 
 await test('the pull jobs check out only pulls/ and scripts/doors.ts, so doors.ts may import nothing', () => {
@@ -357,7 +429,7 @@ await test('a PR that only lowers the lint baseline may skip review; one that ra
   assert.equal(onlyLowered({ a: 2, b: 1 }, { a: 1 }), true);
   assert.equal(onlyLowered({ a: 1 }, { a: 2 }), false);
   assert.equal(onlyLowered({ a: 1 }, { a: 1, b: 1 }), false);
-  const files = ['pulls/lib/feed.ts', 'lint/baseline.json'];
+  const files = ['pulls/tests.ts', 'lint/baseline.json'];
   assert.equal(audience({ repo: 'CasHil/cashil.dev', files, unseen: false, tightened: true }), 'auto');
   assert.equal(audience({ repo: 'CasHil/cashil.dev', files, unseen: false }), 'casper');
   assert.equal(audience({ repo: 'CasHil/cashil.dev', files: [...files, '.oxlintrc.json'], unseen: false, tightened: true }), 'casper');
@@ -373,7 +445,7 @@ await test('a PR that only lowers the lint baseline may skip review; one that ra
 
 await test('a file counts by where it is, not by its name: a config or note with a known name in another folder merges by itself', () => {
   for (const file of ['docs/index.html', 'docs/wrangler.json', 'docs/src/x.ts', 'docs/public/x.png', 'docs/package.json', 'docs/pnpm-lock.yaml', 'docs/vite.config.ts']) assert.equal(site([file]), 'auto', file);
-  for (const file of ['src/setupTests.ts', 'src/a.test.ts', 'src/a.test.tsx']) assert.equal(site([file]), 'auto', file);
+  for (const file of ['src/a.test.ts', 'src/a.test.tsx']) assert.equal(site([file]), 'auto', file);
   for (const file of ['src/setupTests.tsx', 'src/a.test.tsx.snap', 'vite.config.ts', 'wrangler.json']) assert.equal(site([file]), 'casper', file);
   for (const file of ['money/AGENTS.md', 'work/CLAUDE.md', 'docs/.github/x', 'docs/tooling/scripts/x.py', 'docs/tooling/projects/x']) assert.equal(home([file]), 'auto', file);
   for (const file of ['.github/x', '.claude/x', '.pre-commit-config.yaml', '.gitleaks.toml', 'CLAUDE.md']) assert.equal(home([file]), 'casper', file);
