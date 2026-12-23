@@ -48,7 +48,8 @@ on:
       routes:
         description: >-
           JSON list of the paths to compare, like '["/", "/#/about", "/posts/*"]'. Each is
-          compared on a desktop, in dark mode and on a phone. A path that ends in * stands
+          compared on a desktop, in dark mode and on a phone, after the pages this PR changes:
+          those are found by comparing both builds. A path that ends in * stands
           for every page of the PR's sitemap.xml that starts with it, on a desktop and on a
           phone. Doubletake compares 20 pages at most: what doesn't fit is named in the log.
         type: string
@@ -176,6 +177,19 @@ jobs:
           mkdir -p "$DIST/_proof"
           echo "$SHA" > "$DIST/_proof/sha.txt"
 
+      # Every page whose HTML differs is compared, not only the routes the site repo names.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: CasHil/cashil.dev
+          path: tools
+          sparse-checkout: scripts/changed-pages.ts
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Which pages changed
+        env:
+          BUILT: ${{ steps.before.outputs.built }}
+        run: node tools/scripts/changed-pages.ts "$([ "$BUILT" = true ] && echo "$BASE/$DIST")" "$SITE/$DIST" | tee "$SITE/$DIST/_proof/changed.json"
+
       - name: Where previews go
         id: project
         uses: CasHil/cashil.dev/.github/actions/preview-project@28f4188e24bdc2638f3780544c30c25edcc73552 # main
@@ -251,8 +265,12 @@ jobs:
             exit
           fi
           before=$LIVE
-          if [ "$BUILT" = true ]; then reaches "before-$NUMBER" 24; fi
-          if serves "before-$NUMBER"; then before="https://before-$NUMBER.$host"; fi
+          if [ "$BUILT" = true ]; then
+            reaches "before-$NUMBER" 24
+            before="https://before-$NUMBER.$host"
+          elif serves "before-$NUMBER"; then
+            before="https://before-$NUMBER.$host"
+          fi
           after=https://pr-$NUMBER.$host
           sitemap=
           if [[ "$ROUTES" == *'*"'* ]]; then sitemap=$(curl -fsS "$after/sitemap.xml"); fi
@@ -261,6 +279,8 @@ jobs:
             | .[]
             | if endswith("*") then .[:-1] as $start | $all[] | select(startswith($start) and . != $start) | ., "\(.) (phone)"
               else ., "\(.) (dark)", "\(.) (phone)" end' <<< "$ROUTES")
+          changed=$(curl -fsS "$after/_proof/changed.json" | jq -r '.[] | ., "\(.) (phone)"')
+          pages=$(printf '%s\n' "$changed" "$pages" | awk 'NF && !seen[$0]++')
           left=$(tail -n +21 <<< "$pages")
           if [ -n "$left" ]; then echo "::warning::Not compared, because 20 pages is the most:" $left; fi
           {
@@ -276,7 +296,7 @@ jobs:
         with:
           node-version: 26
       # The same commit as in ci.yml and doubletake.yml: they move together.
-      - uses: CasHil/doubletake/action@f325a01ab85283b14dbbd9cf29a3ebcdb5c80673 # main, 23 December 2026
+      - uses: CasHil/doubletake/action@e7c3f90579928da622b34b177b91011ad18adeab # main, 23 December 2026
         if: steps.at.outputs.ready == 'true'
         with:
           base-url: ${{ steps.at.outputs.before }}

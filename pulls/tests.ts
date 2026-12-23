@@ -2,14 +2,22 @@ import { test } from 'node:test';
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { z } from 'zod';
 import { autofix, GRACE_MS, logTail, MAX_FIXES, nextStep } from './lib/autofix.ts';
-import { onlyAddsTests, TEST_RULES, type FileChange } from './lib/added-tests.ts';
-import { audience, onlyLowered } from './lib/audience.ts';
+import { audience, onlyLowered, type Change } from './lib/audience.ts';
+import { clockIn, evening, requestBody } from './lib/evening.ts';
+import { reverter } from './lib/git.ts';
+import { describe, readAnswer, tell } from './lib/judge.ts';
+import { changedLive, livePages, visibleText } from './lib/live.ts';
+import { ownedIn } from './lib/owners.ts';
+import { lookAfter, watchedMerges, type Watched, type Watching } from './lib/undo.ts';
+import { mergeUnreviewed, remember, sorted, type Jobs } from './lib/unreviewed.ts';
 import { onlyVersionsMoved } from '../scripts/doors.ts';
 import { cleanBranches, CLOSED_FOR, finished, type Pulls } from './lib/branches.ts';
-import type { Card, State } from './lib/card.ts';
-import { card, cardFor, checksFailed, feed, longSummary, merge, mergeUnreviewed, refusal, verdict, type Answer, type Api } from './lib/feed.ts';
+import { digest, type Card, type State } from './lib/card.ts';
+import { card, cardFor, checksFailed, feed, longSummary, merge, refusal, verdict, type Answer, type Api } from './lib/feed.ts';
 import { kvStore, type Fetcher, type Store } from './lib/kv.ts';
 import { numbersOf, readNumbers, readyAt, revertsIn, track, type Merged } from './lib/metrics.ts';
 import { duration, rowsOf, type Numbers, type Week } from './lib/numbers.ts';
@@ -22,7 +30,9 @@ interface Found {
   repository_url: string;
 }
 
+const SITE_REPO = 'CasHil/cashil.dev';
 const body = '## Summary\n\n<!-- hint -->\nThe copy button says Copied.\n\nMore detail.\n\n## Criteria\n\n1. x';
+const judged = (repo: string, number: number, sha: string): Record<string, string> => ({ [`judged:${repo}#${number}@${sha}:${digest(body)}`]: 'true' });
 const pr = (extra: Partial<Pull> = {}): Pull => ({
   number: 7,
   body,
@@ -32,13 +42,14 @@ const pr = (extra: Partial<Pull> = {}): Pull => ({
   base: { ref: 'main' },
   ...extra,
 });
+const GREEN = { check: 'success', doubletake: 'success' };
 const held: Proof = { problems: [], none: null, criteria: [{ n: 1, title: 'Copied', ok: true, error: null }], allSame: false };
 
 await test('verdict: ready only when clean and every criterion holds', () => {
   assert.equal(verdict(pr(), held), 'ready');
   assert.equal(verdict(pr(), null), 'waiting');
   assert.equal(verdict(pr({ draft: true }), held), 'draft');
-  assert.equal(verdict(pr({ mergeable_state: 'blocked' }), held), 'waiting');
+  assert.equal(verdict(pr({ mergeable_state: 'blocked' }), held), 'ready');
   assert.equal(verdict(pr({ mergeable_state: 'unknown' }), held), 'waiting');
   assert.equal(verdict(pr({ mergeable_state: 'unstable' }), held), 'failing');
   assert.equal(verdict(pr({ mergeable_state: 'unstable' }), held, false, true), 'waiting');
@@ -47,7 +58,21 @@ await test('verdict: ready only when clean and every criterion holds', () => {
   assert.equal(verdict(pr({ mergeable_state: 'blocked' }), null, true), 'failing');
 });
 
+const SITE_OWNERS = fs.readFileSync('.github/CODEOWNERS', 'utf8');
+const HOME_OWNERS = '/.github/ @CasHil\n/.claude/ @CasHil\nAGENTS.md @CasHil\nCLAUDE.md @CasHil\n/tooling/ @CasHil\n/tooling/evals/\n/tooling/projects/\n/tooling/global-rules/*.test.ts\n';
+const BLOG_OWNERS = '/.github/ @CasHil\n/lint/ @CasHil\n/AGENTS.md @CasHil\n/package.json @CasHil\n';
+const ownersOf = (repo: string): string => ({ 'CasHil/cashil.dev': SITE_OWNERS, 'CasHil/home': HOME_OWNERS })[repo] ?? BLOG_OWNERS;
+const text64 = (text: string): { content: string } => ({ content: Buffer.from(text).toString('base64') });
+
 const answer = (data: unknown): Answer => ({ ok: true, status: 200, data, needs: null });
+
+const mergedAs = (path: string): Answer => answer({ sha: `m${path.split('/').at(-2) ?? ''}` });
+
+function usualAnswer(repo: string, path: string): Answer | null {
+  if (path === '/contents/.github/CODEOWNERS') return answer(text64(ownersOf(repo)));
+  if (repo === 'CasHil/olaf-rs') return answer(pr({ number: 4, head: { sha: 'o', ref: 'fix', repo: { full_name: repo } } }));
+  return path.includes('/files?') ? answer([]) : null;
+}
 
 function onBaseOf(path: string, all: Pull[]): Pull[] {
   const base = /[?&]base=([^&]+)/.exec(path)?.[1];
@@ -55,24 +80,24 @@ function onBaseOf(path: string, all: Pull[]): Pull[] {
 }
 
 function fakeApi(prs: Pull[], homePrs: Pull[] = [], others: Found[] = []): { api: Api; calls: string[] } {
+  const items = [
+    ...prs.map(({ number }) => ({ number, repository_url: 'https://api.github.com/repos/CasHil/cashil.dev' })),
+    ...homePrs.map(({ number }) => ({ number, repository_url: 'https://api.github.com/repos/CasHil/home' })),
+    ...others,
+  ];
   const calls: string[] = [];
   const api: Api = async (repo, path, init = {}) => {
     if (repo === '') {
       calls.push(`GET search`);
-      const items = [
-        ...prs.map(({ number }) => ({ number, repository_url: 'https://api.github.com/repos/CasHil/cashil.dev' })),
-        ...homePrs.map(({ number }) => ({ number, repository_url: 'https://api.github.com/repos/CasHil/home' })),
-        ...others,
-      ];
       return answer({ items });
     }
-    if (repo === 'CasHil/olaf-rs') return answer(pr({ number: 4, head: { sha: 'o', ref: 'fix', repo: { full_name: repo } } }));
+    const usual = usualAnswer(repo, path);
+    if (usual) return usual;
     calls.push(`${init.method ?? 'GET'} ${repo === 'CasHil/home' ? 'home' : 'site'}${path}`);
-    if (repo === 'CasHil/home') return answer(path.startsWith('/pulls?') ? onBaseOf(path, homePrs) : homePrs[0]);
-    if (path.startsWith('/pulls?')) return answer(onBaseOf(path, prs).map(({ number }) => ({ number })));
-    const n = /^\/pulls\/(\d+)$/.exec(path);
-    if (n) return answer(prs.find((p) => p.number === Number(n[1])));
-    return answer({});
+    if (path.endsWith('/merge')) return mergedAs(path);
+    const open = repo === 'CasHil/home' ? homePrs : prs;
+    if (path.startsWith('/pulls?')) return answer(onBaseOf(path, open).map(({ number }) => ({ number })));
+    return answer(open.find((p) => path === `/pulls/${p.number}`) ?? {});
   };
   return { api, calls };
 }
@@ -88,7 +113,7 @@ const clips = (results: Proof | null, sha?: string, pages?: object[]): Fetcher =
 };
 await test('feed covers both main repos, drops drafts and puts ready PRs first', async () => {
   const home = pr({ number: 9, head: { sha: 'h', ref: 'kb/x', repo: { full_name: 'CasHil/home' } } });
-  const { api } = fakeApi([pr({ number: 1, mergeable_state: 'blocked' }), pr({ number: 2 }), pr({ number: 3, draft: true })], [home]);
+  const { api } = fakeApi([pr({ number: 1, mergeable_state: 'unknown' }), pr({ number: 2 }), pr({ number: 3, draft: true })], [home]);
   const cards = await feed(api, clips(held));
   assert.deepEqual(cards.map((c) => `${c.repo} ${c.number}`), ['CasHil/cashil.dev 2', 'CasHil/home 9', 'CasHil/cashil.dev 1']);
 });
@@ -105,7 +130,7 @@ await test('a failed workflow run marks the card failing, not waiting', async ()
   assert.equal(await checksFailed([runOf(1, 'ci', null, 'in_progress'), runOf(2, 'notify', 'success')], noJobs), false);
   assert.equal(await checksFailed([runOf(1, 'ci', 'skipped'), runOf(2, 'notify', 'neutral')], noJobs), false);
   assert.equal(await checksFailed(undefined, noJobs), false);
-  const { api, calls } = fakeApi([pr({ mergeable_state: 'blocked' })]);
+  const { api, calls } = fakeApi([pr({ mergeable_state: 'unknown' })]);
   const failing: Api = async (repo, path, init) => (path.startsWith('/actions/runs?') ? answer({ workflow_runs: [{ status: 'completed', conclusion: 'failure' }] }) : api(repo, path, init));
   assert.equal((await feed(failing, clips(null)))[0]?.state, 'failing');
   assert.equal((await feed(api, clips(null)))[0]?.state, 'waiting');
@@ -174,7 +199,7 @@ await test('only Casper\'s repos can be merged', async () => {
 await test('merge refuses a PR that changed or is not ready', async () => {
   const site = { repo: 'CasHil/cashil.dev', number: 7, sha: 'abcdef1234' };
   assert.deepEqual(await merge(fakeApi([pr()]).api, { ...site, sha: 'other' }, clips(held)), { ok: false, message: '#7 got new commits. The next run looks again.' });
-  const notReady = fakeApi([pr({ mergeable_state: 'blocked' })]);
+  const notReady = fakeApi([pr({ mergeable_state: 'unknown' })]);
   assert.match((await merge(notReady.api, site, clips(held))).message, /waiting/);
   assert.match((await merge(fakeApi([pr()]).api, site, clips(null))).message, /waiting/);
   assert.ok(!notReady.calls.some((c) => c.startsWith('PUT')));
@@ -182,7 +207,7 @@ await test('merge refuses a PR that changed or is not ready', async () => {
 
 await test('merge merges the seen commit and deletes the branch', async () => {
   const { api, calls } = fakeApi([pr()]);
-  assert.deepEqual(await merge(api, { repo: 'CasHil/cashil.dev', number: 7, sha: 'abcdef1234' }, clips(held)), { ok: true, message: 'Merged #7.' });
+  assert.deepEqual(await merge(api, { repo: 'CasHil/cashil.dev', number: 7, sha: 'abcdef1234' }, clips(held)), { ok: true, message: 'Merged CasHil/cashil.dev#7.', sha: 'm7' });
   assert.deepEqual(calls.slice(1), ['PUT site/pulls/7/merge', 'GET site/pulls?state=open&per_page=100&base=feat%2Fcopy', 'DELETE site/git/refs/heads/feat/copy']);
 });
 
@@ -229,7 +254,9 @@ function memoryStore(entries: Record<string, string> = {}): Store & { data: Map<
 function stackApi(prs: Pull[]): { api: Api; calls: string[] } {
   const calls: string[] = [];
   const api: Api = async (_repo, path, init = {}) => {
+    if (path.includes('/files?')) return answer([]);
     calls.push(`${init.method ?? 'GET'} ${path}`);
+    if (path.endsWith('/merge')) return mergedAs(path);
     const onBase = /^\/pulls\?.*base=([^&]+)/.exec(path);
     if (onBase) return answer(prs.filter((p) => p.base?.ref === decodeURIComponent(onBase[1] ?? '')).map(({ number }) => ({ number })));
     const one = prs.find((p) => path === `/pulls/${p.number}`);
@@ -245,16 +272,16 @@ const site7 = { repo: 'CasHil/cashil.dev', number: 7, sha: 'sha7' };
 await test('a stacked PR is never merged into the branch below it, also when nobody needs to see it', async () => {
   const stacked = onBranch(7, 'feat/top', 'feat/low');
   const { api, calls } = stackApi([stacked]);
-  const c: Card = { ...card('CasHil/cashil.dev', stacked, held), audience: 'auto' };
+  const c: Card = { ...card({ repo: SITE_REPO, pr: stacked, files: ['docs/a.md'] }, held), audience: 'auto' };
   assert.deepEqual([c.state, c.onto], ['ready', 'feat/low']);
-  assert.deepEqual(await mergeUnreviewed(api, [c], clips(held)), []);
+  assert.deepEqual(await sorted({ api: withJobs(api, GREEN), store: memoryStore(judged(SITE_REPO, 7, 'sha7')) }, [c]), { ask: [], passed: [] });
   assert.deepEqual(await merge(api, site7, clips(held)), { ok: false, message: '#7 sits on feat/low, not main. Merge the PR below it first.' });
   assert.ok(!calls.some((call) => call.startsWith('PUT')));
 });
 
 await test('merging the bottom PR moves the PRs above onto main before deleting its branch', async () => {
   const { api, calls } = stackApi([onBranch(6, 'feat/low', 'main'), onBranch(7, 'feat/mid', 'feat/low'), onBranch(9, 'feat/side', 'feat/low')]);
-  assert.deepEqual(await merge(api, { ...site7, number: 6, sha: 'sha6' }, clips(held)), { ok: true, message: 'Merged #6.' });
+  assert.deepEqual(await merge(api, { ...site7, number: 6, sha: 'sha6' }, clips(held)), { ok: true, message: 'Merged CasHil/cashil.dev#6.', sha: 'm6' });
   assert.deepEqual(calls.filter((c) => !c.startsWith('GET')), ['PUT /pulls/6/merge', 'PATCH /pulls/7', 'PATCH /pulls/9', 'DELETE /git/refs/heads/feat/low']);
 });
 
@@ -264,53 +291,77 @@ await test('a summary over 50 words fails the card and says why, so a PR stays s
   assert.equal(longSummary(`## Summary\n\n${'word '.repeat(50)}\n\n\`\`\`text\n${'sketch '.repeat(40)}\n\`\`\``), null);
   assert.equal(verdict(pr({ body: long }), held), 'failing');
   assert.equal(verdict(pr(), held), 'ready');
-  assert.deepEqual(card('CasHil/home', pr({ body: long }), null).problems, [longSummary(long)]);
+  assert.deepEqual(card({ repo: 'CasHil/home', pr: pr({ body: long }), files: [] }, null).problems, [longSummary(long)]);
 });
 
-const site = (files: string[], unseen = false) => audience({ repo: 'CasHil/cashil.dev', files, unseen });
-const HOME_LIST = { doors: ['.github/*', '.claude/*', '.pre-commit-config.yaml', '.gitleaks.toml', 'AGENTS.md', 'CLAUDE.md', 'tooling/scripts/*', 'tooling/global-rules/*', 'tooling/skills/sources.json'], except: ['tooling/global-rules/*.test.ts'] };
-const home = (files: string[]) => audience({ repo: 'CasHil/home', files, unseen: false, doors: HOME_LIST });
+const audienceIn = (repo: string, files: string[], unseen: boolean, extra: Partial<Change> = {}) => audience({ repo, files, unseen, owned: ownedIn(ownersOf(repo)), ...extra });
+const site = (files: string[], unseen = false, extra: Partial<Change> = {}) => audienceIn('CasHil/cashil.dev', files, unseen, extra);
+const blog = (files: string[], unseen = false, extra: Partial<Change> = {}) => audienceIn('CasHil/blog', files, unseen, extra);
+const home = (files: string[], extra: Partial<Change> = {}) => audienceIn('CasHil/home', files, false, extra);
 
-await test('internal PRs need no review: tests, tooling that decides nothing, and notes', () => {
+await test('what no visitor sees needs no review: tests, tooling that decides nothing, and notes', () => {
   assert.equal(site(['pulls/README.md', 'pulls/tests.ts']), 'auto');
-  assert.equal(site(['scripts/stats.ts', 'src/App.test.tsx', 'README.md']), 'auto');
-  assert.equal(home(['money/banks.md', 'INDEX.md']), 'auto');
+  assert.equal(site(['scripts/stats.ts', 'src/App.test.tsx', 'README.md'], true), 'auto');
+  assert.equal(home(['money/banks.md', 'INDEX.md', 'me/voice.md']), 'auto');
   assert.equal(home(['tooling/projects/life-map/README.md', 'tooling/projects/xir-lineage/run.py']), 'auto');
+  assert.equal(blog(['test/posts.test.ts', 'README.md'], true), 'auto');
+  assert.equal(audienceIn('CasHil/informatica', ['scripts/status.py', 'briefs/B.md'], true), 'auto');
+  assert.equal(audienceIn('CasHil/olaf-rs', ['rust/olaf/src/reader.rs', 'rust/EXPERIMENTS.md'], false), 'auto');
 });
 
-await test('a change to what visitors get, or to the checks, always waits for Casper', () => {
-  assert.equal(site(['src/components/Hero.tsx']), 'casper');
-  assert.equal(site(['public/robots.txt'], true), 'casper');
-  assert.equal(site(['index.html'], true), 'casper');
-  assert.equal(site(['functions/stats.ts'], true), 'casper');
-  assert.equal(site(['pulls/run.ts', '.github/workflows/ci.yml']), 'casper');
-  assert.equal(site(['pulls/lib/audience.ts']), 'casper');
-  assert.equal(site(['lint/baseline.json']), 'casper');
-  assert.equal(home(['tooling/projects/slidev-brand']), 'casper');
-  assert.equal(home(['tooling/projects/agentic-engineering-talk/slides.md']), 'casper');
-  assert.equal(home(['tooling/scripts/check_kb.py']), 'casper');
-  assert.equal(home(['tooling/skills/tdd/SKILL.md', 'tooling/skills/sources.json']), 'casper');
-  assert.equal(home(['AGENTS.md']), 'casper');
-  for (const file of ['pulls/run.ts', 'pulls/lib/feed.ts', 'agents/run.ts', 'agents/credit-run.md', 'scripts/check-runs.ts', 'vitest.config.ts', 'pnpm-workspace.yaml', '.npmrc', 'src/.oxlintrc.json', 'src/setupTests.ts']) assert.equal(site([file], true), 'casper', file);
-  for (const file of ['tooling/global-rules/rules.md', 'tooling/Global-Rules/install.py']) assert.equal(home([file]), 'casper', file);
-  assert.equal(home(['tooling/global-rules/install.test.ts']), 'auto');
-  assert.equal(audience({ repo: 'CasHil/home', files: ['me/voice.md'], unseen: false }), 'casper');
-  assert.equal(site(['scripts/prerender.ts']), 'casper');
+await test('Casper sees what looks different, in every repo', () => {
+  for (const file of ['src/components/Hero.tsx', 'public/robots.txt', 'index.html', 'functions/stats.ts', 'scripts/prerender.ts', 'vite.config.ts', 'wrangler.json']) assert.equal(site([file]), 'casper', file);
+  assert.equal(site(['src/i18n/career.ts', '.github/workflows/ci.yml']), 'casper');
+  assert.equal(blog(['posts/a/post.md']), 'casper');
+  assert.equal(audienceIn('CasHil/informatica', ['lessen/B/les.md'], false), 'casper');
+  assert.equal(audienceIn('CasHil/olaf-rs', ['README.md'], false), 'casper');
+  assert.equal(audienceIn('CasHil/olaf-rs', ['targets/wasm/index.html'], false), 'casper');
+  assert.equal(audienceIn('CasHil/doubletake', ['docs/pages/start.md', 'action/record.ts'], false), 'casper');
 });
 
-await test('site code whose proof shows no changed view and no criteria merges without review, like a type migration', () => {
+await test('a change to what decides on merging, the rules, keys or permissions waits for the evening', () => {
+  for (const file of ['pulls/run.ts', 'pulls/judge.ts', 'pulls/judge.md', 'pulls/lib/feed.ts', '.github/workflows/ci.yml', 'lint/baseline.json', 'agents/run.ts', 'agents/credit-run.md', 'scripts/check-runs.ts', 'pnpm-workspace.yaml', '.npmrc']) assert.equal(site([file], true), 'evening', file);
+  for (const file of ['.github/x', '.claude/x', 'AGENTS.md', 'money/AGENTS.md', 'CLAUDE.md', 'tooling/scripts/check_kb.py', 'tooling/global-rules/rules.md', 'tooling/skills/sources.json']) assert.equal(home([file]), 'evening', file);
+  for (const file of ['.github/workflows/publish.yml', 'lint/check.ts', 'package.json']) assert.equal(blog([file], true), 'evening', file);
+  assert.equal(home(['me/voice.md'], { owned: null }), 'evening');
+  assert.equal(site(['docs/a.md'], true, { weakensTest: true }), 'evening');
+});
+
+await test('protected files that decide nothing need the agent only', () => {
+  for (const file of ['knip.json', 'stryker.config.json', 'scripts/screenshot.ts', 'LICENSE']) assert.equal(site([file], true), 'auto', file);
+  assert.equal(blog(['lint/test/deploy.test.ts', 'lint/README.md'], true), 'auto');
+  assert.equal(home(['tooling/global-rules/install.test.ts', 'tooling/global-rules/enforcement.md']), 'auto');
+});
+
+await test('code behind a site merges by itself only when the comparison found every page the same', () => {
   const files = ['src/i18n/career.ts', 'package.json', 'pnpm-lock.yaml'];
-  assert.equal(audience({ repo: 'CasHil/cashil.dev', files, unseen: true, bumped: true }), 'auto');
-  assert.equal(site(files, true), 'casper');
-  assert.equal(site(['src/i18n/career.ts'], false), 'casper');
+  assert.equal(site(files, true, { bumped: true }), 'auto');
+  assert.equal(site(files, true), 'evening');
+  assert.equal(site(files, false, { bumped: true }), 'casper');
+  assert.equal(blog(['scripts/hero.ts', 'posts/a/visuals.ts'], true), 'auto');
+  assert.equal(blog(['scripts/hero.ts', 'posts/a/visuals.ts']), 'casper');
 });
 
-await test('other repos, and any PR whose files are unknown or too many, wait for Casper', () => {
-  for (const repo of ['CasHil/blog', 'CasHil/informatica', 'CasHil/CasHil', 'CasHil/olaf-rs']) assert.equal(audience({ repo, files: ['scripts/deploy.mjs'], unseen: true }), 'casper');
-  assert.equal(audience({ repo: 'CasHil/cashil.dev', files: null, unseen: true }), 'casper');
-  for (const file of ['src/components/layout/Masthead.tsx', 'src/index.css']) assert.equal(site([file], true), 'casper');
+await test('what the comparison can miss is never left out of sight: it waits for the evening', () => {
+  for (const file of ['public/robots.txt', 'index.html', 'functions/stats.ts', 'src/components/layout/Masthead.tsx', 'src/index.css']) assert.equal(site([file], true), 'evening', file);
+  assert.equal(site(['src/i18n/career.ts', 'public/robots.txt'], true), 'evening');
+  assert.equal(audienceIn('CasHil/informatica', ['lessen/B/dia.md', 'scripts/vis-data.mjs'], true), 'evening');
+  assert.equal(home(['tooling/projects/life-map/x.html']), 'evening');
+  assert.equal(audienceIn('CasHil/doubletake', ['review/app/cards.ts'], false), 'evening');
+  assert.equal(audienceIn('CasHil/olaf-rs', ['rust/cli/src/main.rs'], false, { announced: true }), 'evening');
+});
+
+await test('an unknown repo, and any PR whose files are unknown or too many, waits for Casper', () => {
+  assert.equal(audienceIn('CasHil/CasHil', ['README.md'], true), 'casper');
+  assert.equal(audience({ repo: 'CasHil/cashil.dev', files: null, unseen: true, owned: () => false }), 'casper');
   assert.equal(site([]), 'casper');
   assert.equal(site(Array.from({ length: 100 }, (_, i) => `pulls/x${i}.ts`)), 'casper');
+});
+
+await test('owners are read the way GitHub reads them: the last match wins, and a line without an owner frees a file', () => {
+  const owned = ownedIn('# checks\n/lint/ @me\n/lint/README.md\n*.toml @me\n/a/**/b.txt @me\n/scripts/* @me\nAGENTS.md @me # everywhere\n');
+  for (const file of ['lint/a/b.ts', 'x/y.toml', 'a/b.txt', 'a/c/d/b.txt', 'scripts/x.ts', 'deep/AGENTS.md']) assert.equal(owned(file), true, file);
+  for (const file of ['lint/README.md', 'src/lint/a.ts', 'scripts/deep/x.ts', 'aXtoml', 'xAGENTS.md']) assert.equal(owned(file), false, file);
 });
 
 function withFiles(api: Api, byNumber: Record<number, string[]>): Api {
@@ -349,62 +400,107 @@ function withJobs(api: Api, jobs: Record<string, string>): Api {
     return api(repo, path, init);
   };
 }
-const GREEN = { check: 'success', doubletake: 'success' };
 
-await test('ready internal PRs merge by themselves; Casper\'s, and internal ones not ready yet, stay', async () => {
-  const { api, calls } = fakeApi([pr({ number: 1 }), pr({ number: 2 }), pr({ number: 3, mergeable_state: 'blocked' })]);
+const TODAY = Date.parse('2026-12-24T12:00:00Z');
+const LIVE = 'https://casperhildebrand.pages.dev';
+const sitemapOf = (...paths: string[]): string => paths.map((path) => `<url><loc>https://cashil.dev${path}</loc></url>`).join('');
+
+function siteFetcher(pages: Record<string, string>, results: Proof | null = held): Fetcher {
+  return async (url) => {
+    if (url === `${LIVE}/sitemap.xml`) return new Response(sitemapOf(...Object.keys(pages)));
+    if (url.startsWith(LIVE)) return new Response(pages[url.slice(LIVE.length)] ?? '', { status: url.slice(LIVE.length) in pages ? 200 : 404 });
+    return clips(results)(url);
+  };
+}
+
+const jobsFor = (api: Api, extra: Partial<Jobs> = {}): Jobs => ({ api, agent: api, store: memoryStore(), fetcher: siteFetcher({ '/': 'Home' }), now: TODAY, widely: false, ...extra });
+
+await test('a PR nobody has to see is read by an agent first, and merges only after it passed', async () => {
+  const { api, calls } = fakeApi([pr({ number: 1 }), pr({ number: 2 }), pr({ number: 3, mergeable_state: 'unknown' })]);
   const files = withFiles(withJobs(api, GREEN), { 1: ['pulls/tests.ts'], 2: ['src/App.tsx'], 3: ['docs/a.md'] });
   const cards = await feed(files, clips(held));
   assert.deepEqual(cards.map((c) => `${c.number} ${c.state} ${c.audience}`), ['1 ready auto', '2 ready casper', '3 waiting auto']);
-  assert.deepEqual(await mergeUnreviewed(files, cards, clips(held)), [{ ok: true, message: 'Merged #1.' }]);
+  const store = memoryStore();
+  const first = await sorted({ api: files, store }, cards);
+  assert.deepEqual(first, { ask: [{ repo: SITE_REPO, number: 1, sha: 'abcdef1234', description: digest(body) }], passed: [] });
+  await remember(store, JSON.stringify({ repo: SITE_REPO, number: 1, sha: 'abcdef1234', description: digest(body), pass: false }));
+  assert.deepEqual(await sorted({ api: files, store }, cards), { ask: [], passed: [] });
+  assert.equal((await sorted({ api: files, store }, cards.map((c) => ({ ...c, description: 'rewritten' })))).ask.length, 1, 'a new description is read again');
+  await remember(store, JSON.stringify({ repo: SITE_REPO, number: 1, sha: 'abcdef1234', description: digest(body), pass: true }));
+  const { ask, passed } = await sorted({ api: files, store }, cards);
+  assert.deepEqual([ask.length, passed.length], [0, 1]);
+  const watching: Watched[] = [];
+  assert.deepEqual(await mergeUnreviewed(jobsFor(files, { store }), passed, watching), ['Merged CasHil/cashil.dev#1.']);
   assert.deepEqual(calls.filter((c) => c.startsWith('PUT')), ['PUT site/pulls/1/merge']);
+  assert.deepEqual(watching.map(({ number, sha, before }) => [number, sha, Object.keys(before)]), [[1, 'm1', [`${LIVE}/`]]]);
+  await assert.rejects(remember(store, '{"pass":true}'));
+});
+
+await test('one merge at a time per repo, and none while its live site can not be read', async () => {
+  const { api, calls } = fakeApi([pr()]);
+  const [c] = await feed(withFiles(withJobs(api, GREEN), { 7: ['docs/a.md'] }), clips(held));
+  assert.ok(c);
+  const busy: Watched = { repo: SITE_REPO, number: 1, sha: 'x', at: TODAY, before: {}, struck: null, undo: null };
+  assert.match((await mergeUnreviewed(jobsFor(api), [c], [busy])).join(), /isn't proven healthy yet/);
+  assert.match((await mergeUnreviewed(jobsFor(api, { fetcher: siteFetcher({}) }), [c], [])).join(), /can't be read/);
+  assert.ok(!calls.some((call) => call.startsWith('PUT')));
+});
+
+const say = async (repo: string, files: string[], widely: boolean): Promise<string> => {
+  const c: Card = { ...card({ repo, pr: pr(), files }, held), audience: 'auto' };
+  return (await mergeUnreviewed(jobsFor(fakeApi([pr()]).api, { widely, fetcher: async () => new Response(null, { status: 404 }) }), [c], [])).join('');
+};
+
+await test('while the switch is off, nothing new merges by itself: only cashil.dev and home, and no protected file', async () => {
+  for (const repo of ['CasHil/blog', 'CasHil/informatica', 'CasHil/olaf-rs', 'CasHil/doubletake']) assert.match(await say(repo, ['test/a.test.ts'], false), /switched off/, repo);
+  assert.match(await say(SITE_REPO, ['knip.json'], false), /switched off/);
+  assert.doesNotMatch(await say(SITE_REPO, ['docs/a.md'], false), /switched off/);
+  assert.doesNotMatch(await say('CasHil/blog', ['test/a.test.ts'], true), /switched off/);
 });
 
 const asks = (...logins: string[]): Pull => pr({ mergeable_state: 'blocked', requested_reviewers: logins.map((login) => ({ login })) });
 
-await test('a PR that needs no look but touches an owned file gets the owner review, on the exact commit, before it merges', async () => {
-  const writes = async (change: Pull) => {
-    const { api, calls } = fakeApi([change]);
-    const internal = withFiles(withJobs(api, GREEN), { 7: ['docs/a.md'] });
-    const bodies: unknown[] = [];
-    const seen: Api = (repo, path, init) => {
-      if (path.endsWith('/reviews')) bodies.push(init?.body);
-      return internal(repo, path, init);
-    };
-    await mergeUnreviewed(seen, await feed(seen, clips(held)), clips(held));
-    return { calls: calls.filter((c) => /^(POST|PUT)/.test(c)), bodies };
+async function mergesBy(change: Pull, jobs: Record<string, string> = GREEN): Promise<{ calls: string[]; bodies: unknown[] }> {
+  const { api, calls } = fakeApi([change]);
+  const internal = withFiles(withJobs(api, jobs), { 7: ['docs/a.md'] });
+  const bodies: unknown[] = [];
+  const seen: Api = (repo, path, init) => {
+    if (path.endsWith('/reviews')) bodies.push(init?.body);
+    return internal(repo, path, init);
   };
-  assert.deepEqual(await writes(asks('CasHil')), { calls: ['POST site/pulls/7/reviews', 'PUT site/pulls/7/merge'], bodies: ['{"commit_id":"abcdef1234","event":"APPROVE"}'] });
-  for (const change of [asks('someone'), asks('CasHil', 'someone'), { ...asks('CasHil'), requested_teams: [{}] }]) assert.deepEqual((await writes(change)).calls, []);
+  const { passed } = await sorted({ api: seen, store: memoryStore(judged(SITE_REPO, 7, 'abcdef1234')) }, await feed(seen, clips(held)));
+  await mergeUnreviewed(jobsFor(seen), passed, []);
+  return { calls: calls.filter((c) => /^(POST|PUT)/.test(c)), bodies };
+}
+
+await test('a PR that needs no look but touches an owned file gets the owner review, on the exact commit, before it merges', async () => {
+  const reviewed = { calls: ['POST site/pulls/7/reviews', 'PUT site/pulls/7/merge'], bodies: ['{"commit_id":"abcdef1234","event":"APPROVE"}'] };
+  assert.deepEqual(await mergesBy(asks('CasHil')), reviewed);
+  assert.deepEqual(await mergesBy(asks()), reviewed);
+  for (const change of [asks('someone'), asks('CasHil', 'someone'), { ...asks('CasHil'), requested_teams: [{}] }]) assert.deepEqual((await mergesBy(change)).calls, []);
   assert.equal(verdict(asks('CasHil'), held, false, true), 'waiting');
   assert.equal(verdict(asks('CasHil'), held, true), 'failing');
 });
 
-async function mergedWith(jobs: Record<string, string>): Promise<number> {
-  const internal = withFiles(withJobs(fakeApi([pr()]).api, jobs), { 7: ['docs/a.md'] });
-  return (await mergeUnreviewed(internal, await feed(internal, clips(held)), clips(held))).length;
-}
+const merges = async (jobs: Record<string, string>): Promise<number> => (await mergesBy(pr(), jobs)).calls.length;
 
 await test('nothing merges by itself unless its main checks ran on this commit and passed', async () => {
-  assert.equal(await mergedWith(GREEN), 1);
-  assert.equal(await mergedWith({}), 0);
-  assert.equal(await mergedWith({ check: 'success' }), 0);
-  assert.equal(await mergedWith({ ...GREEN, check: 'skipped' }), 0);
+  assert.equal(await merges(GREEN), 1);
+  assert.equal(await merges({}), 0);
+  assert.equal(await merges({ check: 'success' }), 0);
+  assert.equal(await merges({ ...GREEN, check: 'skipped' }), 0);
 });
 
-const encoded = (data: unknown) => answer({ content: Buffer.from(JSON.stringify(data)).toString('base64') });
-
-await test('home\'s doors come from home\'s own list, and without that list every home PR waits', async () => {
-  const change = pr({ number: 9, head: { sha: 'h', ref: 'kb/x', repo: { full_name: 'CasHil/home' } } });
-  const audienceWith = async (file: string, list: unknown): Promise<string | undefined> => {
+await test('the protected files come from the repo\'s own CODEOWNERS on its main branch, and without it nothing merges by itself', async () => {
+  const change = pr({ number: 9, body: '## Summary\n\nA note.\n\n## Criteria\n\nNone: a note.', head: { sha: 'h', ref: 'kb/x', repo: { full_name: 'CasHil/home' } } });
+  const audienceWith = async (file: string, owners: string | null): Promise<string | undefined> => {
     const { api } = fakeApi([], [change]);
-    const listed: Api = async (repo, path, init) => (path.startsWith('/contents/tooling/scripts/doors.json') ? encoded(list) : withFiles(api, { 9: [file] })(repo, path, init));
+    const listed: Api = async (repo, path, init) => (path === '/contents/.github/CODEOWNERS' ? answer(owners === null ? {} : text64(owners)) : withFiles(api, { 9: [file] })(repo, path, init));
     return (await cardFor(listed, { repo: 'CasHil/home', number: 9 }, clips(null)))?.audience;
   };
-  assert.equal(await audienceWith('me/voice.md', HOME_LIST), 'auto');
-  assert.equal(await audienceWith('tooling/global-rules/rules.md', HOME_LIST), 'casper');
-  assert.equal(await audienceWith('me/voice.md', { doors: [], except: [] }), 'casper');
-  assert.equal(await audienceWith('me/voice.md', 'x'), 'casper');
+  assert.equal(await audienceWith('me/voice.md', HOME_OWNERS), 'auto');
+  assert.equal(await audienceWith('me/voice.md', '/me/ @CasHil'), 'evening');
+  assert.equal(await audienceWith('me/voice.md', null), 'evening');
 });
 
 async function audienceOfFile(change: Pull, file: object): Promise<string | undefined> {
@@ -413,13 +509,13 @@ async function audienceOfFile(change: Pull, file: object): Promise<string | unde
   return (await cardFor(listed, { repo: 'CasHil/cashil.dev', number: 7 }, clips(held)))?.audience;
 }
 
-await test('a PR from a fork, or one that removes tests, waits for Casper', async () => {
+await test('a PR from a fork or one that removes tests never merges by itself', async () => {
   const note = { filename: 'docs/a.md', status: 'modified' };
   assert.equal(await audienceOfFile(pr(), note), 'auto');
   assert.equal(await audienceOfFile(pr({ head: { sha: 'abcdef1234', ref: 'x', repo: { full_name: 'someone/cashil.dev' } } }), note), 'casper');
-  assert.equal(await audienceOfFile(pr(), { filename: 'src/a.test.ts', status: 'removed' }), 'casper');
-  assert.equal(await audienceOfFile(pr(), { filename: 'docs/a.md', previous_filename: 'src/a.test.ts', status: 'renamed' }), 'casper');
-  assert.equal(await audienceOfFile(pr(), { filename: 'src/a.test.ts', status: 'modified', additions: 1, deletions: 9 }), 'casper');
+  assert.equal(await audienceOfFile(pr(), { filename: 'src/a.test.ts', status: 'removed' }), 'evening');
+  assert.equal(await audienceOfFile(pr(), { filename: 'docs/a.md', previous_filename: 'src/a.test.ts', status: 'renamed' }), 'evening');
+  assert.equal(await audienceOfFile(pr(), { filename: 'src/a.test.ts', status: 'modified', additions: 1, deletions: 9 }), 'evening');
   assert.equal(await audienceOfFile(pr(), { filename: 'src/a.test.ts', status: 'modified', additions: 9, deletions: 1 }), 'auto');
 });
 
@@ -451,30 +547,24 @@ await test('a PR that only lowers the lint baseline may skip review; one that ra
   assert.equal(onlyLowered({ a: 1 }, { a: 2 }), false);
   assert.equal(onlyLowered({ a: 1 }, { a: 1, b: 1 }), false);
   const files = ['pulls/tests.ts', 'lint/baseline.json'];
-  assert.equal(audience({ repo: 'CasHil/cashil.dev', files, unseen: false, tightened: true }), 'auto');
-  assert.equal(audience({ repo: 'CasHil/cashil.dev', files, unseen: false }), 'casper');
-  assert.equal(audience({ repo: 'CasHil/cashil.dev', files: [...files, '.oxlintrc.json'], unseen: false, tightened: true }), 'casper');
+  assert.equal(site(files, false, { tightened: true }), 'auto');
+  assert.equal(site(files), 'evening');
+  assert.equal(site([...files, '.oxlintrc.json'], false, { tightened: true }), 'evening');
   const { api } = fakeApi([pr({ base: { ref: 'main', sha: 'base1' } })]);
   const both = withFiles(api, { 7: files });
   const target = { repo: 'CasHil/cashil.dev', number: 7 };
   assert.equal((await cardFor(both, target, baselines({ a: 2 }, { a: 1 })))?.audience, 'auto');
-  assert.equal((await cardFor(both, target, baselines({ a: 1 }, { a: 2 })))?.audience, 'casper');
-  assert.equal((await cardFor(both, target, baselines('x', { a: 1 })))?.audience, 'casper');
+  assert.equal((await cardFor(both, target, baselines({ a: 1 }, { a: 2 })))?.audience, 'evening');
+  assert.equal((await cardFor(both, target, baselines('x', { a: 1 })))?.audience, 'evening');
   const { api: noBase } = fakeApi([pr()]);
-  assert.equal((await cardFor(withFiles(noBase, { 7: files }), target, baselines({ a: 2 }, { a: 1 })))?.audience, 'casper');
+  assert.equal((await cardFor(withFiles(noBase, { 7: files }), target, baselines({ a: 2 }, { a: 1 })))?.audience, 'evening');
 });
 
 await test('a file counts by where it is, not by its name: a config or note with a known name in another folder merges by itself', () => {
   for (const file of ['docs/index.html', 'docs/wrangler.json', 'docs/src/x.ts', 'docs/public/x.png', 'docs/package.json', 'docs/pnpm-lock.yaml', 'docs/vite.config.ts']) assert.equal(site([file]), 'auto', file);
   for (const file of ['src/a.test.ts', 'src/a.test.tsx']) assert.equal(site([file]), 'auto', file);
   for (const file of ['src/setupTests.tsx', 'src/a.test.tsx.snap', 'vite.config.ts', 'wrangler.json']) assert.equal(site([file]), 'casper', file);
-  for (const file of ['money/AGENTS.md', 'work/CLAUDE.md', 'docs/.github/x', 'docs/tooling/scripts/x.py', 'docs/tooling/projects/x']) assert.equal(home([file]), 'auto', file);
-  for (const file of ['.github/x', '.claude/x', '.pre-commit-config.yaml', '.gitleaks.toml', 'CLAUDE.md']) assert.equal(home([file]), 'casper', file);
-});
-
-await test('one file visitors get is enough to wait for Casper, however quiet the rest of the PR is', () => {
-  assert.equal(site(['src/i18n/career.ts', 'public/robots.txt'], true), 'casper');
-  assert.equal(audience({ repo: 'CasHil/home', files: ['tooling/projects/life-map/x.html'], unseen: true }), 'casper');
+  for (const file of ['docs/.github/x', 'docs/tooling/scripts/x.py', 'docs/tooling/projects/x']) assert.equal(home([file]), 'auto', file);
 });
 
 await test('an unstable PR waits while a check runs, and fails once none does', async () => {
@@ -521,15 +611,15 @@ await test('merging a PR from a fork never deletes a branch here with the same n
   }
 });
 
-await test('a baseline that can\'t be read on either side waits for Casper', async () => {
+await test('a baseline that can\'t be read on either side never merges by itself', async () => {
   const { api } = fakeApi([pr({ base: { ref: 'main', sha: 'base1' } })]);
   const lint = withFiles(api, { 7: ['lint/baseline.json'] });
   const target = { repo: 'CasHil/cashil.dev', number: 7 };
-  assert.equal((await cardFor(lint, target, baselines({ a: 1 }, 'x')))?.audience, 'casper');
-  assert.equal((await cardFor(lint, target, clips(held)))?.audience, 'casper');
+  assert.equal((await cardFor(lint, target, baselines({ a: 1 }, 'x')))?.audience, 'evening');
+  assert.equal((await cardFor(lint, target, clips(held)))?.audience, 'evening');
 });
 
-const failingCard = (sha = 'sha7'): Card => ({ ...card('CasHil/olaf-rs', pr({ head: { sha, ref: 'feat/x', repo: { full_name: 'CasHil/olaf-rs' } } }), held), state: 'failing' });
+const failingCard = (sha = 'sha7'): Card => ({ ...card({ repo: 'CasHil/olaf-rs', pr: pr({ head: { sha, ref: 'feat/x', repo: { full_name: 'CasHil/olaf-rs' } } }), files: [] }, held), state: 'failing' });
 
 function fixApi(isPrivate = false): { api: Api; calls: string[] } {
   const calls: string[] = [];
@@ -704,7 +794,6 @@ void test('the merge gate counts only the newest run of each check, so a descrip
 
 const MIN = 60_000;
 const DAY = 24 * 60 * MIN;
-const SITE_REPO = 'CasHil/cashil.dev';
 const NOON = Date.parse('2026-12-22T12:00:00Z');
 
 const mergedPr = (number: number, extra: Partial<Merged> = {}): Merged => ({
@@ -787,7 +876,7 @@ const refusingApi: Api = () => Promise.resolve({ ok: false, status: 403, data: n
 
 void test('a PR GitHub fails on is tried again next time, with the audience from its open card', async () => {
   const kv = metricsStore();
-  const open: Card = { repo: SITE_REPO, number: 1, sha: 's', onto: null, problems: [], criteria: [], state: 'ready', audience: 'auto' };
+  const open: Card = { repo: SITE_REPO, number: 1, title: 'A PR', files: [], description: '', sha: 's', onto: null, problems: [], criteria: [], state: 'ready', audience: 'auto' };
   const prs = { 1: { file: 'src/a.ts' } };
   assert.equal(await track(fakeGithub(prs, [1]), kv, [open], NOON), 'Numbers updated: 0 of 1 newly merged PRs measured.');
   await track(fakeGithub(prs), kv, [], NOON);
@@ -891,113 +980,212 @@ await test('branches: deletes only finished ones, once a day, and skips archives
   assert.equal(await cleanBranches(branchApi(calls), store, NOW + 1000), 'Branches were cleaned less than a day ago.');
 });
 
-const addsOnly = (repo: string, change: Partial<FileChange>, before: string | null, after: string | null): boolean => {
-  const rules = TEST_RULES[repo];
-  assert.ok(rules);
-  return onlyAddsTests(rules, { filename: 'test/a.test.ts', status: 'modified', deletions: 0, ...change }, { before, after });
-};
-const OLD_TESTS = "import { test } from 'node:test'\n\ntest('one', () => {\n  check(1)\n})\n";
-const NEW_TEST = "\ntest('two', () => {\n  check(2)\n})\n";
+const bodyOf = (init: RequestInit): string => (typeof init.body === 'string' ? init.body : '');
 
-const blog = (change: Partial<FileChange>, before: string | null, after: string | null): boolean => addsOnly('CasHil/blog', change, before, after);
-const added = (repo: string, filename: string): boolean => addsOnly(repo, { filename, status: 'added' }, null, OLD_TESTS);
+const mergeOf = (extra: Partial<Watched> = {}): Watched => ({ repo: SITE_REPO, number: 7, sha: 'merge', at: TODAY, before: {}, struck: null, undo: null, ...extra });
+type SiteRun = { id: number; name: string; conclusion: string | null };
 
-await test('added tests: a new test file, or new tests at the end of one, with any import they need', () => {
-  for (const repo of ['CasHil/blog', 'CasHil/informatica']) {
-    assert.equal(addsOnly(repo, {}, OLD_TESTS, OLD_TESTS + NEW_TEST), true);
-    assert.equal(addsOnly(repo, {}, OLD_TESTS, `import { join } from 'node:path'\n${OLD_TESTS}${NEW_TEST}`), true);
-    assert.equal(addsOnly(repo, { status: 'added' }, null, OLD_TESTS), true);
-  }
-  assert.equal(addsOnly('CasHil/olaf-rs', { filename: 'rust/cli/tests/cases.rs' }, 'fn a() {}\n', 'fn a() {}\n\nfn b() {}\n'), true);
-});
-
-await test('added tests: a PR that touches what was there, or could stop it from running, waits', () => {
-  assert.equal(blog({ deletions: 1 }, OLD_TESTS, OLD_TESTS + NEW_TEST), false);
-  assert.equal(blog({ deletions: undefined }, OLD_TESTS, OLD_TESTS + NEW_TEST), false);
-  assert.equal(blog({}, OLD_TESTS, OLD_TESTS.replace('  check(1)', '  return\n  check(1)')), false);
-  assert.equal(blog({}, OLD_TESTS, OLD_TESTS.replace("import { test } from 'node:test'", "import { test } from './fake.test.ts'") + NEW_TEST), false);
-  for (const line of ['process.exit(0)', "test.only('x', () => {})", "test('x', { only: true }, () => {})"]) {
-    assert.equal(blog({}, OLD_TESTS, `${OLD_TESTS}${line}\n`), false, line);
-    assert.equal(blog({ status: 'added' }, null, `${line}\n`), false, line);
-  }
-  for (const status of ['removed', 'renamed', undefined]) assert.equal(blog({ status }, OLD_TESTS, OLD_TESTS + NEW_TEST), false);
-  assert.equal(blog({}, null, OLD_TESTS), false);
-  assert.equal(blog({}, OLD_TESTS, null), false);
-  assert.equal(blog({}, 'check(1)', 'check(1).skip()\n'), false);
-});
-
-await test('added tests: only the folders a site or a release is not made from count', () => {
-  for (const file of ['lint/test/a.test.ts', 'posts/x/demo/pay.test.ts', 'scripts/a.test.ts', 'test/helper.ts', 'test/a.test.ts.snap', 'test/../scripts/a.test.ts', '.github/a.test.ts']) assert.equal(added('CasHil/blog', file), false, file);
-  for (const file of ['lessen/a.test.ts', 'scripts/vis/a.test.ts', 'lint/test/a.test.ts']) assert.equal(added('CasHil/informatica', file), false, file);
-  for (const file of ['rust/ci/tests/a.rs', 'rust/olaf/tests/common/mod.rs', 'rust/olaf/src/new.rs', 'src/a.rs']) assert.equal(added('CasHil/olaf-rs', file), false, file);
-});
-
-const RUST = 'pub fn a() {}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn one() {}\n}\n';
-const RUST_MORE = RUST.replace(/\}\n$/, '\n    #[test]\n    fn two() {}\n}\n');
-
-await test('added tests: in Rust source only the end of mod tests may grow, never the code around it', () => {
-  const rust = (before: string, after: string, filename = 'rust/olaf/src/reader.rs') => addsOnly('CasHil/olaf-rs', { filename }, before, after);
-  assert.equal(rust(RUST, RUST_MORE), true);
-  assert.equal(rust(RUST, RUST_MORE, 'rust/ci/src/reader.rs'), false);
-  assert.equal(rust(RUST, `pub fn b() {}\n${RUST_MORE}`), false);
-  assert.equal(rust(RUST, `${RUST}\npub fn b() {}\n`), false);
-  assert.equal(rust(RUST, `${RUST}\npub fn b() {\n}\n`), false);
-  assert.equal(rust(RUST, RUST_MORE.replace('    fn two', '    #[rustfmt::skip]\n    fn two')), false);
-  assert.equal(rust(RUST, RUST.replace('fn one() {}', 'fn one() {}\n    fn two() {}')), true);
-  assert.equal(rust(RUST, RUST.replace('    fn one', '    #[ignore]\n    fn one')), false);
-  assert.equal(rust('pub fn a() {\n}\n', 'pub fn a() {\n    b();\n}\n'), false);
-  assert.equal(rust(RUST.replace('#[cfg(test)]\n', ''), RUST_MORE.replace('#[cfg(test)]\n', '')), false);
-  assert.equal(addsOnly('CasHil/blog', { filename: 'rust/olaf/src/reader.rs' }, RUST, RUST_MORE), false);
-});
-
-interface Elsewhere {
-  repo: string;
-  change?: Partial<Pull>;
-  proof?: Proof;
-  pages?: object[];
-  jobs?: Record<string, string>;
-  file?: object;
+interface World {
+  runs?: Record<string, SiteRun[]>;
+  tip?: string;
+  undoMerges?: boolean;
 }
 
-const NOTHING_SEEN: Proof = { problems: [], none: 'tests only', criteria: [], allSame: true };
-const SITE_JOBS = { checks: 'success', 'proof / doubletake': 'success' };
-
-async function runsElsewhere({ repo, change = {}, proof = NOTHING_SEEN, pages, jobs = SITE_JOBS, file = {} }: Elsewhere): Promise<string[]> {
-  const writes: string[] = [];
-  const open = pr({ head: { sha: 'abcdef1234', ref: 'quality/2026-12-23-x', repo: { full_name: repo } }, base: { ref: 'main', sha: 'base1' }, ...change });
-  const inner = withJobs(async (_repo, path, init = {}) => {
-    if (init.method) writes.push(`${init.method} ${path}`);
-    if (path.includes('/files')) return answer([{ filename: 'test/a.test.ts', status: 'modified', additions: 4, deletions: 0, ...file }]);
-    return answer(path === '/pulls/7' ? open : {});
-  }, jobs);
-  const fetcher: Fetcher = async (url) => {
-    if (url === `https://raw.githubusercontent.com/${repo}/base1/test/a.test.ts`) return new Response(OLD_TESTS);
-    if (url === `https://raw.githubusercontent.com/${repo}/abcdef1234/test/a.test.ts`) return new Response(OLD_TESTS + NEW_TEST);
-    return clips(proof, undefined, pages)(url);
+function mainOf({ runs = {}, tip = 'merge', undoMerges = true }: World): { api: Api; calls: string[] } {
+  const calls: string[] = [];
+  const undo = { number: 99, merged: false, head: { sha: 'undo' } };
+  const known: Record<string, unknown> = {
+    '': { default_branch: 'main' },
+    '/commits/main': { sha: tip, parents: [] },
+    '/commits/merge': { sha: 'merge', parents: [{ sha: 'before' }, { sha: 'head' }] },
+    '/pulls': undo,
+    '/pulls/99': undo,
   };
-  const found = await cardFor(inner, { repo, number: 7 }, fetcher);
-  await mergeUnreviewed(inner, found ? [found] : [], fetcher);
-  return writes;
+  const api: Api = async (repo, path, init = {}) => {
+    if (init.method) calls.push(`${init.method} ${repo}${path}`);
+    const sha = /head_sha=(\w+)/.exec(path)?.[1];
+    if (sha) return answer({ workflow_runs: (runs[sha] ?? []).map((run) => ({ ...run, event: 'push', status: run.conclusion === null ? 'in_progress' : 'completed' })) });
+    if (path === '/pulls/99/merge') return { ...answer({}), ok: undoMerges };
+    return answer(known[path] ?? {});
+  };
+  return { api, calls };
 }
 
-await test('a quality PR that only adds tests merges by itself in the other repos, once its checks passed', async () => {
-  const merged = ['PUT /pulls/7/merge', 'DELETE /git/refs/heads/quality/2026-12-23-x'];
-  for (const repo of ['CasHil/blog', 'CasHil/informatica']) assert.deepEqual(await runsElsewhere({ repo }), merged);
-  const repo = 'CasHil/blog';
-  const fork = { head: { sha: 'abcdef1234', ref: 'quality/x', repo: { full_name: 'someone/blog' } } };
-  const otherBranch = { head: { sha: 'abcdef1234', ref: 'feat/x', repo: { full_name: repo } } };
-  const waits: Partial<Elsewhere>[] = [
-    { repo: 'CasHil/CasHil' },
-    { change: fork },
-    { change: otherBranch },
-    { change: { mergeable_state: 'blocked', requested_reviewers: [{ login: 'CasHil' }] } },
-    { proof: held },
-    { pages: [looks('same'), looks('different')] },
-    { jobs: {} },
-    { jobs: { checks: 'success' } },
-    { jobs: { ...SITE_JOBS, checks: 'failure' } },
-    { file: { filename: 'scripts/site.ts' } },
-    { file: { deletions: 1 } },
-  ];
-  for (const wait of waits) assert.deepEqual(await runsElsewhere({ repo, ...wait }), [], JSON.stringify(wait));
+async function lookedAt(world: World, merged: Watched, extra: Partial<Watching> = {}) {
+  const { api, calls } = mainOf(world);
+  const reverted: string[] = [];
+  const store = memoryStore({ watching: JSON.stringify([merged]) });
+  const looked = await lookAfter({ api, store, fetcher: siteFetcher({}), now: TODAY, revert: ({ sha, branch }) => { reverted.push(`${sha} on ${branch}`); }, ...extra });
+  return { ...looked, calls, reverted };
+}
+
+const deploy = (conclusion: string | null): SiteRun => ({ id: 5, name: 'Publish', conclusion });
+const LATER = TODAY + 6 * 60_000;
+
+await test('a merge is watched until its own runs on main are green and its pages still read the same', async () => {
+  const before = await livePages(LIVE, siteFetcher({ '/': 'Home', '/cv': 'CV' }));
+  const merged = mergeOf({ before });
+  assert.equal((await lookedAt({}, merged)).watching.length, 1);
+  assert.equal((await lookedAt({ runs: { merge: [deploy(null)] } }, merged)).watching.length, 1);
+  const healthy = await lookedAt({ runs: { merge: [deploy('success')] } }, merged, { fetcher: siteFetcher({ '/': 'Home', '/cv': 'CV' }) });
+  assert.deepEqual([healthy.watching, healthy.said], [[], ['CasHil/cashil.dev#7 is live and healthy.']]);
+  assert.deepEqual(healthy.calls, []);
+});
+
+await test('a merge that breaks main gets one rerun, and is undone when it still fails', async () => {
+  const redMain = { runs: { merge: [deploy('failure')], before: [deploy('success')] } };
+  const first = await lookedAt(redMain, mergeOf());
+  assert.deepEqual([first.calls, first.reverted, first.watching[0]?.struck], [['POST CasHil/cashil.dev/actions/runs/5/rerun-failed-jobs'], [], TODAY]);
+  assert.deepEqual((await lookedAt(redMain, mergeOf({ struck: TODAY }))).reverted, []);
+  const second = await lookedAt(redMain, mergeOf({ struck: TODAY }), { now: LATER });
+  assert.deepEqual(second.reverted, ['merge on undo/7-merge']);
+  assert.deepEqual(second.calls, ['POST CasHil/cashil.dev/pulls', 'POST CasHil/cashil.dev/issues/7/comments', 'PUT CasHil/cashil.dev/pulls/99/merge']);
+  assert.deepEqual(second.watching, []);
+});
+
+await test('a merge that breaks or changes a live page is undone; a later merge may change the words', async () => {
+  const before = await livePages(LIVE, siteFetcher({ '/': 'Home', '/cv': 'CV' }));
+  const undone = async (pages: Record<string, string>, tip: string): Promise<number> =>
+    (await lookedAt({ runs: { merge: [deploy('success')] }, tip }, mergeOf({ before, struck: TODAY }), { now: LATER, fetcher: siteFetcher(pages) })).reverted.length;
+  assert.equal(await undone({ '/': 'Home' }, 'merge'), 1);
+  assert.equal(await undone({ '/': 'Home', '/cv': 'Other' }, 'merge'), 1);
+  assert.equal(await undone({ '/': 'Home', '/cv': 'Other' }, 'newer'), 0);
+  assert.equal(await undone({ '/': 'Home' }, 'newer'), 1);
+  assert.equal(await undone({ '/': '<script>x()</script><b>Home</b>', '/cv': 'CV' }, 'merge'), 0);
+});
+
+await test('a merge isn\'t blamed for what already failed before it', async () => {
+  const red = { runs: { merge: [deploy('failure')], before: [deploy('failure')] } };
+  assert.deepEqual((await lookedAt(red, mergeOf({ struck: TODAY }), { now: LATER })).said, ['CasHil/cashil.dev#7 is live and healthy.']);
+});
+
+await test('an undo that has to wait for its checks is tried again, and one that can\'t be made is said and kept', async () => {
+  const waiting = await lookedAt({ undoMerges: false }, mergeOf({ undo: 99 }));
+  assert.deepEqual([waiting.watching[0]?.undo, waiting.reverted], [99, []]);
+  assert.deepEqual((await lookedAt({}, mergeOf({ undo: 99 }))).said, ['CasHil/cashil.dev#7 is undone.']);
+  const conflict = await lookedAt({ runs: { merge: [deploy('failure')] } }, mergeOf({ struck: TODAY }), { now: LATER, revert: () => { throw new Error('git revert failed'); } });
+  assert.deepEqual([conflict.said, conflict.watching.length], [['CasHil/cashil.dev#7: Error: git revert failed'], 1]);
+  assert.equal((await watchedMerges(memoryStore())).length, 0);
+});
+
+await test('the undo is a real git revert of the merge, on top of what came after it', () => {
+  const root = fs.mkdtempSync(join(tmpdir(), 'pulls-'));
+  const git = (...args: string[]): string => execFileSync('git', ['-C', join(root, 'work'), '-c', 'user.name=T', '-c', 'user.email=t@example.com', ...args], { encoding: 'utf8' }).trim();
+  const commit = (file: string, text: string): void => { fs.writeFileSync(join(root, 'work', file), text); git('add', '.'); git('commit', '-qm', file); };
+  execFileSync('git', ['init', '--quiet', '--bare', '--initial-branch=main', join(root, 'CasHil/site.git')]);
+  execFileSync('git', ['clone', '--quiet', join(root, 'CasHil/site.git'), join(root, 'work')], { stdio: 'ignore' });
+  git('checkout', '-qB', 'main');
+  commit('a.txt', 'good');
+  git('checkout', '-qb', 'change');
+  commit('a.txt', 'bad');
+  git('checkout', '-q', 'main');
+  git('merge', '-q', '--no-ff', '-m', 'Merge', 'change');
+  const sha = git('rev-parse', 'HEAD');
+  commit('later.txt', 'stays');
+  git('push', '-q', 'origin', 'main');
+  reverter('token', root)({ repo: 'CasHil/site', sha, onto: 'main', branch: 'undo/1', message: 'Undo #1' });
+  git('fetch', '-q', 'origin', 'undo/1');
+  assert.deepEqual(['a.txt', 'later.txt'].map((file) => git('show', `FETCH_HEAD:${file}`)), ['good', 'stays']);
+  assert.equal(git('log', '-1', '--format=%an %s', 'FETCH_HEAD'), 'Casper Hildebrand Undo #1');
+});
+
+await test('live pages are read by their words, on the address that serves them', async () => {
+  assert.equal(visibleText('<style>a{}</style><h1>Hi</h1>\n <p>there</p>'), 'Hi there');
+  const many = Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`/p${i}`, `page ${i}`]));
+  assert.equal(Object.keys(await livePages(LIVE, siteFetcher(many))).length, 40);
+  assert.deepEqual(await livePages(LIVE, async () => { throw new Error('down'); }), {});
+  assert.deepEqual(await changedLive({ [`${LIVE}/`]: 'x' }, { sameText: false }, async () => { throw new Error('down'); }), [`${LIVE}/`]);
+});
+
+const TEN_PM = Date.parse('2030-06-01T13:05:00Z');
+const ZONES = { until: [{ day: '2030-07-01', zone: 'Asia/Tokyo' }], after: 'Etc/UTC' };
+const guarded = (number: number, extra: Partial<Card> = {}): Card => ({ ...card({ repo: SITE_REPO, pr: pr({ number, title: `Change ${number}` }), files: ['pulls/run.ts'] }, held), audience: 'evening', ...extra });
+
+function eveningWorld(now: number, thumb: { login: string; body?: string } | null = null, store = memoryStore()) {
+  const { api, calls } = fakeApi([pr({ number: 1 }), pr({ number: 2 })]);
+  const issues: { title: string; body: string }[] = [];
+  const agent: Api = async (repo, path, init = {}) => {
+    if (init.method) calls.push(`${init.method} ${repo}${path}`);
+    if (path === '/issues') {
+      issues.push(z.object({ title: z.string(), body: z.string() }).parse(JSON.parse(bodyOf(init))));
+      return answer({ number: 40 + issues.length });
+    }
+    if (path.includes('/reactions')) return answer(thumb ? [{ content: '+1', user: { login: thumb.login } }] : []);
+    const saved = store.data.get('evening');
+    return answer({ number: 41, body: thumb?.body ?? (saved ? z.object({ body: z.string() }).parse(JSON.parse(saved)).body : '') });
+  };
+  const local: Api = async (repo, path, init) => (path === '/contents/docs/evening.json' ? answer(text64(JSON.stringify(ZONES))) : api(repo, path, init));
+  return { jobs: jobsFor(local, { agent, store, now }), issues, calls, store };
+}
+
+await test('protected changes come once a day, from 10 PM local time, and only when there is something new', async () => {
+  assert.deepEqual(clockIn('Asia/Tokyo', TEN_PM), { day: '2030-06-01', hour: 22 });
+  assert.deepEqual(clockIn('Etc/UTC', TEN_PM), { day: '2030-06-01', hour: 13 });
+  const early = eveningWorld(TEN_PM - 10 * 60_000);
+  await evening(early.jobs, [guarded(1)], []);
+  assert.equal(early.issues.length, 0);
+  const night = eveningWorld(TEN_PM);
+  await evening(night.jobs, [], []);
+  assert.equal(night.issues.length, 0);
+  await evening(night.jobs, [guarded(1), guarded(2), guarded(3, { audience: 'auto' })], []);
+  assert.deepEqual(night.issues.map(({ title }) => title), ['Guardrails: 2 changes to approve']);
+  assert.match(night.issues[0]?.body ?? '', /\[Change 1\]\(https:\/\/github\.com\/CasHil\/cashil\.dev\/pull\/1\) \(cashil\.dev\)\n- \[Change 2\]/);
+  await evening(night.jobs, [guarded(1), guarded(2), guarded(4)], []);
+  assert.equal(night.issues.length, 1);
+  const tomorrow = (cards: Card[]) => evening({ ...night.jobs, now: TEN_PM + DAY }, cards, []);
+  await tomorrow([guarded(1), guarded(2)]);
+  assert.equal(night.issues.length, 1, 'nothing new, so no reminder');
+  await tomorrow([guarded(1), guarded(2), guarded(4)]);
+  assert.equal(night.issues.length, 2);
+  assert.ok(night.calls.includes('PATCH CasHil/home/issues/41'), 'the older request closes');
+});
+
+const requested = (cards: Card[]): ReturnType<typeof memoryStore> =>
+  memoryStore({ evening: JSON.stringify({ day: '2030-06-01', issue: 41, body: requestBody(cards), items: cards.map(({ repo, number, sha }) => ({ repo, number, sha })), approved: false }) });
+
+await test('only Casper\'s thumb on an unchanged request merges what it lists, one at a time per repo', async () => {
+  const cards = [guarded(1), guarded(2)];
+  const mergedWith = async (thumb: { login: string; body?: string } | null, passed = cards): Promise<string[]> => {
+    const { jobs, calls } = eveningWorld(TEN_PM - DAY / 2, thumb, requested(cards));
+    await evening(jobs, passed, []);
+    return calls.filter((c) => c.startsWith('PUT'));
+  };
+  assert.deepEqual(await mergedWith(null), []);
+  assert.deepEqual(await mergedWith({ login: 'CasHil-agent' }), []);
+  assert.deepEqual(await mergedWith({ login: 'CasHil', body: 'something else' }), []);
+  assert.deepEqual(await mergedWith({ login: 'CasHil' }), ['PUT site/pulls/1/merge']);
+  assert.deepEqual(await mergedWith({ login: 'CasHil' }, [guarded(1, { sha: 'newer' })]), []);
+  const { jobs, calls } = eveningWorld(TEN_PM - DAY / 2, { login: 'CasHil' }, requested(cards));
+  await evening(jobs, cards, []);
+  await evening(jobs, cards, []);
+  assert.deepEqual(calls.filter((c) => /^(PUT|PATCH CasHil\/home)/.test(c)), ['PATCH CasHil/home/issues/41', 'PUT site/pulls/1/merge', 'PUT site/pulls/2/merge']);
+});
+
+const told = async (earlier: number): Promise<{ note: string; posts: [string, string][] }> => {
+  const posts: [string, string][] = [];
+  const api: Api = async (repo, path, init = {}) => {
+    if (init.method) posts.push([repo + path, bodyOf(init)]);
+    if (path === '') return answer({ private: false });
+    return answer(path.includes('/comments?') ? Array.from({ length: earlier }, () => ({ body: '<!-- pulls: judged -->' })) : {});
+  };
+  return { note: await tell(api, { repo: 'CasHil/blog', number: 3 }, 'Ask @me <b> sk-ant-abc-1'), posts };
+};
+const moved: Api = async () => answer({ title: 'T', head: { sha: 'newer' }, base: { ref: 'main' } });
+
+await test('an agent that isn\'t sure sends the change back to an agent, twice, and then leaves it for the next quality run', async () => {
+  assert.equal(readAnswer('{"is_error":false,"structured_output":{"pass":true,"problem":""}}')?.pass, true);
+  for (const text of ['', 'x', '{"is_error":true,"structured_output":{"pass":true,"problem":""}}', '{"is_error":false}']) assert.equal(readAnswer(text), null, text);
+  const first = await told(0);
+  assert.deepEqual(first.posts.map(([path]) => path), ['CasHil/blog/issues/3/comments', 'CasHil/cashil.dev/dispatches']);
+  assert.match(first.posts[0]?.[1] ?? '', /Ask @\u200Bme &lt;b> …/);
+  assert.deepEqual((await told(2)).posts.map(([path]) => path), ['CasHil/blog/issues/3/comments', 'CasHil/blog/issues/3/labels']);
+  await assert.rejects(describe(moved, { repo: 'CasHil/blog', number: 3, sha: 's' }), /new commits/);
+});
+
+await test('the agent that reads a change has no shell, and its step gets no GitHub key', () => {
+  const workflow = fs.readFileSync(new URL('../.github/workflows/pull-jobs.yml', import.meta.url), 'utf8');
+  const steps = workflow.split(/\n {6}- /).filter((part) => part.includes('judge.ts judge'));
+  assert.equal(steps.length, 1);
+  assert.doesNotMatch(steps[0] ?? '', /GITHUB_TOKEN|CLOUDFLARE/);
+  assert.match(fs.readFileSync(new URL('./judge.ts', import.meta.url), 'utf8'), /'--restricted', '--strict-mcp-config', '--tools', 'Read,Glob,Grep'/);
 });

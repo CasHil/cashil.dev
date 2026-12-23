@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { audience, type Audience } from './audience.ts';
+import { audience, AUDIENCES, type Audience } from './audience.ts';
 import type { Card } from './card.ts';
 import { filesOf, namesOf, type Api, type Target } from './feed.ts';
 import type { Numbers, Week } from './numbers.ts';
@@ -20,7 +20,7 @@ const commits = z.array(z.object({ sha: z.string(), commit: z.object({ message: 
 const record = z.object({
   repo: z.string(),
   number: z.number(),
-  audience: z.enum(['casper', 'auto']),
+  audience: z.enum(AUDIENCES),
   created: z.number(),
   ready: z.number(),
   merged: z.number(),
@@ -29,7 +29,7 @@ const record = z.object({
 });
 export type Merged = z.infer<typeof record>;
 
-const saved = z.object({ at: z.number(), merged: z.array(record), open: z.record(z.string(), z.enum(['casper', 'auto'])) });
+const saved = z.object({ at: z.number(), merged: z.array(record), open: z.record(z.string(), z.enum(AUDIENCES)) });
 type Saved = z.infer<typeof saved>;
 
 const keyOf = ({ repo, number }: Target): string => `${repo}#${number}`;
@@ -77,7 +77,7 @@ async function measure(api: Api, target: Target, seen: Audience | undefined): Pr
   return {
     repo,
     number,
-    audience: seen ?? audience({ repo, files: namesOf(changed), unseen: false }),
+    audience: seen ?? audience({ repo, files: namesOf(changed), unseen: false, owned: null }),
     created: pr.created_at,
     ready: readyAt(pr.created_at, pr.merged_at, finished.workflow_runs.filter((r) => r.status === 'completed').map((r) => r.updated_at)),
     merged: pr.merged_at,
