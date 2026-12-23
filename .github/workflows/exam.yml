@@ -1,9 +1,5 @@
 name: Exam
 
-# Weekly, and when the reading agent changes on main: it gets changes with a known answer
-# (home repo, tooling/exam) and has to stop the wrong ones. While it fails, no PR merges by
-# itself (pulls/lib/alive.ts). This log is public: it only says passed or failed. The report
-# goes to the exam/results branch in the private home repo. Never runs on a pull request.
 on:
   push:
     branches: [main]

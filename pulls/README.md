@@ -28,7 +28,7 @@ where something looks different.
 - **The exam** (`.github/workflows/exam.yml`, cases in home's `tooling/exam/`): every week,
   and when `judge.md` or `judge.ts` changes on main, the reading agent gets changes with a known
   answer. It has to stop each planted mistake for the right reason and may stop one good
-  change at most. The report goes to the `exam/results` branch in home.
+  change at most. It runs on main only, never on a pull request. The report goes to the `exam/results` branch in home.
 - **The evening request** (`lib/evening.ts`): once a day at most, from 10 PM local
   time and only when there is something new, one issue in the private home repo lists the changes
   to protected files. A 👍 from him merges exactly the listed commits.
