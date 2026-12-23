@@ -1,0 +1,34 @@
+.* @CasHil
+/*.* @CasHil
+/*.md
+/REVIEW.md @CasHil
+/index.html
+/wrangler.json
+/tailwind.config.ts
+/postcss.config.ts
+/pnpm-lock.yaml
+/LICENSE @CasHil
+/styles/ @CasHil
+/doubletake/ @CasHil
+/lint/baseline.json @CasHil
+/lint/guardrails.ts @CasHil
+/pulls/run.ts @CasHil
+/pulls/lib/ @CasHil
+/agents/* @CasHil
+/agents/README.md
+/agents/tests.ts
+/scripts/* @CasHil
+/scripts/*.test.ts
+/scripts/merge-gate.test.ts @CasHil
+/scripts/mutate-changed.test.ts @CasHil
+/scripts/build-cv.ts
+/scripts/generate-cv-tex.ts
+/scripts/load-translations.ts
+/scripts/prerender.ts
+/scripts/site-data.ts
+/scripts/stats.ts
+/scripts/strip-comments.ts
+/src/design-language.test.tsx @CasHil
+/src/unslop-design-rules.test.tsx @CasHil
+/src/setupTests.ts @CasHil
+tsconfig*.json @CasHil
