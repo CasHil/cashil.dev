@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { z } from 'zod';
 import { autofix, GRACE_MS, logTail, MAX_FIXES, nextStep } from './lib/autofix.ts';
 import { audience, onlyLowered } from './lib/audience.ts';
+import { cleanBranches, CLOSED_FOR, finished, type Pulls } from './lib/branches.ts';
 import type { Card, State } from './lib/card.ts';
 import { card, cardFor, checksFailed, feed, longSummary, merge, mergeUnreviewed, refusal, verdict, type Answer, type Api } from './lib/feed.ts';
 import { kvStore, type Fetcher, type Store } from './lib/kv.ts';
@@ -740,4 +741,58 @@ void test('numbers that did not change make no commit', async () => {
   const { api, calls } = pageApi(reportOf(sample));
   assert.equal(await publish(api, sample), 'Numbers page unchanged.');
   assert.equal(calls.length, 1);
+});
+
+const NOW = Date.parse('2026-12-23T00:00:00Z');
+const past = (extra: Partial<Pulls[number]> = {}): Pulls[number] => ({ state: 'closed', merged_at: NOW, closed_at: NOW, head: { sha: 'tip' }, ...extra });
+
+await test('branches: finished once the last commit is merged, or closed for a week', () => {
+  assert.equal(finished('tip', [past()], NOW), 'yes');
+  assert.equal(finished('tip', [past(), past({ state: 'open', merged_at: null, closed_at: null })], NOW), 'no');
+  assert.equal(finished('tip', [], NOW), 'no');
+  assert.equal(finished('newer', [past()], NOW), 'if on main');
+  assert.equal(finished('tip', [past({ merged_at: null })], NOW + CLOSED_FOR), 'no');
+  assert.equal(finished('tip', [past({ merged_at: null })], NOW + CLOSED_FOR + 1), 'yes');
+  assert.equal(finished('newer', [past({ merged_at: null })], NOW + CLOSED_FOR + 1), 'no');
+});
+
+const MERGED_AT = '2026-12-22T00:00:00Z';
+const mergedPull = (sha: string): object => ({ state: 'closed', merged_at: MERGED_AT, closed_at: MERGED_AT, head: { sha } });
+const BRANCHES: Record<string, { pulls: object[]; above?: object[]; ahead?: number; protected?: boolean }> = {
+  main: { pulls: [mergedPull('main')] },
+  release: { pulls: [mergedPull('release')], protected: true },
+  'feat/done': { pulls: [mergedPull('feat/done')] },
+  'feat/base': { pulls: [mergedPull('feat/base')], above: [{ state: 'open', merged_at: null, closed_at: null, head: { sha: 'x' } }] },
+  'feat/reused': { pulls: [mergedPull('older')], ahead: 2 },
+  'feat/moved': { pulls: [mergedPull('older')], ahead: 0 },
+  'doubletake-clips': { pulls: [] },
+};
+
+const repoOf = (name: string, extra = {}): object => ({ full_name: `CasHil/${name}`, default_branch: 'main', archived: false, fork: false, ...extra });
+const named = (path: string, pattern: RegExp): (typeof BRANCHES)[string] | undefined => BRANCHES[decodeURIComponent(pattern.exec(path)?.[1] ?? '')];
+const listedBranches = (): object[] => Object.entries(BRANCHES).map(([name, b]) => ({ name, protected: b.protected === true, commit: { sha: name } }));
+
+function branchAnswer(path: string): unknown {
+  if (path.startsWith('/branches')) return listedBranches();
+  if (path.startsWith('/compare/')) return { ahead_by: named(path, /main\.\.\.(.+)$/)?.ahead };
+  if (path.includes('&base=')) return named(path, /&base=(.+)$/)?.above ?? [];
+  return named(path, /head=CasHil:(.+)$/)?.pulls ?? [];
+}
+
+function branchApi(calls: string[]): Api {
+  return async (name, path, init = {}) => {
+    if (!name) return answer([repoOf('site'), repoOf('gone'), repoOf('old', { archived: true }), repoOf('copy', { fork: true })]);
+    calls.push(`${init.method ?? 'GET'} ${name}${path}`);
+    return name === 'CasHil/site' ? answer(branchAnswer(path)) : { ...answer(null), ok: false, status: 404 };
+  };
+}
+
+await test('branches: deletes only finished ones, once a day, and skips archives and forks', async () => {
+  const calls: string[] = [];
+  const kept = new Map<string, string>();
+  const store: Store = { get: async (key) => kept.get(key) ?? null, put: async (key, value) => { kept.set(key, value); } };
+  assert.equal(await cleanBranches(branchApi(calls), store, NOW), 'Deleted 2 finished branch(es); 1 repo(s) could not be checked.');
+  assert.deepEqual(calls.filter((c) => c.startsWith('DELETE')), ['DELETE CasHil/site/git/refs/heads/feat/done', 'DELETE CasHil/site/git/refs/heads/feat/moved']);
+  assert.ok(!calls.some((c) => /old|copy/.test(c)));
+  assert.equal(await cleanBranches(branchApi(calls), store, NOW + 1000), 'Branches were cleaned less than a day ago.');
 });

@@ -1,5 +1,6 @@
 import { feed, github, mergeUnreviewed } from './lib/feed.ts';
 import { autofix } from './lib/autofix.ts';
+import { cleanBranches } from './lib/branches.ts';
 import { kvStore } from './lib/kv.ts';
 import { readNumbers, track } from './lib/metrics.ts';
 import { publish } from './lib/report.ts';
@@ -13,3 +14,4 @@ for (const outcome of await mergeUnreviewed(api, cards)) console.log(outcome.mes
 console.log(await track(api, kv, cards));
 const found = await readNumbers(kv);
 if (found) console.log(await publish(api, found));
+console.log(await cleanBranches(api, kv));
