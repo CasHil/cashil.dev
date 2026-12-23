@@ -38,7 +38,7 @@ Two fine-grained tokens, both kept only in this repo's secrets.
 | Secret | Used by | Permissions |
 | --- | --- | --- |
 | `REVIEW_GITHUB_TOKEN` | Doubletake, `pull-jobs.yml` and `sync-secrets.yml`: merge, rerun checks, start a fix, copy shared secrets | Contents, Pull requests, Actions and Secrets: write |
-| `AGENT_GITHUB_TOKEN` | `agent-runs.yml`, `agent-eval.yml`, `lesson-check.yml`, `send-back.yml`: push branches, open and edit PRs | Contents, Pull requests and Issues: write; Actions: read |
+| `AGENT_GITHUB_TOKEN` | `agent-runs.yml`, `agent-eval.yml`, `lesson-check.yml`, `send-back.yml`, `upkeep.yml`: push branches, open and edit PRs | Contents, Pull requests and Issues: write; Actions: read |
 
 Make or renew the agent key on the Mac with `node tooling/global-rules/new-key.ts agent` in
 the home repo: it opens GitHub's page filled in, checks the copied key and saves it here.

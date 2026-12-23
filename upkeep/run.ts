@@ -33,10 +33,19 @@ function saveIssue({ name }: Repo, body: string | null): void {
   else if (body !== null) run('gh', ['api', path, '-f', `title=${TITLE}`, '-f', `body=${body}`]);
 }
 
-for (const repo of REPOS) {
+function handle(repo: Repo): void {
   const found = measure(repo);
   const body = issueBody(found);
   console.log(`${repo.name}: ${found.spots.length} hotspots, ${found.pairs.length} hidden pairs`);
   if (!dryRun) saveIssue(repo, body);
   else if (!repo.private) console.log(body ?? '');
+}
+
+for (const repo of REPOS) {
+  try {
+    handle(repo);
+  } catch {
+    console.log(`${repo.name}: failed, check the job's token access to the repo`);
+    process.exitCode = 1;
+  }
 }
