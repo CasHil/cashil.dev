@@ -10,6 +10,11 @@
   "proofChecks": {
     "CasHil/olaf-rs": ["check", "embedded", "cli", "wasm", "wasm-inspector", "gabor"]
   },
+  "textProof": {
+    "CasHil/home": [],
+    "CasHil/olaf-rs": ["README.md", "rust/olaf/README.md", "rust/cli/README.md"],
+    "CasHil/doubletake": ["README.md", "docs/**/*.md"]
+  },
   "mergeWithoutProof": true,
   "sendBack": { "via": "dispatch", "repo": "CasHil/cashil.dev" }
 }

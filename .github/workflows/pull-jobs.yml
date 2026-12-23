@@ -1,8 +1,9 @@
 name: Pull jobs
 
 # After every CI run here, and every 15 minutes for the other repos (pulls/README.md):
-# merges ready PRs that need no review (pulls/lib/audience.ts), reruns or fixes failing
-# ones, and updates the review numbers. Reviewing happens in doubletake.cashil.dev.
+# merges ready PRs that change nothing visitors see (pulls/lib/audience.ts), once an agent
+# that didn't write them has read them (pulls/judge.md), and undoes a merge that breaks
+# something. Reruns or fixes failing PRs and updates the review numbers.
 on:
   workflow_run:
     workflows: ['Check and deploy']
@@ -15,32 +16,116 @@ concurrency:
   group: pull-jobs
   cancel-in-progress: false
 
+permissions:
+  contents: read
+
 jobs:
   pulls:
     runs-on: ubuntu-latest
     environment:
       name: main-only
       deployment: false
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    env:
+    timeout-minutes: 8
+    outputs:
+      ask: ${{ steps.run.outputs.ask }}
+    env: &env
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_REVIEW_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       REVIEW_GITHUB_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
+      AGENT_GITHUB_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           sparse-checkout: |
             pulls
             scripts/doors.ts
             .node-version
             package.json
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
-      - name: Install zod
+      - &zod
+        name: Install zod
         run: npm install --prefix pulls --no-save --no-package-lock "zod@$(node -p 'require("./package.json").devDependencies.zod')"
       - name: Merge, fix and measure
+        id: run
         if: env.CLOUDFLARE_API_TOKEN != '' && env.REVIEW_GITHUB_TOKEN != ''
         run: node pulls/run.ts
+
+  # The agent only reads: it has no shell, and its step has no GitHub key. Neither the log
+  # nor the artifact holds what it says, because some of these repos are private.
+  judge:
+    needs: pulls
+    if: needs.pulls.outputs.ask != '' && needs.pulls.outputs.ask != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        pr: ${{ fromJSON(needs.pulls.outputs.ask) }}
+    name: judge (${{ matrix.pr.repo }} ${{ matrix.pr.number }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      REPO: ${{ matrix.pr.repo }}
+      NUMBER: ${{ matrix.pr.number }}
+      SHA: ${{ matrix.pr.sha }}
+    steps:
+      - *checkout
+      - *node
+      - *zod
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ matrix.pr.repo }}
+          ref: ${{ matrix.pr.sha }}
+          token: ${{ secrets.AGENT_GITHUB_TOKEN }}
+          persist-credentials: false
+          fetch-depth: 0
+          path: work/head
+      - name: Put both versions next to each other
+        env:
+          AGENT_GITHUB_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
+        run: |
+          npm install --global @anthropic-ai/claude-code@2.1.357
+          node pulls/judge.ts prepare
+          cd work/head
+          base=$(git merge-base "origin/$(cat ../../base.txt)" HEAD)
+          git diff "$base" HEAD > ../change.diff
+          git worktree add --quiet --detach ../base "$base"
+          find .. -type l -delete
+      - name: Read it
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: node pulls/judge.ts judge
+      - name: Say what has to change
+        env:
+          AGENT_GITHUB_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
+        run: node pulls/judge.ts report
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: verdict-${{ strategy.job-index }}
+          path: verdict
+          if-no-files-found: ignore
+
+  merge:
+    needs: judge
+    if: always() && needs.judge.result != 'skipped'
+    runs-on: ubuntu-latest
+    environment:
+      name: main-only
+      deployment: false
+    timeout-minutes: 8
+    env: *env
+    steps:
+      - *checkout
+      - *node
+      - *zod
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: verdict-*
+          path: verdicts
+      - name: Merge what passed
+        env:
+          VERDICTS: verdicts
+        run: mkdir -p verdicts && node pulls/run.ts

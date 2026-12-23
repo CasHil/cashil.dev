@@ -78,6 +78,7 @@ describe('GitHub keys', () => {
       'agent-runs.yml: AGENT_GITHUB_TOKEN',
       'doubletake.yml: REVIEW_GITHUB_TOKEN',
       'lesson-check.yml: AGENT_GITHUB_TOKEN',
+      'pull-jobs.yml: AGENT_GITHUB_TOKEN',
       'pull-jobs.yml: REVIEW_GITHUB_TOKEN',
       'send-back.yml: AGENT_GITHUB_TOKEN',
       'sync-secrets.yml: REVIEW_GITHUB_TOKEN',
