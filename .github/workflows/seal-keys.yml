@@ -2,10 +2,6 @@ name: Seal keys
 
 on:
   workflow_dispatch:
-    inputs:
-      public_key:
-        description: Public key of the main-only environment
-        required: true
 
 permissions:
   contents: read
@@ -16,9 +12,9 @@ jobs:
     timeout-minutes: 5
     steps:
       - run: npm install --no-save --no-package-lock --ignore-scripts libsodium-wrappers@0.7.15
-      - name: Print each key encrypted, so only GitHub can read it
+      - name: Print each key encrypted for the main-only environment
         env:
-          PUBLIC_KEY: ${{ inputs.public_key }}
+          PUBLIC_KEY: i32qDtFclJnjey1rEQDoLNzJuEFbXqV3WdeAFKzgg3A=
           REVIEW_GITHUB_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
           CLOUDFLARE_REVIEW_TOKEN: ${{ secrets.CLOUDFLARE_REVIEW_TOKEN }}
         run: |

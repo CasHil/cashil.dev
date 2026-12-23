@@ -85,6 +85,12 @@ describe('GitHub keys', () => {
     expect(open).toEqual(['seal-keys.yml']);
   });
 
+  it('prints the keys only encrypted for the main-only environment, never for a key someone passes in', () => {
+    const text = readFileSync(`${WORKFLOWS}/seal-keys.yml`, 'utf8');
+    expect(text).toContain('PUBLIC_KEY: i32qDtFclJnjey1rEQDoLNzJuEFbXqV3WdeAFKzgg3A=');
+    expect(text).not.toMatch(/inputs/);
+  });
+
   it('never copies a GitHub key to another repo', () => {
     expect(SHARED.filter(isGithubKey)).toEqual([]);
   });
