@@ -1,0 +1,17 @@
+name: No new code comments
+description: >-
+  Fails when a pull request adds a code comment, unless it links to why something outside
+  the code works that way, is a licence header, documents a public API or instructs a
+  tool. Older comments may stay, move or go. Files in .allow-comments are skipped.
+  Needs Node 24.2 or newer and a checkout with fetch-depth 2 or more.
+
+runs:
+  using: composite
+  steps:
+    - if: github.event_name == 'pull_request'
+      shell: bash
+      env:
+        BASE: ${{ github.base_ref }}
+      run: |
+        git rev-parse -q --verify "origin/$BASE" > /dev/null && target="origin/$BASE" || target=HEAD^1
+        node "$GITHUB_ACTION_PATH/check.ts" "$target"

@@ -1,6 +1,8 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": [
+    ".github/actions/no-new-comments/check.ts",
+    ".github/actions/no-new-comments/tests.ts",
     ".github/actions/pinned/check.ts",
     ".github/actions/pinned/tests.ts",
     "agents/eval.ts",
