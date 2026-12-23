@@ -37,7 +37,7 @@ export const isMutation = ({ path, event }: Run): boolean => event !== 'pull_req
 
 export const readRecord = (text: string): Entry[] => text.split('\n').filter(Boolean).map((line) => recordSchema.parse(JSON.parse(line)));
 
-export const rulesIn = (log: string): string[] => [...new Set(Array.from(log.matchAll(RULE), ([rule]) => rule))].toSorted();
+const rulesIn = (log: string): string[] => [...new Set(Array.from(log.matchAll(RULE), ([rule]) => rule))].toSorted();
 
 export function caughtBy({ steps = [] }: Job, log: string): string[] {
   const failed = steps.filter(({ conclusion }) => conclusion === 'failure').map(({ name }) => `step: ${name.replace(PINNED, '')}`);
