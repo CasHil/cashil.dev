@@ -26,15 +26,19 @@ describe('secrets sync', () => {
     expect(usedSecrets(yml)).toEqual(['CLAUDE_CODE_OAUTH_TOKEN', 'GITHUB_TOKEN']);
   });
 
+  it('counts the preview key for a repo that calls the shared proof workflow', () => {
+    expect(usedSecrets('uses: CasHil/cashil.dev/.github/workflows/proof.yml@main\nsecrets: inherit')).toEqual(['CLOUDFLARE_PREVIEW_TOKEN']);
+  });
+
   it('copies only shared secrets the hub has, to the repos that use them', () => {
     const uses = new Map([
       ['CasHil/home', ['CLAUDE_CODE_OAUTH_TOKEN', 'GITHUB_TOKEN']],
-      ['CasHil/blog', ['CLOUDFLARE_API_TOKEN', 'GEMINI_API_KEY']],
+      ['CasHil/blog', ['CLOUDFLARE_PREVIEW_TOKEN', 'GEMINI_API_KEY']],
       ['CasHil/olaf-rs', []],
     ]);
     expect(plan(uses, (s) => s !== 'GEMINI_API_KEY')).toEqual([
       { repo: 'CasHil/home', secret: 'CLAUDE_CODE_OAUTH_TOKEN' },
-      { repo: 'CasHil/blog', secret: 'CLOUDFLARE_API_TOKEN' },
+      { repo: 'CasHil/blog', secret: 'CLOUDFLARE_PREVIEW_TOKEN' },
     ]);
   });
 });
@@ -93,6 +97,15 @@ describe('GitHub keys', () => {
     const text = readFileSync(`${WORKFLOWS}/seal-keys.yml`, 'utf8');
     expect(text).toContain('PUBLIC_KEY: i32qDtFclJnjey1rEQDoLNzJuEFbXqV3WdeAFKzgg3A=');
     expect(text).not.toMatch(/inputs/);
+  });
+
+  it('uses the key of the live sites only in jobs that GitHub limits to main', () => {
+    const users = readdirSync(WORKFLOWS).filter((file) => usedSecrets(readFileSync(`${WORKFLOWS}/${file}`, 'utf8')).includes('CLOUDFLARE_API_TOKEN'));
+    expect(users).toEqual(['ci.yml']);
+    expect(SHARED).not.toContain('CLOUDFLARE_API_TOKEN');
+    const [check = '', preview = ''] = readFileSync(`${WORKFLOWS}/ci.yml`, 'utf8').split('\n  preview:\n');
+    expect(check).toMatch(/environment:\n +name: \$\{\{ github\.event_name != 'pull_request' && 'main-only' \|\| '' \}\}\n/);
+    expect(preview).not.toContain('CLOUDFLARE_API_TOKEN');
   });
 
   it('never copies a GitHub key to another repo', () => {

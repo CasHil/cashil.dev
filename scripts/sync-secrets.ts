@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { z } from 'zod';
 
-export const SHARED = ['CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID'];
+export const SHARED = ['CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_API_KEY', 'GEMINI_API_KEY', 'CLOUDFLARE_PREVIEW_TOKEN', 'CLOUDFLARE_ACCOUNT_ID'];
 const HUB = 'CasHil/cashil.dev';
 
 const repoList = z.array(z.object({ full_name: z.string(), archived: z.boolean(), fork: z.boolean() }));
@@ -9,7 +9,9 @@ const dirList = z.array(z.object({ name: z.string(), path: z.string(), type: z.s
 const fileContent = z.object({ content: z.string() });
 
 export function usedSecrets(workflow: string): string[] {
-  return [...new Set([...workflow.matchAll(/secrets\.([A-Za-z_][A-Za-z0-9_]*)/g)].map((m) => m[1] ?? ''))];
+  const named = [...workflow.matchAll(/secrets\.([A-Za-z_][A-Za-z0-9_]*)/g)].map((m) => m[1] ?? '');
+  const proof = workflow.includes(`uses: ${HUB}/.github/workflows/proof.yml@`) ? ['CLOUDFLARE_PREVIEW_TOKEN'] : [];
+  return [...new Set([...named, ...proof])];
 }
 
 export interface Copy {
