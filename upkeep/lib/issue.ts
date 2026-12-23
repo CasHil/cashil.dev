@@ -6,6 +6,7 @@ const SHOWN = 3;
 export interface Found {
   spots: Hotspot[];
   pairs: Pair[];
+  drop: { from: number; to: number } | null;
 }
 
 const spotLine = ({ file, changes, levels }: Hotspot): string => `- \`${file}\`: ${changes} merges in 30 days, ${levels} levels of indentation`;
@@ -18,10 +19,11 @@ function section(heading: string, ask: string, lines: string[]): string[] {
   return [`## ${heading}`, ask, lines.slice(0, SHOWN).join('\n'), ...rest];
 }
 
-export function issueBody({ spots, pairs }: Found): string | null {
-  if (spots.length + pairs.length === 0) return null;
+export function issueBody({ spots, pairs, drop }: Found): string | null {
+  if (spots.length + pairs.length === 0 && !drop) return null;
   return [
     'Work for a quality run: one item per PR, the first one first. The next weekly run updates this list and closes it once it is empty.',
+    ...section('Mutation score', 'The tests notice less than the last time. Start with the issue "Weekly mutation testing: changes no test catches". A new test says what the code has to do for whoever uses it. When no such reason exists, the code can go.', drop ? [`- From ${drop.from}% to ${drop.to}%`] : []),
     ...section('Hotspots', 'Code that is nested deeply and changes often. Split a file where the merges show that its parts change for different reasons.', spots.map(spotLine)),
     ...section('Files that change together', 'Neither file imports the other, so nothing says that they belong together. Give both one source for what they share, or move them next to each other.', pairs.map(pairLine)),
     '## Rules',

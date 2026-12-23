@@ -1,21 +1,20 @@
-import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { z } from 'zod';
+import { lastWeek, run, saveIssue } from './lib/github.ts';
+import { readRecord, scoreDrop, type Entry } from './lib/guards.ts';
 import { changesIn, hiddenPairs, hotspots, isOwnCode } from './lib/history.ts';
-import { issueBody, TITLE, type Found } from './lib/issue.ts';
+import { issueBody, type Found } from './lib/issue.ts';
 import { isSkipped, REPOS, type Repo } from './lib/repos.ts';
 
 const DAYS = 30;
-const AGENT = 'CasHil-agent';
-const MAX_OUTPUT = 256 * 1024 * 1024;
 const dryRun = process.argv.includes('--dry-run');
-const issues = z.array(z.object({ number: z.number(), title: z.string() }));
+const recordFile = process.env['RECORD'];
+const now = Date.now();
+const week = new Date(now).toISOString().slice(0, 10);
+const record = recordFile !== undefined && existsSync(recordFile) ? readRecord(readFileSync(recordFile, 'utf8')) : [];
 
-const run = (command: string, args: string[]): string => execFileSync(command, args, { encoding: 'utf8', maxBuffer: MAX_OUTPUT });
-
-function measure(repo: Repo): Found {
+function measure(repo: Repo): Pick<Found, 'spots' | 'pairs'> {
   const folder = mkdtempSync(join(tmpdir(), 'upkeep-'));
   run('git', ['clone', '--quiet', '--single-branch', `https://github.com/${repo.name}.git`, folder]);
   const log = run('git', ['-C', folder, 'log', '--first-parent', '-m', `--since=${DAYS} days ago`, '--format=%x00%h', '--name-only']);
@@ -25,18 +24,17 @@ function measure(repo: Repo): Found {
   return { spots: hotspots(changes, sources), pairs: hiddenPairs(changes, sources) };
 }
 
-function saveIssue({ name }: Repo, body: string | null): void {
-  const path = `repos/${name}/issues`;
-  const open = issues.parse(JSON.parse(run('gh', ['api', `${path}?state=open&creator=${AGENT}&per_page=100`])));
-  const number = open.find(({ title }) => title === TITLE)?.number;
-  if (number !== undefined) run('gh', ['api', '-X', 'PATCH', `${path}/${number}`, ...(body === null ? ['-f', 'state=closed'] : ['-f', `body=${body}`])]);
-  else if (body !== null) run('gh', ['api', path, '-f', `title=${TITLE}`, '-f', `body=${body}`]);
+function save(repo: Repo, body: string | null, entry: Entry): void {
+  saveIssue(repo.name, body);
+  if (recordFile !== undefined) appendFileSync(recordFile, `${JSON.stringify(entry)}\n`);
 }
 
 for (const repo of REPOS) {
-  const found = measure(repo);
-  const body = issueBody(found);
-  console.log(`${repo.name}: ${found.spots.length} hotspots, ${found.pairs.length} hidden pairs`);
-  if (!dryRun) saveIssue(repo, body);
-  else if (!repo.private) console.log(body ?? '');
+  const { spots, pairs } = measure(repo);
+  const guards = lastWeek(repo.name, now);
+  const body = issueBody({ spots, pairs, drop: scoreDrop(record, repo.name, guards.mutationScore) });
+  console.log(`${repo.name}: ${spots.length} hotspots, ${pairs.length} hidden pairs, ${Object.keys(guards.caught).length} checks that stopped something`);
+  const entry = { week, repo: repo.name, hotspots: spots.length, hiddenPairs: pairs.length, ...guards };
+  if (!dryRun) save(repo, body, entry);
+  else if (!repo.private) console.log(body ?? '', JSON.stringify(entry, null, 1));
 }
