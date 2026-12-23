@@ -17,7 +17,7 @@
     "low": 100,
     "break": 100
   },
-  "tempDirName": "node_modules/.cache/stryker",
+  "tempDirName": ".stryker-tmp",
   "cleanTempDir": "always",
   "ignoreStatic": true,
   "vitest": {
