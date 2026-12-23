@@ -1,0 +1,42 @@
+name: Preview project
+description: Finds the Cloudflare Pages project the previews go to, and makes it the first time.
+
+inputs:
+  token:
+    description: A Cloudflare key of the previews account, with Pages edit.
+    required: true
+  account:
+    description: Id of the previews account.
+    default: 2f09b452e1bdbaaf8e21ce339f7d8c67
+  project:
+    description: Name of the Pages project.
+    required: true
+
+outputs:
+  account:
+    description: Id of the previews account.
+    value: ${{ inputs.account }}
+  host:
+    description: The pages.dev host of the project.
+    value: ${{ steps.find.outputs.host }}
+
+runs:
+  using: composite
+  steps:
+    - id: find
+      shell: bash
+      env:
+        TOKEN: ${{ inputs.token }}
+        PROJECT: ${{ inputs.project }}
+        PROJECTS: https://api.cloudflare.com/client/v4/accounts/${{ inputs.account }}/pages/projects
+      run: |
+        api() { curl -sS -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' "$@"; }
+        host=$(api "$PROJECTS/$PROJECT" | jq -r '.result.subdomain // empty')
+        if [ -z "$host" ]; then
+          made=$(api "$PROJECTS" -d "$(jq -n --arg name "$PROJECT" '{name: $name, production_branch: "main"}')")
+          if ! host=$(jq -er .result.subdomain <<< "$made"); then
+            echo "::error::Can't make the project. CLOUDFLARE_PREVIEW_TOKEN has to be a key of the previews account, with Pages edit. Cloudflare says: $(jq -c .errors <<< "$made")"
+            exit 1
+          fi
+        fi
+        echo "host=$host" >> "$GITHUB_OUTPUT"

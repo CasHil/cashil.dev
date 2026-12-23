@@ -12,6 +12,9 @@ on:
 jobs:
   check:
     runs-on: ubuntu-latest
+    environment:
+      name: ${{ github.event_name != 'pull_request' && 'main-only' || '' }}
+      deployment: false
     concurrency:
       group: check-${{ github.event.pull_request.number || github.sha }}-${{ github.event.action == 'edited' }}
       cancel-in-progress: true
@@ -192,12 +195,19 @@ jobs:
           mkdir -p dist/_proof
           echo "$SHA" > dist/_proof/sha.txt
 
+      - name: Where previews go
+        id: project
+        uses: CasHil/cashil.dev/.github/actions/preview-project@28f4188e24bdc2638f3780544c30c25edcc73552 # main
+        with:
+          token: ${{ secrets.CLOUDFLARE_PREVIEW_TOKEN }}
+          project: cashil-dev
+
       - name: Deploy the PR preview
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=casperhildebrand --branch=pr-${{ github.event.pull_request.number }}
+          apiToken: ${{ secrets.CLOUDFLARE_PREVIEW_TOKEN }}
+          accountId: ${{ steps.project.outputs.account }}
+          command: pages deploy dist --project-name=cashil-dev --branch=pr-${{ github.event.pull_request.number }}
 
   # PR size: over 400 changed lines (lockfiles, the lint baseline and images don't
   # count) fails, unless the description says why it can't be split. Runs on
@@ -241,15 +251,20 @@ jobs:
       # contents: the clips go on the doubletake-clips branch; pull-requests: the comment.
       contents: write
       pull-requests: write
-    env:
-      PREVIEW: https://pr-${{ github.event.pull_request.number }}.casperhildebrand.pages.dev
     steps:
+      - name: Where previews go
+        id: project
+        uses: CasHil/cashil.dev/.github/actions/preview-project@28f4188e24bdc2638f3780544c30c25edcc73552 # main
+        with:
+          token: ${{ secrets.CLOUDFLARE_PREVIEW_TOKEN }}
+          project: cashil-dev
       # Doubletake can't tell an old preview from this commit's. After an edited
       # description the preview may be behind; the run after its deploy plays the clips.
       # Right after a deploy, Cloudflare can serve the old one for a while: wait 2 minutes.
       - name: Is the preview this commit?
         id: preview
         env:
+          PREVIEW: https://pr-${{ github.event.pull_request.number }}.${{ steps.project.outputs.host }}
           SHA: ${{ github.event.pull_request.head.sha }}
           ACTION: ${{ github.event.action }}
         run: |
@@ -269,7 +284,7 @@ jobs:
         if: steps.preview.outputs.ready == 'true'
         with:
           base-url: https://casperhildebrand.pages.dev
-          pr-url: ${{ env.PREVIEW }}
+          pr-url: https://pr-${{ github.event.pull_request.number }}.${{ steps.project.outputs.host }}
           setup: doubletake/setup.ts
           pages: |
             /

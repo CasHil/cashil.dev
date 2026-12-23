@@ -27,7 +27,7 @@ name: Proof
 #         pull-requests: write
 #         deployments: write
 #
-# The site repo needs the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets,
+# The site repo needs the CLOUDFLARE_PREVIEW_TOKEN secret,
 # and a "## Criteria" section in its PR template.
 
 on:
@@ -82,9 +82,7 @@ on:
         type: number
         default: 30
     secrets:
-      CLOUDFLARE_API_TOKEN:
-        required: true
-      CLOUDFLARE_ACCOUNT_ID:
+      CLOUDFLARE_PREVIEW_TOKEN:
         required: true
 
 jobs:
@@ -178,20 +176,27 @@ jobs:
           mkdir -p "$DIST/_proof"
           echo "$SHA" > "$DIST/_proof/sha.txt"
 
+      - name: Where previews go
+        id: project
+        uses: CasHil/cashil.dev/.github/actions/preview-project@28f4188e24bdc2638f3780544c30c25edcc73552 # main
+        with:
+          token: ${{ secrets.CLOUDFLARE_PREVIEW_TOKEN }}
+          project: ${{ inputs.pages-project }}
+
       - name: Deploy the base branch
         if: steps.before.outputs.built == 'true'
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          apiToken: ${{ secrets.CLOUDFLARE_PREVIEW_TOKEN }}
+          accountId: ${{ steps.project.outputs.account }}
           workingDirectory: base/${{ inputs.working-directory }}
           command: pages deploy ${{ inputs.dist }} --project-name=${{ inputs.pages-project }} --branch=before-${{ github.event.pull_request.number }}
 
       - name: Deploy the PR preview
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          apiToken: ${{ secrets.CLOUDFLARE_PREVIEW_TOKEN }}
+          accountId: ${{ steps.project.outputs.account }}
           workingDirectory: site/${{ inputs.working-directory }}
           command: pages deploy ${{ inputs.dist }} --project-name=${{ inputs.pages-project }} --branch=pr-${{ github.event.pull_request.number }}
 
@@ -211,14 +216,20 @@ jobs:
       contents: write
       pull-requests: write
     steps:
+      - name: Where previews go
+        id: project
+        uses: CasHil/cashil.dev/.github/actions/preview-project@28f4188e24bdc2638f3780544c30c25edcc73552 # main
+        with:
+          token: ${{ secrets.CLOUDFLARE_PREVIEW_TOKEN }}
+          project: ${{ inputs.pages-project }}
+
       # Cloudflare can serve the previous deploy for a while: wait up to 2 minutes for this
       # commit's. After an edited description the preview may still be building; the run
       # after its deploy plays the clips.
       - name: Where both branches run
         id: at
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          PROJECT: https://api.cloudflare.com/client/v4/accounts/${{ secrets.CLOUDFLARE_ACCOUNT_ID }}/pages/projects/${{ inputs.pages-project }}
+          host: ${{ steps.project.outputs.host }}
           NUMBER: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
           ACTION: ${{ github.event.action }}
@@ -226,7 +237,6 @@ jobs:
           ROUTES: ${{ inputs.routes }}
           BUILT: ${{ needs.preview.outputs.before }}
         run: |
-          host=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$PROJECT" | jq -er .result.subdomain)
           serves() { [ "$(curl -fsS "https://$1.$host/_proof/sha.txt" 2>/dev/null)" = "$SHA" ]; }
           reaches() {
             for _ in $(seq "$2"); do
