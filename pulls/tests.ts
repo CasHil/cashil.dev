@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { z } from 'zod';
 import { autofix, GRACE_MS, logTail, MAX_FIXES, nextStep } from './lib/autofix.ts';
+import { onlyAddsTests, TEST_RULES, type FileChange } from './lib/added-tests.ts';
 import { audience, onlyLowered } from './lib/audience.ts';
 import { onlyVersionsMoved } from '../scripts/doors.ts';
 import { cleanBranches, CLOSED_FOR, finished, type Pulls } from './lib/branches.ts';
@@ -888,4 +889,115 @@ await test('branches: deletes only finished ones, once a day, and skips archives
   assert.deepEqual(calls.filter((c) => c.startsWith('DELETE')), ['DELETE CasHil/site/git/refs/heads/feat/done', 'DELETE CasHil/site/git/refs/heads/feat/odd%231', 'DELETE CasHil/site/git/refs/heads/feat/moved']);
   assert.ok(!calls.some((c) => /old|copy/.test(c)));
   assert.equal(await cleanBranches(branchApi(calls), store, NOW + 1000), 'Branches were cleaned less than a day ago.');
+});
+
+const addsOnly = (repo: string, change: Partial<FileChange>, before: string | null, after: string | null): boolean => {
+  const rules = TEST_RULES[repo];
+  assert.ok(rules);
+  return onlyAddsTests(rules, { filename: 'test/a.test.ts', status: 'modified', deletions: 0, ...change }, { before, after });
+};
+const OLD_TESTS = "import { test } from 'node:test'\n\ntest('one', () => {\n  check(1)\n})\n";
+const NEW_TEST = "\ntest('two', () => {\n  check(2)\n})\n";
+
+const blog = (change: Partial<FileChange>, before: string | null, after: string | null): boolean => addsOnly('CasHil/blog', change, before, after);
+const added = (repo: string, filename: string): boolean => addsOnly(repo, { filename, status: 'added' }, null, OLD_TESTS);
+
+await test('added tests: a new test file, or new tests at the end of one, with any import they need', () => {
+  for (const repo of ['CasHil/blog', 'CasHil/informatica']) {
+    assert.equal(addsOnly(repo, {}, OLD_TESTS, OLD_TESTS + NEW_TEST), true);
+    assert.equal(addsOnly(repo, {}, OLD_TESTS, `import { join } from 'node:path'\n${OLD_TESTS}${NEW_TEST}`), true);
+    assert.equal(addsOnly(repo, { status: 'added' }, null, OLD_TESTS), true);
+  }
+  assert.equal(addsOnly('CasHil/olaf-rs', { filename: 'rust/cli/tests/cases.rs' }, 'fn a() {}\n', 'fn a() {}\n\nfn b() {}\n'), true);
+});
+
+await test('added tests: a PR that touches what was there, or could stop it from running, waits', () => {
+  assert.equal(blog({ deletions: 1 }, OLD_TESTS, OLD_TESTS + NEW_TEST), false);
+  assert.equal(blog({ deletions: undefined }, OLD_TESTS, OLD_TESTS + NEW_TEST), false);
+  assert.equal(blog({}, OLD_TESTS, OLD_TESTS.replace('  check(1)', '  return\n  check(1)')), false);
+  assert.equal(blog({}, OLD_TESTS, OLD_TESTS.replace("import { test } from 'node:test'", "import { test } from './fake.test.ts'") + NEW_TEST), false);
+  for (const line of ['process.exit(0)', "test.only('x', () => {})", "test('x', { only: true }, () => {})"]) {
+    assert.equal(blog({}, OLD_TESTS, `${OLD_TESTS}${line}\n`), false, line);
+    assert.equal(blog({ status: 'added' }, null, `${line}\n`), false, line);
+  }
+  for (const status of ['removed', 'renamed', undefined]) assert.equal(blog({ status }, OLD_TESTS, OLD_TESTS + NEW_TEST), false);
+  assert.equal(blog({}, null, OLD_TESTS), false);
+  assert.equal(blog({}, OLD_TESTS, null), false);
+  assert.equal(blog({}, 'check(1)', 'check(1).skip()\n'), false);
+});
+
+await test('added tests: only the folders a site or a release is not made from count', () => {
+  for (const file of ['lint/test/a.test.ts', 'posts/x/demo/pay.test.ts', 'scripts/a.test.ts', 'test/helper.ts', 'test/a.test.ts.snap', 'test/../scripts/a.test.ts', '.github/a.test.ts']) assert.equal(added('CasHil/blog', file), false, file);
+  for (const file of ['lessen/a.test.ts', 'scripts/vis/a.test.ts', 'lint/test/a.test.ts']) assert.equal(added('CasHil/informatica', file), false, file);
+  for (const file of ['rust/ci/tests/a.rs', 'rust/olaf/tests/common/mod.rs', 'rust/olaf/src/new.rs', 'src/a.rs']) assert.equal(added('CasHil/olaf-rs', file), false, file);
+});
+
+const RUST = 'pub fn a() {}\n\n#[cfg(test)]\nmod tests {\n    use super::*;\n\n    #[test]\n    fn one() {}\n}\n';
+const RUST_MORE = RUST.replace(/\}\n$/, '\n    #[test]\n    fn two() {}\n}\n');
+
+await test('added tests: in Rust source only the end of mod tests may grow, never the code around it', () => {
+  const rust = (before: string, after: string, filename = 'rust/olaf/src/reader.rs') => addsOnly('CasHil/olaf-rs', { filename }, before, after);
+  assert.equal(rust(RUST, RUST_MORE), true);
+  assert.equal(rust(RUST, RUST_MORE, 'rust/ci/src/reader.rs'), false);
+  assert.equal(rust(RUST, `pub fn b() {}\n${RUST_MORE}`), false);
+  assert.equal(rust(RUST, `${RUST}\npub fn b() {}\n`), false);
+  assert.equal(rust(RUST, `${RUST}\npub fn b() {\n}\n`), false);
+  assert.equal(rust(RUST, RUST_MORE.replace('    fn two', '    #[rustfmt::skip]\n    fn two')), false);
+  assert.equal(rust(RUST, RUST.replace('fn one() {}', 'fn one() {}\n    fn two() {}')), true);
+  assert.equal(rust(RUST, RUST.replace('    fn one', '    #[ignore]\n    fn one')), false);
+  assert.equal(rust('pub fn a() {\n}\n', 'pub fn a() {\n    b();\n}\n'), false);
+  assert.equal(rust(RUST.replace('#[cfg(test)]\n', ''), RUST_MORE.replace('#[cfg(test)]\n', '')), false);
+  assert.equal(addsOnly('CasHil/blog', { filename: 'rust/olaf/src/reader.rs' }, RUST, RUST_MORE), false);
+});
+
+interface Elsewhere {
+  repo: string;
+  change?: Partial<Pull>;
+  proof?: Proof;
+  pages?: object[];
+  jobs?: Record<string, string>;
+  file?: object;
+}
+
+const NOTHING_SEEN: Proof = { problems: [], none: 'tests only', criteria: [], allSame: true };
+const SITE_JOBS = { checks: 'success', 'proof / doubletake': 'success' };
+
+async function runsElsewhere({ repo, change = {}, proof = NOTHING_SEEN, pages, jobs = SITE_JOBS, file = {} }: Elsewhere): Promise<string[]> {
+  const writes: string[] = [];
+  const open = pr({ head: { sha: 'abcdef1234', ref: 'quality/2026-12-23-x', repo: { full_name: repo } }, base: { ref: 'main', sha: 'base1' }, ...change });
+  const inner = withJobs(async (_repo, path, init = {}) => {
+    if (init.method) writes.push(`${init.method} ${path}`);
+    if (path.includes('/files')) return answer([{ filename: 'test/a.test.ts', status: 'modified', additions: 4, deletions: 0, ...file }]);
+    return answer(path === '/pulls/7' ? open : {});
+  }, jobs);
+  const fetcher: Fetcher = async (url) => {
+    if (url === `https://raw.githubusercontent.com/${repo}/base1/test/a.test.ts`) return new Response(OLD_TESTS);
+    if (url === `https://raw.githubusercontent.com/${repo}/abcdef1234/test/a.test.ts`) return new Response(OLD_TESTS + NEW_TEST);
+    return clips(proof, undefined, pages)(url);
+  };
+  const found = await cardFor(inner, { repo, number: 7 }, fetcher);
+  await mergeUnreviewed(inner, found ? [found] : [], fetcher);
+  return writes;
+}
+
+await test('a quality PR that only adds tests merges by itself in the other repos, once its checks passed', async () => {
+  const merged = ['PUT /pulls/7/merge', 'DELETE /git/refs/heads/quality/2026-12-23-x'];
+  for (const repo of ['CasHil/blog', 'CasHil/informatica']) assert.deepEqual(await runsElsewhere({ repo }), merged);
+  const repo = 'CasHil/blog';
+  const fork = { head: { sha: 'abcdef1234', ref: 'quality/x', repo: { full_name: 'someone/blog' } } };
+  const otherBranch = { head: { sha: 'abcdef1234', ref: 'feat/x', repo: { full_name: repo } } };
+  const waits: Partial<Elsewhere>[] = [
+    { repo: 'CasHil/CasHil' },
+    { change: fork },
+    { change: otherBranch },
+    { change: { mergeable_state: 'blocked', requested_reviewers: [{ login: 'CasHil' }] } },
+    { proof: held },
+    { pages: [looks('same'), looks('different')] },
+    { jobs: {} },
+    { jobs: { checks: 'success' } },
+    { jobs: { ...SITE_JOBS, checks: 'failure' } },
+    { file: { filename: 'scripts/site.ts' } },
+    { file: { deletions: 1 } },
+  ];
+  for (const wait of waits) assert.deepEqual(await runsElsewhere({ repo, ...wait }), [], JSON.stringify(wait));
 });

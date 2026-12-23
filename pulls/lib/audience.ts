@@ -42,6 +42,7 @@ export interface Change {
   bumped?: boolean;
   weakensTest?: boolean;
   doors?: Doors | null;
+  addsTests?: boolean;
 }
 
 export type Counts = Record<string, number>;
@@ -52,10 +53,13 @@ export function onlyLowered(before: Counts, after: Counts): boolean {
 
 const matches = (patterns: RegExp[], file: string): boolean => patterns.some((re) => re.test(file));
 
+const countable = (files: string[]): boolean => files.length > 0 && files.length < MAX_FILES;
+
 export function audience(change: Change): Audience {
   const { repo, files, unseen } = change;
   const rules = REPOS[repo];
-  if (!rules || !files || files.length === 0 || files.length >= MAX_FILES || change.weakensTest) return 'casper';
+  if (!files || !countable(files) || change.weakensTest) return 'casper';
+  if (!rules) return change.addsTests ? 'auto' : 'casper';
   if (files.some((file) => rules.door(file, change))) return 'casper';
   const outward = files.filter((file) => matches(rules.outward, file));
   if (outward.length === 0) return 'auto';

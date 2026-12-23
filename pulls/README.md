@@ -10,10 +10,16 @@ minutes. He reviews the rest in [doubletake.cashil.dev](https://doubletake.cashi
   proof changed no page and whose criteria say `None`. A PR waits for Casper when it
   touches a door (the checks and their config, or code that runs with a key: this folder's
   code, `agents/`), removes tests, comes from a fork, changes the built site's files or a
-  project under home's `tooling/projects/`, or lives in any other repo. cashil.dev's doors
-  are in `scripts/doors.ts`, home's in its own `tooling/scripts/doors.json`. In
-  `package.json` only newer version numbers are fine. Lowering `lint/baseline.json` is
+  project under home's `tooling/projects/`, or lives in any other repo, with one exception:
+  the next point. cashil.dev's doors are in `scripts/doors.ts`, home's in its own
+  `tooling/scripts/doors.json`. In `package.json` only newer version numbers are fine. Lowering `lint/baseline.json` is
   fine; raising it is not. A stacked PR waits until the one below it is merged.
+- **Added tests in blog, informatica and olaf-rs** (`lib/added-tests.ts`): a PR from a
+  `quality/` branch merges by itself when all it does is add tests: a new test file, or new
+  tests at the end of one (in olaf-rs also at the end of a source file's `mod tests`).
+  Imports may be added anywhere. Nothing that was there may change, move or go. On the two
+  sites the proof must also show every page the same, with `None` as criteria. A PR that
+  GitHub wants Casper's review on keeps waiting for it.
 - **Failing PRs fix themselves** (`lib/autofix.ts`): each new failing commit gets one rerun.
   If it still fails 30 minutes later, the failing log lines go to
   `.github/workflows/send-back.yml`, twice per PR at most. A private repo's PR goes to that

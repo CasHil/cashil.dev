@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { Card, State } from './card.ts';
 import type { Fetcher } from './kv.ts';
 import { audience, MAX_FILES, onlyLowered, type Doors } from './audience.ts';
+import { onlyAddsTests, TEST_RULES, type FileChange, type TestRules } from './added-tests.ts';
 import { recorded, recordedAt, type Proof } from './doubletake.ts';
 import { BASELINE, MANIFEST, onlyVersionsMoved, weakenedTests } from '../../scripts/doors.ts';
 
@@ -15,7 +16,9 @@ const NO_CLIPS: Proof = { problems: [], none: null, criteria: [], allSame: false
 const UPSTREAM_TIMEOUT_MS = 8000;
 const HOME = 'CasHil/home';
 const HOME_DOORS = '/contents/tooling/scripts/doors.json?ref=main';
-const MUST_PASS: Record<string, string[]> = { [SITE]: ['check', 'doubletake'], [HOME]: ['checks'] };
+const MUST_PASS: Record<string, string[]> = { [SITE]: ['check', 'doubletake'], [HOME]: ['checks'], 'CasHil/blog': ['checks', 'proof / doubletake'], 'CasHil/informatica': ['checks', 'proof / doubletake'], 'CasHil/olaf-rs': ['check', 'cli', 'no-new-js'] };
+const APPROVES = new Set([SITE, HOME]);
+const QUALITY_BRANCH = /^quality\//;
 const FAILED = new Set(['failure', 'cancelled', 'timed_out', 'action_required', 'startup_failure']);
 
 const pull = z.object({
@@ -183,11 +186,13 @@ async function proofOf(repo: string, pr: Pull, fetcher: Fetcher): Promise<Proof 
   return recorded(data, pr.head.sha);
 }
 
-async function siteFile(sha: string | undefined, file: string, fetcher: Fetcher): Promise<unknown> {
+async function textAt(repo: string, sha: string | undefined, file: string, fetcher: Fetcher): Promise<string | null> {
   if (!sha) return null;
-  const response = await fetcher(`https://raw.githubusercontent.com/${SITE}/${sha}/${file}`);
-  return response.ok ? response.json().catch(() => null) : null;
+  const response = await fetcher(`https://raw.githubusercontent.com/${repo}/${sha}/${file}`);
+  return response.ok ? response.text().catch(() => null) : null;
 }
+
+const siteFile = async (sha: string | undefined, file: string, fetcher: Fetcher): Promise<unknown> => parsed((await textAt(SITE, sha, file, fetcher)) ?? '');
 
 interface Compared {
   repo: string;
@@ -206,6 +211,17 @@ async function tightened(compared: Compared, fetcher: Fetcher): Promise<boolean>
 }
 
 const bumped = async (compared: Compared, fetcher: Fetcher): Promise<boolean> => onlyVersionsMoved(...(await bothSides(compared, MANIFEST, fetcher)));
+
+async function growsTests(rules: TestRules, { repo, pr, change }: { repo: string; pr: Pull; change: FileChange }, fetcher: Fetcher): Promise<boolean> {
+  const [before, after] = await Promise.all([pr.base?.sha, pr.head.sha].map((sha) => textAt(repo, sha, change.filename, fetcher)));
+  return onlyAddsTests(rules, change, { before: before ?? null, after: after ?? null });
+}
+
+async function addsTests({ repo, pr }: Compared, changed: ChangedFiles | null, { unseen, fetcher }: { unseen: boolean; fetcher: Fetcher }): Promise<boolean> {
+  const rules = TEST_RULES[repo];
+  if (!rules || !changed?.length || !QUALITY_BRANCH.test(pr.head.ref) || (rules.site && !unseen)) return false;
+  return (await Promise.all(changed.map((change) => growsTests(rules, { repo, pr, change }, fetcher)))).every(Boolean);
+}
 
 function parsed(text: string): unknown {
   try {
@@ -254,12 +270,17 @@ export async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetch
   const files = namesOf(changed);
   const workflowRuns = runs.safeParse(checks.data).data?.workflow_runs;
   const compared = { repo, pr, files };
-  const [lowered, versions, doors] = await Promise.all([tightened(compared, proofFetch), bumped(compared, proofFetch), homeDoors(api, repo)]);
   const unseen = typeof proof?.none === 'string' && proof.allSame;
+  const [lowered, versions, doors, tests] = await Promise.all([
+    tightened(compared, proofFetch),
+    bumped(compared, proofFetch),
+    homeDoors(api, repo),
+    addsTests(compared, changed, { unseen, fetcher: proofFetch }),
+  ]);
   return {
     ...card(repo, pr, proof),
     state: verdict(pr, proof, await checksFailed(workflowRuns, jobsOf), stillRunning(workflowRuns)),
-    audience: audience({ repo, files: pr.head.repo?.full_name === repo ? files : null, unseen, tightened: lowered, bumped: versions, weakensTest: weakenedTests(changed ?? []).length > 0, doors }),
+    audience: audience({ repo, files: pr.head.repo?.full_name === repo ? files : null, unseen, tightened: lowered, bumped: versions, weakensTest: weakenedTests(changed ?? []).length > 0, doors, addsTests: tests }),
   };
 }
 
@@ -303,14 +324,20 @@ async function liftAbove(api: Api, repo: string, pr: Pull): Promise<void> {
   await Promise.all(listed.map(({ number }) => api(repo, `/pulls/${number}`, { method: 'PATCH', body })));
 }
 
+async function approve(api: Api, { repo, number, sha }: Target & { sha: string }): Promise<Outcome | null> {
+  if (!APPROVES.has(repo)) return { ok: false, message: `#${number} needs ${OWNER}'s own review.` };
+  const review = await api(repo, `/pulls/${number}/reviews`, { method: 'POST', body: JSON.stringify({ commit_id: sha, event: 'APPROVE' }) });
+  return review.ok ? null : refusal(repo, review);
+}
+
 export async function merge(api: Api, target: Target & { sha: string }, fetcher: Fetcher = fetch): Promise<Outcome> {
   const { repo, number, sha } = target;
   const { pr, refused } = await mergeable(api, target, fetcher);
   if (refused) return refused;
   const onto = stackedOn(pr);
   if (onto) return { ok: false, message: `#${number} sits on ${onto}, not main. Merge the PR below it first.` };
-  const review = waitsForOwner(pr) ? await api(repo, `/pulls/${number}/reviews`, { method: 'POST', body: JSON.stringify({ commit_id: sha, event: 'APPROVE' }) }) : null;
-  if (review?.ok === false) return refusal(repo, review);
+  const unreviewed = waitsForOwner(pr) ? await approve(api, target) : null;
+  if (unreviewed) return unreviewed;
   const merged = await api(repo, `/pulls/${number}/merge`, { method: 'PUT', body: JSON.stringify({ sha, merge_method: 'merge' }) });
   if (!merged.ok) return refusal(repo, merged);
   await liftAbove(api, repo, pr);
