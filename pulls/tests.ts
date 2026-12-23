@@ -408,7 +408,7 @@ const sitemapOf = (...paths: string[]): string => paths.map((path) => `<url><loc
 function siteFetcher(pages: Record<string, string>, results: Proof | null = held): Fetcher {
   return async (url) => {
     if (url === `${LIVE}/sitemap.xml`) return new Response(sitemapOf(...Object.keys(pages)));
-    if (url.startsWith(LIVE)) return new Response(pages[url.slice(LIVE.length)] ?? '', { status: url.slice(LIVE.length) in pages ? 200 : 404 });
+    if (url.startsWith(`${LIVE}/`)) return new Response(pages[url.slice(LIVE.length)] ?? '', { status: url.slice(LIVE.length) in pages ? 200 : 404 });
     return clips(results)(url);
   };
 }
@@ -508,6 +508,18 @@ async function audienceOfFile(change: Pull, file: object): Promise<string | unde
   const listed: Api = async (repo, path, init) => (path.includes('/files') ? answer([file]) : api(repo, path, init));
   return (await cardFor(listed, { repo: 'CasHil/cashil.dev', number: 7 }, clips(held)))?.audience;
 }
+
+await test('without a comparison, a description that names what people see keeps the PR from merging by itself', async () => {
+  const internal = { repo: 'CasHil/olaf-rs', number: 4 };
+  const audienceWith = async (criteria: string): Promise<string | undefined> => {
+    const change = pr({ number: 4, body: `## Summary\n\nX.\n\n${criteria}`, head: { sha: 'o', ref: 'fix', repo: { full_name: 'CasHil/olaf-rs' } } });
+    const api: Api = async (repo, path) => (path === '/pulls/4' ? answer(change) : answer(path.includes('/files?') ? [{ filename: 'rust/cli/src/main.rs' }] : text64(ownersOf(repo))));
+    return (await cardFor(api, internal, clips(null)))?.audience;
+  };
+  assert.equal(await audienceWith(''), 'auto');
+  assert.equal(await audienceWith('## Criteria\n\n<!-- a hint -->\n\nNone: tests only.'), 'auto');
+  assert.equal(await audienceWith('## Criteria\n\n<!-- a hint -->\n\n1. **The command prints a table**'), 'evening');
+});
 
 await test('a PR from a fork or one that removes tests never merges by itself', async () => {
   const note = { filename: 'docs/a.md', status: 'modified' };

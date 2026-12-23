@@ -80,7 +80,7 @@ interface Compared {
   files: string[] | null;
 }
 
-const announces = (body: string | null | undefined): boolean => /^## Criteria\s+(?!None\b)\w/m.test((body ?? '').replace(/<!--[\s\S]*?-->/g, ''));
+const announces = (body: string | null | undefined): boolean => /^## Criteria\s+(?:<!--[\s\S]*?-->\s*)*(?!None\b)\w/m.test(body ?? '');
 
 const failingNow = (pr: Pull, failed: boolean): boolean => failed || longSummary(pr.body) !== null;
 
