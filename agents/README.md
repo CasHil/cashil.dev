@@ -13,7 +13,7 @@ The runs bill API credits, not the Claude or Google AI plans. This repo is publi
 
 ## Evals
 
-`.github/workflows/agent-eval.yml`, run by hand, replays the cases in the home repo (`tooling/evals/`) on the same Anthropic credit. It gets at most a quarter of the credit left (`agents/eval.ts`), and its cost goes into the same ledger, so the quality runs after it get a slightly smaller share and none is skipped. The log here shows case ids, scores and cost. The full report goes to an `eval/` branch in the private home repo.
+`.github/workflows/agent-eval.yml`, run by hand, replays the cases in the home repo (`tooling/evals/`) on the same Anthropic credit. It gets at most a quarter of the credit left (`agents/eval.ts`), and its cost goes into the same ledger, so the quality runs after it get a slightly smaller share and none is skipped. The log here shows case ids, scores and cost. The full report goes to the `eval/results` branch in the private home repo, one folder per run.
 
 ## Lesson check
 
