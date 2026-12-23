@@ -25,7 +25,7 @@ jobs:
         with:
           node-version-file: .node-version
       - name: Install zod
-        run: npm install --prefix upkeep --no-save --no-package-lock "zod@$(node -p 'require("./package.json").devDependencies.zod')"
+        run: npm install --prefix upkeep --no-save --no-package-lock zod@4.6.7
       - name: Measure every repo and update its issue
         env:
           GH_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
