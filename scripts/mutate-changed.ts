@@ -4,6 +4,10 @@ const SOURCE = /^(src|functions)\/.*\.(ts|tsx)$/;
 const NOT_SOURCE = /\.(test|d)\.tsx?$|^src\/setupTests\.ts$/;
 const base = process.argv[2] ?? "origin/main";
 
+function literalGlob(path: string): string {
+  return path.replaceAll("[", "[[]");
+}
+
 export function changedRanges(diff: string): string[] {
   const ranges: string[] = [];
   let file: string | null = null;
@@ -13,7 +17,7 @@ export function changedRanges(diff: string): string[] {
     if (!hunk || !file || !SOURCE.test(file) || NOT_SOURCE.test(file)) continue;
     const start = Number(hunk[1]);
     const count = Number(hunk[2] ?? 1);
-    if (count > 0) ranges.push(`${file}:${start}-${start + count - 1}`);
+    if (count > 0) ranges.push(`${literalGlob(file)}:${start}-${start + count - 1}`);
   }
   return ranges;
 }
