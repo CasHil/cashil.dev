@@ -21,6 +21,7 @@
   "cleanTempDir": "always",
   "ignoreStatic": true,
   "vitest": {
+    "dir": "src",
     "related": false
   },
   "clearTextReporter": {
