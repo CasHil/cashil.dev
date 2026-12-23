@@ -80,7 +80,12 @@ interface Compared {
   files: string[] | null;
 }
 
-const announces = (body: string | null | undefined): boolean => /^## Criteria\s+(?:<!--[\s\S]*?-->\s*)*(?!None\b)\w/m.test(body ?? '');
+const outsideComments = (text: string): string => text.split('<!--').map((part, i) => (i === 0 ? part : part.split('-->').slice(1).join('-->'))).join('');
+
+const announces = (body: string | null | undefined): boolean => {
+  const criteria = outsideComments((body ?? '').split(/^## Criteria\s*$/m)[1] ?? '').split(/^## /m)[0]?.trim() ?? '';
+  return criteria !== '' && !/^None\b/.test(criteria);
+};
 
 const failingNow = (pr: Pull, failed: boolean): boolean => failed || longSummary(pr.body) !== null;
 
