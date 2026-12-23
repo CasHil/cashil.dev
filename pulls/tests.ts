@@ -762,6 +762,7 @@ const BRANCHES: Record<string, { pulls: object[]; above?: object[]; ahead?: numb
   main: { pulls: [mergedPull('main')] },
   release: { pulls: [mergedPull('release')], protected: true },
   'feat/done': { pulls: [mergedPull('feat/done')] },
+  'feat/odd#1': { pulls: [mergedPull('feat/odd#1')] },
   'feat/base': { pulls: [mergedPull('feat/base')], above: [{ state: 'open', merged_at: null, closed_at: null, head: { sha: 'x' } }] },
   'feat/reused': { pulls: [mergedPull('older')], ahead: 2 },
   'feat/moved': { pulls: [mergedPull('older')], ahead: 0 },
@@ -791,8 +792,8 @@ await test('branches: deletes only finished ones, once a day, and skips archives
   const calls: string[] = [];
   const kept = new Map<string, string>();
   const store: Store = { get: async (key) => kept.get(key) ?? null, put: async (key, value) => { kept.set(key, value); } };
-  assert.equal(await cleanBranches(branchApi(calls), store, NOW), 'Deleted 2 finished branch(es); 1 repo(s) could not be checked.');
-  assert.deepEqual(calls.filter((c) => c.startsWith('DELETE')), ['DELETE CasHil/site/git/refs/heads/feat/done', 'DELETE CasHil/site/git/refs/heads/feat/moved']);
+  assert.equal(await cleanBranches(branchApi(calls), store, NOW), 'Deleted 3 finished branch(es); 1 repo(s) could not be checked.');
+  assert.deepEqual(calls.filter((c) => c.startsWith('DELETE')), ['DELETE CasHil/site/git/refs/heads/feat/done', 'DELETE CasHil/site/git/refs/heads/feat/odd%231', 'DELETE CasHil/site/git/refs/heads/feat/moved']);
   assert.ok(!calls.some((c) => /old|copy/.test(c)));
   assert.equal(await cleanBranches(branchApi(calls), store, NOW + 1000), 'Branches were cleaned less than a day ago.');
 });

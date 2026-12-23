@@ -43,7 +43,8 @@ async function cleanRepo(api: Api, repo: Repo, now: number): Promise<number> {
   let deleted = 0;
   for (const branch of branches.filter((b) => !b.protected && b.name !== repo.default_branch)) {
     if (!(await leftOver(api, repo, branch, now))) continue;
-    if ((await api(repo.full_name, `/git/refs/heads/${branch.name}`, { method: 'DELETE' })).ok) deleted += 1;
+    const ref = branch.name.split('/').map(encodeURIComponent).join('/');
+    if ((await api(repo.full_name, `/git/refs/heads/${ref}`, { method: 'DELETE' })).ok) deleted += 1;
   }
   return deleted;
 }
