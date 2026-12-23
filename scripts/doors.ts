@@ -25,9 +25,9 @@ const ONE_WAY_DOORS: RegExp[] = [
 const SITE_DOORS: RegExp[] = [
   /(^|\/)\./,
   /^(?!(index\.html|wrangler\.json|(tailwind|postcss)\.config\.ts|pnpm-lock\.yaml|[^/]+\.md)$)[^/]+$/,
-  /^pulls\/(run\.ts$|lib\/)/,
+  /^pulls\/((run|judge)\.ts$|judge\.md$|lib\/)/,
   /^agents\/(?!README\.md$|tests\.ts$)/,
-  /^scripts\/(check_attribution|check-runs|no_new_js|sync-secrets)\.(?!test\.)/,
+  /^scripts\/(changed-pages|check_attribution|check-runs|no_new_js|sync-secrets)\.(?!test\.)/,
   /^src\/setupTests\.ts$/,
 ];
 
@@ -72,7 +72,7 @@ export function onlyVersionsMoved(before: unknown, after: unknown): boolean {
   return kept !== null && kept === withoutVersions(after) && now.every((version, i) => notOlder(old[i], version));
 }
 
-const TEST = /(\.test\.tsx?|(^|\/)tests\.ts)$/;
+const TEST = /(\.test\.[cm]?[jt]sx?|(^|\/)(tests\.ts|tests\/.+\.rs|test_\w+\.py))$/;
 
 export interface ChangedFile {
   filename: string;

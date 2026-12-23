@@ -80,12 +80,12 @@ async function rerun(api: Api, repo: string, runs: number[]): Promise<string> {
   return refused.length ? ` (GitHub refused ${refused.length} rerun(s): ${refused.join(', ')})` : '';
 }
 
-function dispatchFor(c: Card, hidden: boolean, reason: string): { repo: string; body: string } {
+function dispatchFor(c: Target, hidden: boolean, reason: string): { repo: string; body: string } {
   if (hidden) return { repo: c.repo, body: JSON.stringify({ event_type: 'fix-pr', client_payload: { number: c.number, reason } }) };
   return { repo: SITE, body: JSON.stringify({ event_type: 'send-back', client_payload: { repo: c.repo, number: c.number, reason } }) };
 }
 
-async function sendToFixer(api: Api, c: Card, report: string): Promise<{ sent: boolean; note: string }> {
+export async function sendToFixer(api: Api, c: Target, report: string): Promise<{ sent: boolean; note: string }> {
   const hidden = repoInfo.safeParse((await api(c.repo, '')).data).data?.private !== false;
   const { repo, body } = dispatchFor(c, hidden, report);
   const sent = await api(repo, '/dispatches', { method: 'POST', body });

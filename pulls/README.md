@@ -2,18 +2,33 @@
 
 What happens to open PRs without Casper, in every CasHil repo the GitHub token can see.
 `.github/workflows/pull-jobs.yml` runs `run.ts` after every CI run here and every 15
-minutes. He reviews the rest in [doubletake.cashil.dev](https://doubletake.cashil.dev).
+minutes. In [doubletake.cashil.dev](https://doubletake.cashil.dev) he compares old and new
+where something looks different.
 
-- **No review needed** (`lib/audience.ts`): a ready PR that changes nothing visitors get
-  merges by itself, once the main checks ran on its last commit and passed. That is any PR
-  in cashil.dev or home that touches only internal files, plus cashil.dev site code whose
-  proof changed no page and whose criteria say `None`. A PR waits for Casper when it
-  touches a door (the checks and their config, or code that runs with a key: this folder's
-  code, `agents/`), removes tests, comes from a fork, changes the built site's files or a
-  project under home's `tooling/projects/`, or lives in any other repo. cashil.dev's doors
-  are in `scripts/doors.ts`, home's in its own `tooling/scripts/doors.json`. In
-  `package.json` only newer version numbers are fine. Lowering `lint/baseline.json` is
-  fine; raising it is not. A stacked PR waits until the one below it is merged.
+- **Who decides** (`lib/audience.ts`, with what counts as visible per repo in
+  `lib/repos.ts`):
+  - Casper, in Doubletake: a page or a public text looks different.
+  - Casper, in the evening: the PR changes what decides on merging (the files the repo's
+    `CODEOWNERS` names), removes tests, or changes something visible that no comparison shows.
+  - Nobody: the rest. Code behind a site counts only when the proof found every page the
+    same and the criteria say `None`.
+- **The switch** (`lib/switch.ts`): while it is off, only cashil.dev and home merge by
+  themselves, and only without a protected file. Everywhere else the log says what would have
+  merged. The agent, the evening request and the undo work either way.
+- **An agent reads it first** (`judge.md`, `judge.ts`): before a PR merges by itself or
+  reaches the evening request, an agent that didn't write it compares both versions. It can
+  only read. When it isn't sure, its reason goes on the PR and to the fixer, twice per PR at
+  most; after that the PR gets the label `needs-agent` for the next quality run.
+- **The evening request** (`lib/evening.ts`): once a day at most, from 10 PM local
+  time and only when there is something new, one issue in the private home repo lists the changes
+  to protected files. A 👍 from him merges exactly the listed commits.
+- **A bad merge is undone** (`lib/undo.ts`): one merge at a time per repo, watched until its
+  runs on main are green and up to 40 live pages still read the same. When something broke,
+  it gets one rerun, and five minutes later a revert PR that merges by itself. What already
+  failed before the merge doesn't count.
+- A PR needs its main checks passed on its last commit. A fork's PR never merges by itself,
+  and a stacked PR waits until the one below it is merged. Lowering `lint/baseline.json` and
+  newer versions in `package.json` don't need Casper; raising it, or a new package, does.
 - **Failing PRs fix themselves** (`lib/autofix.ts`): each new failing commit gets one rerun.
   If it still fails 30 minutes later, the failing log lines go to
   `.github/workflows/send-back.yml`, twice per PR at most. A private repo's PR goes to that
@@ -38,10 +53,11 @@ Two fine-grained tokens, both kept only in this repo's secrets.
 | Secret | Used by | Permissions |
 | --- | --- | --- |
 | `REVIEW_GITHUB_TOKEN` | Doubletake, `pull-jobs.yml` and `sync-secrets.yml`: merge, rerun checks, start a fix, copy shared secrets | Contents, Pull requests, Actions and Secrets: write |
-| `AGENT_GITHUB_TOKEN` | `agent-runs.yml`, `agent-eval.yml`, `lesson-check.yml`, `send-back.yml`, `upkeep.yml`: push branches, open and edit PRs | Contents, Pull requests and Issues: write; Actions: read |
+| `AGENT_GITHUB_TOKEN` | `pull-jobs.yml` (comments and the evening request), `agent-runs.yml`, `agent-eval.yml`, `lesson-check.yml`, `send-back.yml`: push branches, open and edit PRs | Contents, Pull requests and Issues: write; Actions: read |
 
 Make or renew the agent key on the Mac with `node tooling/global-rules/new-key.ts agent` in
 the home repo: it opens GitHub's page filled in, checks the copied key and saves it here.
 A job that only touches its own repo uses the built-in `github.token`.
+The weekly `upkeep.yml` uses the agent key too, for its issues in the other repos.
 
 Tests: `node --test pulls/tests.ts` (part of `pnpm run check`).

@@ -5,7 +5,7 @@ This is a paid API run, not the daily subscription run. The procedure after this
 - **Use the budget.** Pick the most valuable fix that fits in one PR: up to 400 changed lines, one concern. A no-op is still fine when nothing real turns up, but look properly first: run the repo's checks, tests and tools before deciding.
 - **Then keep going.** After a PR, if more than a third of the budget is left, start a new branch from `main` and open another PR on a different concern. Stop when the repo has three open `quality/` PRs, or when nothing real is left.
 - **Open PRs don't stop you.** The runner allows up to three open `quality/` PRs per repo. Don't redo or overlap one that is open: read their titles first and pick something else.
-- **Prefer what merges itself.** Internal code, tests, tooling and dead code need no review. Leave visible copy, design and anything a visitor sees alone unless it is a real bug. Never touch a door: CI workflows, hooks, lint and check config, `lint/baseline.json` raises, the merge gate.
+- **Prefer what merges itself.** Whatever no visitor sees merges by itself (in the other repos than cashil.dev and home only while `pulls/lib/switch.ts` is on), once the checks are green, the comparison finds every page the same and an agent has read it (cashil.dev `pulls/README.md`). So keep a visible change, and one to a protected file (`.github/CODEOWNERS`), out of a clean-up PR: each would make the whole PR wait. Leave visible copy, design and anything a visitor sees alone unless it is a real bug.
 - **Assign Casper, don't request his review.** The request fails because he is the PR author.
 - **Branch** `quality/<yyyy-mm-dd>-<topic>`; several on one day is fine as long as the topics differ.
 
@@ -13,6 +13,7 @@ This is a paid API run, not the daily subscription run. The procedure after this
 
 Beyond the procedure's list, in this order:
 
+0. **An open PR with the label `needs-agent`.** An agent that read it found a problem that two fixes didn't solve: the reason is in its comments. Solve it on that branch and remove the label, or close the PR when the change isn't worth it.
 0. **The open issue "Weekly mutation testing: changes no test catches"**, if the repo has one. Mutation testing runs once a week, not on PRs, so this issue is the only place its survivors show up. Write the tests that catch them; the next weekly run closes the issue.
 1. **Tests that prove behaviour.** Code with no test, or a test that would still pass if the code broke. Run the repo's coverage or mutation tool where it has one (`pnpm run mutate`, `cargo mutants`, `vitest --coverage`) and kill survivors.
 2. **Lint and type findings** the repo's tools report on `main` (Oxlint, `tsc`, Knip, clippy, Vale), fixed at the cause.

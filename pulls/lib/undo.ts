@@ -1,0 +1,143 @@
+import { z } from 'zod';
+import type { Api, Target } from './feed.ts';
+import type { Fetcher, Store } from './kv.ts';
+import { changedLive, livePages } from './live.ts';
+import { REPOS } from './repos.ts';
+
+const KEY = 'watching';
+const NO_RUNS_MS = 30 * 60_000;
+const SECOND_LOOK_MS = 5 * 60_000;
+const FAILED = new Set(['failure', 'timed_out', 'startup_failure']);
+
+const watched = z.object({
+  repo: z.string(),
+  number: z.number(),
+  sha: z.string(),
+  at: z.number(),
+  before: z.record(z.string(), z.string()),
+  struck: z.number().nullable(),
+  undo: z.number().nullable(),
+});
+export type Watched = z.infer<typeof watched>;
+
+const runList = z.object({ workflow_runs: z.array(z.object({ id: z.number(), name: z.string().nullish(), event: z.string(), status: z.string(), conclusion: z.string().nullable() })) });
+const commit = z.object({ sha: z.string(), parents: z.array(z.object({ sha: z.string() })) });
+const repository = z.object({ default_branch: z.string() });
+const opened = z.object({ number: z.number(), merged: z.boolean().optional(), head: z.object({ sha: z.string() }) });
+
+export type Revert = (commit: { repo: string; sha: string; onto: string; branch: string; message: string }) => void;
+
+export interface Watching {
+  api: Api;
+  store: Store;
+  fetcher: Fetcher;
+  now: number;
+  revert: Revert;
+}
+
+type Look = { state: 'wait' } | { state: 'good' } | { state: 'bad'; why: string; rerun: number[] };
+
+export async function watchedMerges(store: Store): Promise<Watched[]> {
+  return z.array(watched).parse(JSON.parse((await store.get(KEY)) ?? '[]'));
+}
+
+export const saveWatched = async (store: Store, all: Watched[]): Promise<void> => store.put(KEY, JSON.stringify(all));
+
+export const busy = (all: Watched[], repo: string): boolean => all.some((w) => w.repo === repo);
+
+export async function watch({ fetcher, now }: Pick<Watching, 'fetcher' | 'now'>, { repo, number }: Target): Promise<Watched | null> {
+  const site = REPOS[repo]?.site;
+  const before = site ? await livePages(site, fetcher) : {};
+  if (site && Object.keys(before).length === 0) return null;
+  return { repo, number, sha: '', at: now, before, struck: null, undo: null };
+}
+
+async function read<T>(api: Api, schema: z.ZodType<T>, repo: string, path: string): Promise<T> {
+  const answer = await api(repo, path);
+  if (!answer.ok) throw new Error(`GitHub answered ${answer.status} to ${path} in ${repo}`);
+  return schema.parse(answer.data);
+}
+
+type Run = z.infer<typeof runList>['workflow_runs'][number];
+
+const runsOn = async (api: Api, repo: string, sha: string): Promise<Run[]> =>
+  (await read(api, runList, repo, `/actions/runs?head_sha=${sha}&per_page=100`)).workflow_runs.filter((run) => run.event === 'push');
+
+const failing = (runs: Run[]): Run[] => runs.filter((run) => FAILED.has(run.conclusion ?? ''));
+
+async function brokenRuns(api: Api, repo: string, parent: string | undefined, runs: Run[]): Promise<Run[]> {
+  const bad = failing(runs);
+  if (bad.length === 0 || !parent) return bad;
+  const already = new Set(failing(await runsOn(api, repo, parent)).map((run) => run.name));
+  return bad.filter((run) => !already.has(run.name));
+}
+
+async function look({ api, fetcher, now }: Watching, w: Watched, tip: string): Promise<Look> {
+  const runs = await runsOn(api, w.repo, w.sha);
+  if (runs.some((run) => run.status !== 'completed') || (runs.length === 0 && now - w.at < NO_RUNS_MS)) return { state: 'wait' };
+  const { parents } = await read(api, commit, w.repo, `/commits/${w.sha}`);
+  const broken = await brokenRuns(api, w.repo, parents[0]?.sha, runs);
+  if (broken.length > 0) return { state: 'bad', why: `${broken.map((run) => run.name ?? run.id).join(', ')} failed on the merge`, rerun: tip === w.sha ? broken.map((run) => run.id) : [] };
+  const changed = await changedLive(w.before, { sameText: tip === w.sha }, fetcher);
+  return changed.length > 0 ? { state: 'bad', why: `these pages broke or changed: ${changed.slice(0, 5).join(', ')}`, rerun: [] } : { state: 'good' };
+}
+
+const bodyOf = ({ number }: Watched, why: string): string => [
+  '## Summary', `Undoes #${number}, which merged by itself: ${why}.`,
+  '## Criteria', 'None: the site goes back to what it was.',
+  '## Evidence', `- **Before:** ${why}\n- **After:** main has the files it had before #${number}`,
+  '## Merge Danger', '**Door:** two-way\n\n**Blast Radius:** only what the undone change touched',
+].join('\n\n');
+
+async function startUndo({ api, revert }: Watching, w: Watched, onto: string, why: string): Promise<number> {
+  const branch = `undo/${w.number}-${w.sha.slice(0, 7)}`;
+  revert({ repo: w.repo, sha: w.sha, onto, branch, message: `Undo #${w.number}\n\nThis reverts commit ${w.sha}.` });
+  const made = await api(w.repo, '/pulls', { method: 'POST', body: JSON.stringify({ title: `Undo #${w.number}`, head: branch, base: onto, body: bodyOf(w, why) }) });
+  if (!made.ok) throw new Error(`GitHub answered ${made.status} to the undo of ${w.repo}#${w.number}`);
+  const { number } = opened.parse(made.data);
+  await api(w.repo, `/issues/${w.number}/comments`, { method: 'POST', body: JSON.stringify({ body: `Undone in #${number}: ${why}.` }) });
+  return number;
+}
+
+async function finishUndo(api: Api, w: Watched, undo: number): Promise<Watched | null> {
+  const pr = await read(api, opened, w.repo, `/pulls/${undo}`);
+  if (pr.merged) return null;
+  const done = await api(w.repo, `/pulls/${undo}/merge`, { method: 'PUT', body: JSON.stringify({ sha: pr.head.sha, merge_method: 'merge' }) });
+  return done.ok ? null : { ...w, undo };
+}
+
+async function step(jobs: Watching, w: Watched): Promise<Watched | null> {
+  const { api, now } = jobs;
+  if (w.undo !== null) return finishUndo(api, w, w.undo);
+  const { default_branch: main } = await read(api, repository, w.repo, '');
+  const { sha: tip } = await read(api, commit, w.repo, `/commits/${main}`);
+  const seen = await look(jobs, w, tip);
+  if (seen.state === 'good') return null;
+  if (seen.state === 'wait') return w;
+  if (w.struck === null) {
+    await Promise.all(seen.rerun.map((id) => api(w.repo, `/actions/runs/${id}/rerun-failed-jobs`, { method: 'POST' })));
+    return { ...w, struck: now };
+  }
+  if (now - w.struck < SECOND_LOOK_MS) return w;
+  return finishUndo(api, w, await startUndo(jobs, w, main, seen.why));
+}
+
+export interface Looked {
+  watching: Watched[];
+  said: string[];
+}
+
+export async function lookAfter(jobs: Watching): Promise<Looked> {
+  const all = await watchedMerges(jobs.store);
+  const looked: Looked = { watching: [], said: [] };
+  for (const w of all) {
+    const name = `${w.repo}#${w.number}`;
+    const next = await step(jobs, w).catch((error: unknown) => {
+      looked.said.push(`${name}: ${String(error)}`);
+      return w;
+    });
+    if (next) looked.watching.push(next);
+    else looked.said.push(w.undo === null ? `${name} is live and healthy.` : `${name} is undone.`);
+  }
+  return looked;
+}

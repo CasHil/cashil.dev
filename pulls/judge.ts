@@ -1,0 +1,43 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { github } from './lib/feed.ts';
+import { answerSchema, describe, readAnswer, tell } from './lib/judge.ts';
+
+const MODEL = 'claude-sonnet-5-6';
+const MAX_USD = '1';
+const TIME_LIMIT_MS = 10 * 60_000;
+
+const { REPO: repo = '', NUMBER: number = '', SHA: sha = '', AGENT_GITHUB_TOKEN: token } = process.env;
+const target = { repo, number: Number(number), sha };
+
+function judge(): void {
+  const args = ['-p', '--model', MODEL, '--restricted', '--strict-mcp-config', '--tools', 'Read,Glob,Grep', '--max-budget-usd', MAX_USD, '--no-session-persistence', '--output-format', 'json', '--json-schema', JSON.stringify(answerSchema)];
+  const { stdout } = spawnSync('claude', args, { cwd: 'work', input: readFileSync(join(import.meta.dirname, 'judge.md'), 'utf8'), encoding: 'utf8', timeout: TIME_LIMIT_MS });
+  writeFileSync('answer.json', stdout);
+}
+
+async function report(): Promise<void> {
+  const answer = readAnswer(readFileSync('answer.json', 'utf8'));
+  mkdirSync('verdict', { recursive: true });
+  if (!answer) {
+    console.log('No verdict. The next run asks again.');
+    return;
+  }
+  writeFileSync(`verdict/${repo.replace('/', '-')}-${number}.json`, JSON.stringify({ ...target, description: readFileSync('description.txt', 'utf8'), pass: answer.pass }));
+  console.log(answer.pass ? 'Passed.' : `Not passed: ${await tell(github(token), target, answer.problem)}.`);
+}
+
+async function prepare(): Promise<void> {
+  const { text, base, description } = await describe(github(token), target);
+  writeFileSync('work/description.md', text);
+  writeFileSync('base.txt', base);
+  writeFileSync('description.txt', description);
+}
+
+const STEPS: Record<string, () => Promise<void> | void> = {
+  prepare,
+  judge,
+  report,
+};
+await STEPS[process.argv[2] ?? '']?.();
