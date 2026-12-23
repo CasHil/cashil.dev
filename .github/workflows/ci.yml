@@ -11,8 +11,6 @@ on:
 
 jobs:
   check:
-    # An edited description changes no code: only the doubletake job runs again.
-    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     concurrency:
       group: check-${{ github.event.pull_request.number || github.sha }}-${{ github.event.action == 'edited' }}
@@ -36,16 +34,18 @@ jobs:
       - name: Did these exact files pass on their PR?
         id: tree
         env:
+          ACTION: ${{ github.event.action }}
           GH_TOKEN: ${{ github.token }}
         run: |
           tree=$(git rev-parse 'HEAD^{tree}')
           echo "tree=$tree" >> "$GITHUB_OUTPUT"
-          [ "$GITHUB_EVENT_NAME" = push ] || exit 0
+          [ "$GITHUB_EVENT_NAME" = push ] || [ "$ACTION" = edited ] || exit 0
           passed=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=checked-$tree&per_page=100" \
             --jq '[.artifacts[] | select(.expired | not) | select(.workflow_run.head_repository_id == .workflow_run.repository_id)] | length') || passed=0
           if [ "$passed" -gt 0 ]; then
             echo "passed=true" >> "$GITHUB_OUTPUT"
-            echo "::notice::These exact files passed every check on their PR, so this run only builds and deploys them."
+            [ "$ACTION" != edited ] || echo "finished=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::These exact files passed every check on their PR, so they aren't checked again."
           fi
 
       # PRs describe the change, not the tool: fails on a Claude author,
@@ -59,15 +59,18 @@ jobs:
         run: python3 scripts/check_attribution.py
 
       - name: Setup pnpm
+        if: steps.tree.outputs.finished != 'true'
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
       - name: Setup Node.js
+        if: steps.tree.outputs.finished != 'true'
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: pnpm
 
       - name: Install Vale and Tectonic
+        if: steps.tree.outputs.finished != 'true'
         run: |
           mkdir -p "$HOME/bin"
           curl -fsSL https://github.com/errata-ai/vale/releases/download/v3.30.0/vale_3.30.0_Linux_64-bit.tar.gz | tar -xz -C "$HOME/bin" vale
@@ -76,6 +79,7 @@ jobs:
 
       # The packages Tectonic downloads to build the CV: about a minute without them.
       - name: Cache the LaTeX packages
+        if: steps.tree.outputs.finished != 'true'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/Tectonic
@@ -83,6 +87,7 @@ jobs:
           restore-keys: tectonic-0.17.0-
 
       - name: Install dependencies
+        if: steps.tree.outputs.finished != 'true'
         run: pnpm install --frozen-lockfile
 
       # The page check in `pnpm run check` drives the built site in Chromium.
@@ -91,6 +96,7 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - name: No new code comments
+        if: steps.tree.outputs.finished != 'true'
         uses: ./.github/actions/no-new-comments
 
       - name: Check (the same command as locally)
@@ -98,7 +104,7 @@ jobs:
         run: pnpm run check
 
       - name: Build only
-        if: steps.tree.outputs.passed == 'true'
+        if: steps.tree.outputs.passed == 'true' && steps.tree.outputs.finished != 'true'
         run: pnpm run build
 
       # Dead links: every link in the built site, internal and external, must
@@ -118,10 +124,10 @@ jobs:
           jobSummary: true
 
       - name: Remember that these files passed
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.tree.outputs.finished != 'true'
         run: touch "$RUNNER_TEMP/passed"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && steps.tree.outputs.finished != 'true'
         with:
           name: checked-${{ steps.tree.outputs.tree }}
           path: ${{ runner.temp }}/passed

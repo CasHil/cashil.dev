@@ -124,7 +124,7 @@ jobs:
           }
           if [ "$(git rev-parse HEAD)" = "$BEFORE" ]; then echo "No commit to push."; describe; exit 0; fi
           git merge-base --is-ancestor "$BEFORE" HEAD || { echo "::error::The fix isn't on top of the PR."; exit 1; }
-          mapfile -t changed < <(git diff --name-only "$BEFORE" HEAD)
+          mapfile -d '' -t changed < <(git diff --name-only --no-renames -z "$BEFORE" HEAD)
           curl -fsSL https://raw.githubusercontent.com/CasHil/cashil.dev/main/scripts/doors.ts -o "$RUNNER_TEMP/doors.ts"
           doors=$(node "$RUNNER_TEMP/doors.ts" --any-repo "${changed[@]}")
           if [ -n "$doors" ]; then echo "::error::The fix changed checks, so it was not pushed: $doors"; exit 1; fi
