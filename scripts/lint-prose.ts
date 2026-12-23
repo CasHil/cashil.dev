@@ -7,14 +7,13 @@ const translations = await loadTranslations();
 
 const SKIP_KEYS = new Set(["repositoryLink", "uri", "stack", "skills", "items", "year"]);
 
-function collect(value: unknown, key: string, out: string[]): void {
-  if (typeof value === "string") {
-    if (!SKIP_KEYS.has(key) && /\s/.test(value)) out.push(value);
-  } else if (Array.isArray(value)) {
-    for (const entry of value) collect(entry, typeof entry === "string" ? key : "", out);
-  } else if (value && typeof value === "object") {
-    for (const [childKey, child] of Object.entries(value)) collect(child, childKey, out);
-  }
+const isText = (text: string, key: string): boolean => !SKIP_KEYS.has(key) && /\s/.test(text);
+
+function textsIn(value: unknown, key: string): string[] {
+  if (typeof value === "string") return isText(value, key) ? [value] : [];
+  if (Array.isArray(value)) return value.flatMap((entry: unknown) => textsIn(entry, typeof entry === "string" ? key : ""));
+  if (typeof value !== "object" || value === null) return [];
+  return Object.entries(value).flatMap(([childKey, child]) => textsIn(child, childKey));
 }
 
 fs.mkdirSync(path.join(root, ".vale-copy"), { recursive: true });
@@ -22,8 +21,7 @@ const files: string[] = [];
 for (const [language, dictionary] of Object.entries(translations)) {
   const lines: string[] = [];
   for (const [section, content] of Object.entries(dictionary)) {
-    const strings: string[] = [];
-    collect(content, section, strings);
+    const strings = textsIn(content, section);
     if (strings.length === 0) continue;
     lines.push(`<!-- ${section} -->`, "");
     for (const part of strings.flatMap((text) => text.split("\n"))) lines.push(part.replace(/\*\*(.+?)\*\*/g, "$1"), "");
