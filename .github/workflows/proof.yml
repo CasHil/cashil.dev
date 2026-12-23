@@ -47,8 +47,10 @@ on:
         default: dist
       routes:
         description: >-
-          JSON list of the paths to compare, like '["/", "/#/about"]', at most six. Each is
-          compared on a desktop, in dark mode and on a phone.
+          JSON list of the paths to compare, like '["/", "/#/about", "/posts/*"]'. Each is
+          compared on a desktop, in dark mode and on a phone. A path that ends in * stands
+          for every page of the PR's sitemap.xml that starts with it, on a desktop and on a
+          phone. Doubletake compares 20 pages at most: what doesn't fit is named in the log.
         type: string
         default: '["/"]'
       pages-project:
@@ -241,12 +243,22 @@ jobs:
           before=$LIVE
           if [ "$BUILT" = true ]; then reaches "before-$NUMBER" 24; fi
           if serves "before-$NUMBER"; then before="https://before-$NUMBER.$host"; fi
+          after=https://pr-$NUMBER.$host
+          sitemap=
+          if [[ "$ROUTES" == *'*"'* ]]; then sitemap=$(curl -fsS "$after/sitemap.xml"); fi
+          pages=$(jq -r --arg sitemap "$sitemap" '
+            [$sitemap | scan("<loc>https?://[^/<]+(/[A-Za-z0-9/._-]*)</loc>")[0]] as $all
+            | .[]
+            | if endswith("*") then .[:-1] as $start | $all[] | select(startswith($start) and . != $start) | ., "\(.) (phone)"
+              else ., "\(.) (dark)", "\(.) (phone)" end' <<< "$ROUTES")
+          left=$(tail -n +21 <<< "$pages")
+          if [ -n "$left" ]; then echo "::warning::Not compared, because 20 pages is the most:" $left; fi
           {
             echo "ready=true"
             echo "before=$before"
-            echo "after=https://pr-$NUMBER.$host"
+            echo "after=$after"
             echo "pages<<END"
-            jq -r '.[] | ., "\(.) (dark)", "\(.) (phone)"' <<< "$ROUTES"
+            head -n 20 <<< "$pages"
             echo "END"
           } >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
