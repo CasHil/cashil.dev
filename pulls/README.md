@@ -15,6 +15,10 @@ minutes. He reviews the rest in [doubletake.cashil.dev](https://doubletake.cashi
   If it still fails 30 minutes later, the failing log lines go to
   `.github/workflows/send-back.yml`, twice per PR at most. A private repo's PR goes to that
   repo's own fixer (home's `fix-pr.yml`), so its code stays out of the public logs.
+- **Finished branches go away** (`lib/branches.ts`): once a day, in every repo, a branch is
+  deleted when its last commit was merged or its PR was closed over a week ago. A closed PR
+  keeps its commits and a button to restore the branch. A branch without a PR, with
+  newer commits or with a PR stacked on it stays.
 - **Review numbers** (`lib/metrics.ts`, `lib/report.ts`): how long PRs waited for Casper and
   how many were reverted, last week next to the week before, on one page in the private
   home repo: [review-numbers](https://github.com/CasHil/home/blob/review-numbers/README.md).
