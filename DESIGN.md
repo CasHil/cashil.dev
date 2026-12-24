@@ -98,7 +98,7 @@ The copy is Casper talking, not a résumé and not a brand.
 - Dutch is written as Dutch, not translated.
 - Stay professional. No nicknames for people ("pubers") and no jokes at anyone's expense.
 - Do not explain what a recruiter can see. No "one page, in English or Dutch".
-- About Tikkie, say only what he said himself: he maintains the Tikkie Business portal and builds small new features, helps shape the roadmap, owns and actively improves how his team works, and trains colleagues in working with AI.
+- About Tikkie, say only what he said himself: he builds the Tikkie Business portal, from redesigned pages to the backend behind them, helps shape the roadmap, keeps improving how his team works, and trains colleagues in working with AI. Say it with confidence: never call the work small.
 - His title is "software engineer" everywhere. The second master's is "a teaching master's" or "made me a (fully) qualified teacher" in English and "lerarenmaster" or "eerstegraads bevoegd docent" in Dutch, never "teaching it"; only the degree's own row uses the official name.
 - The contact block invites the reader to talk, in one warm and confident sentence that also says what they get from it. It never opens with what he isn't looking for, and it leaves job hunting out.
 
