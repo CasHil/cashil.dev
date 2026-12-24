@@ -936,13 +936,13 @@ void test('track measures each merged PR once and keeps the audience seen while 
   assert.deepEqual(await readNumbers(kv), found);
 });
 
-void test('a merge that nobody looked at and that was undone in the last day is learned from, also when it was undone by hand', async () => {
+void test('a merge that was undone in the last day is learned from, whoever looked at it and also when it was undone by hand', async () => {
   const undoing = async (seenBy: Merged['audience'], merged = NOON): Promise<string[]> => {
     const all = [mergedPr(1, { audience: seenBy, shas: ['head', 'mergedsha'] }), mergedPr(2, { reverts: [`${SITE_REPO}#1`], merged })];
     return (await undoneLately(metricsStore(JSON.stringify({ at: NOON, merged: all, open: {} })), NOON)).map(({ number, sha }) => `${number} ${sha}`);
   };
   assert.deepEqual(await undoing('auto'), ['1 mergedsha']);
-  assert.deepEqual(await undoing('casper'), []);
+  assert.deepEqual(await undoing('casper'), ['1 mergedsha']);
   assert.deepEqual(await undoing('auto', NOON - 2 * DAY), []);
   assert.deepEqual(await undoneLately(metricsStore(), NOON), []);
 });
