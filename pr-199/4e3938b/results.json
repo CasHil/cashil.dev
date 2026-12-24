@@ -12,22 +12,23 @@
       "path": "/how-i-work",
       "options": {},
       "steps": [
-        "When scroll to \"What I'm building\"",
+        "When scroll to \"Computer science lessons\"",
+        "And scroll to \"From idea to live\"",
         "And wait 5s",
         "Then see \"Every dot is one change\""
       ],
       "before": {
         "clip": "1-before.gif",
         "held": false,
-        "error": "Nothing on the page says \"What I'm building\"."
+        "error": "Nothing on the page says \"Computer science lessons\"."
       },
       "after": {
         "clip": "1-after.gif",
-        "held": false,
-        "error": "Nothing on the page says \"What I'm building\"."
+        "held": true,
+        "error": null
       },
-      "verdict": "fail",
-      "reason": "Nothing on the page says \"What I'm building\"."
+      "verdict": "pass",
+      "reason": null
     },
     {
       "n": 2,
