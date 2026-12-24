@@ -1,0 +1,69 @@
+name: Once
+description: >-
+  Runs a check once for the same files. It checks out only the files the job names, so a
+  file the job forgot to name isn't there and the check fails instead of missing a change.
+  When a run with exactly these files, this workflow and this matrix entry already passed
+  this week, "passed" is true and the job can skip its other steps. A run that is started
+  again, by hand or on a schedule always does the work. Only for checks that depend on
+  nothing but files: not for links, advisories, dates or a deployed site.
+
+inputs:
+  files:
+    description: >-
+      What the check reads, one pattern per line, as in .gitignore. Start with a slash:
+      /action/ or /package.json. The workflow file is always included.
+    required: true
+  submodules:
+    description: Passed on to actions/checkout.
+    default: "false"
+
+outputs:
+  passed:
+    description: "'true' when these files already passed this check."
+    value: ${{ steps.answer.outputs.passed }}
+
+runs:
+  using: composite
+  steps:
+    - id: workflow
+      shell: bash
+      run: |
+        file=${GITHUB_WORKFLOW_REF#"$GITHUB_REPOSITORY/"}
+        echo "file=/${file%%@*}" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      with:
+        persist-credentials: false
+        submodules: ${{ inputs.submodules }}
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          ${{ steps.workflow.outputs.file }}
+          ${{ inputs.files }}
+
+    - id: seen
+      shell: bash
+      env:
+        JOB: ${{ github.job }}
+        MATRIX: ${{ toJSON(matrix) }}
+      run: |
+        "$GITHUB_ACTION_PATH/key.sh" >> "$GITHUB_OUTPUT"
+        mkdir -p "$RUNNER_TEMP/once"
+        date -u > "$RUNNER_TEMP/once/passed"
+
+    - id: cache
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: ${{ runner.temp }}/once
+        key: ${{ steps.seen.outputs.key }}
+
+    - id: answer
+      shell: bash
+      env:
+        HIT: ${{ steps.cache.outputs.cache-hit }}
+      run: |
+        passed=false
+        if [ "$HIT" = true ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ] && [[ "$GITHUB_EVENT_NAME" =~ ^(pull_request|push)$ ]]; then
+          passed=true
+          echo "::notice::These exact files passed this check on $(cat "$RUNNER_TEMP/once/passed"), so it isn't run again."
+        fi
+        echo "passed=$passed" >> "$GITHUB_OUTPUT"
