@@ -34,7 +34,7 @@ runs:
           exit 0
         fi
         body="$RUNNER_TEMP/mutation-issue.md"
-        if grep -qE '\[(Survived|NoCoverage)\]|\.rs:[0-9]+:[0-9]+:' "$REPORT"; then
+        if grep -qE '\[(Survived|NoCoverage)\]|^[^ ]+\.rs:[0-9]+:[0-9]+: (replace|delete) ' "$REPORT"; then
           crashed=
           ask="The tests still pass when the code is broken in the ways below. Add or sharpen a test so each one fails. Never delete a test or lower the threshold. The next weekly run closes this issue once all are caught."
         else
