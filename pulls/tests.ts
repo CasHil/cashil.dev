@@ -1216,28 +1216,30 @@ await test('only Casper\'s thumb on an unchanged request merges what it lists, o
   assert.deepEqual(calls.filter((c) => /^(PUT|PATCH CasHil\/home)/.test(c)), ['PATCH CasHil/home/issues/41', 'PUT site/pulls/1/merge', 'PUT site/pulls/2/merge']);
 });
 
-const told = async (earlier: number, by = 'CasHil-agent'): Promise<{ note: string; posts: [string, string][] }> => {
+const told = async (earlier: number): Promise<{ note: string; posts: [string, string][] }> => {
   const posts: [string, string][] = [];
   const api: Api = async (repo, path, init = {}) => {
     if (init.method) posts.push([repo + path, bodyOf(init)]);
     if (path === '') return answer({ private: false });
-    return answer(path.includes('/comments?') ? Array.from({ length: earlier }, () => ({ body: '<!-- pulls: judged -->\nold reason', user: { login: by } })) : {});
+    return answer(path.includes('/comments?') ? [...VISITORS_STOPS, ...Array.from({ length: earlier }, () => stopBy('CasHil-agent'))] : {});
   };
   return { note: await tell(api, { repo: 'CasHil/blog', number: 3 }, 'Ask @me <b> sk-ant-abc-1'), posts };
 };
+
+const stopBy = (login: string): object => ({ body: '<!-- pulls: judged -->\nold reason', user: { login } });
+const VISITORS_STOPS = [stopBy('a-visitor'), stopBy('a-visitor')];
 const moved: Api = async () => answer({ title: 'T', head: { sha: 'newer' }, base: { ref: 'main' } });
 
 await test('an agent that isn\'t sure sends the change back to an agent, twice, and then leaves it for the next quality run', async () => {
   assert.equal(readAnswer('{"is_error":false,"structured_output":{"pass":true,"problem":""}}')?.pass, true);
   for (const text of ['', 'x', '{"is_error":true,"structured_output":{"pass":true,"problem":""}}', '{"is_error":false}']) assert.equal(readAnswer(text), null, text);
   const first = await told(0);
-  assert.deepEqual(first.posts.map(([path]) => path), ['CasHil/blog/issues/3/comments', 'CasHil/cashil.dev/dispatches']);
+  assert.deepEqual(first.posts.map(([path]) => path), ['CasHil/blog/issues/3/comments', 'CasHil/cashil.dev/dispatches'], 'two comments by a visitor are no stops');
   assert.match(first.posts[0]?.[1] ?? '', /Ask @\u200Bme &lt;b> …/);
   assert.doesNotMatch(first.posts[0]?.[1] ?? '', /open a new pull request/);
   const third = await told(2);
   assert.deepEqual(third.posts.map(([path]) => path), ['CasHil/blog/issues/3/comments', 'CasHil/blog/issues/3/labels']);
   assert.match(third.posts[0]?.[1] ?? '', /rethink the approach, or split it, and open a new pull request/);
-  assert.deepEqual((await told(2, 'a-visitor')).posts, first.posts, 'a comment by someone else is no stop');
   await assert.rejects(describe(moved, { repo: 'CasHil/blog', number: 3, sha: 's' }), /new commits/);
 });
 
