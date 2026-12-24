@@ -1,4 +1,5 @@
 import { readFileSync, readdirSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { gzipSync } from "node:zlib";
 import { chromium } from "playwright";
 import { AxeBuilder } from "@axe-core/playwright";
@@ -155,9 +156,11 @@ async function menuProblems(browser: Browser, base: string): Promise<string[]> {
 const server = await preview({ preview: { port: 5179 }, logLevel: "silent" });
 const browser = await chromium.launch(process.env["CHROMIUM_PATH"] ? { executablePath: process.env["CHROMIUM_PATH"] } : {});
 const problems = [...assetProblems(), ...(await menuProblems(browser, "http://localhost:5179"))];
-for (const route of ROUTES) {
-  for (const variant of VARIANTS) problems.push(...(await visit(browser, "http://localhost:5179", route, variant)));
-}
+const views = ROUTES.flatMap((route) => VARIANTS.map((variant) => ({ route, variant }))).values();
+const visitNext = async (): Promise<void> => {
+  for (const { route, variant } of views) problems.push(...(await visit(browser, "http://localhost:5179", route, variant)));
+};
+await Promise.all(Array.from({ length: availableParallelism() }, visitNext));
 await browser.close();
 server.httpServer.close();
 

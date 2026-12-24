@@ -1,5 +1,6 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync, globSync } from "node:fs";
+import { text } from "node:stream/consumers";
 import { z } from "zod";
 import { crapFindings } from "./crap.ts";
 import { oxlintReport, type Finding } from "./findings.ts";
@@ -12,6 +13,8 @@ const jscpdReport = z.object({
 });
 const update = process.argv.includes("--update");
 
+const types = strictTypes();
+
 const run = spawnSync("pnpm", ["exec", "oxlint", "--type-aware", "-f", "json", "."], {
   encoding: "utf8",
   maxBuffer: 64 * 1024 * 1024,
@@ -21,7 +24,7 @@ if (!run.stdout) {
   process.exit(2);
 }
 const { diagnostics } = oxlintReport.parse(JSON.parse(run.stdout));
-diagnostics.push(...duplicates(), ...strictTypes(), ...crapFindings(), ...unusedCode(), ...javaScriptFiles());
+diagnostics.push(...duplicates(), ...(await types), ...crapFindings(), ...unusedCode(), ...javaScriptFiles());
 
 function typeProjects(): string[] {
   const folders = globSync("**/tsconfig.json", { exclude: (path) => path.includes("node_modules") }).filter(
@@ -30,22 +33,21 @@ function typeProjects(): string[] {
   return ["tsconfig.strict.json", ...folders.toSorted()];
 }
 
-function strictTypes(): Finding[] {
+async function strictTypes(): Promise<Finding[]> {
   const help =
     "WHY: tsconfig.strict.json turns on the checks that catch undefined values, missing returns and loose optional props before a visitor does. FIX: handle the undefined case (an early return, a default, a guard), never a cast or `!`.";
-  return typeProjects().flatMap((project) => {
-    const check = spawnSync("pnpm", ["exec", "tsc", "-p", project, "--pretty", "false"], {
-      encoding: "utf8",
-      maxBuffer: 64 * 1024 * 1024,
-    });
-    return [...check.stdout.matchAll(/^(.+?)\((\d+),\d+\): error (TS\d+): (.*)$/gm)].map(([, filename = "", line, code = "", message = ""]) => ({
+  const reports = await Promise.all(
+    typeProjects().map((project) => text(spawn("pnpm", ["exec", "tsc", "-p", project, "--pretty", "false"], { stdio: ["ignore", "pipe", "inherit"] }).stdout)),
+  );
+  return reports.flatMap((report) =>
+    [...report.matchAll(/^(.+?)\((\d+),\d+\): error (TS\d+): (.*)$/gm)].map(([, filename = "", line, code = "", message = ""]) => ({
       filename,
       code: `tsc(${code})`,
       message,
       help,
       labels: [{ span: { line: Number(line) } }],
-    }));
-  });
+    })),
+  );
 }
 
 function javaScriptFiles(): Finding[] {
