@@ -13,6 +13,8 @@
 /lint/baseline.json @CasHil
 /lint/guardrails.ts @CasHil
 /pulls/run.ts @CasHil
+/pulls/judge.ts @CasHil
+/pulls/judge.md @CasHil
 /pulls/lib/ @CasHil
 /agents/* @CasHil
 /agents/README.md

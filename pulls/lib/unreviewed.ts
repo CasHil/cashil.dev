@@ -1,0 +1,78 @@
+import { z } from 'zod';
+import type { Card } from './card.ts';
+import { merge, passedHere, type Api } from './feed.ts';
+import type { Fetcher, Store } from './kv.ts';
+import { REPOS } from './repos.ts';
+import { busy, watch, type Watched } from './undo.ts';
+
+export interface Jobs {
+  api: Api;
+  agent: Api;
+  store: Store;
+  fetcher: Fetcher;
+  now: number;
+  widely: boolean;
+}
+
+const verdict = z.object({ repo: z.string(), number: z.number(), sha: z.string(), description: z.string(), pass: z.boolean() });
+type Verdict = z.infer<typeof verdict>;
+export type Asked = Omit<Verdict, 'pass'>;
+
+const AT_ONCE = 5;
+
+const keyOf = ({ repo, number, sha, description }: Asked): string => `judged:${repo}#${number}@${sha}:${description}`;
+
+export async function remember(store: Store, text: string): Promise<void> {
+  const found = verdict.parse(JSON.parse(text));
+  await store.put(keyOf(found), String(found.pass));
+}
+
+export interface Sorted {
+  ask: Asked[];
+  passed: Card[];
+}
+
+const settled = (c: Card): boolean => c.state === 'ready' && !c.onto && c.audience !== 'casper';
+
+export async function sorted({ api, store }: Pick<Jobs, 'api' | 'store'>, cards: Card[]): Promise<Sorted> {
+  const found: Sorted = { ask: [], passed: [] };
+  for (const c of cards.filter(settled)) {
+    if (!(await passedHere(api, c))) continue;
+    const said = await store.get(keyOf(c));
+    if (said === 'true') found.passed.push(c);
+    if (said === null && found.ask.length < AT_ONCE) found.ask.push({ repo: c.repo, number: c.number, sha: c.sha, description: c.description });
+  }
+  return found;
+}
+
+type Commit = Pick<Asked, 'repo' | 'number' | 'sha'>;
+
+export interface Merging {
+  merged: boolean;
+  message: string;
+}
+
+export async function mergeWatched(jobs: Jobs, target: Commit, watching: Watched[]): Promise<Merging> {
+  const name = `${target.repo}#${target.number}`;
+  if (busy(watching, target.repo)) return { merged: false, message: `${name} waits: the merge before it isn't proven healthy yet.` };
+  const watched = await watch(jobs, target);
+  if (!watched) return { merged: false, message: `${name} waits: its live site can't be read, so a break wouldn't show.` };
+  const { ok, message, sha } = await merge(jobs.api, target, jobs.fetcher);
+  if (ok) watching.push({ ...watched, sha: sha ?? '' });
+  return { merged: ok, message };
+}
+
+const FROM_THE_START = new Set(['CasHil/cashil.dev', 'CasHil/home']);
+
+function allowed({ repo, files }: Card, widely: boolean): boolean {
+  return widely || (FROM_THE_START.has(repo) && !files.some((file) => REPOS[repo]?.harmless.some((pattern) => pattern.test(file))));
+}
+
+export async function mergeUnreviewed(jobs: Jobs, passed: Card[], watching: Watched[]): Promise<string[]> {
+  const said: string[] = [];
+  for (const c of passed.filter(({ audience }) => audience === 'auto')) {
+    const { repo, number, sha } = c;
+    said.push(allowed(c, jobs.widely) ? (await mergeWatched(jobs, { repo, number, sha }, watching)).message : `${repo}#${number} would merge by itself now, but that is switched off (pulls/lib/switch.ts).`);
+  }
+  return said;
+}

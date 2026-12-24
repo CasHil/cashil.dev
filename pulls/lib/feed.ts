@@ -1,25 +1,24 @@
 import { z } from 'zod';
-import type { Card, State } from './card.ts';
+import { digest, type Card, type State } from './card.ts';
 import type { Fetcher } from './kv.ts';
-import { audience, MAX_FILES, onlyLowered, type Doors } from './audience.ts';
+import { audience, MAX_FILES, onlyLowered } from './audience.ts';
 import { recorded, recordedAt, type Proof } from './doubletake.ts';
+import { ownedIn, type Owned } from './owners.ts';
+import { REPOS } from './repos.ts';
 import { BASELINE, MANIFEST, onlyVersionsMoved, weakenedTests } from '../../scripts/doors.ts';
 
-const SITE = 'CasHil/cashil.dev';
-const OWNER = 'CasHil';
+export const OWNER = 'CasHil';
 const OWN_REPO = new RegExp(`^${OWNER}/(?!\\.\\.?$)[\\w.-]+$`);
 const OPEN_PRS = `/search/issues?per_page=100&q=${encodeURIComponent(`is:pr is:open archived:false user:${OWNER}`)}`;
 const RANK = ['ready', 'waiting', 'failing'];
-const FILMED = new Set([SITE, 'CasHil/informatica', 'CasHil/blog']);
 const NO_CLIPS: Proof = { problems: [], none: null, criteria: [], allSame: false };
 const UPSTREAM_TIMEOUT_MS = 8000;
-const HOME = 'CasHil/home';
-const HOME_DOORS = '/contents/tooling/scripts/doors.json?ref=main';
-const MUST_PASS: Record<string, string[]> = { [SITE]: ['check', 'doubletake'], [HOME]: ['checks'] };
+const CODEOWNERS = '/contents/.github/CODEOWNERS';
 const FAILED = new Set(['failure', 'cancelled', 'timed_out', 'action_required', 'startup_failure']);
 
 const pull = z.object({
   number: z.number(),
+  title: z.string().optional(),
   body: z.string().nullish(),
   draft: z.boolean().optional(),
   mergeable_state: z.string().optional(),
@@ -38,7 +37,7 @@ const search = z.object({ items: z.array(z.object({ number: z.number(), reposito
 const message = z.object({ message: z.string() });
 const numbers = z.array(z.object({ number: z.number() }));
 const baselineCounts = z.record(z.string(), z.number());
-const doorList = z.object({ doors: z.array(z.string()).min(1), except: z.array(z.string()) });
+const mergedAs = z.object({ sha: z.string() });
 const contents = z.object({ content: z.string() });
 const fileList = z.array(z.object({ filename: z.string(), status: z.string().optional(), previous_filename: z.string().optional(), additions: z.number().optional(), deletions: z.number().optional() }));
 type ChangedFiles = z.infer<typeof fileList>;
@@ -55,6 +54,7 @@ export type Api = (repo: string, path: string, init?: RequestInit) => Promise<An
 export interface Outcome {
   ok: boolean;
   message: string;
+  sha?: string;
 }
 
 export interface Target {
@@ -73,6 +73,19 @@ export function longSummary(body: string | null | undefined): string | null {
   const words = summarySection(body).replace(/^```[\s\S]*?^```/gm, '').split(/\s+/).filter((w) => /\w/.test(w)).length;
   return words > SUMMARY_WORDS ? `The summary is ${words} words. Keep it to ${SUMMARY_WORDS} (a sketch in a code block doesn't count): a change that needs more to explain is too big for one PR. Split it, or cut the summary.` : null;
 }
+
+interface Compared {
+  repo: string;
+  pr: Pull;
+  files: string[] | null;
+}
+
+const outsideComments = (text: string): string => text.split('<!--').map((part, i) => (i === 0 ? part : part.split('-->').slice(1).join('-->'))).join('');
+
+const announces = (body: string | null | undefined): boolean => {
+  const criteria = outsideComments((body ?? '').split(/^## Criteria\s*$/m)[1] ?? '').split(/^## /m)[0]?.trim() ?? '';
+  return criteria !== '' && !/^None\b/.test(criteria);
+};
 
 const failingNow = (pr: Pull, failed: boolean): boolean => failed || longSummary(pr.body) !== null;
 
@@ -135,8 +148,8 @@ export function verdict(pr: Pull, proof: Proof | null, failed = false, running =
 }
 
 function waitsForOwner(pr: Pull): boolean {
-  const [reviewer, ...others] = [...(pr.requested_reviewers ?? []), ...(pr.requested_teams ?? []).map(() => ({ login: null }))];
-  return pr.mergeable_state === 'blocked' && reviewer?.login === OWNER && others.length === 0;
+  const reviewers = [...(pr.requested_reviewers ?? []), ...(pr.requested_teams ?? []).map(() => ({ login: null }))];
+  return pr.mergeable_state === 'blocked' && reviewers.every(({ login }) => login === OWNER);
 }
 
 const WAITING = new Set(['blocked', 'unknown']);
@@ -146,10 +159,13 @@ function byMergeState(state: string | undefined, running: boolean): State {
   return WAITING.has(state ?? '') || (running && state === 'unstable') ? 'waiting' : 'failing';
 }
 
-export function card(repo: string, pr: Pull, proof: Proof | null): Card {
+export function card({ repo, pr, files }: Compared, proof: Proof | null): Card {
   return {
     repo,
     number: pr.number,
+    title: pr.title ?? '',
+    files: files ?? [],
+    description: digest(pr.body),
     sha: pr.head.sha,
     onto: stackedOn(pr),
     problems: [...(proof?.problems ?? []), ...[longSummary(pr.body)].filter((p) => p !== null)],
@@ -176,28 +192,22 @@ export function github(token: string | undefined, fetcher: Fetcher = fetch): Api
   };
 }
 
-async function proofOf(repo: string, pr: Pull, fetcher: Fetcher): Promise<Proof | null> {
-  if (!FILMED.has(repo)) return NO_CLIPS;
+async function proofOf({ repo, pr, files }: Compared, fetcher: Fetcher): Promise<Proof | null> {
+  if (!REPOS[repo]?.filmed(files ?? [])) return NO_CLIPS;
   const response = await fetcher(`${recordedAt(repo, pr.number, pr.head.sha)}/results.json`);
   const data: unknown = response.ok ? await response.json().catch(() => null) : null;
   return recorded(data, pr.head.sha);
 }
 
-async function siteFile(sha: string | undefined, file: string, fetcher: Fetcher): Promise<unknown> {
+async function jsonAt(repo: string, sha: string | undefined, file: string, fetcher: Fetcher): Promise<unknown> {
   if (!sha) return null;
-  const response = await fetcher(`https://raw.githubusercontent.com/${SITE}/${sha}/${file}`);
+  const response = await fetcher(`https://raw.githubusercontent.com/${repo}/${sha}/${file}`);
   return response.ok ? response.json().catch(() => null) : null;
 }
 
-interface Compared {
-  repo: string;
-  pr: Pull;
-  files: string[] | null;
-}
-
 async function bothSides({ repo, pr, files }: Compared, file: string, fetcher: Fetcher): Promise<[before: unknown, after: unknown]> {
-  if (repo !== SITE || !files?.includes(file)) return [null, null];
-  return Promise.all([siteFile(pr.base?.sha, file, fetcher), siteFile(pr.head.sha, file, fetcher)]);
+  if (!files?.includes(file)) return [null, null];
+  return Promise.all([pr.base?.sha, pr.head.sha].map((sha) => jsonAt(repo, sha, file, fetcher))).then(([before, after]) => [before, after]);
 }
 
 async function tightened(compared: Compared, fetcher: Fetcher): Promise<boolean> {
@@ -207,18 +217,9 @@ async function tightened(compared: Compared, fetcher: Fetcher): Promise<boolean>
 
 const bumped = async (compared: Compared, fetcher: Fetcher): Promise<boolean> => onlyVersionsMoved(...(await bothSides(compared, MANIFEST, fetcher)));
 
-function parsed(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-}
-
-async function homeDoors(api: Api, repo: string): Promise<Doors | null> {
-  if (repo !== HOME) return null;
-  const file = contents.safeParse((await api(HOME, HOME_DOORS)).data).data;
-  return doorList.safeParse(parsed(Buffer.from(file?.content ?? '', 'base64').toString('utf8'))).data ?? null;
+async function ownedOnMain(api: Api, repo: string): Promise<Owned | null> {
+  const file = contents.safeParse((await api(repo, CODEOWNERS)).data).data;
+  return file ? ownedIn(Buffer.from(file.content, 'base64').toString('utf8')) : null;
 }
 
 export async function filesOf(api: Api, repo: string, number: number): Promise<ChangedFiles | null> {
@@ -235,9 +236,9 @@ function patient(fetcher: Fetcher): Fetcher {
 
 const jobsIn = (api: Api, repo: string): JobsOf => async (id) => jobList.safeParse((await api(repo, `/actions/runs/${id}/jobs?filter=latest&per_page=100`)).data).data?.jobs ?? [];
 
-async function passedHere(api: Api, { repo, sha }: Card): Promise<boolean> {
+export async function passedHere(api: Api, { repo, sha, files }: Card): Promise<boolean> {
   const listed = runs.safeParse((await api(repo, `/actions/runs?head_sha=${sha}&per_page=100`)).data).data?.workflow_runs;
-  return mustHavePassed(MUST_PASS[repo] ?? [], listed, jobsIn(api, repo));
+  return mustHavePassed(REPOS[repo]?.checks(files) ?? [], listed, jobsIn(api, repo));
 }
 
 export async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetcher = fetch): Promise<Card | null> {
@@ -245,21 +246,21 @@ export async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetch
   const proofFetch = patient(fetcher);
   const pr = pull.safeParse((await api(repo, `/pulls/${number}`)).data).data;
   if (!pr) return null;
-  const [proof, checks, changed] = await Promise.all([
-    proofOf(repo, pr, proofFetch),
+  const [checks, changed, owned] = await Promise.all([
     api(repo, `/actions/runs?head_sha=${pr.head.sha}&per_page=100`),
     filesOf(api, repo, number),
+    ownedOnMain(api, repo),
   ]);
   const jobsOf = jobsIn(api, repo);
   const files = namesOf(changed);
   const workflowRuns = runs.safeParse(checks.data).data?.workflow_runs;
   const compared = { repo, pr, files };
-  const [lowered, versions, doors] = await Promise.all([tightened(compared, proofFetch), bumped(compared, proofFetch), homeDoors(api, repo)]);
+  const [proof, lowered, versions] = await Promise.all([proofOf(compared, proofFetch), tightened(compared, proofFetch), bumped(compared, proofFetch)]);
   const unseen = typeof proof?.none === 'string' && proof.allSame;
   return {
-    ...card(repo, pr, proof),
+    ...card(compared, proof),
     state: verdict(pr, proof, await checksFailed(workflowRuns, jobsOf), stillRunning(workflowRuns)),
-    audience: audience({ repo, files: pr.head.repo?.full_name === repo ? files : null, unseen, tightened: lowered, bumped: versions, weakensTest: weakenedTests(changed ?? []).length > 0, doors }),
+    audience: audience({ repo, files: pr.head.repo?.full_name === repo ? files : null, unseen, tightened: lowered, bumped: versions, weakensTest: weakenedTests(changed ?? []).length > 0, announced: announces(pr.body), owned }),
   };
 }
 
@@ -287,7 +288,8 @@ async function mergeable(api: Api, { repo, number, sha }: Target & { sha: string
   if (refused) return { refused };
   const pr = pull.safeParse((await api(repo, `/pulls/${number}`)).data).data;
   if (!pr || pr.head.sha !== sha) return { refused: { ok: false, message: `#${number} got new commits. The next run looks again.` } };
-  const state = verdict(pr, await proofOf(repo, pr, fetcher));
+  const files = namesOf(await filesOf(api, repo, number));
+  const state = verdict(pr, await proofOf({ repo, pr, files }, fetcher));
   return state === 'ready' ? { pr } : { refused: { ok: false, message: `Not ready to merge: ${state}.` } };
 }
 
@@ -303,6 +305,11 @@ async function liftAbove(api: Api, repo: string, pr: Pull): Promise<void> {
   await Promise.all(listed.map(({ number }) => api(repo, `/pulls/${number}`, { method: 'PATCH', body })));
 }
 
+async function tidy(api: Api, repo: string, pr: Pull): Promise<void> {
+  await liftAbove(api, repo, pr);
+  if (pr.head.repo?.full_name === repo) await api(repo, `/git/refs/heads/${pr.head.ref}`, { method: 'DELETE' });
+}
+
 export async function merge(api: Api, target: Target & { sha: string }, fetcher: Fetcher = fetch): Promise<Outcome> {
   const { repo, number, sha } = target;
   const { pr, refused } = await mergeable(api, target, fetcher);
@@ -313,17 +320,6 @@ export async function merge(api: Api, target: Target & { sha: string }, fetcher:
   if (review?.ok === false) return refusal(repo, review);
   const merged = await api(repo, `/pulls/${number}/merge`, { method: 'PUT', body: JSON.stringify({ sha, merge_method: 'merge' }) });
   if (!merged.ok) return refusal(repo, merged);
-  await liftAbove(api, repo, pr);
-  if (pr.head.repo?.full_name === repo) await api(repo, `/git/refs/heads/${pr.head.ref}`, { method: 'DELETE' });
-  return { ok: true, message: `Merged #${number}.` };
-}
-
-const mergesNow = (c: Card): boolean => c.state === 'ready' && !c.onto && c.audience === 'auto';
-
-export async function mergeUnreviewed(api: Api, cards: Card[], fetcher: Fetcher = fetch): Promise<Outcome[]> {
-  const outcomes: Outcome[] = [];
-  for (const c of cards.filter(mergesNow)) {
-    if (await passedHere(api, c)) outcomes.push(await merge(api, { repo: c.repo, number: c.number, sha: c.sha }, fetcher));
-  }
-  return outcomes;
+  await tidy(api, repo, pr);
+  return { ok: true, message: `Merged ${repo}#${number}.`, sha: mergedAs.parse(merged.data).sha };
 }

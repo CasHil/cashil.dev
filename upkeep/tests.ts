@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { execFileSync } from 'node:child_process';
+import { reasonFor } from './lib/failure.ts';
 import { caughtBy, countPerBranch, minutesOf, mutationScore, readRecord, scoreDrop } from './lib/guards.ts';
 import { changesIn, hiddenPairs, hotspots, isOwnCode, levelsOf } from './lib/history.ts';
 import { issueBody } from './lib/issue.ts';
@@ -96,4 +98,21 @@ await test('a score that falls two points is work, a smaller change is not', () 
   assert.equal(scoreDrop(record, 'a', null), null);
   assert.equal(scoreDrop(record, 'c', 10), null);
   assert.match(issueBody({ spots: [], pairs: [], drop: { from: 80, to: 78 } }) ?? '', /From 80% to 78%/);
+});
+
+const failing = (stderr: string) => (): string =>
+  execFileSync(process.execPath, ['-e', `console.error(${JSON.stringify(stderr)}); process.exit(1)`, 'body=private/file.md'], { encoding: 'utf8', stdio: 'pipe' });
+
+function reasonOf(work: () => string): string {
+  try {
+    return work();
+  } catch (error) {
+    assert.match(String(error), /private\/file\.md/);
+    return reasonFor(error);
+  }
+}
+
+await test('a failure names no file of a private repo', () => {
+  assert.equal(reasonOf(failing('gh: Not Found (HTTP 404)')), 'GitHub answered 404');
+  assert.equal(reasonOf(failing('fatal: could not read private/file.md')), 'Error');
 });

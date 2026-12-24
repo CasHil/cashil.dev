@@ -1,17 +1,42 @@
-import { feed, github, mergeUnreviewed } from './lib/feed.ts';
+import { appendFileSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { autofix } from './lib/autofix.ts';
 import { cleanBranches } from './lib/branches.ts';
+import { evening } from './lib/evening.ts';
+import { feed, github } from './lib/feed.ts';
+import { reverter } from './lib/git.ts';
 import { kvStore } from './lib/kv.ts';
 import { readNumbers, track } from './lib/metrics.ts';
 import { publish } from './lib/report.ts';
+import { MERGES_WIDELY } from './lib/switch.ts';
+import { lookAfter, saveWatched } from './lib/undo.ts';
+import { mergeUnreviewed, remember, sorted } from './lib/unreviewed.ts';
 
-const { CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account, REVIEW_GITHUB_TOKEN: githubToken } = process.env;
-const kv = await kvStore({ account, token });
+const { CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account, REVIEW_GITHUB_TOKEN: githubToken = '', AGENT_GITHUB_TOKEN: agentToken, GITHUB_OUTPUT: output, VERDICTS: verdicts } = process.env;
+const store = await kvStore({ account, token });
 const api = github(githubToken);
+const jobs = { api, agent: github(agentToken), store, fetcher: fetch, now: Date.now(), widely: MERGES_WIDELY };
+const say = (lines: string[]): void => { for (const line of lines) console.log(line); };
+
+if (verdicts) for (const file of readdirSync(verdicts, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.json'))) await remember(store, readFileSync(join(verdicts, file), 'utf8'));
+
 const cards = await feed(api);
-for (const line of await autofix({ api, store: kv, token: githubToken ?? '' }, cards)) console.log(line);
-for (const outcome of await mergeUnreviewed(api, cards)) console.log(outcome.message);
-console.log(await track(api, kv, cards));
-const found = await readNumbers(kv);
-if (found) console.log(await publish(api, found));
-console.log(await cleanBranches(api, kv));
+const { watching, said } = await lookAfter({ ...jobs, revert: reverter(githubToken) });
+await saveWatched(store, watching);
+say(said);
+const { ask, passed } = await sorted(jobs, cards.filter((c) => !watching.some((w) => w.repo === c.repo && w.undo === c.number)));
+say(await mergeUnreviewed(jobs, passed, watching).finally(async () => saveWatched(store, watching)));
+say(await evening(jobs, passed, watching).catch((error: unknown) => {
+  process.exitCode = 1;
+  return [`The evening request failed: ${String(error)}`];
+}));
+await saveWatched(store, watching);
+
+if (verdicts === undefined || verdicts === '') {
+  if (output) appendFileSync(output, `ask=${JSON.stringify(ask)}\n`);
+  say(await autofix({ api, store, token: githubToken }, cards));
+  say([await track(api, store, cards)]);
+  const found = await readNumbers(store);
+  if (found) say([await publish(api, found)]);
+  say([await cleanBranches(api, store)]);
+}

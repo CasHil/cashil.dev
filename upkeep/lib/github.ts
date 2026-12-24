@@ -17,7 +17,7 @@ export interface Week {
   mutationScore: number | null;
 }
 
-export const run = (command: string, args: string[]): string => execFileSync(command, args, { encoding: 'utf8', maxBuffer: MAX_OUTPUT });
+export const run = (command: string, args: string[]): string => execFileSync(command, args, { encoding: 'utf8', maxBuffer: MAX_OUTPUT, stdio: ['ignore', 'pipe', 'pipe'] });
 
 const read = (path: string): unknown => JSON.parse(run('gh', ['api', path]));
 
