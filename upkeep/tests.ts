@@ -89,7 +89,10 @@ await test('adds up the minutes per workflow', () => {
 await test('reads the mutation score of both tools, over all shards', () => {
   assert.equal(mutationScore('ERROR Final mutation score 71.97 under breaking threshold 100'), 71.97);
   assert.equal(mutationScore('488 mutants tested in 50m: 17 missed, 453 caught, 16 unviable, 2 timeouts\n12 mutants tested in 1m: 3 missed, 9 caught'), 95.87);
+  assert.equal(mutationScore('INFO Final mutation score of 100.00 is greater than or equal to break threshold 100'), 100);
+  assert.equal(mutationScore('10 mutants tested in 1m: 10 caught'), 100);
   assert.equal(mutationScore('The run crashed'), null);
+  assert.equal(mutationScore('Mutation testing: no changed source lines since abc123, nothing to mutate.'), null);
 });
 
 await test('a score that falls two points is work, a smaller change is not', () => {

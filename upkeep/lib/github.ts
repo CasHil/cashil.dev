@@ -36,7 +36,6 @@ const logOf = (repo: string, { id }: Job): string => gh([`repos/${repo}/actions/
 function lastScore(repo: string, runs: Run[]): number | null {
   const last = runs.find((one) => isMutation(one) && one.conclusion && DEFAULT_BRANCHES.has(one.head_branch ?? ''));
   if (!last) return null;
-  if (last.conclusion === 'success') return 100;
   return mutationScore(jobsOf(repo, last).filter(({ conclusion }) => conclusion !== 'skipped').map((job) => logOf(repo, job)).join('\n'));
 }
 
