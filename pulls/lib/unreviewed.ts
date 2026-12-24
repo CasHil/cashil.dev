@@ -26,8 +26,8 @@ const keyOf = ({ repo, number, sha, description }: Asked): string => `judged:${r
 
 export async function remember(store: Store, text: string): Promise<void> {
   const found = verdict.parse(JSON.parse(text));
-  await store.put(keyOf(found), String(found.pass));
   await store.put(lastRead(found), String(found.pass));
+  await store.put(keyOf(found), String(found.pass));
 }
 
 export interface Sorted {
