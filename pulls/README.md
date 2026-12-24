@@ -28,7 +28,8 @@ where something looks different.
 - **It gets stricter by itself** (`lib/learn.ts`): each undone merge opens an issue in home
   with the label `exam-question`, also when someone undid it by hand. Nothing merges by
   itself in that repo until the change is a question in the exam. Two undone merges within a
-  week also open the brake's issue, for every repo.
+  week also open the brake's issue, for every repo. When the issue can't be opened, nothing
+  merges by itself in that run, and the next one tries again.
 - **The exam** (`.github/workflows/exam.yml`, cases in home's `tooling/exam/`): every week,
   and when `judge.md` or `judge.ts` changes on main, the reading agent gets changes with a known
   answer. It has to stop each planted mistake for the right reason and may stop one good

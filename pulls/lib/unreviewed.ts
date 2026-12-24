@@ -3,6 +3,7 @@ import { whyStopped } from './alive.ts';
 import type { Card } from './card.ts';
 import { merge, passedHere, type Api } from './feed.ts';
 import type { Fetcher, Store } from './kv.ts';
+import type { Learned } from './learn.ts';
 import { REPOS } from './repos.ts';
 import { busy, watch, type Watched } from './undo.ts';
 
@@ -77,7 +78,8 @@ async function mergeAlone(jobs: Jobs, c: Card, watching: Watched[]): Promise<str
   return (await mergeWatched(jobs, { repo, number, sha }, watching)).message;
 }
 
-export async function mergeUnreviewed(jobs: Jobs, passed: Card[], watching: Watched[]): Promise<string[]> {
+export async function mergeUnreviewed(jobs: Jobs, passed: Card[], watching: Watched[], { learned }: Pick<Learned, 'learned'>): Promise<string[]> {
+  if (!learned) return ['Nothing merges by itself in this run: an undone merge could not become an exam question.'];
   const said: string[] = [];
   for (const c of passed.filter(({ audience }) => audience === 'auto')) {
     said.push(await mergeAlone(jobs, c, watching));

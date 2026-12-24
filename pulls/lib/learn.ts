@@ -20,6 +20,11 @@ interface Learning {
   now: number;
 }
 
+export interface Learned {
+  said: string[];
+  learned: boolean;
+}
+
 const nameOf = ({ repo, number }: Pick<Undone, 'repo' | 'number'>): string => `${repo}#${number}`;
 
 const questionOf = (u: Undone): string => [
@@ -52,7 +57,7 @@ async function brakeWhenTooMany(agent: Api, lately: Undone[]): Promise<void> {
   await openIssue(agent, `Brake: ${lately.length} merges undone within a week`, brakeOf(lately), BRAKE);
 }
 
-export async function learn({ agent, store, now }: Learning, found: Undone[]): Promise<string[]> {
+async function askQuestions({ agent, store, now }: Learning, found: Undone[]): Promise<string[]> {
   const all = z.array(record).parse(JSON.parse((await store.get(KEY)) ?? '[]'));
   const save = async (): Promise<void> => store.put(KEY, JSON.stringify(all));
   for (const u of found) if (!all.some((known) => nameOf(known) === nameOf(u))) all.push({ ...undone.parse(u), at: now, told: false });
@@ -66,4 +71,12 @@ export async function learn({ agent, store, now }: Learning, found: Undone[]): P
     await save();
   }
   return untold.map((u) => `${nameOf(u)} was undone and waits to become an exam question.`);
+}
+
+export async function learn(learning: Learning, found: Undone[]): Promise<Learned> {
+  try {
+    return { said: await askQuestions(learning, found), learned: true };
+  } catch (error) {
+    return { said: [`Learning from undone merges failed: ${String(error)}`], learned: false };
+  }
 }

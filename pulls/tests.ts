@@ -25,6 +25,7 @@ import { learn } from './lib/learn.ts';
 import { duration, rowsOf, type Numbers, type Week } from './lib/numbers.ts';
 import { publish, reportOf } from './lib/report.ts';
 
+const LEARNED = { learned: true };
 type Pull = Parameters<typeof verdict>[0];
 type Proof = NonNullable<Parameters<typeof verdict>[1]>;
 interface Found {
@@ -450,7 +451,7 @@ await test('a PR nobody has to see is read by an agent first, and merges only af
   const { ask, passed } = await sorted({ api: files, store }, cards);
   assert.deepEqual([ask.length, passed.length], [0, 1]);
   const watching: Watched[] = [];
-  assert.deepEqual(await mergeUnreviewed(jobsFor(files, { store }), passed, watching), ['Merged CasHil/cashil.dev#1.']);
+  assert.deepEqual(await mergeUnreviewed(jobsFor(files, { store }), passed, watching, LEARNED), ['Merged CasHil/cashil.dev#1.']);
   assert.deepEqual(calls.filter((c) => c.startsWith('PUT')), ['PUT site/pulls/1/merge']);
   assert.deepEqual(watching.map(({ number, sha, before }) => [number, sha, Object.keys(before)]), [[1, 'm1', [`${LIVE}/`]]]);
   await assert.rejects(remember(store, '{"pass":true}'));
@@ -461,14 +462,14 @@ await test('one merge at a time per repo, and none while its live site can not b
   const [c] = await feed(withFiles(withJobs(api, GREEN), { 7: ['docs/a.md'] }), clips(held));
   assert.ok(c);
   const busy: Watched = { repo: SITE_REPO, number: 1, sha: 'x', at: TODAY, before: {}, struck: null, undo: null };
-  assert.match((await mergeUnreviewed(jobsFor(api), [c], [busy])).join(), /isn't proven healthy yet/);
-  assert.match((await mergeUnreviewed(jobsFor(api, { fetcher: siteFetcher({}) }), [c], [])).join(), /can't be read/);
+  assert.match((await mergeUnreviewed(jobsFor(api), [c], [busy], LEARNED)).join(), /isn't proven healthy yet/);
+  assert.match((await mergeUnreviewed(jobsFor(api, { fetcher: siteFetcher({}) }), [c], [], LEARNED)).join(), /can't be read/);
   assert.ok(!calls.some((call) => call.startsWith('PUT')));
 });
 
 const say = async (repo: string, files: string[], widely: boolean): Promise<string> => {
   const c: Card = { ...card({ repo, pr: pr(), files }, held), audience: 'auto' };
-  return (await mergeUnreviewed(jobsFor(fakeApi([pr()]).api, { widely, fetcher: async () => new Response(null, { status: 404 }) }), [c], [])).join('');
+  return (await mergeUnreviewed(jobsFor(fakeApi([pr()]).api, { widely, fetcher: async () => new Response(null, { status: 404 }) }), [c], [], LEARNED)).join('');
 };
 
 await test('while the switch is off, nothing new merges by itself: only cashil.dev and home, and no protected file', async () => {
@@ -506,7 +507,7 @@ await test('an undone merge that is not in the exam yet holds up its own repo on
 await test('a PR that may merge by itself stays open while the brake is on', async () => {
   const { api, calls } = fakeApi([pr()]);
   const c: Card = { ...card({ repo: SITE_REPO, pr: pr(), files: ['docs/a.md'] }, held), audience: 'auto' };
-  assert.match((await mergeUnreviewed(jobsFor(api, { agent: guards({ brake: [issueWith('')] }) }), [c], [])).join(), /#7 waits: an issue in CasHil\/home/);
+  assert.match((await mergeUnreviewed(jobsFor(api, { agent: guards({ brake: [issueWith('')] }) }), [c], [], LEARNED)).join(), /#7 waits: an issue in CasHil\/home/);
   assert.deepEqual(calls, []);
 });
 
@@ -521,7 +522,7 @@ async function mergesBy(change: Pull, jobs: Record<string, string> = GREEN): Pro
     return internal(repo, path, init);
   };
   const { passed } = await sorted({ api: seen, store: memoryStore(judged(SITE_REPO, 7, 'abcdef1234')) }, await feed(seen, clips(held)));
-  await mergeUnreviewed(jobsFor(seen), passed, []);
+  await mergeUnreviewed(jobsFor(seen), passed, [], LEARNED);
   return { calls: calls.filter((c) => /^(POST|PUT)/.test(c)), bodies };
 }
 
@@ -1157,18 +1158,16 @@ await test('two undone merges over a week apart leave the brake off', async () =
   assert.deepEqual(made.map(({ labels }) => labels[0]), ['exam-question', 'exam-question']);
 });
 
-await test('when GitHub refuses the question the run stops there, and the next one asks again', async () => {
+await test('when GitHub refuses the question nothing merges by itself in that run, and the next one asks again', async () => {
   const { agent, made, set } = lessons({ refuses: true });
   const store = memoryStore();
-  await assert.rejects(learn({ agent, store, now: TODAY }, [undoneMerge(1)]), /502/);
+  const refused = await learn({ agent, store, now: TODAY }, [undoneMerge(1)]);
+  assert.match(refused.said.join(), /502/);
+  const quiet = z.custom<Card>().parse({ audience: 'auto' });
+  assert.match((await mergeUnreviewed({ api: agent, agent, store, fetcher: fetch, now: TODAY, widely: true }, [quiet], [], refused)).join(), /Nothing merges by itself in this run/);
   set(false);
-  await learn({ agent, store, now: TODAY }, []);
+  assert.equal((await learn({ agent, store, now: TODAY }, [])).learned, true);
   assert.equal(made.length, 1);
-});
-
-await test('undone merges are learned from before anything else merges', () => {
-  const run = fs.readFileSync(new URL('./run.ts', import.meta.url), 'utf8');
-  assert.ok(run.indexOf('await learn(') > 0 && run.indexOf('await learn(') < run.indexOf('await mergeUnreviewed('));
 });
 
 await test('a merge that breaks or changes a live page is undone; a later merge may change the words', async () => {
