@@ -11,7 +11,6 @@ import { audience, onlyLowered, type Change } from './lib/audience.ts';
 import { clockIn, evening, requestBody } from './lib/evening.ts';
 import { reverter } from './lib/git.ts';
 import { describe, readAnswer, tell } from './lib/judge.ts';
-import { learn } from './lib/learn.ts';
 import { changedLive, livePages, visibleText } from './lib/live.ts';
 import { ownedIn } from './lib/owners.ts';
 import { lookAfter, watchedMerges, type Watched, type Watching } from './lib/undo.ts';
@@ -22,6 +21,7 @@ import { digest, type Card, type State } from './lib/card.ts';
 import { card, cardFor, checksFailed, feed, longSummary, merge, refusal, verdict, type Answer, type Api } from './lib/feed.ts';
 import { kvStore, type Fetcher, type Store } from './lib/kv.ts';
 import { numbersOf, readNumbers, readyAt, revertsIn, track, undoneLately, type Merged } from './lib/metrics.ts';
+import { learn } from './lib/learn.ts';
 import { duration, rowsOf, type Numbers, type Week } from './lib/numbers.ts';
 import { publish, reportOf } from './lib/report.ts';
 
