@@ -102,6 +102,7 @@ function fakeApi(prs: Pull[], homePrs: Pull[] = [], others: Found[] = []): { api
   };
   return { api, calls };
 }
+const atOnce = async (): Promise<void> => {};
 const looks = (look: string): object => ({ look });
 const recordedFrom = ({ problems, none, criteria }: Proof, sha: string, pages: object[] = [looks('same')]): object => ({
   sha, problems, none, pages,
@@ -115,7 +116,7 @@ const clips = (results: Proof | null, sha?: string, pages?: object[]): Fetcher =
 await test('feed covers both main repos, drops drafts and puts ready PRs first', async () => {
   const home = pr({ number: 9, head: { sha: 'h', ref: 'kb/x', repo: { full_name: 'CasHil/home' } } });
   const { api } = fakeApi([pr({ number: 1, mergeable_state: 'unknown' }), pr({ number: 2 }), pr({ number: 3, draft: true })], [home]);
-  const cards = await feed(api, clips(held));
+  const cards = await feed(api, clips(held), atOnce);
   assert.deepEqual(cards.map((c) => `${c.repo} ${c.number}`), ['CasHil/cashil.dev 2', 'CasHil/home 9', 'CasHil/cashil.dev 1']);
 });
 
@@ -133,8 +134,8 @@ await test('a failed workflow run marks the card failing, not waiting', async ()
   assert.equal(await checksFailed(undefined, noJobs), false);
   const { api, calls } = fakeApi([pr({ mergeable_state: 'unknown' })]);
   const failing: Api = async (repo, path, init) => (path.startsWith('/actions/runs?') ? answer({ workflow_runs: [{ status: 'completed', conclusion: 'failure' }] }) : api(repo, path, init));
-  assert.equal((await feed(failing, clips(null)))[0]?.state, 'failing');
-  assert.equal((await feed(api, clips(null)))[0]?.state, 'waiting');
+  assert.equal((await feed(failing, clips(null), atOnce))[0]?.state, 'failing');
+  assert.equal((await feed(api, clips(null), atOnce))[0]?.state, 'waiting');
   assert.ok(calls.includes('GET site/actions/runs?head_sha=abcdef1234&per_page=100'));
 });
 
@@ -162,6 +163,19 @@ await test('a site PR waits for the results of its own commit', async () => {
   const target = { repo: 'CasHil/informatica', number: 7 };
   assert.equal((await cardFor(sevenApi, target, clips(held)))?.state, 'ready');
   assert.equal((await cardFor(sevenApi, target, clips(held, 'abcdef1999')))?.state, 'waiting');
+});
+
+const lookAt = async (...states: string[]): Promise<unknown[]> => {
+  let waits = 0;
+  const api: Api = async (_repo, path) => answer(path === '/pulls/7' ? pr({ mergeable_state: states.length > 1 ? states.shift() : states[0] }) : {});
+  const found = await cardFor(api, { repo: 'CasHil/informatica', number: 7 }, clips(held), async () => { waits += 1; });
+  return [found?.state, waits];
+};
+
+await test('a PR that GitHub is still working out is looked at again, and waits when that takes too long', async () => {
+  assert.deepEqual(await lookAt('clean'), ['ready', 0]);
+  assert.deepEqual(await lookAt('unknown', 'unknown', 'clean'), ['ready', 2]);
+  assert.deepEqual(await lookAt('unknown'), ['waiting', 3]);
 });
 
 const broken: Fetcher = async (url) => (url.endsWith('/results.json') ? Response.json({ criteria: 'nope' }) : new Response(null, { status: 404 }));
@@ -435,7 +449,7 @@ const jobsFor = (api: Api, extra: Partial<Jobs> = {}): Jobs => ({ api, agent: gu
 await test('a PR nobody has to see is read by an agent first, and merges only after it passed', async () => {
   const { api, calls } = fakeApi([pr({ number: 1 }), pr({ number: 2 }), pr({ number: 3, mergeable_state: 'unknown' })]);
   const files = withFiles(withJobs(api, GREEN), { 1: ['pulls/tests.ts'], 2: ['src/App.tsx'], 3: ['docs/a.md'] });
-  const cards = await feed(files, clips(held));
+  const cards = await feed(files, clips(held), atOnce);
   assert.deepEqual(cards.map((c) => `${c.number} ${c.state} ${c.audience}`), ['1 ready auto', '2 ready casper', '3 waiting auto']);
   const store = memoryStore();
   const first = await sorted({ api: files, store }, cards);

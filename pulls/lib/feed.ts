@@ -1,3 +1,4 @@
+import { setTimeout as pause } from 'node:timers/promises';
 import { z } from 'zod';
 import { digest, type Card, type State } from './card.ts';
 import type { Fetcher } from './kv.ts';
@@ -13,6 +14,8 @@ const OPEN_PRS = `/search/issues?per_page=100&q=${encodeURIComponent(`is:pr is:o
 const RANK = ['ready', 'waiting', 'failing'];
 const NO_CLIPS: Proof = { problems: [], none: null, criteria: [], allSame: false };
 const UPSTREAM_TIMEOUT_MS = 8000;
+const LOOKS = 4;
+const LOOK_AGAIN_MS = 3000;
 const CODEOWNERS = '/contents/.github/CODEOWNERS';
 const FAILED = new Set(['failure', 'cancelled', 'timed_out', 'action_required', 'startup_failure']);
 
@@ -241,10 +244,19 @@ export async function passedHere(api: Api, { repo, sha, files }: Card): Promise<
   return mustHavePassed(REPOS[repo]?.checks(files) ?? [], listed, jobsIn(api, repo));
 }
 
-export async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetcher = fetch): Promise<Card | null> {
+type Wait = () => Promise<unknown>;
+
+async function workedOut(api: Api, { repo, number }: Target, wait: Wait = async () => pause(LOOK_AGAIN_MS), looks = LOOKS): Promise<Pull | undefined> {
+  const pr = pull.safeParse((await api(repo, `/pulls/${number}`)).data).data;
+  if (pr?.mergeable_state !== 'unknown' || looks === 1) return pr;
+  await wait();
+  return workedOut(api, { repo, number }, wait, looks - 1);
+}
+
+export async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetcher = fetch, wait?: Wait): Promise<Card | null> {
   if (!OWN_REPO.test(repo)) return null;
   const proofFetch = patient(fetcher);
-  const pr = pull.safeParse((await api(repo, `/pulls/${number}`)).data).data;
+  const pr = await workedOut(api, { repo, number }, wait);
   if (!pr) return null;
   const [checks, changed, owned] = await Promise.all([
     api(repo, `/actions/runs?head_sha=${pr.head.sha}&per_page=100`),
@@ -275,8 +287,8 @@ function ranked(cards: (Card | null)[]): Card[] {
   return cards.filter((c): c is Card => c !== null && c.state !== 'draft').toSorted((a, b) => RANK.indexOf(a.state) - RANK.indexOf(b.state));
 }
 
-export async function feed(api: Api, fetcher: Fetcher = fetch): Promise<Card[]> {
-  return ranked(await Promise.all((await openPrs(api)).map((target) => cardFor(api, target, fetcher))));
+export async function feed(api: Api, fetcher: Fetcher = fetch, wait?: Wait): Promise<Card[]> {
+  return ranked(await Promise.all((await openPrs(api)).map((target) => cardFor(api, target, fetcher, wait))));
 }
 
 function unknownRepo(repo: string): Outcome | null {
