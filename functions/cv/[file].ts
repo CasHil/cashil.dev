@@ -15,22 +15,22 @@ interface Context {
 
 const BOT = /bot|crawl|spider|slurp|preview|fetch|curl|wget|python|headless|lighthouse/i;
 
+function cameFrom(referer: string, ownHost: string): string {
+  if (!URL.canParse(referer)) return "(direct)";
+  const { hostname } = new URL(referer);
+  return hostname === ownHost ? "(this site)" : hostname || "(direct)";
+}
+
 export function describeDownload(request: Context["request"]) {
   const url = new URL(request.url);
   const file = decodeURIComponent(url.pathname.split("/").pop() || "");
   const agent = request.headers.get("user-agent") || "";
-  let referrer = "";
-  try {
-    const host = new URL(request.headers.get("referer") || "").hostname;
-    referrer = host === url.hostname ? "(this site)" : host;
-  } catch {
-    referrer = "";
-  }
 
   return {
     file,
     language: /_NL\.pdf$/i.test(file) ? "nl" : "en",
-    referrer: referrer || "(direct)",
+    // Stryker disable next-line StringLiteral: any text that isn't a URL gives the same answer as no header
+    referrer: cameFrom(request.headers.get("referer") ?? "", url.hostname),
     country: request.cf?.country || "",
     device: /Mobi|Android|iPhone|iPad/i.test(agent) ? "mobile" : "desktop",
     visitor: BOT.test(agent) ? "bot" : "person",

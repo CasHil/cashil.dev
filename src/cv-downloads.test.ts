@@ -38,6 +38,10 @@ test("marks direct visits, own-site clicks and bots", () => {
   ).toBe("bot");
 });
 
+test.each(["not a url", "about:blank"])("a referrer without a site, such as %s, counts as a direct visit", (referer) => {
+  expect(describeDownload(request("/cv/Casper_Hildebrand_CV.pdf", { referer })).referrer).toBe("(direct)");
+});
+
 test("counts a download once and still serves the file", async () => {
   const writeDataPoint = vi.fn<(point: { blobs?: string[]; doubles?: number[]; indexes?: string[] }) => void>();
   const response = await onRequest({
