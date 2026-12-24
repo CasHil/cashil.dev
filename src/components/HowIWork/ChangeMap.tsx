@@ -14,9 +14,9 @@ const sunny = "bg-accent border border-text-primary";
 function stationsFor(now: Snapshot | null): Station[] {
   return [
     { id: "idea", dot: filled },
-    { id: "build", here: now?.open.failed, dot: hollow },
+    { id: "build", here: now?.open.failed, dot: sunny },
     { id: "check", here: now?.open.running, dot: `${filled} still-running` },
-    { id: "compare", here: now?.open.passed, dot: sunny },
+    { id: "compare", here: now?.open.passed, dot: hollow },
     { id: "live", here: now?.mergedToday, dot: filled },
   ];
 }

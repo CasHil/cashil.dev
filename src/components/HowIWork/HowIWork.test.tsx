@@ -90,7 +90,7 @@ test("every open change stands at the station its latest checks put it at", asyn
   await screen.findByText(copy.status.loaded, { exact: false });
   expect(station(container, "build")).toHaveTextContent("1 being repaired");
   expect(station(container, "check")).toHaveTextContent("1 being checked");
-  expect(station(container, "compare")).toHaveTextContent("1 passed and waiting");
+  expect(station(container, "compare")).toHaveTextContent("1 passed, not merged yet");
   expect(station(container, "live")).toHaveTextContent("2 merged in the last 24 hours");
   expect(numbers()).toHaveTextContent("Another 3 are open without a recent check.");
   expect(station(container, "live").querySelectorAll("[data-change]")).toHaveLength(4);
@@ -104,7 +104,7 @@ test("a project shows its main checks, oldest first, and its latest merged chang
   assert.exists(row);
   const bars = [...row.querySelectorAll("[data-check]")].map((bar) => bar.getAttribute("data-check"));
   expect(bars).toEqual(["failed", "passed", "failed", "running"]);
-  expect(row).toHaveTextContent("1 of the last 4 runs passed, and a run typically takes 3 min.");
+  expect(row).toHaveTextContent("1 of the last 3 finished runs passed, and a run typically takes 3 min.");
   expect(row).toHaveTextContent("Latest change, 2 hours ago: Change 8");
   expect(within(row).getByRole("link", { name: "Change 8" })).toHaveAttribute("href", "https://github.com/CasHil/doubletake/pull/8");
 });

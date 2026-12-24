@@ -23,7 +23,7 @@ export const enHowIWork: HowIWorkTranslations = {
     compare: {
       name: "I compare old and new",
       text: "When something looks different, I judge the pictures next to each other. I built Doubletake for this step.",
-      count: "{n} passed and waiting",
+      count: "{n} passed, not merged yet",
     },
     live: {
       name: "It goes live",
@@ -38,8 +38,8 @@ export const enHowIWork: HowIWorkTranslations = {
   },
   quiet: "Another {n} are open without a recent check.",
   projectsHeading: "What I'm building",
-  projectsLegend: "Every bar is one run of a project's main checks, oldest first. A taller bar took longer, and a yellow one failed.",
-  checks: "{passed} of the last {all} runs passed, and a run typically takes {minutes} min.",
+  projectsLegend: "Every bar is one run of a project's main checks, oldest first. A taller bar took longer, a yellow one failed and a faded one is still running.",
+  checks: "{passed} of the last {all} finished runs passed, and a run typically takes {minutes} min.",
   latest: "Latest change, {ago}:",
   rulesHeading: "The rules I stick to",
   rules: [
@@ -47,6 +47,6 @@ export const enHowIWork: HowIWorkTranslations = {
     "A mistake that happens twice **becomes a check**, so nobody has to remember it.",
     "A change to this site that **nobody can see** merges by itself, once the checks and a second agent agree.",
     "Once a week a job **breaks the code on purpose**, to see whether a test notices.",
-    "Agents never decide on **the checks themselves**: those changes always wait for me.",
+    "Agents never **loosen the checks** on their own: those changes wait for me.",
   ],
 };

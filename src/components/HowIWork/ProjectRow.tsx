@@ -9,7 +9,7 @@ const SHORTEST_PX = 6;
 const LOOK = {
   passed: "bg-text-primary",
   failed: "bg-accent border border-text-primary",
-  running: "border border-text-primary still-running",
+  running: "bg-text-primary still-running",
 };
 
 function CheckBars({ checks }: { checks: Check[] }) {
@@ -45,10 +45,11 @@ interface ProjectRowProps {
 }
 
 function checksLine(checks: Check[], copy: HowIWorkTranslations): string {
+  const finished = checks.filter(({ outcome }) => outcome !== "running").length;
   const passed = checks.filter(({ outcome }) => outcome === "passed").length;
   return copy.checks
     .replace("{passed}", String(passed))
-    .replace("{all}", String(checks.length))
+    .replace("{all}", String(finished))
     .replace("{minutes}", String(Math.max(1, Math.round(typicalMinutes(checks)))));
 }
 

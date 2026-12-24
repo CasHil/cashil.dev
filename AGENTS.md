@@ -38,7 +38,7 @@ Assume you see only the files you open, copy the nearest example and take the sh
 | No eyebrow above the hero heading | Rule 23 |
 | No thick accent borders (`border-b-2`) | Rule 25 |
 | Text at least 12px; `font-mono` never in components; `mono` maps to a real monospace | Rules 15, 4 and 31 |
-| No live counters, tickers or computed years of experience | Rule 21 |
+| No live counters, tickers or computed years of experience; the numbers on `/how-i-work` load when the page opens or the visitor comes back, never on a timer | Rule 21 |
 | Navigation is not duplicated or numbered; on phones it opens from one labelled Menu button and fills the screen under the header (no scrim, no scroll lock on the page), on the page's own margins, with 48px rows, Escape back to the button, and the plain header from 768px; inside it are only this site's pages and a separate labelled settings group, never a link to another site (the blog is its own journey, from the home page), and the current page sits on the sunflower tab, never a decorative dot | Rules 27 and 28 and the navigation rule in `src/unslop-design-rules.test.tsx`; menu tests in `src/App.test.tsx` and `src/components/layout/Masthead.test.tsx`; the phone menu check in `scripts/page-check.ts` (320px, margins, no JavaScript, desktop) |
 | Every page except `/cv` ends with the contact block | `src/App.test.tsx` |
 | No trailing colons on CV skill categories; sentence-case headings | Rule 30; heading test |
