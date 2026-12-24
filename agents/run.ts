@@ -43,7 +43,7 @@ const PROCEDURE = { repo: 'CasHil/home', path: 'docs/daily-quality.md' };
 const OVERRIDES = fs.readFileSync(new URL('credit-run.md', import.meta.url), 'utf8');
 const MAX_PER_REPO_USD = 5;
 const MAX_OPEN_PRS = 3;
-const DEFAULT_REPOS = 'CasHil/cashil.dev CasHil/home CasHil/blog CasHil/informatica CasHil/olaf-rs';
+const DEFAULT_REPOS = 'CasHil/cashil.dev CasHil/home CasHil/blog CasHil/informatica CasHil/olaf-rs CasHil/doubletake';
 const ledgerPath = process.env['LEDGER_PATH'] ?? `agents/.ledger/${agentName === 'claude' ? 'ledger' : agentName}.json`;
 const repos = (process.env['AGENT_REPOS'] || DEFAULT_REPOS).split(/\s+/).filter(Boolean);
 const token = process.env['GH_TOKEN'] ?? '';
