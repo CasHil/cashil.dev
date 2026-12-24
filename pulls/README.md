@@ -25,8 +25,9 @@ where something looks different.
   can't be read stops the merge. Mutants that survived don't: the run found them.
 - **The brake**: an open issue in home with the label `stop-merging` stops every merge that
   happens by itself. The undo and what he approved in the evening still go on.
-- **It gets stricter by itself** (`lib/learn.ts`): each undone merge opens an issue in home
-  with the label `exam-question`, also when someone undid it by hand. Nothing merges by
+- **It gets stricter by itself** (`lib/learn.ts`): each undone merge that the agent had read
+  opens an issue in home with the label `exam-question`, also when someone undid it by hand. A
+  visible change that Casper compared doesn't count. Nothing merges by
   itself in that repo until the change is a question in the exam. Two undone merges within a
   week also open the brake's issue, for every repo. When the issue can't be opened, nothing
   merges by itself until a later run opens it. GitHub lists a new issue only after some seconds,
