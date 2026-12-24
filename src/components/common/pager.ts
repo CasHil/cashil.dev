@@ -1,3 +1,4 @@
+import { savedScroll } from "../../platform/router";
 
 export const ROUTES = ["/", "/work-experience", "/education", "/cv"];
 
@@ -19,6 +20,7 @@ const MOVE_CURVE = "cubic-bezier(0.32, 0.72, 0, 1)";
 const RESIST = 0.18;
 
 const state = {
+  opened: false,
   active: -1,
   left: -1,
   right: -1,
@@ -236,6 +238,24 @@ function onTransitionEnd(event: TransitionEvent) {
   if (event.target === row() && event.propertyName === "transform" && state.moving) rest();
 }
 
+function open(el: HTMLElement, index: number) {
+  const fromAnotherPage = state.opened && index !== state.active;
+  stopTimer();
+  state.opened = true;
+  state.moving = false;
+  state.active = state.heading = index;
+  state.left = neighbour(index < 0 ? -1 : index - 1);
+  state.right = index < 0 ? -1 : neighbour(index + 1);
+  state.scroll.clear();
+  place(el);
+  if (fromAnotherPage) {
+    scrollNow(savedScroll());
+    place(el);
+  }
+  draw(el, 0, null);
+  setPill(index, 0);
+}
+
 export function sync(index: number) {
   const el = row();
   if (!el) return;
@@ -243,15 +263,7 @@ export function sync(index: number) {
   el.addEventListener("transitionend", onTransitionEnd);
 
   if (state.active < 0 || index < 0 || !page(el, state.active)) {
-    stopTimer();
-    state.moving = false;
-    state.active = state.heading = index;
-    state.left = neighbour(index < 0 ? -1 : index - 1);
-    state.right = index < 0 ? -1 : neighbour(index + 1);
-    state.scroll.clear();
-    place(el);
-    draw(el, 0, null);
-    setPill(index, 0);
+    open(el, index);
     return;
   }
 
@@ -272,6 +284,7 @@ export function setNavigate(navigate: (path: string) => void) {
 
 export function reset() {
   stopTimer();
+  state.opened = false;
   state.active = state.heading = state.left = state.right = -1;
   state.x = 0;
   state.moving = false;
