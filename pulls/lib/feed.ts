@@ -324,9 +324,13 @@ async function liftAbove(api: Api, repo: string, pr: Pull): Promise<void> {
   if (refused) throw new Error(`GitHub answered ${refused.status} to moving a PR.`);
 }
 
+const ALREADY_GONE = 422;
+
 async function tidy(api: Api, repo: string, pr: Pull): Promise<void> {
   await liftAbove(api, repo, pr);
-  if (pr.head.repo?.full_name === repo) await api(repo, `/git/refs/heads/${pr.head.ref}`, { method: 'DELETE' });
+  if (pr.head.repo?.full_name !== repo) return;
+  const { ok, status } = await api(repo, `/git/refs/heads/${pr.head.ref}`, { method: 'DELETE' });
+  if (!ok && status !== ALREADY_GONE) throw new Error(`GitHub answered ${status} to deleting the branch.`);
 }
 
 function leftover(repo: string, { number, head }: Pull): string {

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Card } from './card.ts';
 import { OWNER, type Api } from './feed.ts';
-import { mergeWatched, type Jobs } from './unreviewed.ts';
+import { alsoSaying, mergeWatched, type Jobs } from './unreviewed.ts';
 import type { Watched } from './undo.ts';
 
 const KEY = 'evening';
@@ -55,7 +55,7 @@ async function carryOut(jobs: Jobs, open: Request, { passed, watching }: { passe
   const items: Item[] = [];
   for (const wanted of open.items) {
     const ready = passed.some((c) => same(c, wanted));
-    const { message, merged } = ready ? await mergeWatched(jobs, wanted, watching) : { message: '', merged: false };
+    const { message, merged } = ready ? await mergeWatched(jobs, wanted, watching).catch(alsoSaying(said)) : { message: '', merged: false };
     if (message) said.push(message);
     if (!merged) items.push(wanted);
   }

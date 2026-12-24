@@ -52,7 +52,7 @@ export interface Merging {
   message: string;
 }
 
-async function tryMerge(jobs: Jobs, target: Commit, watching: Watched[]): Promise<Merging> {
+export async function mergeWatched(jobs: Jobs, target: Commit, watching: Watched[]): Promise<Merging> {
   const name = `${target.repo}#${target.number}`;
   if (busy(watching, target.repo)) return { merged: false, message: `${name} waits: the merge before it isn't proven healthy yet.` };
   const watched = await watch(jobs, target);
@@ -62,20 +62,19 @@ async function tryMerge(jobs: Jobs, target: Commit, watching: Watched[]): Promis
   return { merged: ok, message };
 }
 
-export const mergeWatched = (jobs: Jobs, target: Commit, watching: Watched[]): Promise<Merging> =>
-  tryMerge(jobs, target, watching).catch((error: unknown) => ({ merged: false, message: `${target.repo}#${target.number} waits: ${String(error)}` }));
-
 const FROM_THE_START = new Set(['CasHil/cashil.dev', 'CasHil/home']);
 
 function allowed({ repo, files }: Card, widely: boolean): boolean {
   return widely || (FROM_THE_START.has(repo) && !files.some((file) => REPOS[repo]?.harmless.some((pattern) => pattern.test(file))));
 }
 
+export const alsoSaying = (said: string[]) => (error: unknown): never => { throw new Error([...said, String(error)].join('\n')); };
+
 export async function mergeUnreviewed(jobs: Jobs, passed: Card[], watching: Watched[]): Promise<string[]> {
   const said: string[] = [];
   for (const c of passed.filter(({ audience }) => audience === 'auto')) {
     const { repo, number, sha } = c;
-    said.push(allowed(c, jobs.widely) ? (await mergeWatched(jobs, { repo, number, sha }, watching)).message : `${repo}#${number} would merge by itself now, but that is switched off (pulls/lib/switch.ts).`);
+    said.push(allowed(c, jobs.widely) ? (await mergeWatched(jobs, { repo, number, sha }, watching).catch(alsoSaying(said))).message : `${repo}#${number} would merge by itself now, but that is switched off (pulls/lib/switch.ts).`);
   }
   return said;
 }

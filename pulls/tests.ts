@@ -300,6 +300,17 @@ await test('a branch stays when a PR on top of it could not be moved, because de
   assert.ok(!calls.some((call) => call.startsWith('DELETE')));
 });
 
+const saidWhenDeleting = async (status: number): Promise<string> => {
+  const { api } = stackApi([onBranch(6, 'feat/low', 'main')]);
+  const refusing: Api = async (repo, path, init) => (init?.method === 'DELETE' ? { ok: false, status, data: null, needs: null } : api(repo, path, init));
+  return (await merge(refusing, { ...site7, number: 6, sha: 'sha6' }, clips(held))).message;
+};
+
+await test('a branch that could not be deleted is named as left over, one that was already gone is not', async () => {
+  assert.match(await saidWhenDeleting(403), /Still to do by hand.*GitHub answered 403 to deleting the branch/);
+  assert.equal(await saidWhenDeleting(422), 'Merged CasHil/cashil.dev#6.');
+});
+
 await test('a merge counts as merged when GitHub is too busy to tidy up after it, and says what is left to do', async () => {
   const { api, calls } = stackApi([onBranch(6, 'feat/low', 'main')]);
   const { ask } = answering(limited(), limited(), limited());
@@ -473,16 +484,15 @@ await test('one merge at a time per repo, and none while its live site can not b
   assert.ok(!calls.some((call) => call.startsWith('PUT')));
 });
 
-await test('a GitHub that stays busy during one merge does not lose what was said about the merge before it', async () => {
+await test('a merge that fails halfway makes the run fail, with what was said about the merge before it', async () => {
   const { api } = fakeApi([pr({ number: 1 }), pr({ number: 2 })]);
   const files = withFiles(withJobs(api, GREEN), { 1: ['docs/a.md'], 2: ['docs/b.md'] });
   const [first, second] = await feed(files, clips(held));
   assert.ok(first && second);
   const busy: Api = async (repo, path, init) => (path === '/pulls/9' ? Promise.reject(new Error('GitHub kept answering 403')) : files(repo, path, init));
-  assert.deepEqual(await mergeUnreviewed(jobsFor(busy), [first, { ...second, repo: 'CasHil/home', number: 9 }], []), [
-    'Merged CasHil/cashil.dev#1.',
-    'CasHil/home#9 waits: Error: GitHub kept answering 403',
-  ]);
+  const watching: Watched[] = [];
+  await assert.rejects(mergeUnreviewed(jobsFor(busy), [first, { ...second, repo: 'CasHil/home', number: 9 }], watching), /Merged CasHil\/cashil\.dev#1\.\nError: GitHub kept answering 403/);
+  assert.deepEqual(watching.map(({ number }) => number), [1]);
 });
 
 const say = async (repo: string, files: string[], widely: boolean): Promise<string> => {
@@ -1215,11 +1225,11 @@ await test('only Casper\'s thumb on an unchanged request merges what it lists, o
     await evening(jobs, passed, []);
     return calls.filter((c) => c.startsWith('PUT'));
   };
-  assert.deepEqual(await mergedWith(null), []);
-  assert.deepEqual(await mergedWith({ login: 'CasHil-agent' }), []);
-  assert.deepEqual(await mergedWith({ login: 'CasHil', body: 'something else' }), []);
-  assert.deepEqual(await mergedWith({ login: 'CasHil' }), ['PUT site/pulls/1/merge']);
-  assert.deepEqual(await mergedWith({ login: 'CasHil' }, [guarded(1, { sha: 'newer' })]), []);
+  assert.deepEqual(await saidWhenDeleting(null), []);
+  assert.deepEqual(await saidWhenDeleting({ login: 'CasHil-agent' }), []);
+  assert.deepEqual(await saidWhenDeleting({ login: 'CasHil', body: 'something else' }), []);
+  assert.deepEqual(await saidWhenDeleting({ login: 'CasHil' }), ['PUT site/pulls/1/merge']);
+  assert.deepEqual(await saidWhenDeleting({ login: 'CasHil' }, [guarded(1, { sha: 'newer' })]), []);
   const { jobs, calls } = eveningWorld(TEN_PM - DAY / 2, { login: 'CasHil' }, requested(cards));
   await evening(jobs, cards, []);
   await evening(jobs, cards, []);
