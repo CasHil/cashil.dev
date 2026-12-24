@@ -5,25 +5,25 @@ import { nlDates } from "./dates";
 export const nlExperience: WorkExperienceTranslations = {
   title: "Werkervaring",
   intro:
-    "Ik bouw aan Tikkie Zakelijk, en daarvoor gaf ik informatica, richtte ik Bitsized mee op en werkte ik tijdens mijn studie parttime als developer.",
+    "Ik bouw aan Tikkie Zakelijk. Eerder gaf ik informatica, was ik medeoprichter van Bitsized en werkte ik tijdens mijn studie parttime als developer.",
   to: nlDates.to,
   items: roleEntries(
     {
       tikkie: {
         title: "Tikkie Zakelijk (ABN AMRO)",
         subtitle: "Software engineer, via het talentprogramma van Harvest",
-        text: "Ik onderhoud het portaal van Tikkie Zakelijk, waar bedrijven hun betaalverzoeken beheren, en bouw kleine nieuwe functies.\nIk denk mee over de roadmap, en ik ben eigenaar van **hoe ons team werkt** en verbeter dat actief.\nIk train collega's in het werken met AI.",
+        text: "Ik bouw kleine nieuwe functies voor Tikkie Zakelijk, het portaal waarin bedrijven hun betaalverzoeken beheren, en doe het onderhoud.\nIk denk mee over de roadmap en verbeter steeds hoe ons team werkt.\nIk train collega's in het **werken met AI**.",
       },
       lageWaard: {
         title: "CSG De Lage Waard",
         subtitle: "Docent informatica, parttime",
-        text: "Ik gaf 10 klassen les, **250 leerlingen** in totaal, van algoritmen tot webontwikkeling.\nIk schreef het nieuwe programma van toetsing en afsluiting (PTA) met alle toetsen en begeleidde twee profielwerkstukken.\nAlle leerlingen haalden een voldoende voor informatica.",
+        text: "Ik gaf 10 klassen, samen **250 leerlingen**, les in alles van algoritmen tot webontwikkeling.\nIk schreef het nieuwe programma van toetsing en afsluiting (PTA) met alle toetsen en begeleidde twee profielwerkstukken.\nAlle leerlingen haalden een voldoende voor informatica.",
         linkLabel: "Mijn informaticalessen, gratis online",
       },
       bitsized: {
         title: "Bitsized",
         subtitle: "Medeoprichter",
-        text: "Ik richtte een webplatform mee op waarop middelbare scholieren **code schreven en draaiden in de browser**.\nIk bouwde de frontend in Vue.js op Meteor en bedacht met docenten hoe je foutmeldingen uitlegt aan beginners.",
+        text: "Ik bouwde mee aan een webplatform waarop middelbare scholieren **code schreven en draaiden in de browser**.\nIk bouwde de frontend in Vue.js op Meteor en bedacht met docenten hoe je foutmeldingen uitlegt aan beginners.",
       },
       netcompany: {
         title: "Netcompany",
