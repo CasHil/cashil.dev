@@ -35,8 +35,10 @@ jobs:
           gh auth setup-git
           git clone --quiet --depth 1 --branch upkeep/results "$home" "$results" \
             || git init --quiet --initial-branch upkeep/results "$results"
-          RECORD="$results/record.jsonl" node upkeep/run.ts
+          outcome=0
+          RECORD="$results/record.jsonl" node upkeep/run.ts || outcome=$?
           cd "$results"
           git add record.jsonl
           git -c user.name="Casper Hildebrand" -c user.email=42659828+CasHil@users.noreply.github.com commit --quiet -m "Add this week to the record"
           git push --quiet "$home" HEAD:refs/heads/upkeep/results
+          exit "$outcome"

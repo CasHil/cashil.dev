@@ -27,8 +27,8 @@ function measure(repo: Repo): Pick<Found, 'spots' | 'pairs'> {
 }
 
 function save(repo: Repo, body: string | null, entry: Entry): void {
-  saveIssue(gh, repo.name, body);
   if (recordFile !== undefined) appendFileSync(recordFile, `${JSON.stringify(entry)}\n`);
+  saveIssue(gh, repo.name, body);
 }
 
 function update(repo: Repo): void {
