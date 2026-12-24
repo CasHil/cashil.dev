@@ -9,14 +9,9 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
-function isTheme(value: string | null): value is Theme {
-  return value === "light" || value === "dark";
-}
-
 function savedTheme(): Theme {
   if (typeof window === "undefined") return "light";
-  const saved = localStorage.getItem("theme");
-  return isTheme(saved) ? saved : "light";
+  return localStorage.getItem("theme") === "dark" ? "dark" : "light";
 }
 
 function applyTheme(theme: Theme) {
