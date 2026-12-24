@@ -12,7 +12,7 @@ export const enExperience: WorkExperienceTranslations = {
       tikkie: {
         title: "Tikkie Business (ABN AMRO)",
         subtitle: "Software engineer, via the Harvest talent programme",
-        text: "I build small new features for the Tikkie Business portal, where companies manage their payment requests, and maintain it.\nI help shape the roadmap, and I keep improving how my team works.\nI train colleagues in **working with AI**.",
+        text: "I build the Tikkie Business portal, where companies manage their payment requests, from redesigned pages to the backend behind them.\nI help shape the roadmap, and I keep improving how my team works.\nI train colleagues in **working with AI**.",
       },
       lageWaard: {
         title: "CSG De Lage Waard",

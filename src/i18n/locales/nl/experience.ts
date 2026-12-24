@@ -12,7 +12,7 @@ export const nlExperience: WorkExperienceTranslations = {
       tikkie: {
         title: "Tikkie Zakelijk (ABN AMRO)",
         subtitle: "Software engineer, via het talentprogramma van Harvest",
-        text: "Ik bouw kleine nieuwe functies voor Tikkie Zakelijk, het portaal waarin bedrijven hun betaalverzoeken beheren, en doe het onderhoud.\nIk denk mee over de roadmap en verbeter steeds hoe ons team werkt.\nIk train collega's in het **werken met AI**.",
+        text: "Ik bouw aan Tikkie Zakelijk, het portaal waarin bedrijven hun betaalverzoeken beheren, van vernieuwde pagina's tot de backend erachter.\nIk denk mee over de roadmap en verbeter steeds hoe ons team werkt.\nIk train collega's in het **werken met AI**.",
       },
       lageWaard: {
         title: "CSG De Lage Waard",
