@@ -484,14 +484,16 @@ await test('one merge at a time per repo, and none while its live site can not b
   assert.ok(!calls.some((call) => call.startsWith('PUT')));
 });
 
-await test('a merge that fails halfway makes the run fail, with what was said about the merge before it', async () => {
+await test('a merge that fails halfway makes the run fail, and what was said about the merge before it stays', async () => {
   const { api } = fakeApi([pr({ number: 1 }), pr({ number: 2 })]);
   const files = withFiles(withJobs(api, GREEN), { 1: ['docs/a.md'], 2: ['docs/b.md'] });
   const [first, second] = await feed(files, clips(held));
   assert.ok(first && second);
   const busy: Api = async (repo, path, init) => (path === '/pulls/9' ? Promise.reject(new Error('GitHub kept answering 403')) : files(repo, path, init));
   const watching: Watched[] = [];
-  await assert.rejects(mergeUnreviewed(jobsFor(busy), [first, { ...second, repo: 'CasHil/home', number: 9 }], watching), /Merged CasHil\/cashil\.dev#1\.\nError: GitHub kept answering 403/);
+  const said: string[] = [];
+  await assert.rejects(mergeUnreviewed(jobsFor(busy), [first, { ...second, repo: 'CasHil/home', number: 9 }], watching, said), /GitHub kept answering 403/);
+  assert.deepEqual(said, ['Merged CasHil/cashil.dev#1.']);
   assert.deepEqual(watching.map(({ number }) => number), [1]);
 });
 
@@ -1225,11 +1227,11 @@ await test('only Casper\'s thumb on an unchanged request merges what it lists, o
     await evening(jobs, passed, []);
     return calls.filter((c) => c.startsWith('PUT'));
   };
-  assert.deepEqual(await saidWhenDeleting(null), []);
-  assert.deepEqual(await saidWhenDeleting({ login: 'CasHil-agent' }), []);
-  assert.deepEqual(await saidWhenDeleting({ login: 'CasHil', body: 'something else' }), []);
-  assert.deepEqual(await saidWhenDeleting({ login: 'CasHil' }), ['PUT site/pulls/1/merge']);
-  assert.deepEqual(await saidWhenDeleting({ login: 'CasHil' }, [guarded(1, { sha: 'newer' })]), []);
+  assert.deepEqual(await mergedWith(null), []);
+  assert.deepEqual(await mergedWith({ login: 'CasHil-agent' }), []);
+  assert.deepEqual(await mergedWith({ login: 'CasHil', body: 'something else' }), []);
+  assert.deepEqual(await mergedWith({ login: 'CasHil' }), ['PUT site/pulls/1/merge']);
+  assert.deepEqual(await mergedWith({ login: 'CasHil' }, [guarded(1, { sha: 'newer' })]), []);
   const { jobs, calls } = eveningWorld(TEN_PM - DAY / 2, { login: 'CasHil' }, requested(cards));
   await evening(jobs, cards, []);
   await evening(jobs, cards, []);

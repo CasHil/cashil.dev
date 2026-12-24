@@ -68,13 +68,10 @@ function allowed({ repo, files }: Card, widely: boolean): boolean {
   return widely || (FROM_THE_START.has(repo) && !files.some((file) => REPOS[repo]?.harmless.some((pattern) => pattern.test(file))));
 }
 
-export const alsoSaying = (said: string[]) => (error: unknown): never => { throw new Error([...said, String(error)].join('\n')); };
-
-export async function mergeUnreviewed(jobs: Jobs, passed: Card[], watching: Watched[]): Promise<string[]> {
-  const said: string[] = [];
+export async function mergeUnreviewed(jobs: Jobs, passed: Card[], watching: Watched[], said: string[] = []): Promise<string[]> {
   for (const c of passed.filter(({ audience }) => audience === 'auto')) {
     const { repo, number, sha } = c;
-    said.push(allowed(c, jobs.widely) ? (await mergeWatched(jobs, { repo, number, sha }, watching).catch(alsoSaying(said))).message : `${repo}#${number} would merge by itself now, but that is switched off (pulls/lib/switch.ts).`);
+    said.push(allowed(c, jobs.widely) ? (await mergeWatched(jobs, { repo, number, sha }, watching)).message : `${repo}#${number} would merge by itself now, but that is switched off (pulls/lib/switch.ts).`);
   }
   return said;
 }

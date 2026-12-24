@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Card } from './card.ts';
 import { OWNER, type Api } from './feed.ts';
-import { alsoSaying, mergeWatched, type Jobs } from './unreviewed.ts';
+import { mergeWatched, type Jobs } from './unreviewed.ts';
 import type { Watched } from './undo.ts';
 
 const KEY = 'evening';
@@ -48,18 +48,17 @@ async function approvedBy(agent: Api, { issue: number, body }: Request): Promise
 
 const close = async (agent: Api, number: number): Promise<unknown> => agent(REPO, `/issues/${number}`, { method: 'PATCH', body: JSON.stringify({ state: 'closed' }) });
 
-async function carryOut(jobs: Jobs, open: Request, { passed, watching }: { passed: Card[]; watching: Watched[] }): Promise<{ left: Request | null; said: string[] }> {
-  if (!open.approved && !(await approvedBy(jobs.agent, open))) return { left: open, said: [] };
+async function carryOut(jobs: Jobs, open: Request, { passed, watching, said }: { passed: Card[]; watching: Watched[]; said: string[] }): Promise<Request | null> {
+  if (!open.approved && !(await approvedBy(jobs.agent, open))) return open;
   if (!open.approved) await close(jobs.agent, open.issue);
-  const said: string[] = [];
   const items: Item[] = [];
   for (const wanted of open.items) {
     const ready = passed.some((c) => same(c, wanted));
-    const { message, merged } = ready ? await mergeWatched(jobs, wanted, watching).catch(alsoSaying(said)) : { message: '', merged: false };
+    const { message, merged } = ready ? await mergeWatched(jobs, wanted, watching) : { message: '', merged: false };
     if (message) said.push(message);
     if (!merged) items.push(wanted);
   }
-  return { left: { ...open, approved: true, items }, said };
+  return { ...open, approved: true, items };
 }
 
 async function ask(jobs: Jobs, day: string, waiting: Card[]): Promise<Request> {
@@ -80,10 +79,10 @@ async function askAgain(jobs: Jobs, passed: Card[], left: Request | null): Promi
   return ask(jobs, day, waiting);
 }
 
-export async function evening(jobs: Jobs, passed: Card[], watching: Watched[]): Promise<string[]> {
+export async function evening(jobs: Jobs, passed: Card[], watching: Watched[], said: string[] = []): Promise<string[]> {
   const saved = await jobs.store.get(KEY);
   const before = saved ? request.parse(JSON.parse(saved)) : null;
-  const { left, said } = before ? await carryOut(jobs, before, { passed, watching }) : { left: null, said: [] };
+  const left = before ? await carryOut(jobs, before, { passed, watching, said }) : null;
   if (left) await jobs.store.put(KEY, JSON.stringify(left));
   const next = await askAgain(jobs, passed, left);
   if (next) await jobs.store.put(KEY, JSON.stringify(next));

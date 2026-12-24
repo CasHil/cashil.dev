@@ -25,11 +25,16 @@ const { watching, said } = await lookAfter({ ...jobs, revert: reverter(githubTok
 await saveWatched(store, watching);
 say(said);
 const { ask, passed } = await sorted(jobs, cards.filter((c) => !watching.some((w) => w.repo === c.repo && w.undo === c.number)));
-say(await mergeUnreviewed(jobs, passed, watching).finally(async () => saveWatched(store, watching)));
-say(await evening(jobs, passed, watching).catch((error: unknown) => {
+const news: string[] = [];
+await mergeUnreviewed(jobs, passed, watching, news).finally(async () => {
+  say(news.splice(0));
+  await saveWatched(store, watching);
+});
+await evening(jobs, passed, watching, news).catch((error: unknown) => {
   process.exitCode = 1;
-  return [`The evening request failed: ${String(error)}`];
-}));
+  news.push(`The evening request failed: ${String(error)}`);
+});
+say(news);
 await saveWatched(store, watching);
 
 if (verdicts === undefined || verdicts === '') {
