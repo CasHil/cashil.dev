@@ -293,6 +293,13 @@ const answering = (...answers: Response[]) => {
 };
 const limited = (headers = {}): Response => Response.json({ message: 'You have exceeded a secondary rate limit.' }, { status: 403, headers });
 
+await test('a branch stays when a PR on top of it could not be moved, because deleting it would close that PR', async () => {
+  const { api, calls } = stackApi([onBranch(6, 'feat/low', 'main'), onBranch(7, 'feat/mid', 'feat/low')]);
+  const stuck: Api = async (repo, path, init) => (init?.method === 'PATCH' ? { ok: false, status: 502, data: null, needs: null } : api(repo, path, init));
+  assert.match((await merge(stuck, { ...site7, number: 6, sha: 'sha6' }, clips(held))).message, /^Merged .*Still to do by hand.*GitHub answered 502 to moving a PR/);
+  assert.ok(!calls.some((call) => call.startsWith('DELETE')));
+});
+
 await test('a merge counts as merged when GitHub is too busy to tidy up after it, and says what is left to do', async () => {
   const { api, calls } = stackApi([onBranch(6, 'feat/low', 'main')]);
   const { ask } = answering(limited(), limited(), limited());
@@ -464,6 +471,18 @@ await test('one merge at a time per repo, and none while its live site can not b
   assert.match((await mergeUnreviewed(jobsFor(api), [c], [busy])).join(), /isn't proven healthy yet/);
   assert.match((await mergeUnreviewed(jobsFor(api, { fetcher: siteFetcher({}) }), [c], [])).join(), /can't be read/);
   assert.ok(!calls.some((call) => call.startsWith('PUT')));
+});
+
+await test('a GitHub that stays busy during one merge does not lose what was said about the merge before it', async () => {
+  const { api } = fakeApi([pr({ number: 1 }), pr({ number: 2 })]);
+  const files = withFiles(withJobs(api, GREEN), { 1: ['docs/a.md'], 2: ['docs/b.md'] });
+  const [first, second] = await feed(files, clips(held));
+  assert.ok(first && second);
+  const busy: Api = async (repo, path, init) => (path === '/pulls/9' ? Promise.reject(new Error('GitHub kept answering 403')) : files(repo, path, init));
+  assert.deepEqual(await mergeUnreviewed(jobsFor(busy), [first, { ...second, repo: 'CasHil/home', number: 9 }], []), [
+    'Merged CasHil/cashil.dev#1.',
+    'CasHil/home#9 waits: Error: GitHub kept answering 403',
+  ]);
 });
 
 const say = async (repo: string, files: string[], widely: boolean): Promise<string> => {

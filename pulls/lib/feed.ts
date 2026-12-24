@@ -319,7 +319,9 @@ export function refusal(repo: string, answer: Answer): Outcome {
 async function liftAbove(api: Api, repo: string, pr: Pull): Promise<void> {
   const listed = numbers.safeParse((await api(repo, `/pulls?state=open&per_page=100&base=${encodeURIComponent(pr.head.ref)}`)).data).data ?? [];
   const body = JSON.stringify({ base: pr.base?.ref });
-  await Promise.all(listed.map(({ number }) => api(repo, `/pulls/${number}`, { method: 'PATCH', body })));
+  const moved = await Promise.all(listed.map(({ number }) => api(repo, `/pulls/${number}`, { method: 'PATCH', body })));
+  const refused = moved.find(({ ok }) => !ok);
+  if (refused) throw new Error(`GitHub answered ${refused.status} to moving a PR.`);
 }
 
 async function tidy(api: Api, repo: string, pr: Pull): Promise<void> {

@@ -52,7 +52,7 @@ export interface Merging {
   message: string;
 }
 
-export async function mergeWatched(jobs: Jobs, target: Commit, watching: Watched[]): Promise<Merging> {
+async function tryMerge(jobs: Jobs, target: Commit, watching: Watched[]): Promise<Merging> {
   const name = `${target.repo}#${target.number}`;
   if (busy(watching, target.repo)) return { merged: false, message: `${name} waits: the merge before it isn't proven healthy yet.` };
   const watched = await watch(jobs, target);
@@ -61,6 +61,9 @@ export async function mergeWatched(jobs: Jobs, target: Commit, watching: Watched
   if (ok) watching.push({ ...watched, sha: sha ?? '' });
   return { merged: ok, message };
 }
+
+export const mergeWatched = (jobs: Jobs, target: Commit, watching: Watched[]): Promise<Merging> =>
+  tryMerge(jobs, target, watching).catch((error: unknown) => ({ merged: false, message: `${target.repo}#${target.number} waits: ${String(error)}` }));
 
 const FROM_THE_START = new Set(['CasHil/cashil.dev', 'CasHil/home']);
 
