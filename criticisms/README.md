@@ -134,7 +134,7 @@ When writing copy or presenting Casper, adhere strictly to these verified facts:
 The site copy in `src/i18n/locales/` is the source. This list is a summary of it, confirmed by Casper in November 2026. If the two disagree, the copy wins and this list is fixed.
 
 - Now: software engineer at **Tikkie Business (ABN AMRO)** since March 2026, through the Harvest talent programme, which he joined in February 2026. About Tikkie the site says only that he builds Tikkie Business and trains colleagues in working with AI.
-- Availability: not looking for a job, open to a conversation.
+- Availability: not looking for a job, open to a conversation. The site only makes the invitation.
 - July 2025 to February 2026: went travelling. The home story says only that; nothing personal about these months goes on the site.
 - Computer science teacher at **CSG De Lage Waard**, February to July 2025, 200 students.
 - Co-founder of **Bitsized**, January 2023 to February 2025: a web platform where secondary-school students wrote and ran code in the browser. Vue.js on Meteor.
