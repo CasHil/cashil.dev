@@ -28,6 +28,7 @@ test("every page renders its own text and address without a browser", () => {
     expect(html).toContain(route === "/projects" ? en.projects.intro : `data-page="${route}"`);
   });
   expect(render("/education").html).toContain("Delft University of Technology");
+  expect(render("/education").html).toContain('data-page="/education" data-slot="active"');
 });
 
 test("an unknown address renders the 404 page, which search engines should not keep", () => {

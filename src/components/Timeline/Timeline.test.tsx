@@ -42,3 +42,18 @@ test("leads with the subtitle when asked", () => {
     "Second subtitle",
   ]);
 });
+
+test("an entry shows its other name, and its skills in one line only when it has any", () => {
+  const dates = { startDate: "Jan 2024", endDate: "Feb 2024" };
+  show([
+    { ...base, ...dates, id: "tikkie", title: "Bank", subtitle: "Engineer", skills: ["Kotlin", "Spring"] },
+    { ...base, ...dates, id: "bsc", title: "University", subtitle: "Student" },
+  ]);
+  const lines = screen
+    .getAllByRole("article")
+    .map((article) => within(article).getAllByRole("paragraph").map((line) => line.textContent));
+  expect(lines).toEqual([
+    ["Engineer", expect.stringContaining("Jan 2024"), "Kotlin, Spring"],
+    ["Student", expect.stringContaining("Jan 2024")],
+  ]);
+});
