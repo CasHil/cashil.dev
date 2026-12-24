@@ -4,7 +4,7 @@ What happens to open PRs without Casper, in every CasHil repo the GitHub token c
 `.github/workflows/pull-jobs.yml` runs `run.ts` after every CI run here and every 15
 minutes, and GitHub often skips that schedule. So `pull-jobs-wait.yml` runs `wait.ts` after
 each run and starts the next one in time: three minutes after a merge, within a minute of a
-thumbs up in the first two hours, and at 10 PM local time. In [doubletake.cashil.dev](https://doubletake.cashil.dev) he compares old and new
+thumbs up in the first two hours, and at 10 PM local time when a run ended after 5 PM. In [doubletake.cashil.dev](https://doubletake.cashil.dev) he compares old and new
 where something looks different.
 
 - **Who decides** (`lib/audience.ts`, with what counts as visible per repo in

@@ -1302,6 +1302,7 @@ const waitingFrom = async (start: number, thumb: { login: string; after?: number
   return { reason, minutes: (clock - start) / 60_000 };
 };
 const asked = { evening: requested([guarded(1)]).data.get('evening') ?? '' };
+const jobLimit = Number(/timeout-minutes: (\d+)/.exec(fs.readFileSync(new URL('../.github/workflows/pull-jobs-wait.yml', import.meta.url), 'utf8'))?.[1]);
 const watchedAt = (at: number): string => JSON.stringify([{ repo: SITE_REPO, number: 1, sha: 'x', at, before: {}, struck: null, undo: null }]);
 
 await test('the jobs start again soon after a thumbs up, after a merge and at 10 PM, without the schedule', async () => {
@@ -1312,6 +1313,9 @@ await test('the jobs start again soon after a thumbs up, after a merge and at 10
   assert.deepEqual(await waitingFrom(noon, null, { watching: watchedAt(noon) }), { reason: 'a merge had time to settle', minutes: 3 });
   assert.deepEqual(await waitingFrom(noon, null, { watching: watchedAt(noon - DAY) }), { reason: null, minutes: 0 }, 'a stuck merge does not keep it going');
   assert.deepEqual(await waitingFrom(TEN_PM - 90 * 60_000, null), { reason: 'it is time for the evening request', minutes: 85 });
+  for (const hours of [1, 2, 4]) assert.deepEqual(await waitingFrom(TEN_PM - hours * 60 * 60_000, null, asked), { reason: 'it is time for the evening request', minutes: hours * 60 - 5 }, 'an open request does not hide 10 PM');
+  assert.deepEqual(await waitingFrom(TEN_PM - 6 * 60 * 60_000, null, asked), { reason: null, minutes: 120 });
+  assert.ok((await waitingFrom(TEN_PM - 5 * 60 * 60_000 - 5 * 60_000, null, asked, true)).minutes < jobLimit, 'the job is never cut off while it waits');
   assert.deepEqual(await waitingFrom(noon, null), { reason: null, minutes: 0 });
   assert.deepEqual(await waitingFrom(TEN_PM, { login: 'CasHil' }, asked, true), { reason: 'the evening request is approved', minutes: 15 }, 'a run that keeps failing is not started over and over');
 });

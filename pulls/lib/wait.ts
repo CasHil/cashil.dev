@@ -17,37 +17,36 @@ const SETTLING = 3 * MINUTE;
 const AFTER_FAILURE = 15 * MINUTE;
 const STUCK = 60 * MINUTE;
 const LISTENING = 120 * MINUTE;
-const EARLIEST_HOUR = 18;
+const EARLIEST_HOUR = 17;
 
 async function mergeSettling({ store, now }: Waiting): Promise<boolean> {
   return (await watchedMerges(store)).some(({ at }) => now() - at < STUCK);
 }
 
-async function thumbArrives({ agent, store, now, sleep }: Waiting): Promise<boolean> {
-  const until = now() + LISTENING;
-  while (now() < until) {
-    const request = await savedRequest(store);
-    if (!request || request.approved) return false;
-    if (await approvedBy(agent, request)) return true;
-    await sleep(MINUTE);
-  }
-  return false;
+async function openRequest({ agent, store }: Waiting): Promise<'none' | 'waiting' | 'approved'> {
+  const request = await savedRequest(store);
+  if (!request || request.approved) return 'none';
+  return (await approvedBy(agent, request)) ? 'approved' : 'waiting';
 }
 
-async function eveningComes({ api, now, sleep }: Waiting): Promise<boolean> {
+async function thumbOrEvening(waiting: Waiting): Promise<string | null> {
+  const { api, now, sleep } = waiting;
+  const listenUntil = now() + LISTENING;
   const zone = await localZone(api, now());
-  const { hour } = clockIn(zone, now());
-  if (hour < EARLIEST_HOUR || hour >= HOUR) return false;
-  while (clockIn(zone, now()).hour < HOUR) await sleep(MINUTE);
-  return true;
+  const hour = (): number => clockIn(zone, now()).hour;
+  const eveningIsNear = hour() >= EARLIEST_HOUR && hour() < HOUR;
+  for (;;) {
+    const request = await openRequest(waiting);
+    if (request === 'approved') return 'the evening request is approved';
+    if (eveningIsNear && hour() >= HOUR) return 'it is time for the evening request';
+    if (!eveningIsNear && (request === 'none' || now() >= listenUntil)) return null;
+    await sleep(MINUTE);
+  }
 }
 
 export async function reasonToRun(waiting: Waiting): Promise<string | null> {
   if (waiting.lastRunFailed) await waiting.sleep(AFTER_FAILURE);
-  if (await mergeSettling(waiting)) {
-    await waiting.sleep(SETTLING);
-    return 'a merge had time to settle';
-  }
-  if (await thumbArrives(waiting)) return 'the evening request is approved';
-  return (await eveningComes(waiting)) ? 'it is time for the evening request' : null;
+  if (!(await mergeSettling(waiting))) return thumbOrEvening(waiting);
+  await waiting.sleep(SETTLING);
+  return 'a merge had time to settle';
 }
