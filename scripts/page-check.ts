@@ -97,8 +97,22 @@ async function groupingProblems(page: Page): Promise<string[]> {
     ...(mixed > 0 ? ["the page list also holds settings or links to other sites; keep it to this site's pages"] : []),
     ...((await external.count()) > 0 ? ["the menu links to another site; keep it to this site's pages and settings (the home page links the blog)"] : []),
     ...((await settings.count()) !== 1 ? ["language and theme are not in one labelled settings group of their own"] : []),
-    ...(dot ? ["the current page is marked with a decorative dot; use weight, aria-current and the quiet fill"] : []),
+    ...(dot ? ["the current page is marked with a decorative dot; use aria-current and the sunflower tab"] : []),
   ];
+}
+
+async function sides(page: Page, selector: string): Promise<{ left: number; right: number }> {
+  const { x, width } = (await page.locator(selector).first().boundingBox()) ?? { x: 0, width: 0 };
+  return { left: x, right: x + width };
+}
+
+async function marginProblems(page: Page): Promise<string[]> {
+  const header = await sides(page, "header");
+  const margin = (await sides(page, "header a")).left - header.left;
+  const settings = await sides(page, "[data-phone-settings]");
+  const inset = await page.locator("#site-menu nav a").first().evaluate((el) => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft));
+  const off = [inset - header.left, settings.left - header.left, header.right - settings.right].filter((edge) => Math.abs(edge - margin) > 1);
+  return off.length > 0 ? [`the open menu leaves the ${margin}px page margin (found ${off.join(", ")}px); page names, settings and header share one left and one right edge`] : [];
 }
 
 async function openMenuProblems(page: Page): Promise<string[]> {
@@ -107,7 +121,7 @@ async function openMenuProblems(page: Page): Promise<string[]> {
   const problems = await closedProblems(page, button);
   await button.click();
   if ((await button.getAttribute("aria-expanded")) !== "true") problems.push("the menu button does not set aria-expanded=true");
-  problems.push(...(await rowProblems(page)), ...(await groupingProblems(page)));
+  problems.push(...(await rowProblems(page)), ...(await groupingProblems(page)), ...(await marginProblems(page)));
   const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   problems.push(...violations.map((v) => `open phone menu: ${v.id} ${v.help}`));
   if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) problems.push("the open menu scrolls sideways");

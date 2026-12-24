@@ -25,7 +25,7 @@ What to look at, per feature:
 | CV sheet and downloads | `/cv`, `public/cv/*.pdf` | The PDF matches the sheet; one page; open the PDF and look |
 | Language | `?lang=nl`, or `localStorage.lang = "nl"` | No English left on Dutch pages, nothing cut off at 360px |
 | Theme | the `dark` class on `<html>` | Contrast of muted text and markers |
-| Phone navigation | Menu button under 768px | Opens under the header, every page and preference in a 48px row, Escape closes it; swipe moves between pages |
+| Phone navigation | Menu button under 768px | Fills the screen under the header, every page and preference at least 48px tall and on the page's margins, Escape closes it; swipe moves between pages |
 | Contact | end of every page except `/cv` | Email copies on click, buttons at least 44px tall |
 
 To see a PDF: on macOS `sips -s format png public/cv/Casper_Hildebrand_CV.pdf --out cv.png`, then open the PNG.
