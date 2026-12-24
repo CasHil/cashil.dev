@@ -83,6 +83,7 @@ describe('GitHub keys', () => {
       'pull-jobs.yml: REVIEW_GITHUB_TOKEN',
       'send-back.yml: AGENT_GITHUB_TOKEN',
       'sync-secrets.yml: REVIEW_GITHUB_TOKEN',
+      'upkeep.yml: AGENT_GITHUB_TOKEN',
     ]);
   });
 

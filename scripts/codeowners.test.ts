@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { expect, test } from 'vitest';
 import { isDoor } from './doors.ts';
 
-const NEW_FILES = ['.new-tool.yaml', 'new.config.ts', 'pulls/lib/new.ts', 'agents/new.ts', 'styles/new/rule.yml', 'functions/tsconfig.json', '.github/workflows/new.yml', 'src/components/New.tsx', 'public/new.svg', 'NEW.md'];
+const NEW_FILES = ['.new-tool.yaml', 'new.config.ts', 'pulls/lib/new.ts', 'agents/new.ts', 'upkeep/lib/new.ts', 'styles/new/rule.yml', 'functions/tsconfig.json', '.github/workflows/new.yml', 'src/components/New.tsx', 'public/new.svg', 'NEW.md'];
 
 function owned(files: string[]): string[] {
   const rules = readFileSync('.github/CODEOWNERS', 'utf8').trim().split('\n').map((line) => line.split(/\s+/));
