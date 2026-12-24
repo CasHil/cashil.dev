@@ -137,3 +137,22 @@ test("the olaf-rs highlight has its own title, line and button in both languages
     button: "Probeer de demo",
   });
 });
+
+test("every highlight link names the language of the site it leads to", () => {
+  const { container } = render(
+    <LanguageProvider>
+      <Highlights />
+    </LanguageProvider>,
+  );
+  const languages = Array.from(container.querySelectorAll("a[hreflang]:not([aria-hidden])")).map((a) => [
+    a.getAttribute("href"),
+    a.getAttribute("hreflang"),
+  ]);
+  expect(languages).toEqual([
+    ["https://github.com/CasHil/doubletake", "en"],
+    ["https://blog.cashil.dev", "en"],
+    ["https://informatica.cashil.dev", "nl"],
+    ["https://olaf.cashil.dev", "en"],
+    ["https://fractals.cashil.dev", "en"],
+  ]);
+});
