@@ -20,12 +20,17 @@ type Verdict = z.infer<typeof verdict>;
 export type Asked = Omit<Verdict, 'pass'>;
 
 const AT_ONCE = 5;
+export const MAX_STOPS = 3;
 
 const keyOf = ({ repo, number, sha, description }: Asked): string => `judged:${repo}#${number}@${sha}:${description}`;
+
+const stopsKey = ({ repo, number }: Pick<Asked, 'repo' | 'number'>): string => `stops:${repo}#${number}`;
+const stops = async (store: Store, target: Pick<Asked, 'repo' | 'number'>): Promise<number> => Number((await store.get(stopsKey(target))) ?? 0);
 
 export async function remember(store: Store, text: string): Promise<void> {
   const found = verdict.parse(JSON.parse(text));
   await store.put(keyOf(found), String(found.pass));
+  if (!found.pass) await store.put(stopsKey(found), String((await stops(store, found)) + 1));
 }
 
 export interface Sorted {
@@ -41,7 +46,7 @@ export async function sorted({ api, store }: Pick<Jobs, 'api' | 'store'>, cards:
     if (!(await passedHere(api, c))) continue;
     const said = await store.get(keyOf(c));
     if (said === 'true') found.passed.push(c);
-    if (said === null && found.ask.length < AT_ONCE) found.ask.push({ repo: c.repo, number: c.number, sha: c.sha, description: c.description });
+    if (said === null && found.ask.length < AT_ONCE && (await stops(store, c)) < MAX_STOPS) found.ask.push({ repo: c.repo, number: c.number, sha: c.sha, description: c.description });
   }
   return found;
 }

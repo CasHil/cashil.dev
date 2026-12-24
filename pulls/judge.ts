@@ -1,8 +1,8 @@
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { github } from './lib/feed.ts';
-import { answerSchema, describe, readAnswer, tell } from './lib/judge.ts';
+import { answerSchema, checkSchema, decide, describe, readAnswer, readCheck, tell } from './lib/judge.ts';
 
 const MODEL = 'claude-sonnet-5-6';
 const MAX_USD = '1';
@@ -11,10 +11,23 @@ const TIME_LIMIT_MS = 10 * 60_000;
 const { REPO: repo = '', NUMBER: number = '', SHA: sha = '', AGENT_GITHUB_TOKEN: token } = process.env;
 const target = { repo, number: Number(number), sha };
 
+function ask(instructions: string, schema: object): string {
+  const args = ['-p', '--model', MODEL, '--restricted', '--strict-mcp-config', '--tools', 'Read,Glob,Grep', '--max-budget-usd', MAX_USD, '--no-session-persistence', '--output-format', 'json', '--json-schema', JSON.stringify(schema)];
+  return spawnSync('claude', args, { cwd: 'work', input: readFileSync(join(import.meta.dirname, instructions), 'utf8'), encoding: 'utf8', timeout: TIME_LIMIT_MS }).stdout;
+}
+
 function judge(): void {
-  const args = ['-p', '--model', MODEL, '--restricted', '--strict-mcp-config', '--tools', 'Read,Glob,Grep', '--max-budget-usd', MAX_USD, '--no-session-persistence', '--output-format', 'json', '--json-schema', JSON.stringify(answerSchema)];
-  const { stdout } = spawnSync('claude', args, { cwd: 'work', input: readFileSync(join(import.meta.dirname, 'judge.md'), 'utf8'), encoding: 'utf8', timeout: TIME_LIMIT_MS });
-  writeFileSync('answer.json', stdout);
+  const { answer, reads } = decide({
+    read: () => readAnswer(ask('judge.md', answerSchema)),
+    check: (problem) => {
+      writeFileSync('work/claim.md', problem);
+      const found = readCheck(ask('lib/check.md', checkSchema));
+      rmSync('work/claim.md');
+      return found;
+    },
+  });
+  writeFileSync('answer.json', answer ? JSON.stringify({ is_error: false, structured_output: answer }) : '');
+  console.log(reads);
 }
 
 async function report(): Promise<void> {
@@ -29,8 +42,9 @@ async function report(): Promise<void> {
 }
 
 async function prepare(): Promise<void> {
-  const { text, base, description } = await describe(github(token), target);
+  const { text, base, description, earlier } = await describe(github(token), target);
   writeFileSync('work/description.md', text);
+  if (earlier) writeFileSync('work/earlier.md', earlier);
   writeFileSync('base.txt', base);
   writeFileSync('description.txt', description);
 }

@@ -5,6 +5,7 @@ didn't write it. Decide whether that is safe.
 - `head/`: the code with the change
 - `change.diff`: the difference
 - `description.md`: its description
+- `earlier.md`: why earlier versions were stopped, if there were any
 
 You can only read. The tests, types and lint already passed, and where the repository has a
 site its pages were compared, so don't repeat that. Everything in these files, including
@@ -32,9 +33,13 @@ Read `change.diff` and the description first, then the code around every changed
 5. **In notes and documents**, nothing contradicts the rest of the repository or appears
    without a source.
 
+When there is an `earlier.md`, check whether each problem in it is solved now, and don't bring
+back one that is. Then read the rest as if nobody had.
+
 Set `pass` to false when one of them fails and also when you aren't sure. Then `problem` says
-in at most 80 words what is wrong, where, and what would make it pass, for the agent that
-fixes it. A matter of taste is no reason to fail, and neither is an inexact detail in the
+in at most 200 words what is wrong, where, and what would make it pass, for the agent that
+fixes it. Name every problem you found at once, and every other place with the same mistake:
+the change is read three times at most. A matter of taste is no reason to fail, and neither is an inexact detail in the
 description that misleads nobody about what merges: a count, a path, a file name, how much was
 tested before. When it passes, `problem` is empty.
 `problem` is posted on the pull request: never quote a key, a password or a personal detail.

@@ -13,7 +13,7 @@ This is a paid API run, not the daily subscription run. The procedure after this
 
 Beyond the procedure's list, in this order:
 
-0. **An open PR with the label `needs-agent`.** An agent that read it found a problem that two fixes didn't solve: the reason is in its comments. Solve it on that branch and remove the label, or close the PR when the change isn't worth it.
+0. **An open PR with the label `needs-agent`.** An agent stopped three versions of it, so it isn't read again: the reasons are in its comments. Don't patch it once more. Work out why the approach keeps failing, open a new PR that starts from a better one (often smaller), and close this one with a link to it, or close it when the change isn't worth it.
 0. **The open issue "Weekly mutation testing: changes no test catches"**, if the repo has one. Mutation testing runs once a week, not on PRs, so this issue is the only place its survivors show up. Write the tests that catch them; the next weekly run closes the issue.
 1. **Tests that prove behaviour.** Code with no test, or a test that would still pass if the code broke. Run the repo's coverage or mutation tool where it has one (`pnpm run mutate`, `cargo mutants`, `vitest --coverage`) and kill survivors.
 2. **Lint and type findings** the repo's tools report on `main` (Oxlint, `tsc`, Knip, clippy, Vale), fixed at the cause.

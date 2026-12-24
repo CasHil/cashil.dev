@@ -17,8 +17,11 @@ where something looks different.
   merged. The agent, the evening request and the undo work either way.
 - **An agent reads it first** (`judge.md`, `judge.ts`): before a PR merges by itself or
   reaches the evening request, an agent that didn't write it compares both versions. It can
-  only read. When it isn't sure, its reason goes on the PR and to the fixer, twice per PR at
-  most; after that the PR gets the label `needs-agent` for the next quality run.
+  only read. When it isn't sure, a second reader checks the reason (`lib/check.md`). Only
+  when every point of it is disproved is the PR read afresh, once; in any other case it
+  stays stopped. The reasons go on the PR and to the fixer, and the next read gets them too.
+  After three stops the PR isn't read again: it gets the label `needs-agent`, and the next
+  quality run starts over in a new PR.
 - **The guards are checked too** (`lib/alive.ts`): right before a PR merges by itself, the
   job looks whether the reading agent passed its last exam and whether the repo's last weekly
   mutation run did its work. A guard that failed, stopped early, is over nine days old or

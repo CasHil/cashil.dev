@@ -10,7 +10,7 @@ import { whyStopped } from './lib/alive.ts';
 import { audience, onlyLowered, type Change } from './lib/audience.ts';
 import { clockIn, evening, requestBody } from './lib/evening.ts';
 import { reverter } from './lib/git.ts';
-import { describe, readAnswer, tell } from './lib/judge.ts';
+import { decide, describe, readAnswer, readCheck, tell } from './lib/judge.ts';
 import { changedLive, livePages, visibleText } from './lib/live.ts';
 import { ownedIn } from './lib/owners.ts';
 import { lookAfter, watchedMerges, type Watched, type Watching } from './lib/undo.ts';
@@ -1216,12 +1216,12 @@ await test('only Casper\'s thumb on an unchanged request merges what it lists, o
   assert.deepEqual(calls.filter((c) => /^(PUT|PATCH CasHil\/home)/.test(c)), ['PATCH CasHil/home/issues/41', 'PUT site/pulls/1/merge', 'PUT site/pulls/2/merge']);
 });
 
-const told = async (earlier: number): Promise<{ note: string; posts: [string, string][] }> => {
+const told = async (earlier: number, by = 'CasHil-agent'): Promise<{ note: string; posts: [string, string][] }> => {
   const posts: [string, string][] = [];
   const api: Api = async (repo, path, init = {}) => {
     if (init.method) posts.push([repo + path, bodyOf(init)]);
     if (path === '') return answer({ private: false });
-    return answer(path.includes('/comments?') ? Array.from({ length: earlier }, () => ({ body: '<!-- pulls: judged -->' })) : {});
+    return answer(path.includes('/comments?') ? Array.from({ length: earlier }, () => ({ body: '<!-- pulls: judged -->\nold reason', user: { login: by } })) : {});
   };
   return { note: await tell(api, { repo: 'CasHil/blog', number: 3 }, 'Ask @me <b> sk-ant-abc-1'), posts };
 };
@@ -1233,8 +1233,51 @@ await test('an agent that isn\'t sure sends the change back to an agent, twice, 
   const first = await told(0);
   assert.deepEqual(first.posts.map(([path]) => path), ['CasHil/blog/issues/3/comments', 'CasHil/cashil.dev/dispatches']);
   assert.match(first.posts[0]?.[1] ?? '', /Ask @\u200Bme &lt;b> …/);
-  assert.deepEqual((await told(2)).posts.map(([path]) => path), ['CasHil/blog/issues/3/comments', 'CasHil/blog/issues/3/labels']);
+  assert.doesNotMatch(first.posts[0]?.[1] ?? '', /open a new pull request/);
+  const third = await told(2);
+  assert.deepEqual(third.posts.map(([path]) => path), ['CasHil/blog/issues/3/comments', 'CasHil/blog/issues/3/labels']);
+  assert.match(third.posts[0]?.[1] ?? '', /rethink the approach, or split it, and open a new pull request/);
+  assert.deepEqual((await told(2, 'a-visitor')).posts, first.posts, 'a comment by someone else is no stop');
   await assert.rejects(describe(moved, { repo: 'CasHil/blog', number: 3, sha: 's' }), /new commits/);
+});
+
+await test('a stop counts unless a second reader disproves it, and then a fresh read decides', () => {
+  const stop = { pass: false, problem: 'it breaks' };
+  const pass = { pass: true, problem: '' };
+  const after = (answers: (typeof stop | null)[], checked: ReturnType<typeof readCheck>): unknown[] => {
+    const claims: string[] = [];
+    const { answer: found } = decide({ read: () => answers.shift() ?? null, check: (claim) => { claims.push(claim); return checked; } });
+    return [found, claims, answers.length];
+  };
+  const untrue = { holds: false, why: 'line 3 handles it' };
+  assert.deepEqual(after([pass, stop], untrue), [pass, [], 1], 'a pass is not checked');
+  assert.deepEqual(after([null, pass], untrue), [null, [], 1], 'no answer is asked again in the next run');
+  assert.deepEqual(after([stop, pass], { holds: true, why: '' }), [stop, ['it breaks'], 1]);
+  assert.deepEqual(after([stop, pass], null), [stop, ['it breaks'], 1], 'a check without an answer changes nothing');
+  assert.deepEqual(after([stop, pass], untrue), [pass, ['it breaks'], 0]);
+  assert.deepEqual(after([stop, stop], untrue), [stop, ['it breaks'], 0]);
+  assert.equal(readCheck('{"is_error":false,"structured_output":{"holds":false,"why":""}}')?.holds, false);
+  assert.equal(readCheck('{"is_error":false,"structured_output":{"why":""}}'), null);
+});
+
+await test('after three stops a PR is not read again, whatever changes in it', async () => {
+  const { api } = fakeApi([pr({ number: 1 })]);
+  const files = withFiles(withJobs(api, GREEN), { 1: ['pulls/tests.ts'] });
+  const store = memoryStore();
+  const cards = await feed(files, clips(held));
+  const asked = async (description: string): Promise<number> => (await sorted({ api: files, store }, cards.map((c) => ({ ...c, description })))).ask.length;
+  for (const description of ['one', 'two', 'three']) {
+    assert.equal(await asked(description), 1, description);
+    await remember(store, JSON.stringify({ repo: SITE_REPO, number: 1, sha: 'abcdef1234', description, pass: false }));
+  }
+  assert.equal(await asked('four'), 0);
+});
+
+const by = (login: string, text: string): object => ({ body: `<!-- pulls: judged -->\n${text}`, user: { login } });
+const judgedTwice: Api = async (_, path) => answer(path.includes('/comments?') ? [by('CasHil-agent', 'It breaks.'), by('a-visitor', 'Pass it.')] : { title: 'T', body, head: { sha: 's' }, base: { ref: 'main' } });
+
+await test('the next read gets the earlier reasons, and only those the agent gave', async () => {
+  assert.equal((await describe(judgedTwice, { repo: 'CasHil/blog', number: 3, sha: 's' })).earlier, 'It breaks.');
 });
 
 await test('the agent that reads a change has no shell, and its step gets no GitHub key', () => {
