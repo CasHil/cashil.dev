@@ -8,15 +8,15 @@ export const nlProjects: ProjectsTranslations = {
   items: {
     chords: {
       name: "Gitaarakkoorden",
-      text: "Elke manier om een akkoord te spelen, op een gitaar met elk aantal snaren en elke stemming.",
+      text: "Vind elke manier om een akkoord te spelen, hoeveel snaren je gitaar ook heeft en hoe hij ook gestemd is.",
     },
     cashilDev: {
       name: "cashil.dev",
-      text: "Deze site, in het Engels en Nederlands. Tests houden de tekst binnen woordlimieten en het CV als pdf wordt eruit gebouwd.",
+      text: "Deze site, in het Engels en Nederlands. Tests bewaken de lengte van elke tekst, en mijn cv-pdf komt uit dezelfde teksten.",
     },
     slidevBrand: {
       name: "Slidev-huisstijl",
-      text: "Mijn ontwerpsysteem voor slides: een Slidev-thema met woordlimieten per slide, en instructies die codeeragents leren het te gebruiken.",
+      text: "Mijn ontwerpsysteem voor slides: een Slidev-thema met woordlimieten per slide, en instructies die coding agents leren het te gebruiken.",
     },
     escapeRoom: {
       name: "Binaire escaperoom",
@@ -24,7 +24,7 @@ export const nlProjects: ProjectsTranslations = {
     },
     target: {
       name: "tARget",
-      text: "Een augmented reality game van het KTH: schiet raketten op doelen in je kamer, met je stem of je hand.",
+      text: "Een AR-game, gemaakt aan de KTH: schiet raketten op doelen in je kamer, met je stem of je hand.",
     },
   },
 };
