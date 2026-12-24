@@ -288,7 +288,7 @@ await test('merging the bottom PR moves the PRs above onto main before deleting 
 await test('a merge counts as merged, and keeps its branch, when GitHub is too busy to list the PRs above it', async () => {
   const { api, calls } = stackApi([onBranch(6, 'feat/low', 'main')]);
   const busy: Api = async (repo, path, init) => (path.includes('base=') ? Promise.reject(new Error('GitHub kept answering 403')) : api(repo, path, init));
-  assert.deepEqual(await merge(busy, { ...site7, number: 6, sha: 'sha6' }, clips(held)), { ok: true, message: 'Merged CasHil/cashil.dev#6.', sha: 'm6' });
+  assert.deepEqual(await merge(busy, { ...site7, number: 6, sha: 'sha6' }, clips(held)), { ok: true, message: 'Merged CasHil/cashil.dev#6. Tidying up failed: GitHub kept answering 403', sha: 'm6' });
   assert.ok(!calls.some((call) => call.startsWith('DELETE')));
 });
 

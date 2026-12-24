@@ -337,6 +337,6 @@ export async function merge(api: Api, target: Target & { sha: string }, fetcher:
   if (review?.ok === false) return refusal(repo, review);
   const merged = await api(repo, `/pulls/${number}/merge`, { method: 'PUT', body: JSON.stringify({ sha, merge_method: 'merge' }) });
   if (!merged.ok) return refusal(repo, merged);
-  await tidy(api, repo, pr).catch(() => undefined);
-  return { ok: true, message: `Merged ${repo}#${number}.`, sha: mergedAs.parse(merged.data).sha };
+  const untidy = await tidy(api, repo, pr).then(() => '', (error: unknown) => ` Tidying up failed: ${error instanceof Error ? error.message : String(error)}`);
+  return { ok: true, message: `Merged ${repo}#${number}.${untidy}`, sha: mergedAs.parse(merged.data).sha };
 }
