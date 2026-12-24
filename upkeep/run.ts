@@ -2,11 +2,12 @@ import { appendFileSync, existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { reasonFor } from './lib/failure.ts';
-import { lastWeek, run, saveIssue } from './lib/github.ts';
+import { gh, lastWeek, run } from './lib/github.ts';
 import { readRecord, scoreDrop, type Entry } from './lib/guards.ts';
 import { changesIn, hiddenPairs, hotspots, isOwnCode } from './lib/history.ts';
 import { issueBody, type Found } from './lib/issue.ts';
 import { isSkipped, REPOS, type Repo } from './lib/repos.ts';
+import { saveIssue } from './lib/save.ts';
 
 const DAYS = 30;
 const dryRun = process.argv.includes('--dry-run');
@@ -26,7 +27,7 @@ function measure(repo: Repo): Pick<Found, 'spots' | 'pairs'> {
 }
 
 function save(repo: Repo, body: string | null, entry: Entry): void {
-  saveIssue(repo.name, body);
+  saveIssue(gh, repo.name, body);
   if (recordFile !== undefined) appendFileSync(recordFile, `${JSON.stringify(entry)}\n`);
 }
 

@@ -126,9 +126,151 @@
   /* Without JavaScript the menu button does nothing, so the links stay in view. */
   @media (max-width: 767px) {
     html:not(.js) [data-menu-button],
-    html.js [data-menu][data-open="false"] {
+    html:not(.js) [data-phone-settings] {
       display: none;
     }
+
+    html:not(.js) [data-menu-edge] {
+      display: none;
+    }
+
+    [data-followed] {
+      --menu-curve: cubic-bezier(0.32, 0.72, 0, 1);
+      --menu-wait: 0ms;
+    }
+
+    [data-followed="true"] {
+      --menu-wait: 220ms;
+    }
+
+    html.js [data-menu],
+    html.js [data-menu-edge] {
+      position: absolute;
+      inset: 100% 0 auto;
+      height: calc(100dvh - 100%);
+    }
+
+    html.js [data-menu-edge] {
+      height: calc(100dvh - 100% + 1px);
+      transition: transform 480ms var(--menu-curve);
+    }
+
+    html.js [data-menu-edge="false"] {
+      transform: translateY(-100%);
+      transition: transform 360ms var(--menu-curve) var(--menu-wait);
+    }
+
+    html.js [data-menu] {
+      padding-inline: 1rem;
+      overflow-x: clip;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: none;
+      clip-path: inset(0);
+      transition: clip-path 480ms var(--menu-curve), visibility 0s;
+    }
+
+    html.js [data-menu][data-open="false"] {
+      visibility: hidden;
+      clip-path: inset(0 0 100%);
+      transition: clip-path 360ms var(--menu-curve) var(--menu-wait), visibility 0s calc(360ms + var(--menu-wait));
+    }
+
+    .menu-sheet {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 2rem;
+      min-height: calc(100% + 1px);
+      padding-block: 1.25rem max(1.5rem, env(safe-area-inset-bottom));
+    }
+
+    .menu-row {
+      overflow-y: clip;
+    }
+
+    .menu-name {
+      position: relative;
+      z-index: 0;
+      display: flex;
+      align-items: center;
+      height: 100%;
+      min-height: 3.5rem;
+      margin-left: -2rem;
+      padding: 0 1.5rem 0 2rem;
+      transition: color 200ms;
+    }
+
+    .menu-name::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: 0 9999px 9999px 0;
+      background: rgb(var(--accent-rgb));
+      transform: translateX(-101%);
+      transition: transform 360ms var(--menu-curve);
+    }
+
+    [aria-current="page"] > .menu-name {
+      color: rgb(var(--ink-fixed-rgb));
+    }
+
+    [aria-current="page"] > .menu-name::before {
+      transform: none;
+    }
+
+    [data-open="true"] .menu-row > a,
+    [data-open="true"] .menu-settings {
+      animation: menu-rise 440ms var(--menu-curve) backwards;
+    }
+
+    [data-open="true"] .menu-row:nth-child(2) > a {
+      animation-delay: 35ms;
+    }
+
+    [data-open="true"] .menu-row:nth-child(3) > a {
+      animation-delay: 70ms;
+    }
+
+    [data-open="true"] .menu-row:nth-child(4) > a {
+      animation-delay: 105ms;
+    }
+
+    [data-open="true"] .menu-settings {
+      animation-delay: 105ms;
+    }
+
+    [data-open="true"] [aria-current="page"] > .menu-name::before {
+      animation: menu-tab 480ms var(--menu-curve) 220ms backwards;
+    }
+  }
+
+  @media (min-width: 640px) and (max-width: 767px) {
+    html.js [data-menu] {
+      padding-inline: 2rem;
+    }
+  }
+
+  @keyframes menu-rise {
+    from { transform: translateY(100%); }
+  }
+
+  @keyframes menu-tab {
+    from { transform: translateX(-101%); }
+  }
+
+  .menu-icon path {
+    transform-origin: center;
+    transition: transform 360ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  [aria-expanded="true"] > .menu-icon path:first-child {
+    transform: rotate(45deg) translateY(4px);
+  }
+
+  [aria-expanded="true"] > .menu-icon path:last-child {
+    transform: rotate(-45deg) translateY(-4px);
   }
 
   /* The two things that move, on one curve and one duration. See DESIGN.md.
@@ -349,8 +491,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .label-in {
-    animation: none;
+  .label-in,
+  [data-menu] *,
+  [data-menu] *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  html.js [data-menu][data-open],
+  html.js [data-menu-edge][data-menu-edge] {
+    transition: none;
   }
 
   .copy-icon,

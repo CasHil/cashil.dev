@@ -4,8 +4,9 @@ import { execFileSync } from 'node:child_process';
 import { reasonFor } from './lib/failure.ts';
 import { caughtBy, countPerBranch, minutesOf, mutationScore, readRecord, scoreDrop } from './lib/guards.ts';
 import { changesIn, hiddenPairs, hotspots, isOwnCode, levelsOf } from './lib/history.ts';
-import { issueBody } from './lib/issue.ts';
+import { issueBody, TITLE } from './lib/issue.ts';
 import { isSkipped, REPOS } from './lib/repos.ts';
+import { saveIssue } from './lib/save.ts';
 
 const times = (count: number, files: string[]): string[][] => Array.from({ length: count }, () => files);
 const nested = (levels: number): string => `${'  '.repeat(levels)}x\n`.repeat(100);
@@ -115,4 +116,23 @@ function reasonOf(work: () => string): string {
 await test('a failure names no file of a private repo', () => {
   assert.equal(reasonOf(failing('gh: Not Found (HTTP 404)')), 'GitHub answered 404');
   assert.equal(reasonOf(failing('fatal: could not read private/file.md')), 'Error');
+});
+
+function writesTo(open: { number: number; title: string }[], body: string | null): string[] {
+  const calls: string[] = [];
+  const answers = new Map([['user', '{"login":"me"}'], ['repos/a/b/issues?state=open&creator=me&per_page=100', JSON.stringify(open)]]);
+  saveIssue((args) => {
+    const answer = answers.get(args.join(' '));
+    if (answer === undefined) calls.push(args.join(' '));
+    return answer ?? '';
+  }, 'a/b', body);
+  return calls;
+}
+
+await test('keeps one issue per repo: opened, updated, and closed once nothing is left', () => {
+  const open = [{ number: 6, title: 'Something else' }, { number: 7, title: TITLE }];
+  assert.deepEqual(writesTo([], 'list'), [`repos/a/b/issues -f title=${TITLE} -f body=list`]);
+  assert.deepEqual(writesTo(open, 'list'), ['-X PATCH repos/a/b/issues/7 -f body=list']);
+  assert.deepEqual(writesTo(open, null), ['-X PATCH repos/a/b/issues/7 -f state=closed']);
+  assert.deepEqual(writesTo([], null), []);
 });
