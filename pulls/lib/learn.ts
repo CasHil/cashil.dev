@@ -26,6 +26,8 @@ export interface Learned {
   learned: boolean;
 }
 
+export const lastRead = ({ repo, number, sha }: Undone): string => `last-read:${repo}#${number}@${sha}`;
+
 const nameOf = ({ repo, number }: Pick<Undone, 'repo' | 'number'>): string => `${repo}#${number}`;
 
 const questionOf = (u: Undone): string => [

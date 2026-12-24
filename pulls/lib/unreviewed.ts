@@ -3,7 +3,7 @@ import { whyStopped } from './alive.ts';
 import type { Card } from './card.ts';
 import { merge, passedHere, type Api } from './feed.ts';
 import type { Fetcher, Store } from './kv.ts';
-import { stillToLearn } from './learn.ts';
+import { lastRead, stillToLearn } from './learn.ts';
 import { REPOS } from './repos.ts';
 import { busy, watch, type Watched } from './undo.ts';
 
@@ -27,6 +27,7 @@ const keyOf = ({ repo, number, sha, description }: Asked): string => `judged:${r
 export async function remember(store: Store, text: string): Promise<void> {
   const found = verdict.parse(JSON.parse(text));
   await store.put(keyOf(found), String(found.pass));
+  await store.put(lastRead(found), String(found.pass));
 }
 
 export interface Sorted {

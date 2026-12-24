@@ -936,15 +936,19 @@ void test('track measures each merged PR once and keeps the audience seen while 
   assert.deepEqual(await readNumbers(kv), found);
 });
 
-void test('a merge that the agent read and that was undone by hand in the last day is learned from, one that Casper compared is not', async () => {
-  const undoing = async (seenBy: Merged['audience'], merged = NOON): Promise<string[]> => {
-    const all = [mergedPr(1, { audience: seenBy, shas: ['head', 'mergedsha'] }), mergedPr(2, { reverts: [`${SITE_REPO}#1`], merged })];
-    return (await undoneLately(metricsStore(JSON.stringify({ at: NOON, merged: all, open: {} })), NOON)).map(({ number, sha }) => `${number} ${sha}`);
+void test('a merge that was undone by hand in the last day is learned from only when the agent had passed the commit that merged', async () => {
+  const undoing = async (read: { sha: string; pass: boolean }[], merged = NOON): Promise<string[]> => {
+    const all = [mergedPr(1, { shas: ['older', 'head', 'mergedsha'] }), mergedPr(2, { reverts: [`${SITE_REPO}#1`], merged })];
+    const store = memoryStore({ metrics: JSON.stringify({ at: NOON, merged: all, open: {} }) });
+    for (const one of read) await remember(store, JSON.stringify({ repo: SITE_REPO, number: 1, description: 'd', ...one }));
+    return (await undoneLately(store, NOON)).map(({ number, sha }) => `${number} ${sha}`);
   };
-  assert.deepEqual(await undoing('auto'), ['1 mergedsha']);
-  assert.deepEqual(await undoing('evening'), ['1 mergedsha']);
-  assert.deepEqual(await undoing('casper'), []);
-  assert.deepEqual(await undoing('auto', NOON - 2 * DAY), []);
+  const passed = { sha: 'head', pass: true };
+  assert.deepEqual(await undoing([passed]), ['1 mergedsha']);
+  assert.deepEqual(await undoing([]), [], 'never read');
+  assert.deepEqual(await undoing([{ sha: 'older', pass: true }]), [], 'read before the last commit');
+  assert.deepEqual(await undoing([passed, { sha: 'head', pass: false }]), [], 'stopped at the last read');
+  assert.deepEqual(await undoing([passed], NOON - 2 * DAY), []);
   assert.deepEqual(await undoneLately(metricsStore(), NOON), []);
 });
 

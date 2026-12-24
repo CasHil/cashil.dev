@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { audience, AUDIENCES, type Audience } from './audience.ts';
 import type { Card } from './card.ts';
 import { filesOf, namesOf, type Api, type Target } from './feed.ts';
-import type { Undone } from './learn.ts';
+import { lastRead, type Undone } from './learn.ts';
 import type { Numbers, Week } from './numbers.ts';
 import type { Store } from './kv.ts';
 
@@ -124,7 +124,12 @@ function undone(all: Merged[], target: Merged): boolean {
 export async function undoneLately(store: Pick<Store, 'get'>, now: number): Promise<Undone[]> {
   const all = (await load(store))?.merged ?? [];
   const lately = all.filter((m) => m.merged >= now - DAY);
-  return all.filter((m) => m.audience !== 'casper' && undone(lately, m)).map(({ repo, number, shas }) => ({ repo, number, sha: shas.at(-1) ?? '' }));
+  const found: Undone[] = [];
+  for (const m of all.filter((one) => undone(lately, one))) {
+    const [head = '', sha = ''] = m.shas.slice(-2);
+    if (await store.get(lastRead({ ...m, sha: head })) === 'true') found.push({ repo: m.repo, number: m.number, sha });
+  }
+  return found;
 }
 
 function weekOf(all: Merged[], from: number, to: number): Week {
