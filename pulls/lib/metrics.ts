@@ -124,7 +124,7 @@ function undone(all: Merged[], target: Merged): boolean {
 export async function undoneLately(store: Pick<Store, 'get'>, now: number): Promise<Undone[]> {
   const all = (await load(store))?.merged ?? [];
   const lately = all.filter((m) => m.merged >= now - DAY);
-  return all.filter((m) => m.audience === 'auto' && undone(lately, m)).map(({ repo, number, shas }) => ({ repo, number, sha: shas.at(-1) ?? '' }));
+  return all.filter((m) => m.audience !== 'casper' && undone(lately, m)).map(({ repo, number, shas }) => ({ repo, number, sha: shas.at(-1) ?? '' }));
 }
 
 function weekOf(all: Merged[], from: number, to: number): Week {
