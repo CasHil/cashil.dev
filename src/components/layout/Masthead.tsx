@@ -11,7 +11,7 @@ const quiet =
   "font-semibold text-text-secondary hover:text-text-primary transition-colors rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand touch-manipulation";
 
 const navLabel =
-  "flex items-center justify-center min-h-[44px] md:min-h-[40px] px-1 lg:px-3 text-[15px] font-semibold";
+  "flex items-center justify-center min-h-[44px] md:min-h-[58px] md:pt-3.5 px-1 md:font-display md:text-[17px] lg:text-lg md:leading-none md:font-extrabold md:tracking-tight";
 
 function MenuIcon() {
   return (
@@ -64,7 +64,7 @@ function BlogLink() {
       href={BLOG_URL}
       data-external-link
       aria-label={`${t.nav.blog} ${t.nav.otherSite}`}
-      className={`max-md:hidden inline-flex items-center gap-1 min-h-[44px] px-2 md:px-3 text-[15px] ${quiet}`}
+      className={`nav-out max-lg:hidden inline-flex items-center gap-1 min-h-[44px] px-2 md:px-3 text-[15px] ${quiet}`}
     >
       {t.nav.blog}
       <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden="true">
@@ -187,7 +187,8 @@ function Settings() {
       <PhoneSettings />
       <div className="max-md:hidden md:contents">
         <button type="button" lang={other.code} onClick={() => setLanguage(other.code)} className={setting}>
-          {other.label}
+          <span aria-hidden="true" className="lg:hidden">{other.code.toUpperCase()}</span>
+          <span className="max-lg:sr-only">{other.label}</span>
         </button>
         <button
           type="button"
@@ -207,7 +208,7 @@ function Settings() {
 const matchesOnlyItself = (to: string) => to === "/";
 
 function PageLinks({ onFollow }: { onFollow: () => void }) {
-  const navItemClass = `${navLabel} max-md:justify-start max-md:min-h-[clamp(3.5rem,9dvh,4.75rem)] max-md:-mx-4 max-md:sm:-mx-8 max-md:px-4 max-md:sm:px-8 max-md:font-display max-md:text-[clamp(2rem,10.5vw,2.75rem)] max-md:leading-none max-md:font-extrabold max-md:tracking-tight max-md:text-text-primary md:rounded-full md:text-text-secondary md:hover:text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand touch-manipulation`;
+  const navItemClass = `${navLabel} max-md:justify-start max-md:min-h-[clamp(3.5rem,9dvh,4.75rem)] max-md:-mx-4 max-md:sm:-mx-8 max-md:px-4 max-md:sm:px-8 max-md:font-display max-md:text-[clamp(2rem,10.5vw,2.75rem)] max-md:leading-none max-md:font-extrabold max-md:tracking-tight text-text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand touch-manipulation`;
   const { t } = useLanguage();
   const { pathname } = useLocation();
   const labels: Record<string, string> = {
@@ -221,8 +222,8 @@ function PageLinks({ onFollow }: { onFollow: () => void }) {
   const activeIndex = routeIndex(pathname);
 
   return (
-    <nav aria-label={t.nav.main} className="md:ml-auto">
-      <div className="relative md:p-1 md:rounded-full md:bg-track md:w-[27rem]" style={{ "--count": count }}>
+    <nav aria-label={t.nav.main} data-page-links className="md:ml-auto md:self-start">
+      <div className="relative md:w-[24rem] lg:w-[29rem]" style={{ "--count": count }}>
         {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari drops list semantics from a list without bullets: https://bugs.webkit.org/show_bug.cgi?id=170179 */}
         <ul role="list" className="md:grid md:grid-cols-[repeat(var(--count),minmax(0,1fr))]">
           {navItems.map((item) => (
@@ -238,7 +239,7 @@ function PageLinks({ onFollow }: { onFollow: () => void }) {
           <div
             aria-hidden="true"
             data-nav-pill
-            className="nav-pill max-md:hidden pointer-events-none absolute inset-y-1 left-1 w-[calc((100%-0.5rem)/var(--count))] overflow-hidden isolate rounded-full bg-accent text-ink-fixed"
+            className="nav-pill max-md:hidden pointer-events-none absolute inset-y-0 left-0 w-[calc(100%/var(--count))] overflow-hidden isolate rounded-b-[20px] bg-accent text-ink-fixed"
             style={{ "--at": activeIndex }}
           >
             <div className="nav-pill-labels grid grid-cols-[repeat(var(--count),minmax(0,1fr))]" style={{ width: `${count * 100}%` }}>
@@ -287,7 +288,7 @@ export default function Masthead() {
 
   return (
     <header data-followed={followed} onBlur={closeWhenFocusLeaves} className="sticky top-0 w-full bg-canvas print:hidden z-40 border-b border-border-subtle">
-      <div className="max-w-2xl sm:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 py-2 md:py-3 flex flex-wrap md:flex-nowrap items-center justify-between gap-x-2 md:gap-x-6">
+      <div className="max-w-2xl sm:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 max-md:py-2 md:min-h-[72px] flex flex-wrap md:flex-nowrap items-center justify-between gap-x-2 md:gap-x-4 lg:gap-x-6">
         <Link
           to="/"
           className="inline-flex items-center min-h-[44px] whitespace-nowrap font-display text-lg min-[400px]:text-xl font-extrabold text-text-primary rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
@@ -318,7 +319,7 @@ export default function Masthead() {
         >
           <div className="menu-sheet md:contents">
             <PageLinks onFollow={follow} />
-            <div className="md:flex md:items-center md:-mr-3">
+            <div className="nav-side md:flex md:items-center md:-mr-3 md:pl-1">
               <BlogLink />
               <Settings />
             </div>

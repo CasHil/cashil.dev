@@ -16,6 +16,9 @@ test("switches language with one button named after the other language", () => {
 
   fireEvent.click(screen.getByRole("button", { name: /^nederlands$/i }));
   expect(screen.getAllByText(/Overzicht/i).length).toBeGreaterThan(0);
+  expect(document.title).toBe(translations.nl.meta.home);
+  expect(document.documentElement.lang).toBe("nl");
+  expect(localStorage.getItem("lang")).toBe("nl");
 
   fireEvent.click(screen.getByRole("button", { name: /^english$/i }));
   expect(screen.getAllByText(/Overview/i).length).toBeGreaterThan(0);
@@ -108,11 +111,12 @@ test("the title of every page is the same size", () => {
   window.history.pushState({}, "", "/");
 });
 
-test("the contact block says whether he is looking for work", () => {
+test("the contact block opens with an invitation, not with what he isn't looking for", () => {
   localStorage.setItem("lang", "en");
   window.history.pushState({}, "", "/");
   render(<App />);
-  expect(screen.getByText(/not looking for a new job/i)).toBeInTheDocument();
+  expect(screen.getByText(/love to hear how AI is changing your work/i)).toBeInTheDocument();
+  expect(screen.queryByText(/not looking for/i)).toBeNull();
 });
 
 test("the education page leads with the degree, like the CV", () => {
@@ -194,6 +198,15 @@ test("every page except the CV ends with a contact call to action", () => {
     expect(screen.getAllByRole("link", { name: /email me|mail me/i }).length).toBeGreaterThan(0);
     unmount();
   }
+});
+
+test("the footer links to LinkedIn and GitHub", () => {
+  render(<App />);
+  expect(screen.getByRole("link", { name: "LinkedIn" })).toHaveAttribute(
+    "href",
+    "https://www.linkedin.com/in/casper-hildebrand/"
+  );
+  expect(screen.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", "https://github.com/CasHil");
 });
 
 test("education page links to the published thesis record", () => {
