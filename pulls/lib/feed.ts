@@ -203,7 +203,7 @@ export function github(token: string | undefined, fetcher: Fetcher = fetch, slee
     const data: unknown = response.status === 204 ? null : await response.json().catch(() => null);
     const wait = init.method === undefined || init.method === 'GET' ? busyFor(response, data) : null;
     if (wait === null) return { ok: response.ok, status: response.status, data, needs: response.headers.get('x-accepted-github-permissions') };
-    if (left === 1) throw new Error(`GitHub kept answering ${response.status}, so this run stops: half an answer could hide a PR.`);
+    if (left === 1) throw new Error(`GitHub kept answering ${response.status}, and half an answer could hide a PR.`);
     await sleep(wait);
     return ask(repo, path, init, left - 1);
   };
@@ -327,6 +327,11 @@ async function tidy(api: Api, repo: string, pr: Pull): Promise<void> {
   if (pr.head.repo?.full_name === repo) await api(repo, `/git/refs/heads/${pr.head.ref}`, { method: 'DELETE' });
 }
 
+function leftover(repo: string, { number, head }: Pull): string {
+  const branch = head.repo?.full_name === repo ? ', then delete its branch' : '';
+  return `Still to do by hand: move the PRs on top of #${number} to the branch it went into${branch}.`;
+}
+
 export async function merge(api: Api, target: Target & { sha: string }, fetcher: Fetcher = fetch): Promise<Outcome> {
   const { repo, number, sha } = target;
   const { pr, refused } = await mergeable(api, target, fetcher);
@@ -337,6 +342,6 @@ export async function merge(api: Api, target: Target & { sha: string }, fetcher:
   if (review?.ok === false) return refusal(repo, review);
   const merged = await api(repo, `/pulls/${number}/merge`, { method: 'PUT', body: JSON.stringify({ sha, merge_method: 'merge' }) });
   if (!merged.ok) return refusal(repo, merged);
-  const untidy = await tidy(api, repo, pr).then(() => '', (error: unknown) => ` Tidying up failed: ${error instanceof Error ? error.message : String(error)}`);
+  const untidy = await tidy(api, repo, pr).then(() => '', (error: unknown) => ` ${leftover(repo, pr)} ${String(error)}`);
   return { ok: true, message: `Merged ${repo}#${number}.${untidy}`, sha: mergedAs.parse(merged.data).sha };
 }

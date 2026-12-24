@@ -285,10 +285,23 @@ await test('merging the bottom PR moves the PRs above onto main before deleting 
   assert.deepEqual(calls.filter((c) => !c.startsWith('GET')), ['PUT /pulls/6/merge', 'PATCH /pulls/7', 'PATCH /pulls/9', 'DELETE /git/refs/heads/feat/low']);
 });
 
-await test('a merge counts as merged, and keeps its branch, when GitHub is too busy to list the PRs above it', async () => {
+const answering = (...answers: Response[]) => {
+  const waited: number[] = [];
+  let asked = 0;
+  const ask = github('key', () => { asked += 1; return Promise.resolve(answers.shift() ?? Response.json({ content: 'x' })); }, (ms) => { waited.push(ms); return Promise.resolve(); });
+  return { ask, waited, asked: () => asked };
+};
+const limited = (headers = {}): Response => Response.json({ message: 'You have exceeded a secondary rate limit.' }, { status: 403, headers });
+
+await test('a merge counts as merged when GitHub is too busy to tidy up after it, and says what is left to do', async () => {
   const { api, calls } = stackApi([onBranch(6, 'feat/low', 'main')]);
-  const busy: Api = async (repo, path, init) => (path.includes('base=') ? Promise.reject(new Error('GitHub kept answering 403')) : api(repo, path, init));
-  assert.deepEqual(await merge(busy, { ...site7, number: 6, sha: 'sha6' }, clips(held)), { ok: true, message: 'Merged CasHil/cashil.dev#6. Tidying up failed: GitHub kept answering 403', sha: 'm6' });
+  const { ask } = answering(limited(), limited(), limited());
+  const busy: Api = async (repo, path, init) => (path.includes('base=') ? ask(repo, path, init) : api(repo, path, init));
+  assert.deepEqual(await merge(busy, { ...site7, number: 6, sha: 'sha6' }, clips(held)), {
+    ok: true,
+    message: 'Merged CasHil/cashil.dev#6. Still to do by hand: move the PRs on top of #6 to the branch it went into, then delete its branch. Error: GitHub kept answering 403, and half an answer could hide a PR.',
+    sha: 'm6',
+  });
   assert.ok(!calls.some((call) => call.startsWith('DELETE')));
 });
 
@@ -1136,14 +1149,6 @@ function eveningWorld(now: number, thumb: { login: string; body?: string } | nul
   const local: Api = async (repo, path, init) => (path === '/contents/docs/evening.json' ? answer(text64(JSON.stringify(ZONES))) : api(repo, path, init));
   return { jobs: jobsFor(local, { agent, store, now }), issues, calls, store };
 }
-
-const answering = (...answers: Response[]) => {
-  const waited: number[] = [];
-  let asked = 0;
-  const ask = github('key', () => { asked += 1; return Promise.resolve(answers.shift() ?? Response.json({ content: 'x' })); }, (ms) => { waited.push(ms); return Promise.resolve(); });
-  return { ask, waited, asked: () => asked };
-};
-const limited = (headers = {}): Response => Response.json({ message: 'You have exceeded a secondary rate limit.' }, { status: 403, headers });
 
 await test('a busy GitHub is asked again, and a run never goes on with half an answer', async () => {
   const recovers = answering(limited({ 'retry-after': '7' }), Response.json({}, { status: 502 }));
