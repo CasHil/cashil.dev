@@ -15,6 +15,7 @@ Beyond the procedure's list, in this order:
 
 0. **An open PR with the label `needs-agent`.** An agent that read it found a problem that two fixes didn't solve: the reason is in its comments. Solve it on that branch and remove the label, or close the PR when the change isn't worth it.
 0. **The open issue "Weekly mutation testing: changes no test catches"**, if the repo has one. Mutation testing runs once a week, not on PRs, so this issue is the only place its survivors show up. Write the tests that catch them; the next weekly run closes the issue.
+0. **The open issue "Weekly upkeep: code that is hard to change"**, if the repo has one. It lists files that are nested deeply and change often, and files that change together without importing each other. Simplify or split them, or add the missing test or import; the next weekly run closes the issue once nothing is left.
 1. **Tests that prove behaviour.** Code with no test, or a test that would still pass if the code broke. Run the repo's coverage or mutation tool where it has one (`pnpm run mutate`, `cargo mutants`, `vitest --coverage`) and kill survivors.
 2. **Lint and type findings** the repo's tools report on `main` (Oxlint, `tsc`, Knip, clippy, Vale), fixed at the cause.
 3. **Repeated mistakes without a check.** A rule in `AGENTS.md` under "Judgment calls", or a fix that recent commits made twice, that a test or script could catch.

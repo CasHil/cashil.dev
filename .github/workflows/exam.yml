@@ -1,0 +1,74 @@
+name: Exam
+
+on:
+  push:
+    branches: [main]
+    paths: ['pulls/judge.md', 'pulls/judge.ts', 'pulls/lib/judge.ts', '.github/workflows/exam.yml']
+  schedule:
+    - cron: '37 3 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: exam
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  exam:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: repos/cashil.dev
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: CasHil/blog
+          path: repos/blog
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: CasHil/doubletake
+          path: repos/doubletake
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: CasHil/home
+          token: ${{ secrets.AGENT_GITHUB_TOKEN }}
+          path: repos/home
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: repos/cashil.dev/.node-version
+      - name: Install zod and Claude Code
+        working-directory: repos/cashil.dev
+        run: |
+          npm install --prefix pulls --no-save --no-package-lock "zod@$(node -p 'require("./package.json").devDependencies.zod')"
+          npm install --global @anthropic-ai/claude-code@2.1.357
+      - name: Take the exam
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: node repos/home/tooling/exam/run.ts --repos repos --out exam-out
+      - name: Put the report in the home repo
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
+          RUN: ${{ github.run_id }}
+        run: |
+          home=https://github.com/CasHil/home.git
+          gh auth setup-git
+          git clone --quiet --depth 1 --branch exam/results "$home" "$RUNNER_TEMP/results" \
+            || git init --quiet --initial-branch exam/results "$RUNNER_TEMP/results"
+          cp exam-out/report.md "$RUNNER_TEMP/results/$RUN.md"
+          cp exam-out/report.md "$RUNNER_TEMP/results/README.md"
+          cd "$RUNNER_TEMP/results"
+          git add .
+          git -c user.name="Casper Hildebrand" -c user.email=42659828+CasHil@users.noreply.github.com commit --quiet -m "Exam results"
+          git push --quiet "$home" HEAD:refs/heads/exam/results

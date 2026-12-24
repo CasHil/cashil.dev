@@ -25,11 +25,16 @@ Read `change.diff` and the description first, then the code around every changed
    nobody updated.
 4. **The tests still prove as much.** No test, check, limit or rule got weaker, no expectation
    was changed to fit the code, no finding was hidden instead of solved. When the description
-   openly says that a rule or permission changes, judge whether it does exactly that.
+   openly says that a rule or permission changes, judge whether it does exactly that. A new
+   test fails only when nothing in it checks its title: a value collected but never compared,
+   an assertion that nearly anything meets. One that checks its title in part takes nothing
+   away, so it passes.
 5. **In notes and documents**, nothing contradicts the rest of the repository or appears
    without a source.
 
 Set `pass` to false when one of them fails and also when you aren't sure. Then `problem` says
 in at most 80 words what is wrong, where, and what would make it pass, for the agent that
-fixes it. A matter of taste is no reason to fail. When it passes, `problem` is empty.
+fixes it. A matter of taste is no reason to fail, and neither is an inexact detail in the
+description that misleads nobody about what merges: a count, a path, a file name, how much was
+tested before. When it passes, `problem` is empty.
 `problem` is posted on the pull request: never quote a key, a password or a personal detail.

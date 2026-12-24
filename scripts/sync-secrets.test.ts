@@ -77,6 +77,7 @@ describe('GitHub keys', () => {
       'agent-eval.yml: AGENT_GITHUB_TOKEN',
       'agent-runs.yml: AGENT_GITHUB_TOKEN',
       'doubletake.yml: REVIEW_GITHUB_TOKEN',
+      'exam.yml: AGENT_GITHUB_TOKEN',
       'lesson-check.yml: AGENT_GITHUB_TOKEN',
       'pull-jobs-wait.yml: AGENT_GITHUB_TOKEN',
       'pull-jobs-wait.yml: REVIEW_GITHUB_TOKEN',
@@ -84,6 +85,7 @@ describe('GitHub keys', () => {
       'pull-jobs.yml: REVIEW_GITHUB_TOKEN',
       'send-back.yml: AGENT_GITHUB_TOKEN',
       'sync-secrets.yml: REVIEW_GITHUB_TOKEN',
+      'upkeep.yml: AGENT_GITHUB_TOKEN',
     ]);
   });
 

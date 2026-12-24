@@ -13,7 +13,8 @@
     "scripts/merge-gate.ts",
     "scripts/sync-secrets.ts",
     "scripts/strip-comments.ts",
-    "scripts/site-data.ts"
+    "scripts/site-data.ts",
+    "upkeep/run.ts"
   ],
   "ignoreBinaries": ["vale", "tectonic", "ffmpeg"],
   "ignore": [".github/scripts/**"]

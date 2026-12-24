@@ -17,6 +17,8 @@
 /pulls/wait.ts @CasHil
 /pulls/judge.md @CasHil
 /pulls/lib/ @CasHil
+/upkeep/run.ts @CasHil
+/upkeep/lib/ @CasHil
 /agents/* @CasHil
 /agents/README.md
 /agents/tests.ts

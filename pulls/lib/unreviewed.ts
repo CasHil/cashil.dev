@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { whyStopped } from './alive.ts';
 import type { Card } from './card.ts';
 import { merge, passedHere, type Api } from './feed.ts';
 import type { Fetcher, Store } from './kv.ts';
@@ -68,10 +69,17 @@ function allowed({ repo, files }: Card, widely: boolean): boolean {
   return widely || (FROM_THE_START.has(repo) && !files.some((file) => REPOS[repo]?.harmless.some((pattern) => pattern.test(file))));
 }
 
+async function mergeAlone(jobs: Jobs, c: Card, watching: Watched[]): Promise<string> {
+  const { repo, number, sha } = c;
+  if (!allowed(c, jobs.widely)) return `${repo}#${number} would merge by itself now, but that is switched off (pulls/lib/switch.ts).`;
+  const stopped = await whyStopped(jobs.agent, repo, jobs.now);
+  if (stopped) return `${repo}#${number} waits: ${stopped}.`;
+  return (await mergeWatched(jobs, { repo, number, sha }, watching)).message;
+}
+
 export async function mergeUnreviewed(jobs: Jobs, passed: Card[], watching: Watched[], said: string[] = []): Promise<string[]> {
   for (const c of passed.filter(({ audience }) => audience === 'auto')) {
-    const { repo, number, sha } = c;
-    said.push(allowed(c, jobs.widely) ? (await mergeWatched(jobs, { repo, number, sha }, watching)).message : `${repo}#${number} would merge by itself now, but that is switched off (pulls/lib/switch.ts).`);
+    said.push(await mergeAlone(jobs, c, watching));
   }
   return said;
 }
