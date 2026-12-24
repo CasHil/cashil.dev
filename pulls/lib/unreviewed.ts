@@ -3,7 +3,7 @@ import { whyStopped } from './alive.ts';
 import type { Card } from './card.ts';
 import { merge, passedHere, type Api } from './feed.ts';
 import type { Fetcher, Store } from './kv.ts';
-import type { Learned } from './learn.ts';
+import { stillToLearn } from './learn.ts';
 import { REPOS } from './repos.ts';
 import { busy, watch, type Watched } from './undo.ts';
 
@@ -73,13 +73,12 @@ function allowed({ repo, files }: Card, widely: boolean): boolean {
 async function mergeAlone(jobs: Jobs, c: Card, watching: Watched[]): Promise<string> {
   const { repo, number, sha } = c;
   if (!allowed(c, jobs.widely)) return `${repo}#${number} would merge by itself now, but that is switched off (pulls/lib/switch.ts).`;
-  const stopped = await whyStopped(jobs.agent, repo, jobs.now);
+  const stopped = await stillToLearn(jobs.store) ? 'an undone merge could not become an exam question yet' : await whyStopped(jobs.agent, repo, jobs.now);
   if (stopped) return `${repo}#${number} waits: ${stopped}.`;
   return (await mergeWatched(jobs, { repo, number, sha }, watching)).message;
 }
 
-export async function mergeUnreviewed(jobs: Jobs, passed: Card[], watching: Watched[], { learned }: Pick<Learned, 'learned'>): Promise<string[]> {
-  if (!learned) return ['Nothing merges by itself in this run: an undone merge could not become an exam question.'];
+export async function mergeUnreviewed(jobs: Jobs, passed: Card[], watching: Watched[]): Promise<string[]> {
   const said: string[] = [];
   for (const c of passed.filter(({ audience }) => audience === 'auto')) {
     said.push(await mergeAlone(jobs, c, watching));

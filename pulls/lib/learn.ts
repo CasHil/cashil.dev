@@ -57,25 +57,30 @@ async function brakeWhenTooMany(agent: Api, lately: Undone[]): Promise<void> {
   await openIssue(agent, `Brake: ${lately.length} merges undone within a week`, brakeOf(lately), BRAKE);
 }
 
-async function askQuestions({ agent, store, now }: Learning, found: Undone[]): Promise<string[]> {
-  const all = z.array(record).parse(JSON.parse((await store.get(KEY)) ?? '[]'));
-  const save = async (): Promise<void> => store.put(KEY, JSON.stringify(all));
-  for (const u of found) if (!all.some((known) => nameOf(known) === nameOf(u))) all.push({ ...undone.parse(u), at: now, told: false });
-  const untold = all.filter(({ told }) => !told);
+const recordedIn = async (store: Store): Promise<Recorded[]> => z.array(record).parse(JSON.parse((await store.get(KEY)) ?? '[]'));
+
+const untoldIn = (all: Recorded[]): Recorded[] => all.filter(({ told }) => !told);
+
+export const stillToLearn = async (store: Store): Promise<boolean> => untoldIn(await recordedIn(store)).length > 0;
+
+async function askQuestions({ agent, store, now }: Learning, all: Recorded[]): Promise<string[]> {
+  const untold = untoldIn(all);
   if (untold.length === 0) return [];
-  await save();
-  await brakeWhenTooMany(agent, all.filter(({ at }: Recorded) => now - at < WEEK_MS));
+  await brakeWhenTooMany(agent, all.filter(({ at }) => now - at < WEEK_MS));
   for (const u of untold) {
     await openIssue(agent, `Exam question: ${nameOf(u)} was undone`, questionOf(u), QUESTION);
     u.told = true;
-    await save();
+    await store.put(KEY, JSON.stringify(all));
   }
   return untold.map((u) => `${nameOf(u)} was undone and waits to become an exam question.`);
 }
 
 export async function learn(learning: Learning, found: Undone[]): Promise<Learned> {
+  const all = await recordedIn(learning.store);
+  for (const u of found) if (!all.some((known) => nameOf(known) === nameOf(u))) all.push({ ...undone.parse(u), at: learning.now, told: false });
+  await learning.store.put(KEY, JSON.stringify(all));
   try {
-    return { said: await askQuestions(learning, found), learned: true };
+    return { said: await askQuestions(learning, all), learned: true };
   } catch (error) {
     return { said: [`Learning from undone merges failed: ${String(error)}`], learned: false };
   }
