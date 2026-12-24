@@ -1165,12 +1165,13 @@ await test('when GitHub refuses the question nothing merges by itself, and the n
   const quiet = (await feed(files, clips(held))).map((c) => ({ ...c, audience: 'auto' as const }));
   const refused = await learn({ agent, store, now: TODAY }, [undoneMerge(1)]);
   assert.deepEqual([refused.learned, refused.said.join().includes('502')], [false, true]);
-  assert.match((await mergeUnreviewed(jobsFor(files, { store }), quiet, [])).join(), /#7 waits: an undone merge could not become an exam question yet/);
+  assert.match((await mergeUnreviewed(jobsFor(files, { store }), quiet, [])).join(), /#7 waits: an undone merge is only now becoming an exam question/);
   assert.ok(!calls.some((call) => call.startsWith('PUT')));
   set(false);
   assert.equal((await learn({ agent, store, now: TODAY }, [])).learned, true);
   assert.equal(made.length, 1);
-  assert.doesNotMatch((await mergeUnreviewed(jobsFor(files, { store }), quiet, [])).join(), /exam question/);
+  const waitsAt = async (now: number): Promise<boolean> => (await mergeUnreviewed(jobsFor(files, { store, now }), quiet, [])).join().includes('only now becoming');
+  assert.deepEqual([await waitsAt(TODAY), await waitsAt(TODAY + 9 * MIN), await waitsAt(TODAY + 11 * MIN)], [true, true, false], 'GitHub lists a new issue a little later');
 });
 
 await test('a merge that breaks or changes a live page is undone; a later merge may change the words', async () => {

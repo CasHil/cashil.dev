@@ -8,10 +8,11 @@ export const QUESTION = 'exam-question';
 const KEY = 'undone';
 const WEEK_MS = 7 * 24 * 60 * 60_000;
 const TOO_MANY = 2;
+const LISTED_WITHIN_MS = 10 * 60_000;
 
 const undone = z.object({ repo: z.string(), number: z.number(), sha: z.string() });
 export type Undone = z.infer<typeof undone>;
-const record = undone.extend({ at: z.number(), told: z.boolean() });
+const record = undone.extend({ at: z.number(), told: z.number().nullable() });
 type Recorded = z.infer<typeof record>;
 
 interface Learning {
@@ -59,9 +60,11 @@ async function brakeWhenTooMany(agent: Api, lately: Undone[]): Promise<void> {
 
 const recordedIn = async (store: Store): Promise<Recorded[]> => z.array(record).parse(JSON.parse((await store.get(KEY)) ?? '[]'));
 
-const untoldIn = (all: Recorded[]): Recorded[] => all.filter(({ told }) => !told);
+const untoldIn = (all: Recorded[]): Recorded[] => all.filter(({ told }) => told === null);
 
-export const stillToLearn = async (store: Store): Promise<boolean> => untoldIn(await recordedIn(store)).length > 0;
+export async function stillToLearn(store: Store, now: number): Promise<boolean> {
+  return (await recordedIn(store)).some(({ told }) => told === null || now - told < LISTED_WITHIN_MS);
+}
 
 async function askQuestions({ agent, store, now }: Learning, all: Recorded[]): Promise<string[]> {
   const untold = untoldIn(all);
@@ -69,7 +72,7 @@ async function askQuestions({ agent, store, now }: Learning, all: Recorded[]): P
   await brakeWhenTooMany(agent, all.filter(({ at }) => now - at < WEEK_MS));
   for (const u of untold) {
     await openIssue(agent, `Exam question: ${nameOf(u)} was undone`, questionOf(u), QUESTION);
-    u.told = true;
+    u.told = now;
     await store.put(KEY, JSON.stringify(all));
   }
   return untold.map((u) => `${nameOf(u)} was undone and waits to become an exam question.`);
@@ -77,7 +80,7 @@ async function askQuestions({ agent, store, now }: Learning, all: Recorded[]): P
 
 export async function learn(learning: Learning, found: Undone[]): Promise<Learned> {
   const all = await recordedIn(learning.store);
-  for (const u of found) if (!all.some((known) => nameOf(known) === nameOf(u))) all.push({ ...undone.parse(u), at: learning.now, told: false });
+  for (const u of found) if (!all.some((known) => nameOf(known) === nameOf(u))) all.push({ ...undone.parse(u), at: learning.now, told: null });
   await learning.store.put(KEY, JSON.stringify(all));
   try {
     return { said: await askQuestions(learning, all), learned: true };

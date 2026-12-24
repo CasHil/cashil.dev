@@ -73,7 +73,7 @@ function allowed({ repo, files }: Card, widely: boolean): boolean {
 async function mergeAlone(jobs: Jobs, c: Card, watching: Watched[]): Promise<string> {
   const { repo, number, sha } = c;
   if (!allowed(c, jobs.widely)) return `${repo}#${number} would merge by itself now, but that is switched off (pulls/lib/switch.ts).`;
-  const stopped = await stillToLearn(jobs.store) ? 'an undone merge could not become an exam question yet' : await whyStopped(jobs.agent, repo, jobs.now);
+  const stopped = await stillToLearn(jobs.store, jobs.now) ? 'an undone merge is only now becoming an exam question' : await whyStopped(jobs.agent, repo, jobs.now);
   if (stopped) return `${repo}#${number} waits: ${stopped}.`;
   return (await mergeWatched(jobs, { repo, number, sha }, watching)).message;
 }
