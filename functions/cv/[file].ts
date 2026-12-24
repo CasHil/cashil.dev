@@ -24,13 +24,14 @@ function cameFrom(referer: string, ownHost: string): string {
 export function describeDownload(request: Context["request"]) {
   const url = new URL(request.url);
   const file = decodeURIComponent(url.pathname.split("/").pop() || "");
+  // Stryker disable next-line StringLiteral: any text that isn't a URL gives the same answer as no header
+  const noReferrer = "";
   const agent = request.headers.get("user-agent") || "";
 
   return {
     file,
     language: /_NL\.pdf$/i.test(file) ? "nl" : "en",
-    // Stryker disable next-line StringLiteral: any text that isn't a URL gives the same answer as no header
-    referrer: cameFrom(request.headers.get("referer") ?? "", url.hostname),
+    referrer: cameFrom(request.headers.get("referer") ?? noReferrer, url.hostname),
     country: request.cf?.country || "",
     device: /Mobi|Android|iPhone|iPad/i.test(agent) ? "mobile" : "desktop",
     visitor: BOT.test(agent) ? "bot" : "person",
