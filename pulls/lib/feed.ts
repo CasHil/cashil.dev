@@ -182,29 +182,38 @@ const MOMENT_MS = 2_000;
 const MINUTE_MS = 60_000;
 const pause: Sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
+const undecided = z.object({ state: z.literal('open'), mergeable_state: z.literal('unknown') });
+
 function busyFor(response: Response, data: unknown): number | null {
   if (response.status >= 500) return MOMENT_MS;
   const limited = response.status === 429 || (response.status === 403 && /rate limit/i.test(message.safeParse(data).data?.message ?? ''));
   return limited ? Math.min(Number(response.headers.get('retry-after') ?? 60) * 1_000, MINUTE_MS) : null;
 }
 
+const addressOf = (repo: string, path: string): string => `https://api.github.com${repo ? `/repos/${repo}` : ''}${path}`;
+
+async function call(token: string | undefined, url: string, init: RequestInit, fetcher: Fetcher): Promise<{ answer: Answer; busy: number | null }> {
+  const response = await fetcher(url, {
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    ...init,
+    headers: {
+      accept: 'application/vnd.github+json',
+      authorization: `Bearer ${token}`,
+      'user-agent': 'cashil-pull-jobs',
+      'x-github-api-version': '2022-11-28',
+    },
+  });
+  const data: unknown = response.status === 204 ? null : await response.json().catch(() => null);
+  return { answer: { ok: response.ok, status: response.status, data, needs: response.headers.get('x-accepted-github-permissions') }, busy: busyFor(response, data) };
+}
+
 export function github(token: string | undefined, fetcher: Fetcher = fetch, sleep: Sleep = pause): Api {
   return async function ask(repo, path, init = {}, left = TRIES): Promise<Answer> {
-    const response = await fetcher(`https://api.github.com${repo ? `/repos/${repo}` : ''}${path}`, {
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-      ...init,
-      headers: {
-        accept: 'application/vnd.github+json',
-        authorization: `Bearer ${token}`,
-        'user-agent': 'cashil-pull-jobs',
-        'x-github-api-version': '2022-11-28',
-      },
-    });
-    const data: unknown = response.status === 204 ? null : await response.json().catch(() => null);
-    const wait = init.method === undefined || init.method === 'GET' ? busyFor(response, data) : null;
-    if (wait === null) return { ok: response.ok, status: response.status, data, needs: response.headers.get('x-accepted-github-permissions') };
-    if (left === 1) throw new Error(`GitHub kept answering ${response.status}, and half an answer could hide a PR.`);
-    await sleep(wait);
+    const { answer, busy } = await call(token, addressOf(repo, path), init, fetcher);
+    if (init.method !== undefined && init.method !== 'GET') return answer;
+    if (busy === null && (left === 1 || !undecided.safeParse(answer.data).success)) return answer;
+    if (left === 1) throw new Error(`GitHub kept answering ${answer.status}, and half an answer could hide a PR.`);
+    await sleep(busy ?? MOMENT_MS);
     return ask(repo, path, init, left - 1);
   };
 }

@@ -1181,6 +1181,18 @@ function eveningWorld(now: number, thumb: { login: string; body?: string } | nul
   return { jobs: jobsFor(local, { agent, store, now }), issues, calls, store };
 }
 
+const unsure = (state = 'open'): Response => Response.json({ state, mergeable_state: 'unknown' });
+
+await test('GitHub is asked again while it has not worked out whether an open PR can merge, and believed after three times', async () => {
+  const decides = answering(unsure(), Response.json({ state: 'open', mergeable_state: 'clean' }));
+  assert.deepEqual((await decides.ask('CasHil/blog', '/pulls/1')).data, { state: 'open', mergeable_state: 'clean' });
+  const stays = answering(unsure(), unsure(), unsure());
+  assert.deepEqual((await stays.ask('CasHil/blog', '/pulls/1')).data, { state: 'open', mergeable_state: 'unknown' });
+  const closed = answering(unsure('closed'));
+  await closed.ask('CasHil/blog', '/pulls/1');
+  assert.deepEqual([decides.waited, stays.waited, closed.asked()], [[2_000], [2_000, 2_000], 1]);
+});
+
 await test('a busy GitHub is asked again, and a run never goes on with half an answer', async () => {
   const recovers = answering(limited({ 'retry-after': '7' }), Response.json({}, { status: 502 }));
   assert.deepEqual((await recovers.ask('CasHil/home', '/contents/docs/evening.json')).data, { content: 'x' });
