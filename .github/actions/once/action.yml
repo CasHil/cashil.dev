@@ -37,8 +37,8 @@ runs:
         submodules: ${{ inputs.submodules }}
         sparse-checkout-cone-mode: false
         sparse-checkout: |
-          ${{ steps.workflow.outputs.file }}
           ${{ inputs.files }}
+          ${{ steps.workflow.outputs.file }}
 
     - id: seen
       shell: bash
