@@ -3,52 +3,46 @@ import { assert } from "vitest";
 import { LanguageProvider } from "../../context/LanguageContext";
 import { translations } from "../../i18n/translations";
 import HowIWork from "./HowIWork";
-import { ago } from "./ProjectRow";
+import { CAPTION_STARTS, LINES, TRACK_HEIGHTS } from "./drawing";
+import { PHASES, PHASE_LINKS } from "./phases";
 
 const NOW = Date.parse("2026-01-10T12:00:00Z");
 const copy = translations.en.howIWork;
 const minutesAgo = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
 
-const numbers = () => document.querySelector("[data-numbers]");
-
-let nextId = 1;
 const run = (pull: number, conclusion: string | null, rest: object = {}) => ({
-  id: nextId++,
   name: "Check",
   head_sha: `commit-of-${pull}`,
   status: conclusion === null ? "in_progress" : "completed",
   conclusion,
-  run_started_at: minutesAgo(60),
-  updated_at: minutesAgo(57),
   pull_requests: [{ number: pull }],
   ...rest,
 });
 
 const pull = (number: number, repo: string, merged_at: string | null = null) => ({
   number,
-  title: `Change ${number}`,
-  html_url: `https://github.com/CasHil/${repo}/pull/${number}`,
   repository_url: `https://api.github.com/repos/CasHil/${repo}`,
   pull_request: { merged_at },
 });
 
-const doubletakeRuns = [
-  run(1, null),
-  run(1, "failure", { name: "Other" }),
-  run(2, "failure"),
-  run(2, "success", { name: "Other" }),
-  run(3, "success"),
-  run(3, "failure"),
-  run(3, "failure", { head_sha: "an older commit", name: "Other" }),
-  run(4, "cancelled"),
-];
-
 const answers: Record<string, unknown> = {
   "is:open": { items: [1, 2, 3, 4, 5].map((number) => pull(number, "doubletake")).concat(pull(3, "blog")) },
   "is:merged": {
-    items: [pull(7, "doubletake", minutesAgo(26 * 60)), pull(8, "doubletake", minutesAgo(120)), pull(9, "blog", minutesAgo(5))],
+    items: [pull(7, "doubletake", minutesAgo(26 * 60)), pull(8, "doubletake", minutesAgo(120)), pull(9, "blog", minutesAgo(5)), pull(10, "blog", minutesAgo(1))],
   },
-  "/doubletake/": { workflow_runs: doubletakeRuns },
+  "/doubletake/": {
+    workflow_runs: [
+      run(1, null),
+      run(1, "failure", { name: "Other" }),
+      run(2, "failure"),
+      run(2, "success", { name: "Other" }),
+      run(3, "success"),
+      run(3, "failure"),
+      run(3, "failure", { head_sha: "an older commit", name: "Other" }),
+      run(4, "cancelled"),
+      run(5, "timed_out"),
+    ],
+  },
 };
 
 const github = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>();
@@ -67,11 +61,15 @@ function open(hostname = "cashil.dev") {
   );
 }
 
-function station(container: HTMLElement, id: string) {
-  const found = container.querySelector<HTMLElement>(`[data-station="${id}"]`);
+function panel(phase: string) {
+  const found = document.querySelector<HTMLElement>(`#phase-${phase}`);
   assert.exists(found);
   return found;
 }
+
+const animationEnds = () => new Event("webkitAnimationEnd", { bubbles: true });
+
+const mapButton = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}`) });
 
 beforeEach(() => {
   localStorage.setItem("lang", "en");
@@ -85,33 +83,79 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test("every open change stands at the station its latest checks put it at", async () => {
-  const { container } = open();
-  await screen.findByText(copy.status.loaded, { exact: false });
-  expect(station(container, "build")).toHaveTextContent("1 being repaired");
-  expect(station(container, "check")).toHaveTextContent("1 being checked");
-  expect(station(container, "compare")).toHaveTextContent("1 passed, not merged yet");
-  expect(station(container, "live")).toHaveTextContent("2 merged in the last 24 hours");
-  expect(numbers()).toHaveTextContent("Another 3 are open without a recent check.");
-  expect(station(container, "live").querySelectorAll("[data-change]")).toHaveLength(4);
-  expect(station(container, "idea").querySelectorAll("[data-change]")).toHaveLength(0);
+test("the phases say what is happening in the public repos now", async () => {
+  open();
+  await waitFor(() => expect(panel("build")).toHaveTextContent("Open changes in five public repos: 6."));
+  expect(panel("test")).toHaveTextContent("Being checked: 1. Being repaired: 2.");
+  expect(panel("deploy")).toHaveTextContent("Merged in the last 24 hours: 3.");
+  expect(panel("plan")).not.toHaveTextContent(copy.labels.now);
 });
 
-test("a project shows its main checks, oldest first, and its latest merged change", async () => {
+test("a phase on the map opens its part of the story and closes the one before", () => {
   open();
-  await screen.findByText(copy.status.loaded, { exact: false });
-  const row = screen.getByRole("heading", { name: "Doubletake" }).closest("article");
-  assert.exists(row);
-  const bars = [...row.querySelectorAll("[data-check]")].map((bar) => bar.getAttribute("data-check"));
-  expect(bars).toEqual(["failed", "passed", "failed", "running"]);
-  expect(row).toHaveTextContent("1 of the last 3 finished runs passed, and a run typically takes 3 min.");
-  expect(row).toHaveTextContent("Latest change, 2 hours ago: Change 8");
-  expect(within(row).getByRole("link", { name: "Change 8" })).toHaveAttribute("href", "https://github.com/CasHil/doubletake/pull/8");
+  expect(panel("test")).toBeVisible();
+  expect(mapButton("Test")).toHaveAttribute("aria-expanded", "true");
+  fireEvent.click(mapButton("Review"));
+  expect(panel("review")).toBeVisible();
+  expect(panel("test")).not.toBeVisible();
+  expect(mapButton("Test")).toHaveAttribute("aria-expanded", "false");
+  expect(within(panel("review")).getByRole("link", { name: "Doubletake on GitHub" })).toHaveAttribute("href", "https://github.com/CasHil/doubletake");
+});
+
+test("pointing at a phase fades the other phases, and leaving brings them back", () => {
+  const { container } = open();
+  const faded = () => [...container.querySelectorAll(".phase")].filter((phase) => phase.getAttribute("opacity") === "0.3").length;
+  fireEvent.pointerEnter(mapButton("Build"));
+  expect(faded()).toBe(PHASES.length - 1);
+  fireEvent.pointerLeave(mapButton("Build"));
+  expect(faded()).toBe(0);
+});
+
+test("the replay pauses, goes on, and starts over once its last caption is there", () => {
+  const { container } = open();
+  const playback = () => container.querySelector("[data-playback]")?.getAttribute("data-playback");
+  const captions = () => [...container.querySelectorAll(".captions li")];
+  fireEvent.click(screen.getByRole("button", { name: copy.replay.pause }));
+  expect(playback()).toBe("paused");
+  fireEvent.click(screen.getByRole("button", { name: copy.replay.resume }));
+  expect(playback()).toBe("playing");
+  const [first, last] = [captions().at(0), captions().at(-1)];
+  assert.exists(first);
+  assert.exists(last);
+  fireEvent(first, animationEnds());
+  expect(playback()).toBe("playing");
+  fireEvent(last, animationEnds());
+  expect(playback()).toBe("done");
+  fireEvent.click(screen.getByRole("button", { name: copy.replay.play }));
+  expect(playback()).toBe("playing");
+  expect(last).not.toBeInTheDocument();
+});
+
+test("the route of the change has no gaps: every part starts when one before it ends", () => {
+  const moments = LINES.flatMap(({ start, lasts }) => (start === undefined || lasts === undefined ? [] : [{ start, end: start + lasts }]));
+  const ordered = moments.toSorted((a, b) => a.start - b.start);
+  expect(ordered).toHaveLength(LINES.length - 2 * (TRACK_HEIGHTS.build.length - 1) - 2 * (TRACK_HEIGHTS.review.length - 1));
+  expect(CAPTION_STARTS).toEqual(CAPTION_STARTS.toSorted((a, b) => a - b));
+  expect(CAPTION_STARTS.at(-1)).toBeGreaterThan(Math.max(...moments.map(({ end }) => end)));
+});
+
+test.each(Object.entries(translations))("the drawing has a name for every track, caption and link (%s)", (_language, { howIWork }) => {
+  for (const phase of ["build", "test", "review"] as const) expect(howIWork.tracks[phase]).toHaveLength(TRACK_HEIGHTS[phase].length);
+  expect(howIWork.story).toHaveLength(CAPTION_STARTS.length);
+  for (const phase of PHASES) expect(Boolean(howIWork.phases[phase].link)).toBe(phase in PHASE_LINKS);
+});
+
+test("on a phone every phase folds open under its own heading, with its tracks in view", () => {
+  const { container } = open();
+  const folds = [...container.querySelectorAll("details")];
+  expect(folds.map((fold) => fold.querySelector("summary h2")?.textContent)).toEqual(PHASES.map((phase) => copy.phases[phase].name));
+  expect(folds.every((fold) => !fold.open)).toBe(true);
+  expect(folds[3]?.querySelector("summary")).toHaveTextContent("Before and after, filmed");
 });
 
 test("GitHub is asked about the five public projects only, without anything about the visitor", async () => {
   open();
-  await screen.findByText(copy.status.loaded, { exact: false });
+  await waitFor(() => expect(panel("build")).toHaveTextContent("repos: 6."));
   const urls = github.mock.calls.map(([url]) => decodeURIComponent(url).replaceAll("+", " "));
   const asked = new Set(urls.flatMap((url) => [...url.matchAll(/CasHil\/([\w.-]+)/g)].map((match) => match[1])));
   expect([...asked].toSorted()).toEqual(["blog", "cashil.dev", "doubletake", "informatica", "olaf-rs"]);
@@ -121,38 +165,28 @@ test("GitHub is asked about the five public projects only, without anything abou
 test("when GitHub refuses, the page says so and keeps its story", async () => {
   github.mockResolvedValue(new Response("", { status: 403 }));
   open();
-  expect(await screen.findByText(/so the numbers are missing/)).toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: copy.stations.compare.name })).toBeInTheDocument();
-  expect(screen.queryByText(/being checked/)).toBeNull();
+  await waitFor(() => expect(panel("test")).toHaveTextContent("so the numbers are missing"));
+  expect(panel("test")).toHaveTextContent("The second agent found two problems");
 });
 
 test("the numbers refresh when the visitor comes back after a while, and stay when that fails", async () => {
   open();
-  await screen.findByText(copy.status.loaded, { exact: false });
+  await waitFor(() => expect(panel("build")).toHaveTextContent("repos: 6."));
   fireEvent(document, new Event("visibilitychange"));
   expect(github).toHaveBeenCalledTimes(7);
   vi.mocked(Date.now).mockReturnValue(NOW + 3 * 60_000);
   github.mockResolvedValue(new Response("", { status: 403 }));
   fireEvent(document, new Event("visibilitychange"));
   expect(github).toHaveBeenCalledTimes(14);
-  await waitFor(() => expect(numbers()).toHaveTextContent(copy.status.loaded));
+  await waitFor(() => expect(panel("build")).toHaveTextContent("repos: 6."));
 });
 
 test("on a preview the numbers wait for the visitor's first input", async () => {
   open("pr-1.example.dev");
-  expect(screen.getByText(copy.status.waiting)).toBeInTheDocument();
+  expect(panel("build")).toHaveTextContent(copy.now.waiting);
   expect(github).not.toHaveBeenCalled();
   fireEvent.scroll(window);
   fireEvent.pointerDown(window);
-  expect(await screen.findByText(copy.status.loaded, { exact: false })).toBeInTheDocument();
+  await waitFor(() => expect(panel("build")).toHaveTextContent("repos: 6."));
   expect(github).toHaveBeenCalledTimes(7);
-});
-
-test.each([
-  [0, "this minute"],
-  [59, "59 minutes ago"],
-  [60, "1 hour ago"],
-  [25 * 60, "yesterday"],
-])("%s minutes ago reads as %s", (minutes, words) => {
-  expect(ago(NOW - minutes * 60_000, NOW, "en")).toBe(words);
 });

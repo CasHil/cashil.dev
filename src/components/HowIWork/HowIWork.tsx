@@ -1,56 +1,45 @@
+import { useState } from "react";
 import ContactCta from "../common/ContactCta";
-import FormattedBullet from "../common/FormattedBullet";
 import PageHeader from "../common/PageHeader";
-import { pageStack } from "../common/links";
+import { pageStack, textLink } from "../common/links";
 import { useLanguage } from "../../context/LanguageContext";
+import type { PhaseId } from "../../i18n/types";
 import { useFreshOnReturn } from "../../platform/useFreshOnReturn";
-import ChangeMap from "./ChangeMap";
-import ProjectRow from "./ProjectRow";
+import PhaseDetail from "./PhaseDetail";
+import PhaseMap from "./PhaseMap";
+import PhaseRoute from "./PhaseRoute";
 import { loadSnapshot } from "./github";
-
-const heading = "text-3xl sm:text-4xl leading-tight";
+import styles from "./howIWork.css?raw";
+import { EXAMPLE_URL, PHASES } from "./phases";
 
 export default function HowIWork() {
-  const { t, language } = useLanguage();
-  const fresh = useFreshOnReturn(loadSnapshot);
-  const now = fresh.state === "loaded" ? fresh.value : null;
+  const { t } = useLanguage();
+  const numbers = useFreshOnReturn(loadSnapshot);
+  const [open, setOpen] = useState<PhaseId>("test");
   const copy = t.howIWork;
-  const { highlights } = t.intro;
-  const projects = [
-    { id: "doubletake", name: highlights.doubletake.title },
-    { id: "blog", name: highlights.blog.title },
-    { id: "lessons", name: highlights.lessons.title },
-    { id: "olafRs", name: highlights.olafRs.title },
-    { id: "cashilDev", name: t.projects.items.cashilDev.name },
-  ] as const;
 
   return (
-    <div className={pageStack}>
-      <PageHeader title={copy.title} intro={copy.intro} />
-      <section className="space-y-6">
-        <h2 className={heading}>{copy.mapHeading}</h2>
-        <ChangeMap now={now} copy={copy} />
-        <output data-numbers className="block text-base text-text-muted">
-          {copy.status[fresh.state]}{now && now.open.quiet > 0 && ` ${copy.quiet.replace("{n}", String(now.open.quiet))}`}
-        </output>
-      </section>
-      <section className="space-y-6">
-        <div className="space-y-2">
-          <h2 className={heading}>{copy.projectsHeading}</h2>
-          <p className="max-w-[62ch]">{copy.projectsLegend}</p>
-        </div>
-        <div data-hairline-list className="border-y border-border-subtle divide-y divide-border-subtle">
-          {projects.map(({ id, name }) => (
-            <ProjectRow key={id} id={id} name={name} now={now} copy={copy} language={language} />
-          ))}
-        </div>
-      </section>
-      <section className="space-y-6">
-        <h2 className={heading}>{copy.rulesHeading}</h2>
-        <ul className="space-y-3 max-w-[62ch]">
-          {copy.rules.map((rule) => <FormattedBullet key={rule} text={rule} />)}
-        </ul>
-      </section>
+    <div className={`${pageStack} how-i-work`}>
+      <style dangerouslySetInnerHTML={{ __html: styles }} />
+      <div>
+        <PageHeader title={copy.title} intro={copy.intro} />
+        <p className="flex items-center gap-3 pt-4">
+          <span aria-hidden="true" className="w-8 h-1.5 rounded-full bg-accent shrink-0" />
+          <a href={EXAMPLE_URL} className={`${textLink} text-base inline-flex items-center min-h-[44px]`}>{copy.change}</a>
+        </p>
+      </div>
+      <div className="hidden xl:block -mx-12">
+        <PhaseMap copy={copy} open={open} onOpen={setOpen} />
+      </div>
+      <div className="hidden xl:block border-t border-border-subtle pt-8">
+        {PHASES.map((phase) => (
+          <section key={phase} id={`phase-${phase}`} hidden={phase !== open} className="space-y-4">
+            <h2 className="text-3xl leading-tight">{copy.phases[phase].name}</h2>
+            <PhaseDetail phase={phase} copy={copy} numbers={numbers} />
+          </section>
+        ))}
+      </div>
+      <div className="xl:hidden"><PhaseRoute copy={copy} numbers={numbers} /></div>
       <ContactCta />
     </div>
   );

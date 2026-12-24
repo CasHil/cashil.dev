@@ -1,54 +1,31 @@
-export const REPOS = {
-  doubletake: { repo: "doubletake", checks: "Check" },
-  blog: { repo: "blog", checks: "Checks" },
-  lessons: { repo: "informatica", checks: "Checks" },
-  olafRs: { repo: "olaf-rs", checks: "Rust port" },
-  cashilDev: { repo: "cashil.dev", checks: "Check and deploy" },
-} as const;
-
-export type RepoId = keyof typeof REPOS;
+const REPOS = ["doubletake", "blog", "informatica", "olaf-rs", "cashil.dev"];
 
 type Outcome = "passed" | "failed" | "running";
 
-export interface Check {
-  id: number;
-  outcome: Outcome;
-  minutes: number;
-}
-
-interface Change {
-  title: string;
-  url: string;
-  mergedAt: number;
-}
-
 export interface Snapshot {
-  at: number;
-  open: Record<Outcome | "quiet", number>;
-  mergedToday: number;
-  projects: Record<RepoId, { checks: Check[]; latest: Change | null }>;
+  open: number;
+  running: number;
+  failed: number;
+  merged: number;
 }
 
 interface Run {
-  id: number;
   workflow: string;
   commit: string;
   outcome: Outcome | null;
-  minutes: number;
   pulls: number[];
 }
 
-interface Pull extends Change {
+interface Pull {
   number: number;
   repo: string;
+  mergedAt: number;
 }
 
 type Fields = Record<string, unknown>;
 
 const API = "https://api.github.com";
 const DAY_MS = 24 * 60 * 60 * 1000;
-const MINUTE_MS = 60 * 1000;
-const SHOWN_CHECKS = 20;
 
 const isFields = (value: unknown): value is Fields => typeof value === "object" && value !== null;
 const text = (value: unknown) => (typeof value === "string" ? value : "");
@@ -69,11 +46,9 @@ function outcomeOf({ status, conclusion }: Fields): Outcome | null {
 
 function readRun(run: Fields): Run {
   return {
-    id: count(run["id"]),
     workflow: text(run["name"]),
     commit: text(run["head_sha"]),
     outcome: outcomeOf(run),
-    minutes: (Date.parse(text(run["updated_at"])) - Date.parse(text(run["run_started_at"]))) / MINUTE_MS,
     pulls: list(run, "pull_requests").map((pull) => count(pull["number"])),
   };
 }
@@ -83,8 +58,6 @@ function readPull(pull: Fields): Pull {
   return {
     number: count(pull["number"]),
     repo: text(pull["repository_url"]).replace(/^.*\//, ""),
-    title: text(pull["title"]),
-    url: text(pull["html_url"]),
     mergedAt: Date.parse(text(isFields(merge) ? merge["merged_at"] : "")),
   };
 }
@@ -96,7 +69,7 @@ async function get(path: string): Promise<unknown> {
 }
 
 async function pullsThat(are: string): Promise<Pull[]> {
-  const repos = Object.values(REPOS).map(({ repo }) => `repo:CasHil/${repo}`);
+  const repos = REPOS.map((repo) => `repo:CasHil/${repo}`);
   const query = new URLSearchParams({ q: ["is:pr", are, ...repos].join(" "), sort: "updated", per_page: "100" });
   return list(await get(`search/issues?${query}`), "items").map(readPull);
 }
@@ -113,50 +86,14 @@ function stateOf(number: number, newestFirst: Run[]): Outcome | "quiet" {
   return (["running", "failed", "passed"] as const).find((outcome) => outcomes.includes(outcome)) ?? "quiet";
 }
 
-function checksIn(runs: Run[], workflow: string): Check[] {
-  return runs
-    .filter((run) => run.workflow === workflow)
-    .flatMap(({ id, outcome, minutes }) => (outcome ? [{ id, outcome, minutes }] : []))
-    .slice(0, SHOWN_CHECKS)
-    .toReversed();
-}
-
 export async function loadSnapshot(): Promise<Snapshot> {
-  const at = Date.now();
-  const [open, merged, doubletake, blog, lessons, olafRs, cashilDev] = await Promise.all([
-    pullsThat("is:open"),
-    pullsThat("is:merged"),
-    runsOf(REPOS.doubletake.repo),
-    runsOf(REPOS.blog.repo),
-    runsOf(REPOS.lessons.repo),
-    runsOf(REPOS.olafRs.repo),
-    runsOf(REPOS.cashilDev.repo),
-  ]);
-  const runs = { doubletake, blog, lessons, olafRs, cashilDev };
-  const newest = merged.toSorted((a, b) => b.mergedAt - a.mergedAt);
-  const project = (id: RepoId) => ({
-    checks: checksIn(runs[id], REPOS[id].checks),
-    latest: newest.find(({ repo }) => repo === REPOS[id].repo) ?? null,
-  });
-  const states = Object.values(REPOS).flatMap(({ repo }, position) =>
-    open.filter((pull) => pull.repo === repo).map(({ number }) => stateOf(number, Object.values(runs)[position] ?? [])),
-  );
-  const inState = (state: Outcome | "quiet") => states.filter((each) => each === state).length;
+  const now = Date.now();
+  const [open, merged, ...runs] = await Promise.all([pullsThat("is:open"), pullsThat("is:merged"), ...REPOS.map(runsOf)]);
+  const states = REPOS.flatMap((repo, at) => open.filter((pull) => pull.repo === repo).map(({ number }) => stateOf(number, runs[at] ?? [])));
   return {
-    at,
-    open: { running: inState("running"), failed: inState("failed"), passed: inState("passed"), quiet: inState("quiet") },
-    mergedToday: newest.filter(({ mergedAt }) => at - mergedAt < DAY_MS).length,
-    projects: {
-      doubletake: project("doubletake"),
-      blog: project("blog"),
-      lessons: project("lessons"),
-      olafRs: project("olafRs"),
-      cashilDev: project("cashilDev"),
-    },
+    open: open.length,
+    running: states.filter((state) => state === "running").length,
+    failed: states.filter((state) => state === "failed").length,
+    merged: merged.filter(({ mergedAt }) => now - mergedAt < DAY_MS).length,
   };
-}
-
-export function typicalMinutes(checks: Check[]): number {
-  const done = checks.filter(({ outcome }) => outcome !== "running").map(({ minutes }) => minutes);
-  return done.toSorted((a, b) => a - b)[Math.floor(done.length / 2)] ?? 0;
 }

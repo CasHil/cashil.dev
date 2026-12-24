@@ -36,9 +36,9 @@ The page header, then every project, the five from the home page first. Each has
 
 ## How I work (`/how-i-work`)
 
-Question: how does he build this much, and can I see it happen?
+Question: how does his whole setup work, and who does what in it?
 
-The page header, the route of a change with the live number of changes at each station, five projects with their latest check runs, and five rules. Only his own public projects: no private repository, nothing about his employer, no budgets or dates from his life.
+The page header, a link to the change that serves as the example, and the lifecycle in eight phases. Each phase says how it works, what his part is, what the agents do and what happened to the example there. Building, testing and deploying also show today's numbers. It says openly what isn't solved yet: keep that list true. Only his own public projects: private repositories appear as "a private repo with my notes", and there is nothing about his employer, budgets or dates from his life.
 
 ## Education (`/education`)
 

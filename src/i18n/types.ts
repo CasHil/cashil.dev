@@ -88,27 +88,35 @@ export interface ProjectsTranslations {
   items: Record<Exclude<ProjectId, FeaturedProjectId>, Project>;
 }
 
-export type StationId = "idea" | "build" | "check" | "compare" | "live";
+export type PhaseId = "plan" | "design" | "build" | "test" | "review" | "deploy" | "maintain" | "rules";
 
-interface Station {
+export interface Phase {
   name: string;
-  text: string;
-  count: string;
+  who: string;
+  how: string[];
+  points: string[];
+  me: string;
+  agents: string;
+  example: string;
+  link?: string;
 }
+
+export type RepoCheckId = "tests" | "description" | "pinned" | "filmed" | "agent" | "mutation";
 
 export interface HowIWorkTranslations {
   title: string;
   intro: string;
-  mapHeading: string;
-  stations: Record<StationId, Station>;
-  status: Record<"waiting" | "failed" | "loaded", string>;
-  quiet: string;
-  projectsHeading: string;
-  projectsLegend: string;
-  checks: string;
-  latest: string;
-  rulesHeading: string;
-  rules: string[];
+  change: string;
+  mapLabel: string;
+  labels: Record<"me" | "agents" | "example" | "now" | "unsolved", string>;
+  replay: Record<"play" | "pause" | "resume", string>;
+  marks: Record<"back" | "check" | "rules", string>;
+  phases: Record<PhaseId, Phase>;
+  tracks: Record<"build" | "test" | "review", string[]>;
+  repoChecks: { heading: string; rows: Record<RepoCheckId, string>; yes: string; no: string };
+  unsolved: string[];
+  now: Record<"build" | "test" | "deploy" | "waiting" | "failed", string>;
+  story: { when: string; what: string }[];
 }
 
 export interface WorkExperienceTranslations {
