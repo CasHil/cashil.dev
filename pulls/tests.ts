@@ -11,6 +11,7 @@ import { audience, onlyLowered, type Change } from './lib/audience.ts';
 import { clockIn, evening, requestBody } from './lib/evening.ts';
 import { reverter } from './lib/git.ts';
 import { describe, readAnswer, tell } from './lib/judge.ts';
+import { learn } from './lib/learn.ts';
 import { changedLive, livePages, visibleText } from './lib/live.ts';
 import { ownedIn } from './lib/owners.ts';
 import { lookAfter, watchedMerges, type Watched, type Watching } from './lib/undo.ts';
@@ -20,7 +21,7 @@ import { cleanBranches, CLOSED_FOR, finished, type Pulls } from './lib/branches.
 import { digest, type Card, type State } from './lib/card.ts';
 import { card, cardFor, checksFailed, feed, longSummary, merge, refusal, verdict, type Answer, type Api } from './lib/feed.ts';
 import { kvStore, type Fetcher, type Store } from './lib/kv.ts';
-import { numbersOf, readNumbers, readyAt, revertsIn, track, type Merged } from './lib/metrics.ts';
+import { numbersOf, readNumbers, readyAt, revertsIn, track, undoneLately, type Merged } from './lib/metrics.ts';
 import { duration, rowsOf, type Numbers, type Week } from './lib/numbers.ts';
 import { publish, reportOf } from './lib/report.ts';
 
@@ -416,15 +417,17 @@ function siteFetcher(pages: Record<string, string>, results: Proof | null = held
 
 interface Guards {
   brake?: object[];
+  questions?: object[];
   exam?: object[];
   weekly?: object[];
   open?: object[];
 }
 const lastRun = (conclusion: string | null, hoursAgo = 24): object => ({ id: 5, status: conclusion ? 'completed' : 'in_progress', conclusion, created_at: new Date(TODAY - hoursAgo * 3_600_000).toISOString() });
 
-function guards({ brake = [], exam = [lastRun('success')], weekly = [lastRun('success')], open = [] }: Guards = {}): Api {
+function guards({ brake = [], questions = [], exam = [lastRun('success')], weekly = [lastRun('success')], open = [] }: Guards = {}): Api {
   return async (repo, path) => {
     if (path.includes('labels=stop-merging')) return answer(repo === 'CasHil/home' ? brake : []);
+    if (path.includes('labels=exam-question')) return answer(repo === 'CasHil/home' ? questions : []);
     if (path.startsWith('/issues?')) return answer(open);
     return answer({ workflow_runs: path.includes('exam.yml') ? exam : weekly });
   };
@@ -475,7 +478,7 @@ await test('while the switch is off, nothing new merges by itself: only cashil.d
   assert.doesNotMatch(await say('CasHil/blog', ['test/a.test.ts'], true), /switched off/);
 });
 
-const issueWith = (text: string, ...labels: string[]): object => ({ body: text, labels: labels.map((name) => ({ name })) });
+const issueWith = (text: string, ...labels: string[]): object => ({ title: '', body: text, labels: labels.map((name) => ({ name })) });
 const LISTED = 'Run: https://github.com/CasHil/blog/actions/runs/5';
 
 await test('nothing merges by itself while a guard is broken, stale, running or unreadable, or while the brake is on', async () => {
@@ -492,6 +495,12 @@ await test('nothing merges by itself while a guard is broken, stale, running or 
   assert.equal(await why({ weekly: [lastRun('failure')], open: [issueWith(LISTED)] }), null, 'a run that lists what no test caught did its work');
   assert.equal(await why({ weekly: [] }, 'CasHil/home'), null, 'home has no mutation run');
   assert.match(await whyStopped(async () => ({ ok: false, status: 403, data: null, needs: null }), SITE_REPO, TODAY) ?? '', /could not be read/);
+});
+
+await test('an undone merge that is not in the exam yet holds up its own repo only', async () => {
+  const api = guards({ questions: [{ title: 'Exam question: CasHil/blog#5 was undone' }] });
+  assert.match(await whyStopped(api, 'CasHil/blog', TODAY) ?? '', /not in the exam yet/);
+  assert.equal(await whyStopped(api, 'CasHil/informatica', TODAY), null);
 });
 
 await test('a PR that may merge by itself stays open while the brake is on', async () => {
@@ -927,6 +936,17 @@ void test('track measures each merged PR once and keeps the audience seen while 
   assert.deepEqual(await readNumbers(kv), found);
 });
 
+void test('a merge that nobody looked at and that was undone in the last day is learned from, also when it was undone by hand', async () => {
+  const undoing = async (seenBy: Merged['audience'], merged = NOON): Promise<string[]> => {
+    const all = [mergedPr(1, { audience: seenBy, shas: ['head', 'mergedsha'] }), mergedPr(2, { reverts: [`${SITE_REPO}#1`], merged })];
+    return (await undoneLately(metricsStore(JSON.stringify({ at: NOON, merged: all, open: {} })), NOON)).map(({ number, sha }) => `${number} ${sha}`);
+  };
+  assert.deepEqual(await undoing('auto'), ['1 mergedsha']);
+  assert.deepEqual(await undoing('casper'), []);
+  assert.deepEqual(await undoing('auto', NOON - 2 * DAY), []);
+  assert.deepEqual(await undoneLately(metricsStore(), NOON), []);
+});
+
 const refusingApi: Api = () => Promise.resolve({ ok: false, status: 403, data: null, needs: null });
 
 void test('a PR GitHub fails on is tried again next time, with the audience from its open card', async () => {
@@ -1083,7 +1103,7 @@ await test('a merge is watched until its own runs on main are green and its page
   assert.equal((await lookedAt({}, merged)).watching.length, 1);
   assert.equal((await lookedAt({ runs: { merge: [deploy(null)] } }, merged)).watching.length, 1);
   const healthy = await lookedAt({ runs: { merge: [deploy('success')] } }, merged, { fetcher: siteFetcher({ '/': 'Home', '/cv': 'CV' }) });
-  assert.deepEqual([healthy.watching, healthy.said], [[], ['CasHil/cashil.dev#7 is live and healthy.']]);
+  assert.deepEqual([healthy.watching, healthy.undone, healthy.said], [[], [], ['CasHil/cashil.dev#7 is live and healthy.']]);
   assert.deepEqual(healthy.calls, []);
 });
 
@@ -1096,6 +1116,59 @@ await test('a merge that breaks main gets one rerun, and is undone when it still
   assert.deepEqual(second.reverted, ['merge on undo/7-merge']);
   assert.deepEqual(second.calls, ['POST CasHil/cashil.dev/pulls', 'POST CasHil/cashil.dev/issues/7/comments', 'PUT CasHil/cashil.dev/pulls/99/merge']);
   assert.deepEqual(second.watching, []);
+  assert.deepEqual([second.said, second.undone.map(({ number }) => number)], [['CasHil/cashil.dev#7 is undone.'], [7]]);
+});
+
+interface Made { title: string; body: string; labels: string[] }
+
+function lessons({ refuses = false } = {}): { agent: Api; made: Made[]; set: (on: boolean) => void } {
+  const made: Made[] = [];
+  let down = refuses;
+  const agent: Api = async (repo, path, init = {}) => {
+    assert.equal(repo, 'CasHil/home');
+    if (init.method !== 'POST') return answer(made.filter(({ labels }) => path.includes(`labels=${labels[0] ?? ''}&`)));
+    if (down) return { ok: false, status: 502, data: null, needs: null };
+    made.push(z.object({ title: z.string(), body: z.string(), labels: z.array(z.string()) }).parse(JSON.parse(bodyOf(init))));
+    return answer({});
+  };
+  return { agent, made, set: (on) => { down = on; } };
+}
+const undoneMerge = (number: number) => ({ repo: 'CasHil/blog', number, sha: `sha${number}` });
+
+await test('an undone merge becomes one exam question, and two within a week pull the brake', async () => {
+  const { agent, made } = lessons();
+  const store = memoryStore();
+  await learn({ agent, store, now: TODAY }, [undoneMerge(1)]);
+  await learn({ agent, store, now: TODAY }, [undoneMerge(1)]);
+  assert.deepEqual(made.map(({ title, labels }) => [title, ...labels]), [['Exam question: CasHil/blog#1 was undone', 'exam-question']]);
+  assert.match(made[0]?.body ?? '', /base `sha1\^1`, head `sha1`/);
+  await learn({ agent, store, now: TODAY + 6 * DAY }, [undoneMerge(2)]);
+  assert.deepEqual(made.slice(1).map(({ labels }) => labels), [['stop-merging'], ['exam-question']]);
+  assert.match(made[1]?.body ?? '', /CasHil\/blog#1, CasHil\/blog#2/);
+  await learn({ agent, store, now: TODAY + 6 * DAY }, [undoneMerge(3)]);
+  assert.equal(made.filter(({ labels }) => labels[0] === 'stop-merging').length, 1, 'an open brake is not opened twice');
+});
+
+await test('two undone merges over a week apart leave the brake off', async () => {
+  const { agent, made } = lessons();
+  const store = memoryStore();
+  await learn({ agent, store, now: TODAY }, [undoneMerge(1)]);
+  await learn({ agent, store, now: TODAY + 8 * DAY }, [undoneMerge(2)]);
+  assert.deepEqual(made.map(({ labels }) => labels[0]), ['exam-question', 'exam-question']);
+});
+
+await test('when GitHub refuses the question the run stops there, and the next one asks again', async () => {
+  const { agent, made, set } = lessons({ refuses: true });
+  const store = memoryStore();
+  await assert.rejects(learn({ agent, store, now: TODAY }, [undoneMerge(1)]), /502/);
+  set(false);
+  await learn({ agent, store, now: TODAY }, []);
+  assert.equal(made.length, 1);
+});
+
+await test('undone merges are learned from before anything else merges', () => {
+  const run = fs.readFileSync(new URL('./run.ts', import.meta.url), 'utf8');
+  assert.ok(run.indexOf('await learn(') > 0 && run.indexOf('await learn(') < run.indexOf('await mergeUnreviewed('));
 });
 
 await test('a merge that breaks or changes a live page is undone; a later merge may change the words', async () => {

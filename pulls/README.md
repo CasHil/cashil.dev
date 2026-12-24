@@ -25,6 +25,10 @@ where something looks different.
   can't be read stops the merge. Mutants that survived don't: the run found them.
 - **The brake**: an open issue in home with the label `stop-merging` stops every merge that
   happens by itself. The undo and what he approved in the evening still go on.
+- **It gets stricter by itself** (`lib/learn.ts`): each undone merge opens an issue in home
+  with the label `exam-question`, also when someone undid it by hand. Nothing merges by
+  itself in that repo until the change is a question in the exam. Two undone merges within a
+  week also open the brake's issue, for every repo.
 - **The exam** (`.github/workflows/exam.yml`, cases in home's `tooling/exam/`): every week,
   and when `judge.md` or `judge.ts` changes on main, the reading agent gets changes with a known
   answer. It has to stop each planted mistake for the right reason and may stop one good

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Api, Target } from './feed.ts';
 import type { Fetcher, Store } from './kv.ts';
+import type { Undone } from './learn.ts';
 import { changedLive, livePages } from './live.ts';
 import { REPOS } from './repos.ts';
 
@@ -99,45 +100,51 @@ async function startUndo({ api, revert }: Watching, w: Watched, onto: string, wh
   return number;
 }
 
-async function finishUndo(api: Api, w: Watched, undo: number): Promise<Watched | null> {
+type Stepped = { left: Watched | null; undone: boolean };
+const gone: Stepped = { left: null, undone: true };
+const stays = (left: Watched | null): Stepped => ({ left, undone: false });
+
+async function finishUndo(api: Api, w: Watched, undo: number): Promise<Stepped> {
   const pr = await read(api, opened, w.repo, `/pulls/${undo}`);
-  if (pr.merged) return null;
+  if (pr.merged) return gone;
   const done = await api(w.repo, `/pulls/${undo}/merge`, { method: 'PUT', body: JSON.stringify({ sha: pr.head.sha, merge_method: 'merge' }) });
-  return done.ok ? null : { ...w, undo };
+  return done.ok ? gone : stays({ ...w, undo });
 }
 
-async function step(jobs: Watching, w: Watched): Promise<Watched | null> {
+async function step(jobs: Watching, w: Watched): Promise<Stepped> {
   const { api, now } = jobs;
   if (w.undo !== null) return finishUndo(api, w, w.undo);
   const { default_branch: main } = await read(api, repository, w.repo, '');
   const { sha: tip } = await read(api, commit, w.repo, `/commits/${main}`);
   const seen = await look(jobs, w, tip);
-  if (seen.state === 'good') return null;
-  if (seen.state === 'wait') return w;
+  if (seen.state === 'good') return stays(null);
+  if (seen.state === 'wait') return stays(w);
   if (w.struck === null) {
     await Promise.all(seen.rerun.map((id) => api(w.repo, `/actions/runs/${id}/rerun-failed-jobs`, { method: 'POST' })));
-    return { ...w, struck: now };
+    return stays({ ...w, struck: now });
   }
-  if (now - w.struck < SECOND_LOOK_MS) return w;
+  if (now - w.struck < SECOND_LOOK_MS) return stays(w);
   return finishUndo(api, w, await startUndo(jobs, w, main, seen.why));
 }
 
 export interface Looked {
   watching: Watched[];
+  undone: Undone[];
   said: string[];
 }
 
 export async function lookAfter(jobs: Watching): Promise<Looked> {
   const all = await watchedMerges(jobs.store);
-  const looked: Looked = { watching: [], said: [] };
+  const looked: Looked = { watching: [], undone: [], said: [] };
   for (const w of all) {
     const name = `${w.repo}#${w.number}`;
-    const next = await step(jobs, w).catch((error: unknown) => {
+    const { left, undone } = await step(jobs, w).catch((error: unknown) => {
       looked.said.push(`${name}: ${String(error)}`);
-      return w;
+      return stays(w);
     });
-    if (next) looked.watching.push(next);
-    else looked.said.push(w.undo === null ? `${name} is live and healthy.` : `${name} is undone.`);
+    if (undone) looked.undone.push(w);
+    if (left) looked.watching.push(left);
+    else looked.said.push(undone ? `${name} is undone.` : `${name} is live and healthy.`);
   }
   return looked;
 }

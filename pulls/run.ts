@@ -6,7 +6,8 @@ import { evening } from './lib/evening.ts';
 import { feed, github } from './lib/feed.ts';
 import { reverter } from './lib/git.ts';
 import { kvStore } from './lib/kv.ts';
-import { readNumbers, track } from './lib/metrics.ts';
+import { readNumbers, track, undoneLately } from './lib/metrics.ts';
+import { learn } from './lib/learn.ts';
 import { publish } from './lib/report.ts';
 import { MERGES_WIDELY } from './lib/switch.ts';
 import { lookAfter, saveWatched } from './lib/undo.ts';
@@ -21,9 +22,10 @@ const say = (lines: string[]): void => { for (const line of lines) console.log(l
 if (verdicts) for (const file of readdirSync(verdicts, { recursive: true, encoding: 'utf8' }).filter((name) => name.endsWith('.json'))) await remember(store, readFileSync(join(verdicts, file), 'utf8'));
 
 const cards = await feed(api);
-const { watching, said } = await lookAfter({ ...jobs, revert: reverter(githubToken) });
+const { watching, undone, said } = await lookAfter({ ...jobs, revert: reverter(githubToken) });
 await saveWatched(store, watching);
 say(said);
+say(await learn(jobs, [...undone, ...await undoneLately(store, jobs.now)]));
 const { ask, passed } = await sorted(jobs, cards.filter((c) => !watching.some((w) => w.repo === c.repo && w.undo === c.number)));
 say(await mergeUnreviewed(jobs, passed, watching).finally(async () => saveWatched(store, watching)));
 say(await evening(jobs, passed, watching).catch((error: unknown) => {
