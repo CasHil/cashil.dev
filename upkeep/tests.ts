@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { execFileSync } from 'node:child_process';
 import { reasonFor } from './lib/failure.ts';
-import { caughtBy, countPerBranch, minutesOf, mutationScore, readRecord, scoreDrop } from './lib/guards.ts';
+import { caughtBy, isMissing, started, countPerBranch, minutesOf, mutationScore, readRecord, scoreDrop } from './lib/guards.ts';
 import { changesIn, hiddenPairs, hotspots, isOwnCode, levelsOf } from './lib/history.ts';
 import { issueBody, TITLE } from './lib/issue.ts';
 import { isSkipped, REPOS } from './lib/repos.ts';
@@ -138,4 +138,12 @@ await test('keeps one issue per repo: opened, updated, and closed once nothing i
   assert.deepEqual(writesTo(open, 'list'), ['-X PATCH repos/a/b/issues/7 -f body=list']);
   assert.deepEqual(writesTo(open, null), ['-X PATCH repos/a/b/issues/7 -f state=closed']);
   assert.deepEqual(writesTo([], null), []);
+});
+
+await test('reads no log for a job that never started or whose log is gone', () => {
+  assert.equal(started({ id: 1, conclusion: 'failure', steps: [] }), false);
+  assert.equal(started({ id: 1, conclusion: 'cancelled', steps: [{ name: 'a', conclusion: 'skipped' }, { name: 'b', conclusion: null }] }), false);
+  assert.equal(started({ id: 1, conclusion: 'failure', steps: [{ name: 'a', conclusion: 'failure' }] }), true);
+  assert.equal(isMissing(new Error('gh: Not Found (HTTP 404)')), true);
+  assert.equal(isMissing(new Error('gh: HTTP 500')), false);
 });

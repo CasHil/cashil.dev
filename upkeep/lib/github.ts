@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { caughtBy, countPerBranch, isMutation, jobList, minutesOf, mutationScore, runList, type Job, type Run } from './guards.ts';
+import { caughtBy, countPerBranch, isMissing, isMutation, jobList, minutesOf, mutationScore, runList, started, type Job, type Run } from './guards.ts';
 
 const DEFAULT_BRANCHES = new Set(['main', 'master']);
 const PAGE = 100;
@@ -31,7 +31,15 @@ function runsSince(repo: string, day: string): Run[] {
 
 const jobsOf = (repo: string, { id }: Run): Job[] => jobList.parse(read(`repos/${repo}/actions/runs/${id}/jobs?per_page=${PAGE}`)).jobs;
 
-const logOf = (repo: string, { id }: Job): string => gh([`repos/${repo}/actions/jobs/${id}/logs`]);
+function logOf(repo: string, job: Job): string {
+  if (!started(job)) return '';
+  try {
+    return gh([`repos/${repo}/actions/jobs/${job.id}/logs`]);
+  } catch (error) {
+    if (isMissing(error)) return '';
+    throw error;
+  }
+}
 
 function lastScore(repo: string, runs: Run[]): number | null {
   const last = runs.find((one) => isMutation(one) && one.conclusion && DEFAULT_BRANCHES.has(one.head_branch ?? ''));

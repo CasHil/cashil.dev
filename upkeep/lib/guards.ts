@@ -39,6 +39,10 @@ export const readRecord = (text: string): Entry[] => text.split('\n').filter(Boo
 
 const rulesIn = (log: string): string[] => [...new Set(Array.from(log.matchAll(RULE), ([rule]) => rule))].toSorted();
 
+export const started = ({ steps = [] }: Job): boolean => steps.some(({ conclusion }) => conclusion && conclusion !== 'skipped');
+
+export const isMissing = (error: unknown): boolean => error instanceof Error && /\b404\b/.test(error.message);
+
 export function caughtBy({ steps = [] }: Job, log: string): string[] {
   const failed = steps.filter(({ conclusion }) => conclusion === 'failure').map(({ name }) => `step: ${name.replace(PINNED, '')}`);
   return failed.length ? [...failed, ...rulesIn(log)] : [];
