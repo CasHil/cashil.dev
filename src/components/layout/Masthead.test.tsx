@@ -11,6 +11,8 @@ function openOn(path: string) {
   return { ...view, menu };
 }
 
+const read = (el: Element) => [...el.querySelectorAll("span:not([aria-hidden])")].map((part) => part.textContent).join("");
+
 const pathOf = (el: Element | null) => el?.querySelector("path")?.getAttribute("d") ?? "";
 
 test("following the link to the page you are on still closes the menu", () => {
@@ -81,10 +83,10 @@ test("the menu holds this site's pages and a settings group, and no link to anot
   assert.exists(blog);
   expect(blog).toHaveAccessibleName("Blog (another site)");
   expect(blog.querySelector("svg[aria-hidden='true']")).not.toBeNull();
-  expect(blog.className.split(" ")).toContain("max-md:hidden");
+  expect(blog.className.split(" ")).toContain("max-lg:hidden");
   const settings = screen.getByRole("region", { name: "Settings" });
   expect([...settings.querySelectorAll("[data-phone-settings] button")].map(spoken)).toEqual(["EN, English", "NL, Nederlands", "Light", "Dark"]);
-  expect([...settings.querySelectorAll(".max-md\\:hidden button")].map((b) => b.textContent)).toEqual(["Nederlands", "Dark theme"]);
+  expect([...settings.querySelectorAll(".max-md\\:hidden button")].map(read)).toEqual(["Nederlands", "Dark theme"]);
   expect(settings.querySelectorAll("a")).toHaveLength(0);
   expect(container.querySelectorAll("#site-menu section")).toHaveLength(1);
   expect(settings.className).toContain("md:contents");
@@ -139,7 +141,8 @@ test("the Dutch menu names its groups and settings in Dutch", () => {
   expect(screen.getByRole("group", { name: "Taal" })).toBeInTheDocument();
   const look = screen.getByRole("group", { name: "Weergave" });
   expect([...look.querySelectorAll("button")].map(spoken)).toEqual(["Licht", "Donker"]);
-  expect([...settings.querySelectorAll(".max-md\\:hidden button")].map((b) => b.textContent)).toEqual(["English", "Donkere modus"]);
+  expect([...settings.querySelectorAll(".max-md\\:hidden button")].map(read)).toEqual(["English", "Donkere modus"]);
+  expect(screen.getByRole("button", { name: "English" })).toHaveTextContent("EN");
   fireEvent.click(screen.getByRole("button", { name: "Donkere modus aanzetten" }));
   expect(screen.getByRole("button", { name: "Lichte modus aanzetten" })).toHaveTextContent("Lichte modus");
   document.documentElement.classList.remove("dark");

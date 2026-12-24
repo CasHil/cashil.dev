@@ -108,11 +108,12 @@ test("the title of every page is the same size", () => {
   window.history.pushState({}, "", "/");
 });
 
-test("the contact block says whether he is looking for work", () => {
+test("the contact block opens with an invitation, not with what he isn't looking for", () => {
   localStorage.setItem("lang", "en");
   window.history.pushState({}, "", "/");
   render(<App />);
-  expect(screen.getByText(/not looking for a new job/i)).toBeInTheDocument();
+  expect(screen.getByText(/love to hear how AI is changing your work/i)).toBeInTheDocument();
+  expect(screen.queryByText(/not looking for/i)).toBeNull();
 });
 
 test("the education page leads with the degree, like the CV", () => {
