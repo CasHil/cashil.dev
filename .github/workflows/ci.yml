@@ -280,7 +280,7 @@ jobs:
         if: steps.preview.outputs.ready == 'true'
         with:
           node-version: 26
-      - uses: CasHil/doubletake/action@2efc9c910ef5705b17dde2da1c293dc11638fa6f # main, 24 December 2026
+      - uses: CasHil/doubletake/action@0e7689d31931f2ad1f010241a72ec5083b798793 # main, 24 December 2026
         if: steps.preview.outputs.ready == 'true'
         with:
           base-url: https://casperhildebrand.pages.dev
