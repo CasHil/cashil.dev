@@ -285,6 +285,13 @@ await test('merging the bottom PR moves the PRs above onto main before deleting 
   assert.deepEqual(calls.filter((c) => !c.startsWith('GET')), ['PUT /pulls/6/merge', 'PATCH /pulls/7', 'PATCH /pulls/9', 'DELETE /git/refs/heads/feat/low']);
 });
 
+await test('a merge counts as merged, and keeps its branch, when GitHub is too busy to list the PRs above it', async () => {
+  const { api, calls } = stackApi([onBranch(6, 'feat/low', 'main')]);
+  const busy: Api = async (repo, path, init) => (path.includes('base=') ? Promise.reject(new Error('GitHub kept answering 403')) : api(repo, path, init));
+  assert.deepEqual(await merge(busy, { ...site7, number: 6, sha: 'sha6' }, clips(held)), { ok: true, message: 'Merged CasHil/cashil.dev#6.', sha: 'm6' });
+  assert.ok(!calls.some((call) => call.startsWith('DELETE')));
+});
+
 await test('a summary over 50 words fails the card and says why, so a PR stays small enough to read at a glance', () => {
   const long = `## Summary\n\n<!-- a hint that does not count -->\n${'word '.repeat(51)}\n\n## Criteria\n\n${'x '.repeat(300)}`;
   assert.match(longSummary(long) ?? '', /^The summary is 51 words\. Keep it to 50/);
