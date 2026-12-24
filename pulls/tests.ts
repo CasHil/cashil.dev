@@ -1267,12 +1267,12 @@ await test('after three stops a PR is not read again, whatever changes in it', a
   const files = withFiles(withJobs(api, GREEN), { 1: ['pulls/tests.ts'] });
   const store = memoryStore();
   const cards = await feed(files, clips(held));
-  const asked = async (description: string): Promise<number> => (await sorted({ api: files, store }, cards.map((c) => ({ ...c, description })))).ask.length;
+  const readsFor = async (description: string): Promise<number> => (await sorted({ api: files, store }, cards.map((c) => ({ ...c, description })))).ask.length;
   for (const description of ['one', 'two', 'three']) {
-    assert.equal(await asked(description), 1, description);
+    assert.equal(await readsFor(description), 1, description);
     await remember(store, JSON.stringify({ repo: SITE_REPO, number: 1, sha: 'abcdef1234', description, pass: false }));
   }
-  assert.equal(await asked('four'), 0);
+  assert.equal(await readsFor('four'), 0);
 });
 
 const by = (login: string, text: string): object => ({ body: `<!-- pulls: judged -->\n${text}`, user: { login } });
