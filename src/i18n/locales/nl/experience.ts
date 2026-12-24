@@ -23,7 +23,7 @@ export const nlExperience: WorkExperienceTranslations = {
       bitsized: {
         title: "Bitsized",
         subtitle: "Medeoprichter",
-        text: "Ik bouwde mee aan een webplatform waarop middelbare scholieren **code schreven en draaiden in de browser**.\nIk bouwde de frontend in Vue.js op Meteor en bedacht met docenten hoe je foutmeldingen uitlegt aan beginners.",
+        text: "Ik richtte een webplatform mee op waarop middelbare scholieren **code schreven en draaiden in de browser**.\nIk bouwde de frontend in Vue.js op Meteor en bedacht met docenten hoe je foutmeldingen uitlegt aan beginners.",
       },
       netcompany: {
         title: "Netcompany",
