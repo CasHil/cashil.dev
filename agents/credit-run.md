@@ -6,7 +6,7 @@ This is a paid API run, not the daily subscription run. The procedure after this
 - **Then keep going.** After a PR, if more than a third of the budget is left, start a new branch from `main` and open another PR on a different concern. Stop when the repo has three open `quality/` PRs, or when nothing real is left.
 - **Open PRs don't stop you.** The runner allows up to three open `quality/` PRs per repo. Don't redo or overlap one that is open: read their titles first and pick something else.
 - **Prefer what merges itself.** Whatever no visitor sees merges by itself (in the other repos than cashil.dev and home only while `pulls/lib/switch.ts` is on), once the checks are green, the comparison finds every page the same and an agent has read it (cashil.dev `pulls/README.md`). So keep a visible change, and one to a protected file (`.github/CODEOWNERS`), out of a clean-up PR: each would make the whole PR wait. Leave visible copy, design and anything a visitor sees alone unless it is a real bug.
-- **Assign Casper, don't request his review.** The request fails because he is the PR author.
+- **Assign Casper, don't request his review.** GitHub already requests it for the files that are his to check, and your PRs and comments are by `CasHil-agent`.
 - **Branch** `quality/<yyyy-mm-dd>-<topic>`; several on one day is fine as long as the topics differ.
 
 ## Where to find work

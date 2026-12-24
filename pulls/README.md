@@ -29,7 +29,7 @@ where something looks different.
 - **The brake**: an open issue in home with the label `stop-merging` stops every merge that
   happens by itself. The undo and what he approved in the evening still go on.
 - **The exam** (`.github/workflows/exam.yml`, cases in home's `tooling/exam/`): every week,
-  and when `judge.md` or `judge.ts` changes on main, the reading agent gets changes with a known
+  and when `judge.md`, `lib/check.md` or `judge.ts` changes on main, the reading agent gets changes with a known
   answer. It has to stop each planted mistake for the right reason and may stop one good
   change at most. It runs on main only, never on a pull request. The report goes to the `exam/results` branch in home.
 - **The evening request** (`lib/evening.ts`): once a day at most, from 10 PM local
