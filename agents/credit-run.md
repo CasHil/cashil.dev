@@ -26,3 +26,5 @@ Beyond the procedure's list, in this order:
 Another run is already working on these. Leave them out:
 
 - cashil.dev: entries in `lint/baseline.json` (branches `chore/ratchet-*`) and tests for `pulls/` (branches `chore/pulls-tests-*`).
+- cashil.dev issues 181 and 168.
+- olaf-rs issue 58: `db.rs`, `ep_extractor.rs` and `processor.rs`.
