@@ -1,0 +1,34 @@
+name: Upkeep
+
+on:
+  schedule:
+    - cron: '47 10 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: upkeep
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  upkeep:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - name: Install zod
+        run: npm install --prefix upkeep --no-save --no-package-lock zod@4.6.7
+      - name: Measure every repo and update its issue
+        env:
+          GH_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
+        run: |
+          gh auth setup-git
+          node upkeep/run.ts

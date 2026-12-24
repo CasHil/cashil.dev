@@ -79,14 +79,12 @@ test("the CV lists the thesis under the degree it was written for", () => {
 test("no year is typed into the copy, apart from the lines that tell a story", () => {
   const storyLines = /^(intro\.story|education\.thesis\.meta|sidebar\.year)/;
   const derived = /\.(startDate|endDate|period)$/;
-  const typed: string[] = [];
-  function walk(value: unknown, at: string) {
-    if (typeof value === "string") {
-      if (!storyLines.test(at) && !derived.test(at) && /\b(19|20)\d{2}\b/.test(value)) typed.push(`${at}: ${value}`);
-    } else if (value && typeof value === "object") {
-      for (const [key, child] of Object.entries(value)) walk(child, at ? `${at}.${key}` : key);
-    }
+  const hasYear = (text: string, at: string) => !storyLines.test(at) && !derived.test(at) && /\b(19|20)\d{2}\b/.test(text);
+  function yearsIn(value: unknown, at: string): string[] {
+    if (typeof value === "string") return hasYear(value, at) ? [`${at}: ${value}`] : [];
+    if (typeof value !== "object" || value === null) return [];
+    return Object.entries(value).flatMap(([key, child]) => yearsIn(child, at ? `${at}.${key}` : key));
   }
-  for (const t of Object.values(translations)) walk(t, "");
+  const typed = Object.values(translations).flatMap((t) => yearsIn(t, ""));
   expect(typed, "Put the date in src/i18n/career.ts and derive it").toEqual([]);
 });
