@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { changesIn, hiddenPairs, hotspots, isOwnCode, levelsOf } from './lib/history.ts';
-import { issueBody } from './lib/issue.ts';
+import { issueBody, TITLE } from './lib/issue.ts';
 import { isSkipped, REPOS } from './lib/repos.ts';
+import { saveIssue } from './lib/save.ts';
 
 const times = (count: number, files: string[]): string[][] => Array.from({ length: count }, () => files);
 const nested = (levels: number): string => `${'  '.repeat(levels)}x\n`.repeat(100);
@@ -62,4 +63,23 @@ await test('skips words and code that follows someone else', () => {
   assert.equal(skipped('cashil.dev', 'src/i18n/career.ts'), false);
   assert.equal(skipped('olaf-rs', 'src/olaf_db.c'), true);
   assert.equal(skipped('olaf-rs', 'rust/olaf/src/db.rs'), false);
+});
+
+function writesTo(open: { number: number; title: string }[], body: string | null): string[] {
+  const calls: string[] = [];
+  const answers = new Map([['user', '{"login":"me"}'], ['repos/a/b/issues?state=open&creator=me&per_page=100', JSON.stringify(open)]]);
+  saveIssue((args) => {
+    const answer = answers.get(args.join(' '));
+    if (answer === undefined) calls.push(args.join(' '));
+    return answer ?? '';
+  }, 'a/b', body);
+  return calls;
+}
+
+await test('keeps one issue per repo: opened, updated, and closed once nothing is left', () => {
+  const open = [{ number: 6, title: 'Something else' }, { number: 7, title: TITLE }];
+  assert.deepEqual(writesTo([], 'list'), [`repos/a/b/issues -f title=${TITLE} -f body=list`]);
+  assert.deepEqual(writesTo(open, 'list'), ['-X PATCH repos/a/b/issues/7 -f body=list']);
+  assert.deepEqual(writesTo(open, null), ['-X PATCH repos/a/b/issues/7 -f state=closed']);
+  assert.deepEqual(writesTo([], null), []);
 });
