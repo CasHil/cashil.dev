@@ -106,12 +106,23 @@ async function sides(page: Page, selector: string): Promise<{ left: number; righ
   return { left: x, right: x + width };
 }
 
+async function nameEdges(page: Page): Promise<number[]> {
+  return await page.locator("#site-menu nav a .menu-name").evaluateAll((names) =>
+    names.map((name) => {
+      const text = document.createRange();
+      text.selectNodeContents(name);
+      return text.getBoundingClientRect().left;
+    }),
+  );
+}
+
 async function marginProblems(page: Page): Promise<string[]> {
   const header = await sides(page, "header");
   const margin = (await sides(page, "header a")).left - header.left;
   const settings = await sides(page, "[data-phone-settings]");
-  const inset = await page.locator("#site-menu nav a").first().evaluate((el) => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft));
-  const off = [inset - header.left, settings.left - header.left, header.right - settings.right].filter((edge) => Math.abs(edge - margin) > 1);
+  const names = await nameEdges(page);
+  if (names.length === 0) return ["the open menu has no page names (#site-menu nav a .menu-name)"];
+  const off = [...names.map((left) => left - header.left), settings.left - header.left, header.right - settings.right].filter((edge) => Math.abs(edge - margin) > 1);
   return off.length > 0 ? [`the open menu leaves the ${margin}px page margin (found ${off.join(", ")}px); page names, settings and header share one left and one right edge`] : [];
 }
 
