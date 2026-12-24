@@ -199,6 +199,9 @@ jobs:
           mkdir -p dist/_proof
           echo "$SHA" > dist/_proof/sha.txt
 
+      - name: The LaTeX cache has something to keep
+        run: test -d ~/.cache/tectonic
+
       - name: Where previews go
         id: project
         uses: CasHil/cashil.dev/.github/actions/preview-project@28f4188e24bdc2638f3780544c30c25edcc73552 # main
