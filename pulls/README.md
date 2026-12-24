@@ -19,6 +19,16 @@ where something looks different.
   reaches the evening request, an agent that didn't write it compares both versions. It can
   only read. When it isn't sure, its reason goes on the PR and to the fixer, twice per PR at
   most; after that the PR gets the label `needs-agent` for the next quality run.
+- **The guards are checked too** (`lib/alive.ts`): right before a PR merges by itself, the
+  job looks whether the reading agent passed its last exam and whether the repo's last weekly
+  mutation run did its work. A guard that failed, stopped early, is over nine days old or
+  can't be read stops the merge. Mutants that survived don't: the run found them.
+- **The brake**: an open issue in home with the label `stop-merging` stops every merge that
+  happens by itself. The undo and what he approved in the evening still go on.
+- **The exam** (`.github/workflows/exam.yml`, cases in home's `tooling/exam/`): every week,
+  and when `judge.md` or `judge.ts` changes on main, the reading agent gets changes with a known
+  answer. It has to stop each planted mistake for the right reason and may stop one good
+  change at most. It runs on main only, never on a pull request. The report goes to the `exam/results` branch in home.
 - **The evening request** (`lib/evening.ts`): once a day at most, from 10 PM local
   time and only when there is something new, one issue in the private home repo lists the changes
   to protected files. A 👍 from him merges exactly the listed commits.
@@ -53,7 +63,7 @@ Two fine-grained tokens, both kept only in this repo's secrets.
 | Secret | Used by | Permissions |
 | --- | --- | --- |
 | `REVIEW_GITHUB_TOKEN` | Doubletake, `pull-jobs.yml` and `sync-secrets.yml`: merge, rerun checks, start a fix, copy shared secrets | Contents, Pull requests, Actions and Secrets: write |
-| `AGENT_GITHUB_TOKEN` | `pull-jobs.yml` (comments and the evening request), `agent-runs.yml`, `agent-eval.yml`, `lesson-check.yml`, `send-back.yml`: push branches, open and edit PRs | Contents, Pull requests and Issues: write; Actions: read |
+| `AGENT_GITHUB_TOKEN` | `pull-jobs.yml` (comments, the evening request and the guards), `exam.yml`, `agent-runs.yml`, `agent-eval.yml`, `lesson-check.yml`, `send-back.yml`: push branches, open and edit PRs | Contents, Pull requests and Issues: write; Actions: read |
 
 Make or renew the agent key on the Mac with `node tooling/global-rules/new-key.ts agent` in
 the home repo: it opens GitHub's page filled in, checks the copied key and saves it here.

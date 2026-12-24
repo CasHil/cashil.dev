@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { autofix, GRACE_MS, logTail, MAX_FIXES, nextStep } from './lib/autofix.ts';
+import { whyStopped } from './lib/alive.ts';
 import { audience, onlyLowered, type Change } from './lib/audience.ts';
 import { clockIn, evening, requestBody } from './lib/evening.ts';
 import { reverter } from './lib/git.ts';
@@ -413,7 +414,23 @@ function siteFetcher(pages: Record<string, string>, results: Proof | null = held
   };
 }
 
-const jobsFor = (api: Api, extra: Partial<Jobs> = {}): Jobs => ({ api, agent: api, store: memoryStore(), fetcher: siteFetcher({ '/': 'Home' }), now: TODAY, widely: false, ...extra });
+interface Guards {
+  brake?: object[];
+  exam?: object[];
+  weekly?: object[];
+  open?: object[];
+}
+const lastRun = (conclusion: string | null, hoursAgo = 24): object => ({ id: 5, status: conclusion ? 'completed' : 'in_progress', conclusion, created_at: new Date(TODAY - hoursAgo * 3_600_000).toISOString() });
+
+function guards({ brake = [], exam = [lastRun('success')], weekly = [lastRun('success')], open = [] }: Guards = {}): Api {
+  return async (repo, path) => {
+    if (path.includes('labels=stop-merging')) return answer(repo === 'CasHil/home' ? brake : []);
+    if (path.startsWith('/issues?')) return answer(open);
+    return answer({ workflow_runs: path.includes('exam.yml') ? exam : weekly });
+  };
+}
+
+const jobsFor = (api: Api, extra: Partial<Jobs> = {}): Jobs => ({ api, agent: guards(), store: memoryStore(), fetcher: siteFetcher({ '/': 'Home' }), now: TODAY, widely: false, ...extra });
 
 await test('a PR nobody has to see is read by an agent first, and merges only after it passed', async () => {
   const { api, calls } = fakeApi([pr({ number: 1 }), pr({ number: 2 }), pr({ number: 3, mergeable_state: 'unknown' })]);
@@ -456,6 +473,32 @@ await test('while the switch is off, nothing new merges by itself: only cashil.d
   assert.match(await say(SITE_REPO, ['knip.json'], false), /switched off/);
   assert.doesNotMatch(await say(SITE_REPO, ['docs/a.md'], false), /switched off/);
   assert.doesNotMatch(await say('CasHil/blog', ['test/a.test.ts'], true), /switched off/);
+});
+
+const issueWith = (text: string, ...labels: string[]): object => ({ body: text, labels: labels.map((name) => ({ name })) });
+const LISTED = 'Run: https://github.com/CasHil/blog/actions/runs/5';
+
+await test('nothing merges by itself while a guard is broken, stale, running or unreadable, or while the brake is on', async () => {
+  const why = async (found: Guards, repo = 'CasHil/blog'): Promise<string | null> => whyStopped(guards(found), repo, TODAY);
+  assert.equal(await why({}), null);
+  assert.match(await why({ brake: [issueWith('')] }) ?? '', /stop-merging/);
+  assert.match(await why({ exam: [] }) ?? '', /exam never ran/);
+  assert.match(await why({ exam: [lastRun('failure')], open: [issueWith(LISTED)] }) ?? '', /exam did not finish well/);
+  assert.match(await why({ exam: [lastRun(null)] }) ?? '', /exam is still running/);
+  assert.match(await why({ exam: [lastRun('success', 10 * 24)] }) ?? '', /over nine days old/);
+  assert.match(await why({ weekly: [lastRun('failure')] }) ?? '', /mutation run did not finish well/);
+  assert.match(await why({ weekly: [lastRun('failure')], open: [issueWith(LISTED, 'crashed')] }) ?? '', /mutation run did not finish well/);
+  assert.match(await why({ weekly: [lastRun('cancelled')], open: [issueWith(LISTED)] }) ?? '', /mutation run did not finish well/);
+  assert.equal(await why({ weekly: [lastRun('failure')], open: [issueWith(LISTED)] }), null, 'a run that lists what no test caught did its work');
+  assert.equal(await why({ weekly: [] }, 'CasHil/home'), null, 'home has no mutation run');
+  assert.match(await whyStopped(async () => ({ ok: false, status: 403, data: null, needs: null }), SITE_REPO, TODAY) ?? '', /could not be read/);
+});
+
+await test('a PR that may merge by itself stays open while the brake is on', async () => {
+  const { api, calls } = fakeApi([pr()]);
+  const c: Card = { ...card({ repo: SITE_REPO, pr: pr(), files: ['docs/a.md'] }, held), audience: 'auto' };
+  assert.match((await mergeUnreviewed(jobsFor(api, { agent: guards({ brake: [issueWith('')] }) }), [c], [])).join(), /#7 waits: an issue in CasHil\/home/);
+  assert.deepEqual(calls, []);
 });
 
 const asks = (...logins: string[]): Pull => pr({ mergeable_state: 'blocked', requested_reviewers: logins.map((login) => ({ login })) });

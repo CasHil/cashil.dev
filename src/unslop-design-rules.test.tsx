@@ -12,7 +12,7 @@ import fs from "fs";
 import path from "path";
 import { allStrings } from "./i18n/all-strings";
 
-const SRC_OUTSIDE_STRYKER_COPY = __dirname.replace(/node_modules\/\.cache\/stryker\/[^/]+\//, "");
+const SRC_OUTSIDE_STRYKER_COPY = __dirname.replace(/\.stryker-tmp\/[^/]+\//, "");
 
 function renderWithProviders(ui: React.ReactElement) {
   return render(
