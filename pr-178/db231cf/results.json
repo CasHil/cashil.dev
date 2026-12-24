@@ -4,7 +4,7 @@
   "baseSha": "314e1265090fca20fee978c23023118f79cb36f5",
   "preview": "https://pr-178.cashil-dev.pages.dev",
   "problems": [],
-  "none": "only when the pull jobs run and how they read GitHub changes, the site stays the same.",
+  "none": "only when the pull jobs run, how they read GitHub, and how they tidy up and report after a merge changes, the site stays the same.",
   "criteria": [],
   "pages": [
     {
