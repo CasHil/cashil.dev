@@ -17,7 +17,7 @@ import { mergeUnreviewed, remember, sorted, type Jobs } from './lib/unreviewed.t
 import { onlyVersionsMoved } from '../scripts/doors.ts';
 import { cleanBranches, CLOSED_FOR, finished, type Pulls } from './lib/branches.ts';
 import { digest, type Card, type State } from './lib/card.ts';
-import { card, cardFor, checksFailed, feed, longSummary, merge, refusal, verdict, type Answer, type Api } from './lib/feed.ts';
+import { card, cardFor, checksFailed, feed, github, longSummary, merge, refusal, verdict, type Answer, type Api } from './lib/feed.ts';
 import { kvStore, type Fetcher, type Store } from './lib/kv.ts';
 import { numbersOf, readNumbers, readyAt, revertsIn, track, type Merged } from './lib/metrics.ts';
 import { duration, rowsOf, type Numbers, type Week } from './lib/numbers.ts';
@@ -1129,6 +1129,28 @@ function eveningWorld(now: number, thumb: { login: string; body?: string } | nul
   const local: Api = async (repo, path, init) => (path === '/contents/docs/evening.json' ? answer(text64(JSON.stringify(ZONES))) : api(repo, path, init));
   return { jobs: jobsFor(local, { agent, store, now }), issues, calls, store };
 }
+
+const answering = (...answers: Response[]) => {
+  const waited: number[] = [];
+  let asked = 0;
+  const ask = github('key', () => { asked += 1; return Promise.resolve(answers.shift() ?? Response.json({ content: 'x' })); }, (ms) => { waited.push(ms); return Promise.resolve(); });
+  return { ask, waited, asked: () => asked };
+};
+const limited = (headers = {}): Response => Response.json({ message: 'You have exceeded a secondary rate limit.' }, { status: 403, headers });
+
+await test('a busy GitHub is asked again, and a run never goes on with half an answer', async () => {
+  const recovers = answering(limited({ 'retry-after': '7' }), Response.json({}, { status: 502 }));
+  assert.deepEqual((await recovers.ask('CasHil/home', '/contents/docs/evening.json')).data, { content: 'x' });
+  assert.deepEqual(recovers.waited, [7_000, 2_000]);
+  const stays = answering(limited(), limited(), limited());
+  await assert.rejects(stays.ask('CasHil/home', '/pulls'), /kept answering 403/);
+  assert.deepEqual(stays.waited, [60_000, 60_000]);
+  const refused = answering(Response.json({ message: 'Resource not accessible by personal access token' }, { status: 403 }));
+  assert.equal((await refused.ask('CasHil/home', '/pulls')).status, 403);
+  const written = answering(Response.json({}, { status: 502 }));
+  assert.equal((await written.ask('CasHil/home', '/issues', { method: 'POST' })).status, 502);
+  assert.deepEqual([refused.asked(), written.asked()], [1, 1]);
+});
 
 await test('protected changes come once a day, from 10 PM local time, and only when there is something new', async () => {
   assert.deepEqual(clockIn('Asia/Tokyo', TEN_PM), { day: '2030-06-01', hour: 22 });

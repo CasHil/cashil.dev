@@ -175,8 +175,21 @@ export function card({ repo, pr, files }: Compared, proof: Proof | null): Card {
   };
 }
 
-export function github(token: string | undefined, fetcher: Fetcher = fetch): Api {
-  return async (repo, path, init = {}) => {
+type Sleep = (ms: number) => Promise<unknown>;
+
+const TRIES = 3;
+const MOMENT_MS = 2_000;
+const MINUTE_MS = 60_000;
+const pause: Sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+function busyFor(response: Response, data: unknown): number | null {
+  if (response.status >= 500) return MOMENT_MS;
+  const limited = response.status === 429 || (response.status === 403 && /rate limit/i.test(message.safeParse(data).data?.message ?? ''));
+  return limited ? Math.min(Number(response.headers.get('retry-after') ?? 60) * 1_000, MINUTE_MS) : null;
+}
+
+export function github(token: string | undefined, fetcher: Fetcher = fetch, sleep: Sleep = pause): Api {
+  return async function ask(repo, path, init = {}, left = TRIES): Promise<Answer> {
     const response = await fetcher(`https://api.github.com${repo ? `/repos/${repo}` : ''}${path}`, {
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
       ...init,
@@ -188,7 +201,11 @@ export function github(token: string | undefined, fetcher: Fetcher = fetch): Api
       },
     });
     const data: unknown = response.status === 204 ? null : await response.json().catch(() => null);
-    return { ok: response.ok, status: response.status, data, needs: response.headers.get('x-accepted-github-permissions') };
+    const wait = init.method === undefined || init.method === 'GET' ? busyFor(response, data) : null;
+    if (wait === null) return { ok: response.ok, status: response.status, data, needs: response.headers.get('x-accepted-github-permissions') };
+    if (left === 1) throw new Error(`GitHub kept answering ${response.status}, so this run stops: half an answer could hide a PR.`);
+    await sleep(wait);
+    return ask(repo, path, init, left - 1);
   };
 }
 
