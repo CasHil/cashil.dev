@@ -33,7 +33,7 @@ describe.each(Object.entries(translations))("design language limits (%s)", (_lan
     for (const row of t.intro.timeline) {
       expect(words(row.what)).toBeLessThanOrEqual(limit("timeline-row-max-words"));
     }
-    for (const intro of [t.workExperience.intro, t.projects.intro, t.education.intro]) {
+    for (const intro of [t.workExperience.intro, t.projects.intro, t.howIWork.intro, t.education.intro]) {
       expect(words(intro)).toBeLessThanOrEqual(limit("page-intro-max-words"));
     }
     expect(words(t.education.thesis.paragraphs.join(" "))).toBeLessThanOrEqual(
@@ -55,6 +55,11 @@ describe.each(Object.entries(translations))("design language limits (%s)", (_lan
     for (const project of Object.values(t.projects.items)) {
       expect(words(project.text)).toBeLessThanOrEqual(limit("project-max-words"));
     }
+  });
+
+  test("keep it simple: the stations and rules of how I work are short", () => {
+    for (const { text } of Object.values(t.howIWork.stations)) expect(words(text)).toBeLessThanOrEqual(limit("station-max-words"));
+    for (const rule of t.howIWork.rules) expect(words(rule)).toBeLessThanOrEqual(limit("bullet-max-words"));
   });
 
   test("mark what matters: at most one short marker per text", () => {
@@ -107,7 +112,7 @@ describe("the marker", () => {
 
   test("no marker syntax leaks into the rendered site", async () => {
     const { default: App } = await import("./App");
-    for (const route of ["/", "/work-experience", "/projects", "/education", "/cv"]) {
+    for (const route of ["/", "/work-experience", "/projects", "/how-i-work", "/education", "/cv"]) {
       window.history.pushState({}, "", route);
       const { container, unmount } = render(<App />);
       expect(container.textContent).not.toContain("**");

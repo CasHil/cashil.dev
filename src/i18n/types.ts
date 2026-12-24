@@ -84,7 +84,31 @@ export interface ProjectsTranslations {
   intro: string;
   site: string;
   code: string;
+  howIWork: string;
   items: Record<Exclude<ProjectId, FeaturedProjectId>, Project>;
+}
+
+export type StationId = "idea" | "build" | "check" | "compare" | "live";
+
+interface Station {
+  name: string;
+  text: string;
+  count: string;
+}
+
+export interface HowIWorkTranslations {
+  title: string;
+  intro: string;
+  mapHeading: string;
+  stations: Record<StationId, Station>;
+  status: Record<"waiting" | "failed" | "loaded", string>;
+  quiet: string;
+  projectsHeading: string;
+  projectsLegend: string;
+  checks: string;
+  latest: string;
+  rulesHeading: string;
+  rules: string[];
 }
 
 export interface WorkExperienceTranslations {
@@ -124,6 +148,7 @@ export interface MetaTranslations {
   home: string;
   work: string;
   projects: string;
+  howIWork: string;
   education: string;
   cv: string;
   description: string;
@@ -140,6 +165,7 @@ export interface TranslationDictionary {
   intro: IntroTranslations;
   workExperience: WorkExperienceTranslations;
   projects: ProjectsTranslations;
+  howIWork: HowIWorkTranslations;
   education: EducationTranslations;
   contact: ContactTranslations;
 }

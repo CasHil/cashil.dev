@@ -34,6 +34,12 @@ Question: what has he built himself, and can I try it?
 
 The page header, then every project, the five from the home page first. Each has its name, one line that says what it is (at most 22 words), and links to the live site, the code, or both. Only projects he can show: no private repositories, and nothing confidential from Tikkie.
 
+## How I work (`/how-i-work`)
+
+Question: how does he build this much, and can I see it happen?
+
+The page header, the route of a change with the live number of changes at each station, five projects with their latest check runs, and five rules. Only his own public projects: no private repository, nothing about his employer, no budgets or dates from his life.
+
 ## Education (`/education`)
 
 Question: what did he study, and is the thesis real?

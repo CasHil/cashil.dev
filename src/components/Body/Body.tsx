@@ -5,9 +5,10 @@ import Education from "../Education/Education";
 import WorkExperience from "../WorkExperience/WorkExperience";
 import Cv from "../Cv/Cv";
 import Projects from "../Projects/Projects";
+import HowIWork from "../HowIWork/HowIWork";
 import NotFound from "../NotFound/NotFound";
 import { useLanguage } from "../../context/LanguageContext";
-import { ROUTES, pageIndex, routeIndex } from "../common/pager";
+import { PAGES as ADDRESSES, ROUTES, pageIndex, routeIndex } from "../common/pager";
 import { useAwakeAfterFirstInput, useDocumentHead, usePager } from "../../platform/pager";
 
 const onServer = typeof window === "undefined";
@@ -19,6 +20,11 @@ const PAGES: Record<string, JSX.Element> = {
   "/cv": <Cv />,
 };
 
+const LONE: Record<string, () => JSX.Element> = {
+  "/projects": Projects,
+  "/how-i-work": HowIWork,
+};
+
 export default function Body() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -27,8 +33,7 @@ export default function Body() {
 
   const page = pageIndex(pathname);
   useDocumentHead(page, t);
-  // Stryker disable next-line EqualityOperator: Lone only shows when index < 0, so the path is not "/" and page is never 0
-  const Lone = page < 0 ? NotFound : Projects;
+  const Lone = LONE[ADDRESSES[page] ?? ""] ?? NotFound;
 
   const [first] = useState(index);
   const awake = useAwakeAfterFirstInput();

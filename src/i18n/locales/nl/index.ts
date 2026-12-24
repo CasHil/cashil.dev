@@ -6,6 +6,7 @@ import { nlExperience } from "./experience";
 import { nlEducation } from "./education";
 import { nlContact } from "./contact";
 import { nlProjects } from "./projects";
+import { nlHowIWork } from "./howIWork";
 
 import { nlMeta } from "./meta";
 
@@ -17,6 +18,7 @@ export const nlLocale = {
   intro: nlIntro,
   workExperience: nlExperience,
   projects: nlProjects,
+  howIWork: nlHowIWork,
   education: nlEducation,
   contact: nlContact,
 };

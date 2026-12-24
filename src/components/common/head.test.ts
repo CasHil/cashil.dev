@@ -9,6 +9,7 @@ test.each([
   [2, t.meta.education, "https://cashil.dev/education"],
   [3, t.meta.cv, "https://cashil.dev/cv"],
   [4, t.meta.projects, "https://cashil.dev/projects"],
+  [5, t.meta.howIWork, "https://cashil.dev/how-i-work"],
 ])("page %i has its own title and canonical URL", (index, title, url) => {
   expect(headFor(index, t)).toEqual({ title, description: t.meta.description, url });
 });

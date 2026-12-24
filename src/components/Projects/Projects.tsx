@@ -1,6 +1,7 @@
 import ContactCta from "../common/ContactCta";
 import PageHeader from "../common/PageHeader";
 import { BLOG_URL, DOUBLETAKE_URL, LESSONS_URL, OLAF_URL, pageStack, textLink } from "../common/links";
+import { Link } from "../../platform/router";
 import { useLanguage } from "../../context/LanguageContext";
 import type { TranslationDictionary } from "../../i18n/translations";
 import type { ProjectId } from "../../i18n/projects";
@@ -60,6 +61,7 @@ export default function Projects() {
           );
         })}
       </div>
+      <p><Link to="/how-i-work" className={link}>{t.projects.howIWork}</Link></p>
       <ContactCta />
     </div>
   );

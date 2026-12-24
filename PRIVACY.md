@@ -14,6 +14,13 @@ system, device type and load times. It uses no cookies, no local storage and no
 fingerprinting, and according to Cloudflare the data is not used for anything else.
 See [Cloudflare's description](https://developers.cloudflare.com/web-analytics/about/).
 
+## How I work
+
+`/how-i-work` reads its numbers from GitHub's public API, straight from the visitor's
+browser. GitHub then sees the visitor's IP address, as with any request. The request
+carries no cookie, no referring page and nothing about the visitor, and the answer isn't
+stored. No other page does this.
+
 ## CV downloads
 
 `functions/cv/[file].ts` runs for each request under `/cv/` and writes one data point

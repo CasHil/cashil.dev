@@ -488,6 +488,14 @@
   animation: swap-picture 10s ease-in-out infinite;
 }
 
+.still-running {
+  animation: still-running 2.4s ease-in-out infinite;
+}
+
+@keyframes still-running {
+  50% { opacity: 0.35; }
+}
+
 .swap-picture-lead {
   animation-delay: -1.25s;
 }

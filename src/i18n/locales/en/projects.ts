@@ -5,6 +5,7 @@ export const enProjects: ProjectsTranslations = {
   intro: "Things I built myself, each with a link to try it or read the code.",
   site: "Visit the site",
   code: "See the code",
+  howIWork: "How I work on these",
   items: {
     chords: {
       name: "Guitar chords",

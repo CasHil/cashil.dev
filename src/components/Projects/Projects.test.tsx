@@ -34,6 +34,16 @@ test("the projects page lists the home page's five first, in their own words, th
   expect(project("Guitar chords").getByText(t.projects.items.chords.text)).toBeInTheDocument();
 });
 
+test("the projects page leads to how I work on them", () => {
+  localStorage.setItem("lang", "en");
+  render(
+    <LanguageProvider>
+      <Projects />
+    </LanguageProvider>,
+  );
+  expect(screen.getByRole("link", { name: "How I work on these" })).toHaveAttribute("href", "/how-i-work");
+});
+
 test("each project links to its site, its code, or both", () => {
   localStorage.setItem("lang", "en");
   render(

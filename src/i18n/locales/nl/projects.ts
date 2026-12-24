@@ -5,6 +5,7 @@ export const nlProjects: ProjectsTranslations = {
   intro: "Wat ik zelf heb gebouwd, elk met een link om het te proberen of de code te lezen.",
   site: "Naar de site",
   code: "Bekijk de code",
+  howIWork: "Zo werk ik eraan",
   items: {
     chords: {
       name: "Gitaarakkoorden",

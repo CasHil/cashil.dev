@@ -6,6 +6,7 @@ import { enExperience } from "./experience";
 import { enEducation } from "./education";
 import { enContact } from "./contact";
 import { enProjects } from "./projects";
+import { enHowIWork } from "./howIWork";
 
 import { enMeta } from "./meta";
 
@@ -17,6 +18,7 @@ export const enLocale = {
   intro: enIntro,
   workExperience: enExperience,
   projects: enProjects,
+  howIWork: enHowIWork,
   education: enEducation,
   contact: enContact,
 };
