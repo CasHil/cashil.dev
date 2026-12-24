@@ -128,12 +128,12 @@ test("the olaf-rs highlight has its own title, line and button in both languages
   expect(OLAF_URL).toBe("https://olaf.cashil.dev");
   expect(fresh.en.intro.highlights.olafRs).toEqual({
     title: "olaf-rs",
-    text: "Olaf, Joren Six's audio fingerprinting tool, rewritten in Rust. Try it in your browser: it names a recording from a few seconds of sound.",
+    text: "Like a small Shazam in your browser: it names a recording from a few seconds of sound. Joren Six's Olaf, rewritten in Rust.",
     button: "Try the demo",
   });
   expect(fresh.nl.intro.highlights.olafRs).toEqual({
     title: "olaf-rs",
-    text: "Olaf, de tool van Joren Six die audio herkent, herschreven in Rust. Probeer hem in je browser: hij herkent een opname aan een paar seconden geluid.",
+    text: "Een kleine Shazam in je browser: hij herkent een opname aan een paar seconden geluid. Olaf van Joren Six, herschreven in Rust.",
     button: "Probeer de demo",
   });
 });

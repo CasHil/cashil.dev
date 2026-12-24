@@ -3,25 +3,25 @@ import type { IntroTranslations } from "../../types";
 import { nlDates } from "./dates";
 
 export const nlIntro: IntroTranslations = {
-  heroTitle: "Ik bouw aan Tikkie Zakelijk en geef nog altijd les: eerst **500 leerlingen**, nu collega's.",
+  heroTitle: "Ik gaf **500 leerlingen** les, bouw nu aan Tikkie Zakelijk en train collega's in AI.",
   heroFacts: "Software engineer in Amsterdam. TypeScript, React en AWS. Nederlands en Engels.",
   story: [
-    "Ik ben software engineer en leg dingen net zo graag uit als ik ze bouw, dus aan de TU Delft werd ik ook **eerstegraads bevoegd docent**.",
-    "De dag na mijn afstuderen vroeg een middelbare school of ik kon inspringen: hun 250 leerlingen hadden **al maanden geen informaticadocent**. Ik zei ja, haalde de examenklassen bij en zorgde dat ze allemaal hun school konden afmaken.",
-    "Toch miste ik het programmeren, dus na een tijd op reis begon ik in maart 2026 bij **Tikkie Zakelijk**.",
-    "Coding agents veranderen hoe software wordt gebouwd, dus ik werk er dagelijks mee en **leer collega's werken met AI**.",
-    "Naast mijn werk speel ik basgitaar en schaak en leer ik Koreaans.",
+    "Ik ben software engineer en leg dingen net zo graag uit als ik ze bouw, dus werd ik in Delft **eerstegraads bevoegd docent** en gaf mijn eerste 250 leerlingen les.",
+    "De dag na mijn afstuderen vroeg een middelbare school me voor nog eens 250 leerlingen, die **al maanden geen informaticadocent** hadden. Ik zei ja, werkte met de examenklassen de achterstand weg, en iedereen haalde een voldoende voor informatica.",
+    "Toch miste ik het programmeren, dus na een tijd reizen begon ik bij **Tikkie Zakelijk** van ABN AMRO, waarmee bedrijven betaalverzoeken sturen.",
+    "Coding agents veranderen hoe software wordt gebouwd, dus gebruik ik ze dagelijks en **leer collega's werken met AI**.",
+    "Naast mijn werk speel ik basgitaar, schaak ik en leer ik Koreaans.",
   ],
   highlightsHeading: "Waar ik aan werk",
   highlights: {
     doubletake: {
       title: "Doubletake",
-      text: "Mijn opensourcetool om pull requests te controleren: hij filmt elke wijziging voor en na, zodat je die vanaf je telefoon kunt goedkeuren.",
+      text: "Mijn opensourcetool die een webapp filmt voor en na elke wijziging, zodat je zelf ziet of die goed is.",
       button: "Bekijk op GitHub",
     },
     blog: {
       title: "Blog",
-      text: "Wat ik leer over software bouwen met AI-agents, met de slides en alle bronnen.",
+      text: "AI-agents schrijven sneller code dan wij kunnen controleren. Ik schrijf over wat werkt en wat misgaat, in het Engels en met alle bronnen.",
       button: "Lees de blog",
     },
     lessons: {
@@ -36,7 +36,7 @@ export const nlIntro: IntroTranslations = {
     },
     olafRs: {
       title: "olaf-rs",
-      text: "Olaf, de tool van Joren Six die audio herkent, herschreven in Rust. Probeer hem in je browser: hij herkent een opname aan een paar seconden geluid.",
+      text: "Een kleine Shazam in je browser: hij herkent een opname aan een paar seconden geluid. Olaf van Joren Six, herschreven in Rust.",
       button: "Probeer de demo",
     },
   },
