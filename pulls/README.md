@@ -2,7 +2,9 @@
 
 What happens to open PRs without Casper, in every CasHil repo the GitHub token can see.
 `.github/workflows/pull-jobs.yml` runs `run.ts` after every CI run here and every 15
-minutes. In [doubletake.cashil.dev](https://doubletake.cashil.dev) he compares old and new
+minutes, and GitHub often skips that schedule. So `pull-jobs-wait.yml` runs `wait.ts` after
+each run and starts the next one in time: three minutes after a merge, within a minute of a
+thumbs up in the first two hours, and at 10 PM local time. In [doubletake.cashil.dev](https://doubletake.cashil.dev) he compares old and new
 where something looks different.
 
 - **Who decides** (`lib/audience.ts`, with what counts as visible per repo in
@@ -52,8 +54,8 @@ Two fine-grained tokens, both kept only in this repo's secrets.
 
 | Secret | Used by | Permissions |
 | --- | --- | --- |
-| `REVIEW_GITHUB_TOKEN` | Doubletake, `pull-jobs.yml` and `sync-secrets.yml`: merge, rerun checks, start a fix, copy shared secrets | Contents, Pull requests, Actions and Secrets: write |
-| `AGENT_GITHUB_TOKEN` | `pull-jobs.yml` (comments and the evening request), `agent-runs.yml`, `agent-eval.yml`, `lesson-check.yml`, `send-back.yml`: push branches, open and edit PRs | Contents, Pull requests and Issues: write; Actions: read |
+| `REVIEW_GITHUB_TOKEN` | Doubletake, `pull-jobs.yml`, `pull-jobs-wait.yml` and `sync-secrets.yml`: merge, rerun checks, start a fix, copy shared secrets | Contents, Pull requests, Actions and Secrets: write |
+| `AGENT_GITHUB_TOKEN` | `pull-jobs.yml` (comments and the evening request), `pull-jobs-wait.yml` (reads the thumbs up), `agent-runs.yml`, `agent-eval.yml`, `lesson-check.yml`, `send-back.yml`: push branches, open and edit PRs | Contents, Pull requests and Issues: write; Actions: read |
 
 Make or renew the agent key on the Mac with `node tooling/global-rules/new-key.ts agent` in
 the home repo: it opens GitHub's page filled in, checks the copied key and saves it here.

@@ -1,6 +1,6 @@
 name: Pull jobs
 
-# After every CI run here, and every 15 minutes for the other repos (pulls/README.md):
+# After every CI run here, every 15 minutes, and when pull-jobs-wait.yml starts it (pulls/README.md):
 # merges ready PRs that change nothing visitors see (pulls/lib/audience.ts), once an agent
 # that didn't write them has read them (pulls/judge.md), and undoes a merge that breaks
 # something. Reruns or fixes failing PRs and updates the review numbers.

@@ -12,6 +12,7 @@ import { reverter } from './lib/git.ts';
 import { describe, readAnswer, tell } from './lib/judge.ts';
 import { changedLive, livePages, visibleText } from './lib/live.ts';
 import { ownedIn } from './lib/owners.ts';
+import { reasonToRun } from './lib/wait.ts';
 import { lookAfter, watchedMerges, type Watched, type Watching } from './lib/undo.ts';
 import { mergeUnreviewed, remember, sorted, type Jobs } from './lib/unreviewed.ts';
 import { onlyVersionsMoved } from '../scripts/doors.ts';
@@ -1248,6 +1249,28 @@ await test('only Casper\'s thumb on an unchanged request merges what it lists, o
   await evening(jobs, cards, []);
   await evening(jobs, cards, []);
   assert.deepEqual(calls.filter((c) => /^(PUT|PATCH CasHil\/home)/.test(c)), ['PATCH CasHil/home/issues/41', 'PUT site/pulls/1/merge', 'PUT site/pulls/2/merge']);
+});
+
+const waitingFrom = async (start: number, thumb: { login: string; after?: number } | null, data: Record<string, string> = {}, lastRunFailed = false): Promise<{ reason: string | null; minutes: number }> => {
+  let clock = start;
+  const { jobs } = eveningWorld(start, thumb, memoryStore(data));
+  const agent: Api = (repo, path, init) => (path.includes('/reactions') && clock < start + (thumb?.after ?? 0) ? Promise.resolve(answer([])) : jobs.agent(repo, path, init));
+  const reason = await reasonToRun({ ...jobs, lastRunFailed, agent, now: () => clock, sleep: (ms) => { clock += ms; return Promise.resolve(); } });
+  return { reason, minutes: (clock - start) / 60_000 };
+};
+const asked = { evening: requested([guarded(1)]).data.get('evening') ?? '' };
+const watchedAt = (at: number): string => JSON.stringify([{ repo: SITE_REPO, number: 1, sha: 'x', at, before: {}, struck: null, undo: null }]);
+
+await test('the jobs start again soon after a thumbs up, after a merge and at 10 PM, without the schedule', async () => {
+  const noon = TEN_PM - 10 * 60 * 60_000;
+  const thumb = { login: 'CasHil', after: 7 * 60_000 };
+  assert.deepEqual(await waitingFrom(TEN_PM, thumb, asked), { reason: 'the evening request is approved', minutes: 7 });
+  assert.deepEqual(await waitingFrom(TEN_PM, { login: 'CasHil-agent' }, asked), { reason: null, minutes: 120 });
+  assert.deepEqual(await waitingFrom(noon, null, { watching: watchedAt(noon) }), { reason: 'a merge had time to settle', minutes: 3 });
+  assert.deepEqual(await waitingFrom(noon, null, { watching: watchedAt(noon - DAY) }), { reason: null, minutes: 0 }, 'a stuck merge does not keep it going');
+  assert.deepEqual(await waitingFrom(TEN_PM - 90 * 60_000, null), { reason: 'it is time for the evening request', minutes: 85 });
+  assert.deepEqual(await waitingFrom(noon, null), { reason: null, minutes: 0 });
+  assert.deepEqual(await waitingFrom(TEN_PM, { login: 'CasHil' }, asked, true), { reason: 'the evening request is approved', minutes: 15 }, 'a run that keeps failing is not started over and over');
 });
 
 const told = async (earlier: number): Promise<{ note: string; posts: [string, string][] }> => {

@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import type { Card } from './card.ts';
 import { OWNER, type Api } from './feed.ts';
+import type { Store } from './kv.ts';
 import { mergeWatched, type Jobs } from './unreviewed.ts';
 import type { Watched } from './undo.ts';
 
 const KEY = 'evening';
 const REPO = 'CasHil/home';
-const HOUR = 22;
+export const HOUR = 22;
 
 const item = z.object({ repo: z.string(), number: z.number(), sha: z.string() });
 type Item = z.infer<typeof item>;
@@ -24,11 +25,16 @@ export function clockIn(zone: string, now: number): { day: string; hour: number 
   return { day, hour: Number(hour) };
 }
 
-async function localClock({ api, now }: Jobs): Promise<{ day: string; hour: number }> {
+export async function localZone(api: Api, now: number): Promise<string> {
   const file = contents.parse((await api(REPO, '/contents/docs/evening.json')).data);
   const { until, after } = zones.parse(JSON.parse(Buffer.from(file.content, 'base64').toString('utf8')));
   const today = new Date(now).toISOString().slice(0, 10);
-  return clockIn(until.find(({ day }) => today < day)?.zone ?? after, now);
+  return until.find(({ day }) => today < day)?.zone ?? after;
+}
+
+export async function savedRequest(store: Store): Promise<Request | null> {
+  const saved = await store.get(KEY);
+  return saved ? request.parse(JSON.parse(saved)) : null;
 }
 
 const lineOf = ({ repo, number, title }: Card): string => `- [${title.replaceAll(/[[\]<>]/g, '')}](https://github.com/${repo}/pull/${number}) (${repo.split('/')[1] ?? repo})`;
@@ -39,7 +45,7 @@ export const requestBody = (cards: Card[]): string => [
   'Give this issue a 👍 and they all merge. To stop one, leave out the 👍 and say so in the project chat.',
 ].join('\n\n');
 
-async function approvedBy(agent: Api, { issue: number, body }: Request): Promise<boolean> {
+export async function approvedBy(agent: Api, { issue: number, body }: Request): Promise<boolean> {
   const found = issue.safeParse((await agent(REPO, `/issues/${number}`)).data).data;
   if (found?.body?.replaceAll('\r', '') !== body) return false;
   const given = reactions.safeParse((await agent(REPO, `/issues/${number}/reactions?content=%2B1&per_page=100`)).data).data ?? [];
@@ -73,15 +79,14 @@ async function ask(jobs: Jobs, day: string, waiting: Card[]): Promise<Request> {
 async function askAgain(jobs: Jobs, passed: Card[], left: Request | null): Promise<Request | null> {
   const asked = (c: Card): boolean => left?.items.some((i) => same(c, i)) ?? false;
   const waiting = passed.filter((c) => c.audience === 'evening' && !(left?.approved && asked(c)));
-  const { day, hour } = await localClock(jobs);
+  const { day, hour } = clockIn(await localZone(jobs.api, jobs.now), jobs.now);
   if (waiting.every(asked) || hour < HOUR || left?.day === day) return left;
   if (left && !left.approved) await close(jobs.agent, left.issue);
   return ask(jobs, day, waiting);
 }
 
 export async function evening(jobs: Jobs, passed: Card[], watching: Watched[], said: string[] = []): Promise<string[]> {
-  const saved = await jobs.store.get(KEY);
-  const before = saved ? request.parse(JSON.parse(saved)) : null;
+  const before = await savedRequest(jobs.store);
   const left = before ? await carryOut(jobs, before, { passed, watching, said }) : null;
   if (left) await jobs.store.put(KEY, JSON.stringify(left));
   const next = await askAgain(jobs, passed, left);
