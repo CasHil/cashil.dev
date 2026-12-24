@@ -1,0 +1,489 @@
+{
+  "version": 3,
+  "sha": "6e6f69039c3837817c3ac5a3b727998f5c847a88",
+  "baseSha": "d01fe00f7799d35b54d3a1715b70e1affa0bdd58",
+  "preview": "https://pr-195.cashil-dev.pages.dev",
+  "problems": [],
+  "none": null,
+  "criteria": [
+    {
+      "n": 1,
+      "title": "The role at Tikkie Business starts with what I build",
+      "path": "/work-experience",
+      "options": {
+        "phone": true
+      },
+      "steps": [
+        "Then see \"I build small new features\""
+      ],
+      "before": {
+        "clip": "1-before.gif",
+        "held": false,
+        "error": "Expected to see \"I build small new features\", but it isn't on the page."
+      },
+      "after": {
+        "clip": "1-after.gif",
+        "held": true,
+        "error": null
+      },
+      "verdict": "pass",
+      "reason": null
+    },
+    {
+      "n": 2,
+      "title": "The Dutch page opens with a clear sentence",
+      "path": "/work-experience",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      },
+      "steps": [
+        "Then see \"Eerder gaf ik informatica\""
+      ],
+      "before": {
+        "clip": "2-before.gif",
+        "held": false,
+        "error": "Expected to see \"Eerder gaf ik informatica\", but it isn't on the page."
+      },
+      "after": {
+        "clip": "2-after.gif",
+        "held": true,
+        "error": null
+      },
+      "verdict": "pass",
+      "reason": null
+    }
+  ],
+  "pages": [
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {},
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {
+        "dark": true
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [
+        {
+          "before": "page-3-spot-1-before.png",
+          "after": "page-3-spot-1-after.png"
+        },
+        {
+          "before": "page-3-spot-2-before.png",
+          "after": "page-3-spot-2-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "I maintain the Tikkie Business portal, where companies manage their payment requests, and build small new features."
+        },
+        {
+          "kind": "removed",
+          "text": "I help shape the roadmap, and I own and actively improve how my team works."
+        },
+        {
+          "kind": "added",
+          "text": "I build small new features for the Tikkie Business portal, where companies manage their payment requests, and maintain it."
+        },
+        {
+          "kind": "added",
+          "text": "I help shape the roadmap, and I keep improving how my team works."
+        }
+      ],
+      "path": "/work-experience",
+      "options": {},
+      "look": "different",
+      "reason": null,
+      "before": "page-3-before.png",
+      "after": "page-3-after.png"
+    },
+    {
+      "spots": [
+        {
+          "before": "page-4-spot-1-before.png",
+          "after": "page-4-spot-1-after.png"
+        },
+        {
+          "before": "page-4-spot-2-before.png",
+          "after": "page-4-spot-2-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "I maintain the Tikkie Business portal, where companies manage their payment requests, and build small new features."
+        },
+        {
+          "kind": "removed",
+          "text": "I help shape the roadmap, and I own and actively improve how my team works."
+        },
+        {
+          "kind": "added",
+          "text": "I build small new features for the Tikkie Business portal, where companies manage their payment requests, and maintain it."
+        },
+        {
+          "kind": "added",
+          "text": "I help shape the roadmap, and I keep improving how my team works."
+        }
+      ],
+      "path": "/work-experience",
+      "options": {
+        "dark": true
+      },
+      "look": "different",
+      "reason": null,
+      "before": "page-4-before.png",
+      "after": "page-4-after.png"
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/projects",
+      "options": {},
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/education",
+      "options": {},
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/education",
+      "options": {
+        "dark": true
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [
+        {
+          "before": "page-8-spot-1-before.png",
+          "after": "page-8-spot-1-after.png"
+        },
+        {
+          "before": "page-8-spot-2-before.png",
+          "after": "page-8-spot-2-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "I maintain the Tikkie Business portal, where companies manage their payment requests, and build small new features."
+        },
+        {
+          "kind": "removed",
+          "text": "I help shape the roadmap, and I own and actively improve how my team works."
+        },
+        {
+          "kind": "added",
+          "text": "I build small new features for the Tikkie Business portal, where companies manage their payment requests, and maintain it."
+        },
+        {
+          "kind": "added",
+          "text": "I help shape the roadmap, and I keep improving how my team works."
+        }
+      ],
+      "path": "/cv",
+      "options": {},
+      "look": "different",
+      "reason": null,
+      "before": "page-8-before.png",
+      "after": "page-8-after.png"
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {
+        "phone": true
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {
+        "phone": true,
+        "dark": true
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [
+        {
+          "before": "page-11-spot-1-before.png",
+          "after": "page-11-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "I maintain the Tikkie Business portal, where companies manage their payment requests, and build small new features."
+        },
+        {
+          "kind": "removed",
+          "text": "I help shape the roadmap, and I own and actively improve how my team works."
+        },
+        {
+          "kind": "added",
+          "text": "I build small new features for the Tikkie Business portal, where companies manage their payment requests, and maintain it."
+        },
+        {
+          "kind": "added",
+          "text": "I help shape the roadmap, and I keep improving how my team works."
+        }
+      ],
+      "path": "/work-experience",
+      "options": {
+        "phone": true
+      },
+      "look": "different",
+      "reason": null,
+      "before": "page-11-before.png",
+      "after": "page-11-after.png"
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/education",
+      "options": {
+        "phone": true
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [
+        {
+          "before": "page-13-spot-1-before.png",
+          "after": "page-13-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "I maintain the Tikkie Business portal, where companies manage their payment requests, and build small new features."
+        },
+        {
+          "kind": "removed",
+          "text": "I help shape the roadmap, and I own and actively improve how my team works."
+        },
+        {
+          "kind": "added",
+          "text": "I build small new features for the Tikkie Business portal, where companies manage their payment requests, and maintain it."
+        },
+        {
+          "kind": "added",
+          "text": "I help shape the roadmap, and I keep improving how my team works."
+        }
+      ],
+      "path": "/cv",
+      "options": {
+        "phone": true
+      },
+      "look": "different",
+      "reason": null,
+      "before": "page-13-before.png",
+      "after": "page-13-after.png"
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [
+        {
+          "before": "page-15-spot-1-before.png",
+          "after": "page-15-spot-1-after.png"
+        },
+        {
+          "before": "page-15-spot-2-before.png",
+          "after": "page-15-spot-2-after.png"
+        },
+        {
+          "before": "page-15-spot-3-before.png",
+          "after": "page-15-spot-3-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Ik bouw aan Tikkie Zakelijk, en daarvoor gaf ik informatica, richtte ik Bitsized mee op en werkte ik tijdens mijn studie parttime als developer."
+        },
+        {
+          "kind": "added",
+          "text": "Ik bouw aan Tikkie Zakelijk. Eerder gaf ik informatica, was ik medeoprichter van Bitsized en werkte ik tijdens mijn studie parttime als developer."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Ik onderhoud het portaal van Tikkie Zakelijk, waar bedrijven hun betaalverzoeken beheren, en bouw kleine nieuwe functies."
+        },
+        {
+          "kind": "removed",
+          "text": "Ik denk mee over de roadmap, en ik ben eigenaar van hoe ons team werkt en verbeter dat actief."
+        },
+        {
+          "kind": "added",
+          "text": "Ik bouw kleine nieuwe functies voor Tikkie Zakelijk, het portaal waarin bedrijven hun betaalverzoeken beheren, en doe het onderhoud."
+        },
+        {
+          "kind": "added",
+          "text": "Ik denk mee over de roadmap en verbeter steeds hoe ons team werkt."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Ik gaf 10 klassen les, 250 leerlingen in totaal, van algoritmen tot webontwikkeling."
+        },
+        {
+          "kind": "added",
+          "text": "Ik gaf 10 klassen, samen 250 leerlingen, les in alles van algoritmen tot webontwikkeling."
+        }
+      ],
+      "path": "/work-experience",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      },
+      "look": "different",
+      "reason": null,
+      "before": "page-15-before.png",
+      "after": "page-15-after.png"
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/education",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [
+        {
+          "before": "page-17-spot-1-before.png",
+          "after": "page-17-spot-1-after.png"
+        },
+        {
+          "before": "page-17-spot-2-before.png",
+          "after": "page-17-spot-2-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Ik onderhoud het portaal van Tikkie Zakelijk, waar bedrijven hun betaalverzoeken beheren, en bouw kleine nieuwe functies."
+        },
+        {
+          "kind": "removed",
+          "text": "Ik denk mee over de roadmap, en ik ben eigenaar van hoe ons team werkt en verbeter dat actief."
+        },
+        {
+          "kind": "added",
+          "text": "Ik bouw kleine nieuwe functies voor Tikkie Zakelijk, het portaal waarin bedrijven hun betaalverzoeken beheren, en doe het onderhoud."
+        },
+        {
+          "kind": "added",
+          "text": "Ik denk mee over de roadmap en verbeter steeds hoe ons team werkt."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Ik gaf 10 klassen les, 250 leerlingen in totaal, van algoritmen tot webontwikkeling."
+        },
+        {
+          "kind": "added",
+          "text": "Ik gaf 10 klassen, samen 250 leerlingen, les in alles van algoritmen tot webontwikkeling."
+        }
+      ],
+      "path": "/cv",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      },
+      "look": "different",
+      "reason": null,
+      "before": "page-17-before.png",
+      "after": "page-17-after.png"
+    }
+  ]
+}
