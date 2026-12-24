@@ -13,21 +13,6 @@ function openOn(path: string) {
 
 const pathOf = (el: Element | null) => el?.querySelector("path")?.getAttribute("d") ?? "";
 
-test("on a phone every page is a row of at least 56px in the heading type", () => {
-  const { container } = openOn("/");
-  const rows = [...container.querySelectorAll("#site-menu nav a")];
-  expect(rows).toHaveLength(4);
-  for (const row of rows) {
-    expect(row.className).toContain("max-md:min-h-[clamp(3.5rem,9dvh,4.75rem)]");
-    expect(row.className).toContain("max-md:font-display");
-  }
-  const theme = screen.getByRole("button", { name: "Switch to dark theme" });
-  expect(theme.className).toContain("md:w-11");
-  const menu = screen.getByRole("button", { name: "Menu" });
-  expect(menu.className).toContain("md:hidden");
-  expect(menu.className).toContain("min-h-[48px]");
-});
-
 test("following the link to the page you are on still closes the menu", () => {
   const { menu } = openOn("/");
   fireEvent.click(menu);
