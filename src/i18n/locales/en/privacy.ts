@@ -1,29 +1,43 @@
 import type { PrivacyTranslations } from "../../types";
 
 export const enPrivacy: PrivacyTranslations = {
-  title: "Privacy",
-  intro: "What cashil.dev, my blog and my other sites under this address keep about your visit.",
+  title: "Privacy statement",
+  intro: "This statement covers cashil.dev and every site under it, such as blog.cashil.dev. Last updated on 25 December 2026.",
   footerLink: "Privacy",
   sections: [
     {
-      heading: "Visitor counts",
-      text: "I count visits with Cloudflare Web Analytics: the page, the site you came from, your country, browser and type of device, and how fast the page loaded. It sets no cookies, and Cloudflare discards your IP address.",
+      heading: "Who is responsible",
+      text: "Casper Hildebrand, in Amsterdam, is the controller for the personal data described here. You can reach me at hello@cashil.dev.",
     },
     {
-      heading: "One security cookie",
-      text: "Cloudflare, which hosts these sites, checks whether a visitor is a person or a bot. It keeps the result in a cookie called cf_clearance, for up to a year. I don't use it to follow you.",
+      heading: "Visitor statistics",
+      text: "Cloudflare Web Analytics records the page visited, the referring site, country, browser, operating system, device type and loading times. It uses no cookies, and Cloudflare discards the IP address. The statistics are available for up to six months.",
     },
     {
       heading: "CV downloads",
-      text: "When someone downloads my CV, I count the file, the site they came from, their country, whether they use a phone or a computer, and whether it looks like a bot. Those counts disappear after three months.",
+      text: "For each download I record the file, its language, the referring site, country, device type, and whether the request appears to come from a bot. These records contain no IP address and are deleted after three months.",
     },
     {
-      heading: "Your settings",
-      text: "Your choice of language and theme stays in your own browser.",
+      heading: "Email",
+      text: "If you email me, I use your address and message to reply and to handle your question. I keep them for as long as that requires.",
     },
     {
-      heading: "Questions",
-      text: "Email me if you want to know more, or if you want something removed.",
+      heading: "Cookies and browser storage",
+      text: "Cloudflare may place the security cookie cf_clearance, which records the result of a check for automated traffic and expires within one year. Your choice of language and theme is stored in your browser and is not sent to me.",
+    },
+    {
+      heading: "Legal basis",
+      text: "I process this data on the basis of legitimate interests (Article 6(1)(f) GDPR): understanding how the sites are used, keeping them secure and answering messages. I do not use it for advertising, profiling or automated decisions.",
+    },
+    {
+      heading: "Cloudflare",
+      text: "Cloudflare hosts and secures the sites and processes visitors' IP addresses on my behalf to do so. This may take place outside the European Economic Area, under the EU-US Data Privacy Framework or the EU's standard contractual clauses.",
+      link: { text: "Cloudflare's data processing terms", url: "https://www.cloudflare.com/cloudflare-customer-dpa/" },
+    },
+    {
+      heading: "Your rights",
+      text: "You may ask for access to your personal data, or for its correction, deletion, restriction or transfer, and you may object to its use. Send your request to hello@cashil.dev. You may also lodge a complaint with the Dutch data protection authority.",
+      link: { text: "Autoriteit Persoonsgegevens", url: "https://www.autoriteitpersoonsgegevens.nl/en" },
     },
   ],
 };

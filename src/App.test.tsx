@@ -382,9 +382,10 @@ test("the footer leads to a privacy page that names the counter and the cookie, 
     window.history.pushState({}, "", "/");
     const { container, unmount } = render(<App />);
     fireEvent.click(screen.getByRole("link", { name: "Privacy" }));
-    expect(screen.getByRole("heading", { level: 1, name: "Privacy" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: translations[language].privacy.title })).toBeInTheDocument();
     expect(container.textContent).toContain("Cloudflare Web Analytics");
     expect(container.textContent).toContain("cf_clearance");
+    expect(screen.getByRole("link", { name: "Autoriteit Persoonsgegevens" })).toBeInTheDocument();
     unmount();
   }
   localStorage.setItem("lang", "en");

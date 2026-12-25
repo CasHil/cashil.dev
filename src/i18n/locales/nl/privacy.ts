@@ -1,29 +1,43 @@
 import type { PrivacyTranslations } from "../../types";
 
 export const nlPrivacy: PrivacyTranslations = {
-  title: "Privacy",
-  intro: "Wat cashil.dev, mijn blog en mijn andere sites onder dit adres van je bezoek bewaren.",
+  title: "Privacyverklaring",
+  intro: "Deze verklaring geldt voor cashil.dev en alle sites daaronder, zoals blog.cashil.dev. Laatst bijgewerkt op 25 december 2026.",
   footerLink: "Privacy",
   sections: [
     {
-      heading: "Bezoekersaantallen",
-      text: "Ik tel bezoeken met Cloudflare Web Analytics: de pagina, de site waar je vandaan komt, je land, browser en soort apparaat, en hoe snel de pagina laadde. Dat plaatst geen cookies, en Cloudflare gooit je IP-adres weg.",
+      heading: "Wie verantwoordelijk is",
+      text: "Casper Hildebrand, in Amsterdam, is de verwerkingsverantwoordelijke voor de persoonsgegevens die hier beschreven staan. Je bereikt mij via hello@cashil.dev.",
     },
     {
-      heading: "Eén beveiligingscookie",
-      text: "Cloudflare, waar deze sites draaien, controleert of een bezoeker een mens of een bot is. De uitslag staat in een cookie met de naam cf_clearance, die hoogstens een jaar blijft staan. Ik gebruik die niet om je te volgen.",
+      heading: "Bezoekersstatistieken",
+      text: "Cloudflare Web Analytics registreert de bezochte pagina, de verwijzende site, het land, de browser, het besturingssysteem, het soort apparaat en de laadtijden. Het gebruikt geen cookies en Cloudflare verwijdert het IP-adres. De statistieken zijn hoogstens zes maanden beschikbaar.",
     },
     {
-      heading: "Cv-downloads",
-      text: "Als iemand mijn cv downloadt, tel ik het bestand, de site waar diegene vandaan komt, het land, of het een telefoon of een computer is, en of het op een bot lijkt. Die tellingen verdwijnen na drie maanden.",
+      heading: "Downloads van het cv",
+      text: "Bij elke download registreer ik het bestand, de taal, de verwijzende site, het land, het soort apparaat en of het verzoek van een bot lijkt te komen. Deze gegevens bevatten geen IP-adres en worden na drie maanden verwijderd.",
     },
     {
-      heading: "Je instellingen",
-      text: "Je keuze voor taal en weergave blijft in je eigen browser.",
+      heading: "E-mail",
+      text: "Als je mij mailt, gebruik ik je adres en bericht om te antwoorden en je vraag af te handelen. Ik bewaar ze zolang dat nodig is.",
     },
     {
-      heading: "Vragen",
-      text: "Mail me als je meer wilt weten, of als je iets verwijderd wilt hebben.",
+      heading: "Cookies en opslag in de browser",
+      text: "Cloudflare kan de beveiligingscookie cf_clearance plaatsen. Die legt de uitslag van een controle op geautomatiseerd verkeer vast en verloopt binnen een jaar. Je keuze voor taal en weergave wordt in je browser opgeslagen en niet naar mij verstuurd.",
+    },
+    {
+      heading: "Grondslag",
+      text: "Ik verwerk deze gegevens op basis van een gerechtvaardigd belang (artikel 6, lid 1, onder f, AVG): inzicht in het gebruik van de sites, de beveiliging ervan en het beantwoorden van berichten. Ik gebruik ze niet voor reclame, profilering of geautomatiseerde besluiten.",
+    },
+    {
+      heading: "Cloudflare",
+      text: "Cloudflare host en beveiligt de sites en verwerkt daarvoor namens mij de IP-adressen van bezoekers. Dat kan buiten de Europese Economische Ruimte gebeuren, onder het EU-US Data Privacy Framework of de modelcontractbepalingen van de EU.",
+      link: { text: "Verwerkersvoorwaarden van Cloudflare", url: "https://www.cloudflare.com/nl-nl/cloudflare-customer-dpa/" },
+    },
+    {
+      heading: "Je rechten",
+      text: "Je kunt vragen om inzage in je persoonsgegevens, of om correctie, verwijdering, beperking of overdracht ervan, en je kunt bezwaar maken tegen het gebruik. Stuur je verzoek naar hello@cashil.dev. Je kunt ook een klacht indienen bij de toezichthouder.",
+      link: { text: "Autoriteit Persoonsgegevens", url: "https://www.autoriteitpersoonsgegevens.nl" },
     },
   ],
 };

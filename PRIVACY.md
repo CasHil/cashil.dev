@@ -2,7 +2,7 @@
 
 The stats set no cookies. Two things do end up in the visitor's browser: Cloudflare's
 security cookie (below) and two preferences the visitor sets (theme and language, in
-`localStorage`, which never leaves the browser). Visitors read this at `/privacy`, linked
+`localStorage`, which never leaves the browser). Visitors read this in the privacy statement at `/privacy`, linked
 in the footer. Change that page (`src/i18n/locales/{en,nl}/privacy.ts`) with this file.
 
 ## Cloudflare's security cookie

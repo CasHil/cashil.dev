@@ -42,9 +42,9 @@ The page header, then the four programmes, each led by the degree with the unive
 
 ## Privacy (`/privacy`)
 
-Question: what does this site keep about me?
+Question: what happens to my data, and what can I do about it?
 
-The page header, then one short text each on the visitor counts, Cloudflare's security cookie, the CV downloads, the settings kept in the browser, and where to ask. It covers every site under cashil.dev and is linked in small print in the footer. It says the same as `PRIVACY.md`.
+A privacy statement in a neutral tone, with what [Article 13 GDPR](https://gdpr-info.eu/art-13-gdpr/) asks for: who is responsible, what is recorded and for how long, cookies, the legal basis, Cloudflare as processor, and the visitor's rights. Change its date with its content. It covers every site under cashil.dev and is linked in small print in the footer. It says the same as `PRIVACY.md`.
 
 ## CV (`/cv`)
 

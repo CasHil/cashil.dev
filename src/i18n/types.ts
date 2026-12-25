@@ -124,7 +124,7 @@ export interface PrivacyTranslations {
   title: string;
   intro: string;
   footerLink: string;
-  sections: { heading: string; text: string }[];
+  sections: { heading: string; text: string; link?: { text: string; url: string } }[];
 }
 
 export interface MetaTranslations {
