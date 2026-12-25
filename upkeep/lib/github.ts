@@ -31,10 +31,10 @@ function runsSince(repo: string, day: string): Run[] {
 
 const jobsOf = (repo: string, { id }: Run): Job[] => jobList.parse(read(`repos/${repo}/actions/runs/${id}/jobs?per_page=${PAGE}`)).jobs;
 
-function logOf(repo: string, job: Job): string {
+export function logOf(repo: string, job: Job, call = gh): string {
   if (!started(job)) return '';
   try {
-    return gh([`repos/${repo}/actions/jobs/${job.id}/logs`]);
+    return call([`repos/${repo}/actions/jobs/${job.id}/logs`, '--allow-escape-sequences']);
   } catch (error) {
     if (isMissing(error)) return '';
     throw error;

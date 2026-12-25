@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { execFileSync } from 'node:child_process';
 import { reasonFor } from './lib/failure.ts';
+import { logOf } from './lib/github.ts';
 import { caughtBy, isMissing, started, countPerBranch, minutesOf, mutationScore, readRecord, scoreDrop } from './lib/guards.ts';
 import { changesIn, hiddenPairs, hotspots, isOwnCode, levelsOf } from './lib/history.ts';
 import { issueBody, TITLE } from './lib/issue.ts';
@@ -146,4 +147,13 @@ await test('reads no log for a job that never started or whose log is gone', () 
   assert.equal(started({ id: 1, conclusion: 'failure', steps: [{ name: 'a', conclusion: 'failure' }] }), true);
   assert.equal(isMissing(new Error('gh: Not Found (HTTP 404)')), true);
   assert.equal(isMissing(new Error('gh: HTTP 500')), false);
+});
+
+await test('asks for a log with its colour codes, which a newer GitHub CLI refuses otherwise', () => {
+  const coloured = '\u001B[31mred\u001B[39m';
+  const newerCli = (args: string[]): string => {
+    if (!args.includes('--allow-escape-sequences')) throw new Error('the response contains terminal escape sequences');
+    return coloured;
+  };
+  assert.equal(logOf('a/b', { id: 1, steps: [{ name: 'a', conclusion: 'failure' }] }, newerCli), coloured);
 });
