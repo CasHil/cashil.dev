@@ -37,7 +37,7 @@ export const enPrivacy: PrivacyTranslations = {
     },
     {
       heading: "Your rights",
-      text: "You may ask for access to your personal data, or for its correction, deletion or restriction, and you may object to its use. The visitor statistics and download records cannot be linked to a person, so in practice this concerns emails you have sent. Send your request to hello@cashil.dev. You may also lodge a complaint with the Dutch data protection authority.",
+      text: "You may ask for access to your personal data, or for its correction, deletion or restriction, and you may object to its use. The visitor statistics and download records cannot be linked to a person, so most requests concern emails you have sent. Send your request to hello@cashil.dev. You may also lodge a complaint with the Dutch data protection authority.",
       link: { text: "Autoriteit Persoonsgegevens", url: "https://www.autoriteitpersoonsgegevens.nl/en" },
     },
   ],
