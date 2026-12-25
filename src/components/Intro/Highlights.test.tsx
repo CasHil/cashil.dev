@@ -156,3 +156,25 @@ test("every highlight link names the language of the site it leads to", () => {
     ["https://fractals.cashil.dev", "en"],
   ]);
 });
+
+test("each highlight link says the language of the site it leads to", () => {
+  localStorage.setItem("lang", "en");
+  const { container, unmount } = render(
+    <LanguageProvider>
+      <Highlights />
+    </LanguageProvider>,
+  );
+  const languages = Array.from(container.querySelectorAll("a[hreflang]")).map((link) => [
+    link.getAttribute("href"),
+    link.getAttribute("hreflang"),
+  ]);
+  unmount();
+  const byHost = Object.fromEntries(languages.map(([href, lang]) => [new URL(href ?? "").hostname, lang]));
+  expect(byHost).toEqual({
+    "github.com": "en",
+    "blog.cashil.dev": "en",
+    "informatica.cashil.dev": "nl",
+    "olaf.cashil.dev": "en",
+    "fractals.cashil.dev": "en",
+  });
+});
