@@ -53,6 +53,8 @@ function swipe(from: number, share: number, speed: number) {
   return navigate;
 }
 
+const scrolledTo = () => vi.mocked(window.scrollTo).mock.calls;
+
 describe("the pager", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -446,6 +448,32 @@ describe("the pager", () => {
     expect(grab()).toBe(true);
     expect(track()?.style.transform).toBe(held);
     vi.runAllTimers();
+  });
+
+  describe("a page outside the row, such as the projects", () => {
+    beforeEach(() => window.history.replaceState(null, "", "/"));
+
+    test("opens at the top, also when the page before it was scrolled", () => {
+      sync(0);
+      sync(-1);
+      expect(scrolledTo()).toEqual([[{ top: 0, behavior: "instant" }]]);
+    });
+
+    test("gives the page before it back where it was left", () => {
+      sync(-1);
+      window.history.replaceState({ scroll: 1800 }, "", "/");
+      const slotWhenScrolled = vi.fn<(slot: string | undefined) => void>();
+      vi.mocked(window.scrollTo).mockImplementation(() => slotWhenScrolled(slot(0)));
+      sync(0);
+      expect(scrolledTo()).toEqual([[{ top: 1800, behavior: "instant" }]]);
+      expect(slotWhenScrolled).toHaveBeenCalledWith("active");
+    });
+
+    test.each([-1, 0])("leaves the scroll alone on a first visit, and when the other pages load (%s)", (index) => {
+      sync(index);
+      sync(index);
+      expect(scrolledTo()).toEqual([]);
+    });
   });
 });
 
