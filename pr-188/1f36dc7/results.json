@@ -1,0 +1,227 @@
+{
+  "version": 3,
+  "sha": "1f36dc7e423f964846eeb767d94bdc81f892f444",
+  "baseSha": "b051d1e9f602150c5eb7222c28aa7be608ea4d6a",
+  "preview": "https://pr-188.cashil-dev.pages.dev",
+  "problems": [],
+  "none": "only how the download counter is written changes, nothing a visitor sees.",
+  "criteria": [],
+  "pages": [
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {},
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {
+        "dark": true
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/work-experience",
+      "options": {},
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/work-experience",
+      "options": {
+        "dark": true
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/projects",
+      "options": {},
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/education",
+      "options": {},
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/education",
+      "options": {
+        "dark": true
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/cv",
+      "options": {},
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {
+        "phone": true
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {
+        "phone": true,
+        "dark": true
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/work-experience",
+      "options": {
+        "phone": true
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/education",
+      "options": {
+        "phone": true
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/cv",
+      "options": {
+        "phone": true
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/work-experience",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/education",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    },
+    {
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/cv",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      },
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null
+    }
+  ]
+}
