@@ -1638,3 +1638,8 @@ await test('an answer GitHub gave before is asked for with its etag, which costs
   await round('https://api.github.com/repos/CasHil/blog/pulls/7');
   assert.deepEqual(sent.slice(3), [null, null]);
 });
+
+await test('no send back is pushed out of the queue by a newer one', () => {
+  const workflow = fs.readFileSync(new URL('../.github/workflows/send-back.yml', import.meta.url), 'utf8');
+  assert.match(workflow, /group: send-back-\$\{\{ github\.event\.client_payload\.repo \}\}-\$\{\{ github\.event\.client_payload\.number \}\}\n {2}queue: max\n/);
+});
