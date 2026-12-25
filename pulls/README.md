@@ -42,6 +42,9 @@ where something looks different.
   and when `judge.md`, `lib/check.md` or `judge.ts` changes on main, the reading agent gets changes with a known
   answer. It has to stop each planted mistake for the right reason and may stop one good
   change at most. It runs on main only, never on a pull request. The report goes to the `exam/results` branch in home.
+- **Runs don't overtake their own notes** (`lib/settle.ts`): the store shows a new value
+  [up to a minute later](https://developers.cloudflare.com/kv/concepts/how-kv-works/#consistency), so a run
+  starts 75 seconds after the one before it ended at the earliest.
 - **Few questions to GitHub** (`lib/answers.ts`): answers are kept with their etag, because an
   unchanged one [doesn't count](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests-if-appropriate)
   towards the hourly allowance. Whether a PR can merge is always asked fresh.

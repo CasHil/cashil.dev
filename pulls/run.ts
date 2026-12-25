@@ -1,5 +1,6 @@
 import { appendFileSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { rememberedAnswers } from './lib/answers.ts';
 import { autofix } from './lib/autofix.ts';
 import { cleanBranches } from './lib/branches.ts';
@@ -11,11 +12,13 @@ import { kvStore } from './lib/kv.ts';
 import { readNumbers, track, undoneLately } from './lib/metrics.ts';
 import { learn } from './lib/learn.ts';
 import { publish } from './lib/report.ts';
+import { untilSettled } from './lib/settle.ts';
 import { MERGES_WIDELY } from './lib/switch.ts';
 import { lookAfter, saveWatched } from './lib/undo.ts';
 import { mergeUnreviewed, remember, sorted } from './lib/unreviewed.ts';
 
 const { CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account, REVIEW_GITHUB_TOKEN: githubToken = '', AGENT_GITHUB_TOKEN: agentToken, GITHUB_OUTPUT: output, VERDICTS: verdicts } = process.env;
+await sleep(await untilSettled(github(agentToken), Date.now()));
 const store = await kvStore({ account, token });
 const answers = await rememberedAnswers(store);
 const api = github(githubToken, answers.fetcher);

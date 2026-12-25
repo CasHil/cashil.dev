@@ -15,6 +15,7 @@ import { decide, describe, readAnswer, readCheck, tell } from './lib/judge.ts';
 import { changedLive, livePages, visibleText } from './lib/live.ts';
 import { ownedIn } from './lib/owners.ts';
 import { reasonToRun } from './lib/wait.ts';
+import { untilSettled } from './lib/settle.ts';
 import { lookAfter, watchedMerges, type Watched, type Watching } from './lib/undo.ts';
 import { mergeUnreviewed, remember, sorted, type Jobs } from './lib/unreviewed.ts';
 import { onlyVersionsMoved } from '../scripts/doors.ts';
@@ -1550,6 +1551,15 @@ await test('the agent that reads a change has no shell, and its step gets no Git
   assert.equal(steps.length, 1);
   assert.doesNotMatch(steps[0] ?? '', /GITHUB_TOKEN|CLOUDFLARE/);
   assert.match(fs.readFileSync(new URL('./judge.ts', import.meta.url), 'utf8'), /'--restricted', '--strict-mcp-config', '--tools', 'Read,Glob,Grep'/);
+});
+
+await test('a run waits until what the run before it wrote can be read', async () => {
+  const minute = Date.parse('2026-01-01T00:01:00Z');
+  const waits = async (...runs: { conclusion: string; updated_at: string }[]): Promise<number> => untilSettled(async () => answer({ workflow_runs: runs }), minute);
+  assert.equal(await waits({ conclusion: 'success', updated_at: '2026-01-01T00:00:50Z' }), 65_000);
+  assert.equal(await waits({ conclusion: 'cancelled', updated_at: '2026-01-01T00:00:59Z' }, { conclusion: 'failure', updated_at: '2026-01-01T00:00:30Z' }), 45_000);
+  assert.equal(await waits({ conclusion: 'success', updated_at: '2025-12-31T23:59:00Z' }), 0);
+  assert.equal(await waits(), 0);
 });
 
 await test('an answer GitHub gave before is asked for with its etag, which costs nothing when it is unchanged; whether a PR can merge is always asked fresh', async () => {
