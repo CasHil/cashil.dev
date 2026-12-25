@@ -89,7 +89,7 @@ on:
 
 jobs:
   preview:
-    if: github.event.action != 'edited'
+    if: github.event.action != 'edited' || github.event.changes.base != null
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.timeout-minutes }}
     concurrency:
@@ -257,7 +257,7 @@ jobs:
           host: ${{ steps.project.outputs.host }}
           NUMBER: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
-          ACTION: ${{ github.event.action }}
+          PREVIEW: ${{ needs.preview.result }}
           LIVE: ${{ inputs.production-url }}
           ROUTES: ${{ inputs.routes }}
           BUILT: ${{ needs.preview.outputs.before }}
@@ -271,8 +271,8 @@ jobs:
             echo "$1.$host isn't at ${SHA:0:7} yet."
             return 1
           }
-          if ! reaches "pr-$NUMBER" "$([ "$ACTION" = edited ] && echo 1 || echo 24)"; then
-            [ "$ACTION" = edited ]
+          if ! reaches "pr-$NUMBER" "$([ "$PREVIEW" = skipped ] && echo 1 || echo 24)"; then
+            [ "$PREVIEW" = skipped ]
             exit
           fi
           before=$LIVE
