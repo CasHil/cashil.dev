@@ -74,8 +74,9 @@ on:
         description: >-
           Folder with the site and everything its build reuses, relative to
           working-directory, like dist. Optional, for a site that rebuilds only what
-          changed: both builds start from the last build of main. The site repo saves it on
-          main with actions/cache, path .site-cache and key site-build-<commit>.
+          changed: the base branch starts from the last build of main, and the PR from the
+          base branch's build. The site repo saves it on main with actions/cache, path
+          .site-cache and key site-build-<commit>.
         type: string
         default: ""
       timeout-minutes:
@@ -143,15 +144,13 @@ jobs:
           key: site-build-${{ steps.base.outputs.sha }}
           restore-keys: site-build-
 
-      - name: Start both builds from it
+      - name: Start the base branch from it
         if: steps.built.outputs.cache-matched-key != ''
         env:
           CACHE: ${{ inputs.cache }}
         run: |
-          for side in "$BASE" "$SITE"; do
-            mkdir -p "$side/$CACHE"
-            cp -a .site-cache/. "$side/$CACHE/"
-          done
+          mkdir -p "$BASE/$CACHE"
+          cp -a .site-cache/. "$BASE/$CACHE/"
 
       # The PR that moves a site into its own repo, or changes how it builds, has a base
       # that this build command can't build. Then the live site is the "before".
@@ -169,6 +168,18 @@ jobs:
           mkdir -p "$DIST/_proof"
           echo "$SHA" > "$DIST/_proof/sha.txt"
           echo "built=true" >> "$GITHUB_OUTPUT"
+
+      - name: Start this PR from the base branch's build
+        if: inputs.cache != ''
+        env:
+          CACHE: ${{ inputs.cache }}
+          BUILT: ${{ steps.before.outputs.built }}
+        run: |
+          from=.site-cache
+          if [ "$BUILT" = true ]; then from="$BASE/$CACHE"; fi
+          if [ ! -d "$from" ]; then exit 0; fi
+          mkdir -p "$SITE/$CACHE"
+          cp -a "$from/." "$SITE/$CACHE/"
 
       - name: Build this PR
         working-directory: site/${{ inputs.working-directory }}
