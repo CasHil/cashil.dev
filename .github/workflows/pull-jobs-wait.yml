@@ -1,0 +1,42 @@
+name: Start the pull jobs in time
+
+on:
+  workflow_run:
+    workflows: [Pull jobs]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: pull-jobs-wait
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  wait:
+    runs-on: ubuntu-latest
+    environment:
+      name: main-only
+      deployment: false
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            pulls
+            scripts/doors.ts
+            .node-version
+            package.json
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - run: npm install --prefix pulls --no-save --no-package-lock "zod@$(node -p 'require("./package.json").devDependencies.zod')"
+      - env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_REVIEW_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          REVIEW_GITHUB_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
+          AGENT_GITHUB_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
+          LAST_RUN: ${{ github.event.workflow_run.conclusion }}
+        run: node pulls/wait.ts

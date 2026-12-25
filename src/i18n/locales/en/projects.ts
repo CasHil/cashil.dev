@@ -12,7 +12,7 @@ export const enProjects: ProjectsTranslations = {
     },
     cashilDev: {
       name: "cashil.dev",
-      text: "This site, in English and Dutch. Tests hold the copy to word limits, and the PDF CV is built from it.",
+      text: "This site, in English and Dutch. Tests keep every text short, and my PDF CV is made from the same words.",
     },
     slidevBrand: {
       name: "Slidev brand",

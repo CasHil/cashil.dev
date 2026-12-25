@@ -1,8 +1,7 @@
 import { z } from 'zod';
 import type { Api } from './feed.ts';
+import { BRAKE, HOME, openWith, QUESTION } from './learn.ts';
 
-const HOME = 'CasHil/home';
-const BRAKE = 'stop-merging';
 const CRASHED = 'crashed';
 const STALE_AFTER_MS = 9 * 24 * 60 * 60_000;
 
@@ -41,13 +40,10 @@ async function problemWith(api: Api, guard: Guard, now: number): Promise<string 
   return finished ? null : 'did not finish well';
 }
 
-async function braked(api: Api): Promise<boolean> {
-  return issues.parse((await api(HOME, `/issues?state=open&labels=${BRAKE}&per_page=1`)).data).length > 0;
-}
-
 export async function whyStopped(api: Api, repo: string, now: number): Promise<string | null> {
   try {
-    if (await braked(api)) return `an issue in ${HOME} has the label ${BRAKE}`;
+    if ((await openWith(api, BRAKE)).length > 0) return `an issue in ${HOME} has the label ${BRAKE}`;
+    if ((await openWith(api, QUESTION)).some((title) => title.includes(`${repo}#`))) return 'an undone merge in this repo is not in the exam yet';
     for (const guard of [EXAM, TESTS[repo]]) {
       const problem = guard && await problemWith(api, guard, now);
       if (problem) return `${guard.name} ${problem}`;

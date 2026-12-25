@@ -38,6 +38,10 @@ test("marks direct visits, own-site clicks and bots", () => {
   ).toBe("bot");
 });
 
+test.each(["not a url", "about:blank"])("a referrer without a site, such as %s, counts as a direct visit", (referer) => {
+  expect(describeDownload(request("/cv/Casper_Hildebrand_CV.pdf", { referer })).referrer).toBe("(direct)");
+});
+
 test("a download that says nothing about itself is an English one, on a desktop, from nowhere in particular", () => {
   expect(describeDownload(request("/cv/Casper_Hildebrand_CV.pdf"))).toEqual({
     file: "Casper_Hildebrand_CV.pdf",

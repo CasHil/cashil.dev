@@ -3,7 +3,7 @@ name: Exam
 on:
   push:
     branches: [main]
-    paths: ['pulls/judge.md', 'pulls/judge.ts', 'pulls/lib/judge.ts', '.github/workflows/exam.yml']
+    paths: ['pulls/judge.md', 'pulls/judge.ts', 'pulls/lib/judge.ts', 'pulls/lib/check.md', '.github/workflows/exam.yml']
   schedule:
     - cron: '37 3 * * 1'
   workflow_dispatch:
@@ -19,7 +19,7 @@ jobs:
   exam:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

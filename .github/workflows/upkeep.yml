@@ -16,7 +16,7 @@ jobs:
   upkeep:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -26,9 +26,19 @@ jobs:
           node-version-file: .node-version
       - name: Install zod
         run: npm install --prefix upkeep --no-save --no-package-lock zod@4.6.7
-      - name: Measure every repo and update its issue
+      - name: Measure every repo, update its issue and add to the record
         env:
           GH_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
         run: |
+          home=https://github.com/CasHil/home.git
+          results="$RUNNER_TEMP/results"
           gh auth setup-git
-          node upkeep/run.ts
+          git clone --quiet --depth 1 --branch upkeep/results "$home" "$results" \
+            || git init --quiet --initial-branch upkeep/results "$results"
+          outcome=0
+          RECORD="$results/record.jsonl" node upkeep/run.ts || outcome=$?
+          cd "$results"
+          git add record.jsonl
+          git -c user.name="Casper Hildebrand" -c user.email=42659828+CasHil@users.noreply.github.com commit --quiet -m "Add this week to the record"
+          git push --quiet "$home" HEAD:refs/heads/upkeep/results
+          exit "$outcome"
