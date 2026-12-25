@@ -12,7 +12,10 @@ where something looks different.
   `lib/repos.ts`):
   - Casper, in Doubletake: a page or a public text looks different. `lib/compare.ts` follows the
     app: when it has nothing to compare, for example text mixed with code, the PR goes in the
-    request instead, so it is never in neither place.
+    request instead, so it is never in neither place. A fork's PR never goes in the request. The
+    app [shows it](https://github.com/CasHil/doubletake/blob/f1969188a5f4d0bb92cfec74036de8c147fe31a1/review/server/place.test.ts#L43)
+    when it is ready, but not without a proof or with only text he isn't asked about. Those are
+    on GitHub only.
   - Casper, in the request: the PR changes what decides on merging (the files the repo's
     `CODEOWNERS` names), removes tests, or changes something visible that no comparison shows.
   - Nobody: the rest. Code behind a site counts only when the proof found every page the

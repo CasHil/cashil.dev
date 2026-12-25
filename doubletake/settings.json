@@ -16,5 +16,6 @@
     "CasHil/doubletake": ["README.md", "docs/**/*.md"]
   },
   "mergeWithoutProof": true,
+  "nothingToCompare": "hide",
   "sendBack": { "via": "dispatch", "repo": "CasHil/cashil.dev" }
 }
