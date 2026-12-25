@@ -11,6 +11,8 @@ This is a paid API run, not the daily subscription run. The procedure after this
 
 ## Where to find work
 
+**First: an open issue in home with the label `exam-question` or `stop-merging`.** A merge was undone, and until these issues are closed less merges by itself. The issue says what to do.
+
 Beyond the procedure's list, in this order:
 
 0. **An open PR with the label `needs-agent`.** An agent that read it found a problem that two fixes didn't solve: the reason is in its comments. Solve it on that branch and remove the label, or close the PR when the change isn't worth it.
