@@ -322,7 +322,8 @@ async function mergeable(api: Api, { repo, number, sha }: Target & { sha: string
 export function refusal(repo: string, answer: Answer): Outcome {
   if (answer.status !== 403) return { ok: false, message: message.safeParse(answer.data).data?.message ?? `GitHub answered ${answer.status}` };
   const needs = answer.needs ? ` It needs ${answer.needs.replaceAll(',', ', ')}.` : '';
-  return { ok: false, message: `The review token may not write to ${repo}.${needs} Add the repo to REVIEW_GITHUB_TOKEN at github.com/settings/personal-access-tokens.` };
+  const said = message.safeParse(answer.data).data?.message;
+  return { ok: false, message: `The review token may not write to ${repo}.${needs} Add the repo to REVIEW_GITHUB_TOKEN at github.com/settings/personal-access-tokens.${said ? ` GitHub said: ${said}` : ''}` };
 }
 
 async function liftAbove(api: Api, repo: string, pr: Pull): Promise<void> {

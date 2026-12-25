@@ -42,10 +42,16 @@ where something looks different.
   and when `judge.md`, `lib/check.md` or `judge.ts` changes on main, the reading agent gets changes with a known
   answer. It has to stop each planted mistake for the right reason and may stop one good
   change at most. It runs on main only, never on a pull request. The report goes to the `exam/results` branch in home.
+- **Few questions to GitHub** (`lib/answers.ts`): answers are kept with their etag, because an
+  unchanged one [doesn't count](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests-if-appropriate)
+  towards the hourly allowance. Whether a PR can merge is always asked fresh.
 - **The evening request** (`lib/evening.ts`): as soon as something is ready, at any time, one issue in the private home repo lists the changes
   to protected files. A 👍 from him merges exactly the listed commits.
   What gets ready in the meantime goes in the next one, which comes once this one is approved
-  and merged. There is never more than one open, and no reminder.
+  and merged. A request nobody answered in an hour is replaced by a longer one, if there is
+  more by then; a 👍 on the old one still counts for the old list alone. A new request waits 15
+  minutes at most for PRs whose checks are still running. There is never more than one open, and
+  no reminder.
 - **A bad merge is undone** (`lib/undo.ts`): one merge at a time per repo, watched until its
   runs on main are green and up to 40 live pages still read the same. When something broke,
   it gets one rerun, and five minutes later a revert PR that merges by itself. What already
