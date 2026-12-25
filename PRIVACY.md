@@ -18,7 +18,9 @@ Cloudflare's beacon script to every page. Visitors from Europe count since 25 De
 the app, and reports the page, the referring site, country, browser, operating
 system, device type and load times. It uses no cookies, no local storage and no
 fingerprinting, and according to Cloudflare the data is not used for anything else.
-See [Cloudflare's description](https://developers.cloudflare.com/web-analytics/about/).
+Cloudflare removes the IP address before it stores anything
+([how it works](https://blog.cloudflare.com/the-rum-diaries-enabling-web-analytics-by-default))
+and shows the data for six months ([FAQ](https://developers.cloudflare.com/web-analytics/faq/)).
 
 ## CV downloads
 
