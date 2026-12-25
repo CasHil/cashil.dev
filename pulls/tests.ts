@@ -1363,6 +1363,7 @@ function eveningWorld(now: number, thumb: { login: string; body?: string } | nul
   return { jobs: jobsFor(api, { agent, store, now }), issues, calls, store };
 }
 
+const mergesIn = ({ calls }: { calls: string[] }): string[] => calls.filter((c) => /^PUT .*\/merge$/.test(c));
 const stackOf = (c: Card, branch: string, onto: string | null): Card => ({ ...c, branch, onto });
 
 await test('a stack is read and asked for as a whole, from the ground up, and only as far as each PR rests on one that may go', async () => {
@@ -1388,15 +1389,14 @@ await test('one thumbs up merges a stack one by one, each when the one below it 
   const low = stackOf(guarded(1), 'feat/low', null);
   const mid = stackOf(guarded(2), 'feat/mid', 'feat/low');
   await evening(eveningWorld(MIDDAY, null, store).jobs, [low, mid], []);
-  const merges = ({ calls }: { calls: string[] }): string[] => calls.filter((c) => /^PUT .*\/merge$/.test(c));
   const first = eveningWorld(MIDDAY + 1, { login: 'CasHil' }, store);
   const watching: Watched[] = [];
   await evening(first.jobs, [low, mid], watching);
-  assert.deepEqual(merges(first), ['PUT site/pulls/1/merge']);
+  assert.deepEqual(mergesIn(first), ['PUT site/pulls/1/merge']);
   assert.equal(watching.length, 1);
   const next = eveningWorld(MIDDAY + 2, null, store);
   await evening(next.jobs, [{ ...mid, onto: null }], []);
-  assert.deepEqual(merges(next), ['PUT site/pulls/2/merge']);
+  assert.deepEqual(mergesIn(next), ['PUT site/pulls/2/merge']);
   assert.equal(next.issues.length, 0, 'no second request');
 });
 
