@@ -52,7 +52,7 @@ export const REPOS: Partial<Record<string, Repo>> = {
     filmed: on(OLAF_DEMO),
     internal: [/^(?!README\.md$|rust\/(olaf|cli)\/README\.md$|targets\/wasm\/|rust\/wasm)/],
     compared: [OLAF_DEMO],
-    text: [/README\.md$/],
+    text: [/^(README|rust\/(olaf|cli)\/README)\.md$/],
     harmless: [],
   },
   'CasHil/doubletake': {

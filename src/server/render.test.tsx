@@ -20,12 +20,13 @@ const structuredData = z.object({
 });
 
 test("every page renders its own text and address without a browser", () => {
-  const titles = [en.meta.home, en.meta.work, en.meta.education, en.meta.cv, en.meta.projects];
+  const titles = [en.meta.home, en.meta.work, en.meta.education, en.meta.cv, en.meta.projects, en.meta.privacy];
+  const apart: Record<string, string> = { "/projects": en.projects.intro, "/privacy": en.privacy.intro };
   ROUTES.forEach((route, at) => {
     const { html, head } = render(route);
     expect(head.title).toBe(titles[at]);
     expect(head.url).toBe(`https://cashil.dev${route}`);
-    expect(html).toContain(route === "/projects" ? en.projects.intro : `data-page="${route}"`);
+    expect(html).toContain(apart[route] ?? `data-page="${route}"`);
   });
   expect(render("/education").html).toContain("Delft University of Technology");
   expect(render("/education").html).toContain('data-page="/education" data-slot="active"');

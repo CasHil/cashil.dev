@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { audience, AUDIENCES, type Audience } from './audience.ts';
 import type { Card } from './card.ts';
+import { hasSomethingToCompare } from './compare.ts';
 import { filesOf, namesOf, type Api, type Target } from './feed.ts';
 import { lastRead, type Undone } from './learn.ts';
 import type { Numbers, Week } from './numbers.ts';
@@ -79,7 +80,7 @@ async function measure(api: Api, target: Target, seen: Audience | undefined): Pr
   return {
     repo,
     number,
-    audience: seen ?? audience({ repo, files: namesOf(changed), unseen: false, owned: null }),
+    audience: seen ?? audience({ repo, files: namesOf(changed), shown: hasSomethingToCompare({ repo, changed, total: changed.length, proof: null }), unseen: false, owned: null }),
     created: pr.created_at,
     ready: readyAt(pr.created_at, pr.merged_at, finished.workflow_runs.filter((r) => r.status === 'completed').map((r) => r.updated_at)),
     merged: pr.merged_at,
