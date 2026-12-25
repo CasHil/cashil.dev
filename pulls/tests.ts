@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { autofix, GRACE_MS, logTail, MAX_FIXES, nextStep } from './lib/autofix.ts';
 import { whyStopped } from './lib/alive.ts';
 import { audience, onlyLowered, type Change } from './lib/audience.ts';
-import { clockIn, evening, requestBody } from './lib/evening.ts';
+import { evening, requestBody } from './lib/evening.ts';
 import { reverter } from './lib/git.ts';
 import { describe, readAnswer, tell } from './lib/judge.ts';
 import { changedLive, livePages, visibleText } from './lib/live.ts';
@@ -1204,8 +1204,7 @@ await test('live pages are read by their words, on the address that serves them'
   assert.deepEqual(await changedLive({ [`${LIVE}/`]: 'x' }, { sameText: false }, async () => { throw new Error('down'); }), [`${LIVE}/`]);
 });
 
-const TEN_PM = Date.parse('2030-06-01T13:05:00Z');
-const ZONES = { until: [{ day: '2030-07-01', zone: 'Asia/Tokyo' }], after: 'Etc/UTC' };
+const MIDDAY = Date.parse('2030-06-01T12:00:00Z');
 const guarded = (number: number, extra: Partial<Card> = {}): Card => ({ ...card({ repo: SITE_REPO, pr: pr({ number, title: `Change ${number}` }), files: ['pulls/run.ts'] }, held), audience: 'evening', ...extra });
 
 function eveningWorld(now: number, thumb: { login: string; body?: string } | null = null, store = memoryStore()) {
@@ -1221,8 +1220,7 @@ function eveningWorld(now: number, thumb: { login: string; body?: string } | nul
     const saved = store.data.get('evening');
     return answer({ number: 41, body: thumb?.body ?? (saved ? z.object({ body: z.string() }).parse(JSON.parse(saved)).body : '') });
   };
-  const local: Api = async (repo, path, init) => (path === '/contents/docs/evening.json' ? answer(text64(JSON.stringify(ZONES))) : api(repo, path, init));
-  return { jobs: jobsFor(local, { agent, store, now }), issues, calls, store };
+  return { jobs: jobsFor(api, { agent, store, now }), issues, calls, store };
 }
 
 const unsure = (state = 'open'): Response => Response.json({ state, mergeable_state: 'unknown' });
@@ -1251,35 +1249,42 @@ await test('a busy GitHub is asked again, and a run never goes on with half an a
   assert.deepEqual([refused.asked(), written.asked()], [1, 1]);
 });
 
-await test('protected changes come once a day, from 10 PM local time, and only when there is something new', async () => {
-  assert.deepEqual(clockIn('Asia/Tokyo', TEN_PM), { day: '2030-06-01', hour: 22 });
-  assert.deepEqual(clockIn('Etc/UTC', TEN_PM), { day: '2030-06-01', hour: 13 });
-  const early = eveningWorld(TEN_PM - 10 * 60_000);
-  await evening(early.jobs, [guarded(1)], []);
-  assert.equal(early.issues.length, 0);
-  const night = eveningWorld(TEN_PM);
-  await evening(night.jobs, [], []);
-  assert.equal(night.issues.length, 0);
-  await evening(night.jobs, [guarded(1), guarded(2), guarded(3, { audience: 'auto' })], []);
-  assert.deepEqual(night.issues.map(({ title }) => title), ['Guardrails: 2 changes to approve']);
-  assert.match(night.issues[0]?.body ?? '', /\[Change 1\]\(https:\/\/github\.com\/CasHil\/cashil\.dev\/pull\/1\) \(cashil\.dev\)\n- \[Change 2\]/);
-  await evening(night.jobs, [guarded(1), guarded(2), guarded(4)], []);
-  assert.equal(night.issues.length, 1);
-  const tomorrow = (cards: Card[]) => evening({ ...night.jobs, now: TEN_PM + DAY }, cards, []);
-  await tomorrow([guarded(1), guarded(2)]);
-  assert.equal(night.issues.length, 1, 'nothing new, so no reminder');
-  await tomorrow([guarded(1), guarded(2), guarded(4)]);
-  assert.equal(night.issues.length, 2);
-  assert.ok(night.calls.includes('PATCH CasHil/home/issues/41'), 'the older request closes');
+const requested = (cards: Card[]): ReturnType<typeof memoryStore> =>
+  memoryStore({ evening: JSON.stringify({ issue: 41, body: requestBody(cards), items: cards.map(({ repo, number, sha }) => ({ repo, number, sha })), approved: false }) });
+
+await test('protected changes are asked for as soon as they are ready, together and one request at a time', async () => {
+  const { jobs, issues, calls, store } = eveningWorld(MIDDAY);
+  await evening(jobs, [], []);
+  await evening({ ...jobs, stillReading: true }, [guarded(1)], []);
+  assert.equal(issues.length, 0, 'what is being read now comes along');
+  await evening(jobs, [guarded(1), guarded(2), guarded(3, { audience: 'auto' })], []);
+  assert.deepEqual(issues.map(({ title }) => title), ['Guardrails: 2 changes to approve']);
+  assert.match(issues[0]?.body ?? '', /\[Change 1\]\(https:\/\/github\.com\/CasHil\/cashil\.dev\/pull\/1\) \(cashil\.dev\)\n- \[Change 2\]/);
+  await evening({ ...jobs, now: MIDDAY + 3 * DAY }, [guarded(1), guarded(4)], []);
+  assert.equal(issues.length, 1, 'no reminder, and never two at once');
+  await evening(jobs, [guarded(1, { sha: 'newer' }), guarded(4)], []);
+  assert.equal(issues.length, 2);
+  assert.ok(calls.includes('PATCH CasHil/home/issues/41'), 'a request that no longer holds closes');
+  assert.match(store.data.get('evening') ?? '', /"issue":42/);
 });
 
-const requested = (cards: Card[]): ReturnType<typeof memoryStore> =>
-  memoryStore({ evening: JSON.stringify({ day: '2030-06-01', issue: 41, body: requestBody(cards), items: cards.map(({ repo, number, sha }) => ({ repo, number, sha })), approved: false }) });
+await test('the next request waits for the approved merges, but one that never gets in does not hold it up or lose its approval', async () => {
+  const { jobs, issues, store } = eveningWorld(MIDDAY, { login: 'CasHil' }, requested([guarded(1), guarded(2)]));
+  const all = [guarded(1), guarded(2), guarded(4)];
+  await evening(jobs, all, []);
+  assert.equal(issues.length, 0);
+  const busy: Watched = { repo: SITE_REPO, number: 1, sha: 'x', at: MIDDAY, before: {}, struck: null, undo: null };
+  await evening({ ...jobs, now: MIDDAY + 3 * 60 * 60_000 }, all.slice(1), [busy]);
+  assert.match(issues[0]?.body ?? '', /Change 4/);
+  assert.doesNotMatch(issues[0]?.body ?? '', /Change 2/);
+  const { carried } = z.object({ carried: z.array(z.object({ number: z.number() })) }).parse(JSON.parse(store.data.get('evening') ?? ''));
+  assert.deepEqual(carried.map(({ number }) => number), [2]);
+});
 
 await test('only Casper\'s thumb on an unchanged request merges what it lists, one at a time per repo', async () => {
   const cards = [guarded(1), guarded(2)];
   const mergedWith = async (thumb: { login: string; body?: string } | null, passed = cards): Promise<string[]> => {
-    const { jobs, calls } = eveningWorld(TEN_PM - DAY / 2, thumb, requested(cards));
+    const { jobs, calls } = eveningWorld(MIDDAY, thumb, requested(cards));
     await evening(jobs, passed, []);
     return calls.filter((c) => c.startsWith('PUT'));
   };
@@ -1288,36 +1293,37 @@ await test('only Casper\'s thumb on an unchanged request merges what it lists, o
   assert.deepEqual(await mergedWith({ login: 'CasHil', body: 'something else' }), []);
   assert.deepEqual(await mergedWith({ login: 'CasHil' }), ['PUT site/pulls/1/merge']);
   assert.deepEqual(await mergedWith({ login: 'CasHil' }, [guarded(1, { sha: 'newer' })]), []);
-  const { jobs, calls } = eveningWorld(TEN_PM - DAY / 2, { login: 'CasHil' }, requested(cards));
+  const { jobs, calls } = eveningWorld(MIDDAY, { login: 'CasHil' }, requested(cards));
   await evening(jobs, cards, []);
   await evening(jobs, cards, []);
   assert.deepEqual(calls.filter((c) => /^(PUT|PATCH CasHil\/home)/.test(c)), ['PATCH CasHil/home/issues/41', 'PUT site/pulls/1/merge', 'PUT site/pulls/2/merge']);
 });
 
-const waitingFrom = async (start: number, thumb: { login: string; after?: number } | null, data: Record<string, string> = {}, lastRunFailed = false): Promise<{ reason: string | null; minutes: number }> => {
-  let clock = start;
-  const { jobs } = eveningWorld(start, thumb, memoryStore(data));
-  const agent: Api = (repo, path, init) => (path.includes('/reactions') && clock < start + (thumb?.after ?? 0) ? Promise.resolve(answer([])) : jobs.agent(repo, path, init));
-  const reason = await reasonToRun({ ...jobs, lastRunFailed, agent, now: () => clock, sleep: (ms) => { clock += ms; return Promise.resolve(); } });
-  return { reason, minutes: (clock - start) / 60_000 };
+const waiting = async (thumb: { login: string; after?: number } | null, data: Record<string, string> = {}, { lastRunFailed = false, touched = MIDDAY - DAY } = {}): Promise<{ reason: string | null; minutes: number }> => {
+  let clock = MIDDAY;
+  const { jobs } = eveningWorld(MIDDAY, thumb, memoryStore(data));
+  const api: Api = () => Promise.resolve(answer({ items: [{ updated_at: new Date(touched).toISOString() }] }));
+  const agent: Api = (repo, path, init) => (path.includes('/reactions') && clock < MIDDAY + (thumb?.after ?? 0) ? Promise.resolve(answer([])) : jobs.agent(repo, path, init));
+  const reason = await reasonToRun({ ...jobs, lastRunFailed, api, agent, now: () => clock, sleep: (ms) => { clock += ms; return Promise.resolve(); } });
+  return { reason, minutes: (clock - MIDDAY) / 60_000 };
 };
 const asked = { evening: requested([guarded(1)]).data.get('evening') ?? '' };
 const jobLimit = Number(/timeout-minutes: (\d+)/.exec(fs.readFileSync(new URL('../.github/workflows/pull-jobs-wait.yml', import.meta.url), 'utf8'))?.[1]);
 const watchedAt = (at: number): string => JSON.stringify([{ repo: SITE_REPO, number: 1, sha: 'x', at, before: {}, struck: null, undo: null }]);
 
-await test('the jobs start again soon after a thumbs up, after a merge and at 10 PM, without the schedule', async () => {
-  const noon = TEN_PM - 10 * 60 * 60_000;
-  const thumb = { login: 'CasHil', after: 7 * 60_000 };
-  assert.deepEqual(await waitingFrom(TEN_PM, thumb, asked), { reason: 'the evening request is approved', minutes: 7 });
-  assert.deepEqual(await waitingFrom(TEN_PM, { login: 'CasHil-agent' }, asked), { reason: null, minutes: 120 });
-  assert.deepEqual(await waitingFrom(noon, null, { watching: watchedAt(noon) }), { reason: 'a merge had time to settle', minutes: 3 });
-  assert.deepEqual(await waitingFrom(noon, null, { watching: watchedAt(noon - DAY) }), { reason: null, minutes: 0 }, 'a stuck merge does not keep it going');
-  assert.deepEqual(await waitingFrom(TEN_PM - 90 * 60_000, null), { reason: 'it is time for the evening request', minutes: 85 });
-  for (const hours of [1, 2, 4]) assert.deepEqual(await waitingFrom(TEN_PM - hours * 60 * 60_000, null, asked), { reason: 'it is time for the evening request', minutes: hours * 60 - 5 }, 'an open request does not hide 10 PM');
-  assert.deepEqual(await waitingFrom(TEN_PM - 6 * 60 * 60_000, null, asked), { reason: null, minutes: 120 });
-  assert.ok((await waitingFrom(TEN_PM - 5 * 60 * 60_000 - 5 * 60_000, null, asked, true)).minutes < jobLimit, 'the job is never cut off while it waits');
-  assert.deepEqual(await waitingFrom(noon, null), { reason: null, minutes: 0 });
-  assert.deepEqual(await waitingFrom(TEN_PM, { login: 'CasHil' }, asked, true), { reason: 'the evening request is approved', minutes: 15 }, 'a run that keeps failing is not started over and over');
+await test('the jobs start again soon after a thumbs up, after a merge and while someone works on a PR, without the schedule', async () => {
+  const touched = MIDDAY - 60 * 60_000;
+  const approved = 'the request is approved';
+  assert.deepEqual(await waiting({ login: 'CasHil', after: 7 * 60_000 }, asked), { reason: approved, minutes: 7 });
+  assert.deepEqual(await waiting({ login: 'CasHil-agent' }, asked), { reason: null, minutes: 120 });
+  assert.deepEqual(await waiting({ login: 'CasHil', after: 7 * 60_000 }, asked, { touched }), { reason: approved, minutes: 7 });
+  assert.deepEqual(await waiting(null, asked, { touched }), { reason: 'someone is working on a PR', minutes: 15 });
+  assert.deepEqual(await waiting(null, {}, { touched }), { reason: 'someone is working on a PR', minutes: 15 });
+  assert.deepEqual(await waiting(null), { reason: null, minutes: 0 }, 'it stops when nobody works');
+  assert.deepEqual(await waiting(null, { watching: watchedAt(MIDDAY) }), { reason: 'a merge had time to settle', minutes: 3 });
+  assert.deepEqual(await waiting(null, { watching: watchedAt(MIDDAY - DAY) }), { reason: null, minutes: 0 }, 'a stuck merge does not keep it going');
+  assert.deepEqual(await waiting({ login: 'CasHil' }, asked, { lastRunFailed: true }), { reason: approved, minutes: 15 }, 'a run that keeps failing is not started over and over');
+  assert.ok((await waiting(null, asked, { lastRunFailed: true })).minutes < jobLimit, 'the job is never cut off while it waits');
 });
 
 const told = async (earlier: number): Promise<{ note: string; posts: [string, string][] }> => {

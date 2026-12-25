@@ -30,9 +30,9 @@ await mergeUnreviewed(jobs, passed, watching, news).finally(async () => {
   say(news.splice(0));
   await saveWatched(store, watching);
 });
-await evening(jobs, passed, watching, news).catch((error: unknown) => {
+await evening({ ...jobs, stillReading: ask.length > 0 && !verdicts }, passed, watching, news).catch((error: unknown) => {
   process.exitCode = 1;
-  news.push(`The evening request failed: ${String(error)}`);
+  news.push(`The request failed: ${String(error)}`);
 });
 say(news);
 await saveWatched(store, watching);

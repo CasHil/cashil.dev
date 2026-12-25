@@ -13,6 +13,7 @@ export interface Jobs {
   fetcher: Fetcher;
   now: number;
   widely: boolean;
+  stillReading?: boolean;
 }
 
 const verdict = z.object({ repo: z.string(), number: z.number(), sha: z.string(), description: z.string(), pass: z.boolean() });
