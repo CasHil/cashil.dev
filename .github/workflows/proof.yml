@@ -105,8 +105,9 @@ jobs:
       BASE: ${{ github.workspace }}/base/${{ inputs.working-directory }}
       BUILD: ${{ inputs.build }}
       DIST: ${{ inputs.dist }}
-      # Both previews say which commit of the PR they belong to; the next job waits for it.
-      SHA: ${{ github.event.pull_request.head.sha }}
+      # Both previews say which commit of the PR and which base branch they belong to; the
+      # next job waits for them.
+      BUILT_FOR: ${{ github.event.pull_request.head.sha }} ${{ github.base_ref }}
     steps:
       - name: Checkout the PR
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -166,7 +167,7 @@ jobs:
             exit 0
           fi
           mkdir -p "$DIST/_proof"
-          echo "$SHA" > "$DIST/_proof/sha.txt"
+          echo "$BUILT_FOR" > "$DIST/_proof/built-for.txt"
           echo "built=true" >> "$GITHUB_OUTPUT"
 
       - name: Start this PR from the base branch's build
@@ -186,7 +187,7 @@ jobs:
         run: |
           bash -c "$BUILD"
           mkdir -p "$DIST/_proof"
-          echo "$SHA" > "$DIST/_proof/sha.txt"
+          echo "$BUILT_FOR" > "$DIST/_proof/built-for.txt"
 
       # Every page whose HTML differs is compared, not only the routes the site repo names.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -256,19 +257,19 @@ jobs:
         env:
           host: ${{ steps.project.outputs.host }}
           NUMBER: ${{ github.event.pull_request.number }}
-          SHA: ${{ github.event.pull_request.head.sha }}
+          BUILT_FOR: ${{ github.event.pull_request.head.sha }} ${{ github.base_ref }}
           PREVIEW: ${{ needs.preview.result }}
           LIVE: ${{ inputs.production-url }}
           ROUTES: ${{ inputs.routes }}
           BUILT: ${{ needs.preview.outputs.before }}
         run: |
-          serves() { [ "$(curl -fsS "https://$1.$host/_proof/sha.txt" 2>/dev/null)" = "$SHA" ]; }
+          serves() { [ "$(curl -fsS "https://$1.$host/_proof/built-for.txt" 2>/dev/null)" = "$BUILT_FOR" ]; }
           reaches() {
             for _ in $(seq "$2"); do
               if serves "$1"; then return 0; fi
               sleep 5
             done
-            echo "$1.$host isn't at ${SHA:0:7} yet."
+            echo "$1.$host isn't built for ${BUILT_FOR:0:7} on ${BUILT_FOR#* } yet."
             return 1
           }
           if ! reaches "pr-$NUMBER" "$([ "$PREVIEW" = skipped ] && echo 1 || echo 24)"; then
