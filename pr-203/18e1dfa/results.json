@@ -1,0 +1,1631 @@
+{
+  "version": 3,
+  "sha": "18e1dfa78bd7d126517a7032f6f9975932a9edaa",
+  "baseSha": "3bf0cb5f932bb760de0ee5481ea9b28cecef564b",
+  "preview": "https://pr-203.cashil-dev.pages.dev",
+  "problems": [],
+  "none": null,
+  "criteria": [
+    {
+      "n": 1,
+      "title": "The footer leads to the privacy page",
+      "path": "/",
+      "options": {
+        "phone": true
+      },
+      "steps": [
+        "When click \"Privacy\"",
+        "Then see \"Privacy statement\""
+      ],
+      "before": {
+        "clip": "1-before.webp",
+        "held": false,
+        "error": "Nothing on the page says \"Privacy\"."
+      },
+      "after": {
+        "clip": "1-after.webp",
+        "held": true,
+        "error": null
+      },
+      "verdict": "pass",
+      "reason": null
+    },
+    {
+      "n": 2,
+      "title": "The page names the security cookie",
+      "path": "/privacy",
+      "options": {},
+      "steps": [
+        "Then see \"cf_clearance\""
+      ],
+      "before": {
+        "clip": "2-before.webp",
+        "held": false,
+        "error": "Expected to see \"cf_clearance\", but it isn't on the page."
+      },
+      "after": {
+        "clip": "2-after.webp",
+        "held": true,
+        "error": null
+      },
+      "verdict": "pass",
+      "reason": null
+    },
+    {
+      "n": 3,
+      "title": "The page is in Dutch too",
+      "path": "/privacy",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      },
+      "steps": [
+        "Then see \"Bezoekersstatistieken\""
+      ],
+      "before": {
+        "clip": "3-before.webp",
+        "held": false,
+        "error": "Expected to see \"Bezoekersstatistieken\", but it isn't on the page."
+      },
+      "after": {
+        "clip": "3-after.webp",
+        "held": true,
+        "error": null
+      },
+      "verdict": "pass",
+      "reason": null
+    }
+  ],
+  "pages": [
+    {
+      "spots": [
+        {
+          "before": "page-1-spot-1-before.png",
+          "after": "page-1-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Privacy"
+        }
+      ],
+      "path": "/",
+      "options": {},
+      "look": "different",
+      "reason": null,
+      "before": "page-1-before.png",
+      "after": "page-1-after.png"
+    },
+    {
+      "spots": [
+        {
+          "before": "page-2-spot-1-before.png",
+          "after": "page-2-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Privacy"
+        }
+      ],
+      "path": "/",
+      "options": {
+        "dark": true
+      },
+      "look": "different",
+      "reason": null,
+      "before": "page-2-before.png",
+      "after": "page-2-after.png"
+    },
+    {
+      "spots": [
+        {
+          "before": "page-3-spot-1-before.png",
+          "after": "page-3-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Privacy"
+        }
+      ],
+      "path": "/work-experience",
+      "options": {},
+      "look": "different",
+      "reason": null,
+      "before": "page-3-before.png",
+      "after": "page-3-after.png"
+    },
+    {
+      "spots": [
+        {
+          "before": "page-4-spot-1-before.png",
+          "after": "page-4-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Privacy"
+        }
+      ],
+      "path": "/work-experience",
+      "options": {
+        "dark": true
+      },
+      "look": "different",
+      "reason": null,
+      "before": "page-4-before.png",
+      "after": "page-4-after.png"
+    },
+    {
+      "spots": [
+        {
+          "before": "page-5-spot-1-before.png",
+          "after": "page-5-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Privacy"
+        }
+      ],
+      "path": "/projects",
+      "options": {},
+      "look": "different",
+      "reason": null,
+      "before": "page-5-before.png",
+      "after": "page-5-after.png"
+    },
+    {
+      "spots": [
+        {
+          "before": "page-6-spot-1-before.png",
+          "after": "page-6-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Privacy"
+        }
+      ],
+      "path": "/education",
+      "options": {},
+      "look": "different",
+      "reason": null,
+      "before": "page-6-before.png",
+      "after": "page-6-after.png"
+    },
+    {
+      "spots": [
+        {
+          "before": "page-7-spot-1-before.png",
+          "after": "page-7-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Privacy"
+        }
+      ],
+      "path": "/education",
+      "options": {
+        "dark": true
+      },
+      "look": "different",
+      "reason": null,
+      "before": "page-7-before.png",
+      "after": "page-7-after.png"
+    },
+    {
+      "spots": [
+        {
+          "before": "page-8-spot-1-before.png",
+          "after": "page-8-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Privacy"
+        }
+      ],
+      "path": "/cv",
+      "options": {},
+      "look": "different",
+      "reason": null,
+      "before": "page-8-before.png",
+      "after": "page-8-after.png"
+    },
+    {
+      "spots": [
+        {
+          "before": "page-9-spot-1-before.png",
+          "after": "page-9-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Privacy"
+        }
+      ],
+      "path": "/",
+      "options": {
+        "phone": true
+      },
+      "look": "different",
+      "reason": null,
+      "before": "page-9-before.png",
+      "after": "page-9-after.png"
+    },
+    {
+      "spots": [
+        {
+          "before": "page-10-spot-1-before.png",
+          "after": "page-10-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Privacy"
+        }
+      ],
+      "path": "/",
+      "options": {
+        "phone": true,
+        "dark": true
+      },
+      "look": "different",
+      "reason": null,
+      "before": "page-10-before.png",
+      "after": "page-10-after.png"
+    },
+    {
+      "spots": [
+        {
+          "before": "page-11-spot-1-before.png",
+          "after": "page-11-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "I taught 500 students. Now I build Tikkie Business and teach colleagues to use AI."
+        },
+        {
+          "kind": "added",
+          "text": "Software engineer in Amsterdam. TypeScript, React and AWS. Dutch and English."
+        },
+        {
+          "kind": "added",
+          "text": "Email me"
+        },
+        {
+          "kind": "added",
+          "text": "Download CV (PDF)"
+        },
+        {
+          "kind": "added",
+          "text": "I’m a software engineer who likes explaining as much as building, so at TU Delft I became a fully qualified teacher and taught my first 250 students."
+        },
+        {
+          "kind": "added",
+          "text": "The day after I graduated, a secondary school asked me to take on 250 more, who had gone months without a computer science teacher. I said yes, caught the exam classes up, and every student passed computer science."
+        },
+        {
+          "kind": "added",
+          "text": "But I missed building software, so after travelling I joined ABN AMRO’s Tikkie Business, where companies send payment requests."
+        },
+        {
+          "kind": "added",
+          "text": "Coding agents are changing how software gets built, so I use them every day and train my colleagues in working with AI."
+        },
+        {
+          "kind": "added",
+          "text": "Outside work I play bass guitar and chess, and I’m learning Korean."
+        },
+        {
+          "kind": "added",
+          "text": "Things I work on"
+        },
+        {
+          "kind": "added",
+          "text": "Doubletake"
+        },
+        {
+          "kind": "added",
+          "text": "My open-source tool that films a web app before and after every change, so you can see for yourself whether it’s right."
+        },
+        {
+          "kind": "added",
+          "text": "View on GitHub"
+        },
+        {
+          "kind": "added",
+          "text": "Blog"
+        },
+        {
+          "kind": "added",
+          "text": "AI agents write code faster than we can check it. I write about what works and what goes wrong, with every source."
+        },
+        {
+          "kind": "added",
+          "text": "Read the blog"
+        },
+        {
+          "kind": "added",
+          "text": "Computer science lessons"
+        },
+        {
+          "kind": "added",
+          "text": "254 free lessons in Dutch for secondary schools, each with slides, a lesson plan and a worksheet."
+        },
+        {
+          "kind": "added",
+          "text": "See the lessons"
+        },
+        {
+          "kind": "added",
+          "text": "olaf-rs"
+        },
+        {
+          "kind": "added",
+          "text": "Like a small Shazam in your browser: it names a recording from a few seconds of sound. Joren Six’s Olaf, rewritten in Rust."
+        },
+        {
+          "kind": "added",
+          "text": "Try the demo"
+        },
+        {
+          "kind": "added",
+          "text": "Fractal Drawer"
+        },
+        {
+          "kind": "added",
+          "text": "Five famous fractals to build, zoom into and play with, each with its recipe, maths and history."
+        },
+        {
+          "kind": "added",
+          "text": "Explore the fractals"
+        },
+        {
+          "kind": "added",
+          "text": "All my projects"
+        },
+        {
+          "kind": "added",
+          "text": "The short version"
+        },
+        {
+          "kind": "added",
+          "text": "Since 2026"
+        },
+        {
+          "kind": "added",
+          "text": "Software engineer at Tikkie Business (ABN AMRO)"
+        },
+        {
+          "kind": "added",
+          "text": "2025"
+        },
+        {
+          "kind": "added",
+          "text": "Computer science teacher at CSG De Lage Waard"
+        },
+        {
+          "kind": "added",
+          "text": "2023 to 2025"
+        },
+        {
+          "kind": "added",
+          "text": "Co-founder of Bitsized"
+        },
+        {
+          "kind": "added",
+          "text": "2021 to 2025"
+        },
+        {
+          "kind": "added",
+          "text": "Master’s in computer science and a teaching master’s at TU Delft"
+        },
+        {
+          "kind": "added",
+          "text": "2019 to 2022"
+        },
+        {
+          "kind": "added",
+          "text": "Part-time developer at Bexter and Netcompany"
+        },
+        {
+          "kind": "added",
+          "text": "2018 to 2021"
+        },
+        {
+          "kind": "added",
+          "text": "Bachelor’s in Computer Science and Engineering at TU Delft"
+        },
+        {
+          "kind": "added",
+          "text": "Full work experience"
+        },
+        {
+          "kind": "added",
+          "text": "Get in touch"
+        },
+        {
+          "kind": "added",
+          "text": "I’d love to hear how AI is changing your work, and to share what I learn from building with it every day."
+        },
+        {
+          "kind": "added",
+          "text": "hello@cashil.dev"
+        },
+        {
+          "kind": "added",
+          "text": "Copy"
+        },
+        {
+          "kind": "added",
+          "text": "Email me"
+        },
+        {
+          "kind": "added",
+          "text": "Download CV (PDF)"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "added",
+          "text": "Education"
+        },
+        {
+          "kind": "added",
+          "text": "A bachelor’s in Computer Science and Engineering, a master’s in computer science and a teaching master’s, all from TU Delft."
+        },
+        {
+          "kind": "added",
+          "text": "MSc Science Education and Communication, Computer Science track"
+        },
+        {
+          "kind": "added",
+          "text": "Delft University of Technology"
+        },
+        {
+          "kind": "added",
+          "text": "Aug 2024 to Jan 2025"
+        },
+        {
+          "kind": "added",
+          "text": "With the first-degree (eerstegraads) teaching qualification, and a semester teaching 150 students at Stanislascollege."
+        },
+        {
+          "kind": "added",
+          "text": "MSc Computer Science"
+        },
+        {
+          "kind": "added",
+          "text": "Delft University of Technology"
+        },
+        {
+          "kind": "added",
+          "text": "Sep 2021 to Jun 2024"
+        },
+        {
+          "kind": "added",
+          "text": "Data science track, with courses in software architecture and distributed systems."
+        },
+        {
+          "kind": "added",
+          "text": "An exchange semester at KTH in Stockholm, with courses in human-computer interaction and UX design."
+        },
+        {
+          "kind": "added",
+          "text": "Student member of the bachelor’s Board of Studies, and secretary of Valerius, the music association of Sint Jansbrug."
+        },
+        {
+          "kind": "added",
+          "text": "BSc Computer Science and Engineering"
+        },
+        {
+          "kind": "added",
+          "text": "Delft University of Technology"
+        },
+        {
+          "kind": "added",
+          "text": "Sep 2018 to Jun 2021"
+        },
+        {
+          "kind": "added",
+          "text": "Courses in algorithms, software engineering, machine learning, computer networks, databases and mathematics."
+        },
+        {
+          "kind": "added",
+          "text": "Data track: big data processing, data mining and computational intelligence."
+        },
+        {
+          "kind": "added",
+          "text": "A minor in education, with a semester teaching 100 students at Pieter Groen in Katwijk."
+        },
+        {
+          "kind": "added",
+          "text": "Master’s thesis"
+        },
+        {
+          "kind": "added",
+          "text": "TU Delft, 2024"
+        },
+        {
+          "kind": "added",
+          "text": "Debugging the Divide: Exploring Men’s and Women’s Motivations and Engagement in Computer Science MOOCs"
+        },
+        {
+          "kind": "added",
+          "text": "I combined enrolment surveys with clickstream data from four TU Delft online courses. Women more often enrolled for their career, men out of interest, and men finished more often. The reason for enrolling didn’t predict engagement."
+        },
+        {
+          "kind": "added",
+          "text": "Read the thesis at TU Delft"
+        },
+        {
+          "kind": "added",
+          "text": "Get in touch"
+        },
+        {
+          "kind": "added",
+          "text": "I’d love to hear how AI is changing your work, and to share what I learn from building with it every day."
+        },
+        {
+          "kind": "added",
+          "text": "hello@cashil.dev"
+        },
+        {
+          "kind": "added",
+          "text": "Copy"
+        },
+        {
+          "kind": "added",
+          "text": "Email me"
+        },
+        {
+          "kind": "added",
+          "text": "Download CV (PDF)"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "added",
+          "text": "Privacy"
+        }
+      ],
+      "path": "/work-experience",
+      "options": {
+        "phone": true
+      },
+      "look": "different",
+      "reason": null,
+      "before": "page-11-before.png",
+      "after": "page-11-after.png"
+    },
+    {
+      "spots": [
+        {
+          "before": "page-12-spot-1-before.png",
+          "after": "page-12-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Privacy"
+        }
+      ],
+      "path": "/education",
+      "options": {
+        "phone": true
+      },
+      "look": "different",
+      "reason": null,
+      "before": "page-12-before.png",
+      "after": "page-12-after.png"
+    },
+    {
+      "spots": [
+        {
+          "before": "page-13-spot-1-before.png",
+          "after": "page-13-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Privacy"
+        }
+      ],
+      "path": "/cv",
+      "options": {
+        "phone": true
+      },
+      "look": "different",
+      "reason": null,
+      "before": "page-13-before.png",
+      "after": "page-13-after.png"
+    },
+    {
+      "spots": [
+        {
+          "before": "page-14-spot-1-before.png",
+          "after": "page-14-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Privacy"
+        }
+      ],
+      "path": "/",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      },
+      "look": "different",
+      "reason": null,
+      "before": "page-14-before.png",
+      "after": "page-14-after.png"
+    },
+    {
+      "spots": [
+        {
+          "before": "page-15-spot-1-before.png",
+          "after": "page-15-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Ik gaf 500 leerlingen les, bouw nu aan Tikkie Zakelijk en train collega’s in AI."
+        },
+        {
+          "kind": "removed",
+          "text": "Software engineer in Amsterdam. TypeScript, React en AWS. Nederlands en Engels."
+        },
+        {
+          "kind": "removed",
+          "text": "Mail me"
+        },
+        {
+          "kind": "removed",
+          "text": "Download CV (pdf)"
+        },
+        {
+          "kind": "removed",
+          "text": "Ik ben software engineer en leg dingen net zo graag uit als ik ze bouw, dus werd ik in Delft eerstegraads bevoegd docent en gaf mijn eerste 250 leerlingen les."
+        },
+        {
+          "kind": "removed",
+          "text": "De dag na mijn afstuderen vroeg een middelbare school me voor nog eens 250 leerlingen, die al maanden geen informaticadocent hadden. Ik zei ja, werkte met de examenklassen de achterstand weg, en iedereen haalde een voldoende voor informatica."
+        },
+        {
+          "kind": "removed",
+          "text": "Toch miste ik het programmeren, dus na een tijd reizen begon ik bij Tikkie Zakelijk van ABN AMRO, waarmee bedrijven betaalverzoeken sturen."
+        },
+        {
+          "kind": "removed",
+          "text": "Coding agents veranderen hoe software wordt gebouwd, dus gebruik ik ze dagelijks en leer collega’s werken met AI."
+        },
+        {
+          "kind": "removed",
+          "text": "Naast mijn werk speel ik basgitaar, schaak ik en leer ik Koreaans."
+        },
+        {
+          "kind": "removed",
+          "text": "Waar ik aan werk"
+        },
+        {
+          "kind": "removed",
+          "text": "Doubletake"
+        },
+        {
+          "kind": "removed",
+          "text": "Mijn opensourcetool die een webapp filmt voor en na elke wijziging, zodat je zelf ziet of die goed is."
+        },
+        {
+          "kind": "removed",
+          "text": "Bekijk op GitHub"
+        },
+        {
+          "kind": "removed",
+          "text": "Blog"
+        },
+        {
+          "kind": "removed",
+          "text": "AI-agents schrijven sneller code dan wij kunnen controleren. Ik schrijf over wat werkt en wat misgaat, in het Engels en met alle bronnen."
+        },
+        {
+          "kind": "removed",
+          "text": "Lees de blog"
+        },
+        {
+          "kind": "removed",
+          "text": "Informaticalessen"
+        },
+        {
+          "kind": "removed",
+          "text": "254 gratis lessen informatica voor havo en vwo, elk met slides, een lesplan en een werkblad."
+        },
+        {
+          "kind": "removed",
+          "text": "Bekijk de lessen"
+        },
+        {
+          "kind": "removed",
+          "text": "olaf-rs"
+        },
+        {
+          "kind": "removed",
+          "text": "Een kleine Shazam in je browser: hij herkent een opname aan een paar seconden geluid. Olaf van Joren Six, herschreven in Rust."
+        },
+        {
+          "kind": "removed",
+          "text": "Probeer de demo"
+        },
+        {
+          "kind": "removed",
+          "text": "Fractal Drawer"
+        },
+        {
+          "kind": "removed",
+          "text": "Vijf beroemde fractals om te bouwen, in te zoomen en mee te spelen, elk met het recept, de wiskunde en de geschiedenis."
+        },
+        {
+          "kind": "removed",
+          "text": "Ontdek de fractals"
+        },
+        {
+          "kind": "removed",
+          "text": "Al mijn projecten"
+        },
+        {
+          "kind": "removed",
+          "text": "In het kort"
+        },
+        {
+          "kind": "removed",
+          "text": "Sinds 2026"
+        },
+        {
+          "kind": "removed",
+          "text": "Software engineer bij Tikkie Zakelijk (ABN AMRO)"
+        },
+        {
+          "kind": "removed",
+          "text": "2025"
+        },
+        {
+          "kind": "removed",
+          "text": "Docent informatica op CSG De Lage Waard"
+        },
+        {
+          "kind": "removed",
+          "text": "2023 tot 2025"
+        },
+        {
+          "kind": "removed",
+          "text": "Medeoprichter van Bitsized"
+        },
+        {
+          "kind": "removed",
+          "text": "2021 tot 2025"
+        },
+        {
+          "kind": "removed",
+          "text": "Master informatica en een lerarenmaster aan de TU Delft"
+        },
+        {
+          "kind": "removed",
+          "text": "2019 tot 2022"
+        },
+        {
+          "kind": "removed",
+          "text": "Parttime developer bij Bexter en Netcompany"
+        },
+        {
+          "kind": "removed",
+          "text": "2018 tot 2021"
+        },
+        {
+          "kind": "removed",
+          "text": "Bachelor Computer Science and Engineering aan de TU Delft"
+        },
+        {
+          "kind": "removed",
+          "text": "Alle werkervaring"
+        },
+        {
+          "kind": "removed",
+          "text": "Neem contact op"
+        },
+        {
+          "kind": "removed",
+          "text": "Ik hoor graag hoe AI jouw werk verandert, en deel graag wat ik leer nu ik er elke dag mee bouw."
+        },
+        {
+          "kind": "removed",
+          "text": "hello@cashil.dev"
+        },
+        {
+          "kind": "removed",
+          "text": "Kopiëren"
+        },
+        {
+          "kind": "removed",
+          "text": "Mail me"
+        },
+        {
+          "kind": "removed",
+          "text": "Download CV (pdf)"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Opleiding"
+        },
+        {
+          "kind": "removed",
+          "text": "Een bachelor Computer Science and Engineering, een master informatica en een lerarenmaster, alle drie aan de TU Delft."
+        },
+        {
+          "kind": "removed",
+          "text": "MSc Science Education and Communication, richting informatica"
+        },
+        {
+          "kind": "removed",
+          "text": "Technische Universiteit Delft"
+        },
+        {
+          "kind": "removed",
+          "text": "aug 2024 tot jan 2025"
+        },
+        {
+          "kind": "removed",
+          "text": "Met de eerstegraads lesbevoegdheid informatica en een semester lesgeven aan 150 leerlingen op het Stanislascollege."
+        },
+        {
+          "kind": "removed",
+          "text": "MSc Computer Science"
+        },
+        {
+          "kind": "removed",
+          "text": "Technische Universiteit Delft"
+        },
+        {
+          "kind": "removed",
+          "text": "sep 2021 tot jun 2024"
+        },
+        {
+          "kind": "removed",
+          "text": "Specialisatie data science, met vakken in softwarearchitectuur en gedistribueerde systemen."
+        },
+        {
+          "kind": "removed",
+          "text": "Een uitwisselingssemester aan de KTH in Stockholm, met vakken in mens-computerinteractie en UX-design."
+        },
+        {
+          "kind": "removed",
+          "text": "Studentlid van de opleidingscommissie van de bachelor, en secretaris van Valerius, de muziekvereniging van Sint Jansbrug."
+        },
+        {
+          "kind": "removed",
+          "text": "BSc Computer Science and Engineering"
+        },
+        {
+          "kind": "removed",
+          "text": "Technische Universiteit Delft"
+        },
+        {
+          "kind": "removed",
+          "text": "sep 2018 tot jun 2021"
+        },
+        {
+          "kind": "removed",
+          "text": "Vakken in algoritmen, software engineering, machine learning, computernetwerken, databases en wiskunde."
+        },
+        {
+          "kind": "removed",
+          "text": "Specialisatie in data: big data processing, data mining en computational intelligence."
+        },
+        {
+          "kind": "removed",
+          "text": "Minor onderwijs, met een semester lesgeven aan 100 leerlingen op Pieter Groen in Katwijk."
+        },
+        {
+          "kind": "removed",
+          "text": "Masterscriptie"
+        },
+        {
+          "kind": "removed",
+          "text": "TU Delft, 2024"
+        },
+        {
+          "kind": "removed",
+          "text": "Debugging the Divide: Exploring Men’s and Women’s Motivations and Engagement in Computer Science MOOCs"
+        },
+        {
+          "kind": "removed",
+          "text": "Ik combineerde inschrijfenquêtes met clickstreamdata van vier online cursussen van de TU Delft. Vrouwen schreven zich vaker in voor hun carrière, mannen uit interesse, en mannen maakten de cursus vaker af. De reden van inschrijving voorspelde niet hoe actief iemand meedeed."
+        },
+        {
+          "kind": "removed",
+          "text": "Lees de scriptie bij de TU Delft"
+        },
+        {
+          "kind": "removed",
+          "text": "Neem contact op"
+        },
+        {
+          "kind": "removed",
+          "text": "Ik hoor graag hoe AI jouw werk verandert, en deel graag wat ik leer nu ik er elke dag mee bouw."
+        },
+        {
+          "kind": "removed",
+          "text": "hello@cashil.dev"
+        },
+        {
+          "kind": "removed",
+          "text": "Kopiëren"
+        },
+        {
+          "kind": "removed",
+          "text": "Mail me"
+        },
+        {
+          "kind": "removed",
+          "text": "Download CV (pdf)"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "added",
+          "text": "Privacy"
+        }
+      ],
+      "path": "/work-experience",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      },
+      "look": "different",
+      "reason": null,
+      "before": "page-15-before.png",
+      "after": "page-15-after.png"
+    },
+    {
+      "spots": [
+        {
+          "before": "page-16-spot-1-before.png",
+          "after": "page-16-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Werkervaring"
+        },
+        {
+          "kind": "removed",
+          "text": "Ik bouw aan Tikkie Zakelijk. Eerder gaf ik informatica, was ik medeoprichter van Bitsized en werkte ik tijdens mijn studie parttime als developer."
+        },
+        {
+          "kind": "removed",
+          "text": "Tikkie Zakelijk (ABN AMRO)"
+        },
+        {
+          "kind": "removed",
+          "text": "Software engineer, via het talentprogramma van Harvest"
+        },
+        {
+          "kind": "removed",
+          "text": "mrt 2026 tot heden"
+        },
+        {
+          "kind": "removed",
+          "text": "Ik bouw aan Tikkie Zakelijk, het portaal waarin bedrijven hun betaalverzoeken beheren, van vernieuwde pagina’s tot de backend erachter."
+        },
+        {
+          "kind": "removed",
+          "text": "Ik denk mee over de roadmap en verbeter steeds hoe ons team werkt."
+        },
+        {
+          "kind": "removed",
+          "text": "Ik train collega’s in het werken met AI."
+        },
+        {
+          "kind": "removed",
+          "text": "TypeScript, React, AWS, Java"
+        },
+        {
+          "kind": "removed",
+          "text": "CSG De Lage Waard"
+        },
+        {
+          "kind": "removed",
+          "text": "Docent informatica, parttime"
+        },
+        {
+          "kind": "removed",
+          "text": "feb 2025 tot jul 2025"
+        },
+        {
+          "kind": "removed",
+          "text": "Ik gaf 10 klassen, samen 250 leerlingen, les in alles van algoritmen tot webontwikkeling."
+        },
+        {
+          "kind": "removed",
+          "text": "Ik schreef het nieuwe programma van toetsing en afsluiting (PTA) met alle toetsen en begeleidde twee profielwerkstukken."
+        },
+        {
+          "kind": "removed",
+          "text": "Alle leerlingen haalden een voldoende voor informatica."
+        },
+        {
+          "kind": "removed",
+          "text": "Mijn informaticalessen, gratis online"
+        },
+        {
+          "kind": "removed",
+          "text": "Bitsized"
+        },
+        {
+          "kind": "removed",
+          "text": "Medeoprichter"
+        },
+        {
+          "kind": "removed",
+          "text": "jan 2023 tot feb 2025"
+        },
+        {
+          "kind": "removed",
+          "text": "Ik richtte een webplatform mee op waarop middelbare scholieren code schreven en draaiden in de browser."
+        },
+        {
+          "kind": "removed",
+          "text": "Ik bouwde de frontend in Vue.js op Meteor en bedacht met docenten hoe je foutmeldingen uitlegt aan beginners."
+        },
+        {
+          "kind": "removed",
+          "text": "Vue.js, Meteor, JavaScript, MongoDB"
+        },
+        {
+          "kind": "removed",
+          "text": "Netcompany"
+        },
+        {
+          "kind": "removed",
+          "text": "Softwareconsultant, parttime"
+        },
+        {
+          "kind": "removed",
+          "text": "sep 2021 tot jun 2022"
+        },
+        {
+          "kind": "removed",
+          "text": "Ik ontwikkelde applicaties voor twee Nederlandse onderwijsfondsen: het Vervangingsfonds en het Participatiefonds."
+        },
+        {
+          "kind": "removed",
+          "text": "Ik bouwde een overheidswebsite die laat zien hoe je een huis of gebouw duurzamer maakt."
+        },
+        {
+          "kind": "removed",
+          "text": "C#, .NET, React, TypeScript"
+        },
+        {
+          "kind": "removed",
+          "text": "Bexter"
+        },
+        {
+          "kind": "removed",
+          "text": "Softwareontwikkelaar, parttime"
+        },
+        {
+          "kind": "removed",
+          "text": "sep 2019 tot mei 2021"
+        },
+        {
+          "kind": "removed",
+          "text": "Ik werkte aan de backend van TrackOnline, waarmee bedrijven assets als containers en dollies volgen, in C# en .NET."
+        },
+        {
+          "kind": "removed",
+          "text": "Ik bouwde en onderhield de drie websites van Bexter in Nuxt.js, en bouwde met het marketingteam nieuwe campagnes."
+        },
+        {
+          "kind": "removed",
+          "text": "C#, .NET, Nuxt.js, Vue.js, JavaScript"
+        },
+        {
+          "kind": "removed",
+          "text": "Neem contact op"
+        },
+        {
+          "kind": "removed",
+          "text": "Ik hoor graag hoe AI jouw werk verandert, en deel graag wat ik leer nu ik er elke dag mee bouw."
+        },
+        {
+          "kind": "removed",
+          "text": "hello@cashil.dev"
+        },
+        {
+          "kind": "removed",
+          "text": "Kopiëren"
+        },
+        {
+          "kind": "removed",
+          "text": "Mail me"
+        },
+        {
+          "kind": "removed",
+          "text": "Download CV (pdf)"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "CV"
+        },
+        {
+          "kind": "removed",
+          "text": "Download pdf"
+        },
+        {
+          "kind": "removed",
+          "text": "Engelse versie (pdf)"
+        },
+        {
+          "kind": "removed",
+          "text": "Casper Hildebrand"
+        },
+        {
+          "kind": "removed",
+          "text": "Software engineer, Amsterdam"
+        },
+        {
+          "kind": "removed",
+          "text": "hello@cashil.dev"
+        },
+        {
+          "kind": "removed",
+          "text": "Profiel"
+        },
+        {
+          "kind": "removed",
+          "text": "Software engineer bij Tikkie Zakelijk (ABN AMRO), full-stack met TypeScript, React en AWS, vooral aan de frontend. Ik werk elke dag met AI coding agents en train collega’s in het gebruik ervan. Ik heb een bachelor en een master informatica en een lerarenmaster, alle drie van de TU Delft."
+        },
+        {
+          "kind": "removed",
+          "text": "Werkervaring"
+        },
+        {
+          "kind": "removed",
+          "text": "Tikkie Zakelijk (ABN AMRO)"
+        },
+        {
+          "kind": "removed",
+          "text": "Software engineer, via het talentprogramma van Harvest"
+        },
+        {
+          "kind": "removed",
+          "text": "mrt 2026 tot heden"
+        },
+        {
+          "kind": "removed",
+          "text": "Ik bouw aan Tikkie Zakelijk, het portaal waarin bedrijven hun betaalverzoeken beheren, van vernieuwde pagina’s tot de backend erachter."
+        },
+        {
+          "kind": "removed",
+          "text": "Ik denk mee over de roadmap en verbeter steeds hoe ons team werkt."
+        },
+        {
+          "kind": "removed",
+          "text": "Ik train collega’s in het werken met AI."
+        },
+        {
+          "kind": "removed",
+          "text": "CSG De Lage Waard"
+        },
+        {
+          "kind": "removed",
+          "text": "Docent informatica, parttime"
+        },
+        {
+          "kind": "removed",
+          "text": "feb 2025 tot jul 2025"
+        },
+        {
+          "kind": "removed",
+          "text": "Ik gaf 10 klassen, samen 250 leerlingen, les in alles van algoritmen tot webontwikkeling."
+        },
+        {
+          "kind": "removed",
+          "text": "Ik schreef het nieuwe programma van toetsing en afsluiting (PTA) met alle toetsen en begeleidde twee profielwerkstukken."
+        },
+        {
+          "kind": "removed",
+          "text": "Alle leerlingen haalden een voldoende voor informatica."
+        },
+        {
+          "kind": "removed",
+          "text": "Bitsized"
+        },
+        {
+          "kind": "removed",
+          "text": "Medeoprichter"
+        },
+        {
+          "kind": "removed",
+          "text": "jan 2023 tot feb 2025"
+        },
+        {
+          "kind": "removed",
+          "text": "Ik richtte een webplatform mee op waarop middelbare scholieren code schreven en draaiden in de browser."
+        },
+        {
+          "kind": "removed",
+          "text": "Ik bouwde de frontend in Vue.js op Meteor en bedacht met docenten hoe je foutmeldingen uitlegt aan beginners."
+        },
+        {
+          "kind": "removed",
+          "text": "Netcompany"
+        },
+        {
+          "kind": "removed",
+          "text": "Softwareconsultant, parttime"
+        },
+        {
+          "kind": "removed",
+          "text": "sep 2021 tot jun 2022"
+        },
+        {
+          "kind": "removed",
+          "text": "Ik ontwikkelde applicaties voor twee Nederlandse onderwijsfondsen: het Vervangingsfonds en het Participatiefonds."
+        },
+        {
+          "kind": "removed",
+          "text": "Ik bouwde een overheidswebsite die laat zien hoe je een huis of gebouw duurzamer maakt."
+        },
+        {
+          "kind": "removed",
+          "text": "Bexter"
+        },
+        {
+          "kind": "removed",
+          "text": "Softwareontwikkelaar, parttime"
+        },
+        {
+          "kind": "removed",
+          "text": "sep 2019 tot mei 2021"
+        },
+        {
+          "kind": "removed",
+          "text": "Ik werkte aan de backend van TrackOnline, waarmee bedrijven assets als containers en dollies volgen, in C# en .NET."
+        },
+        {
+          "kind": "removed",
+          "text": "Ik bouwde en onderhield de drie websites van Bexter in Nuxt.js, en bouwde met het marketingteam nieuwe campagnes."
+        },
+        {
+          "kind": "removed",
+          "text": "Opleiding"
+        },
+        {
+          "kind": "removed",
+          "text": "MSc Science Education and Communication, richting informatica"
+        },
+        {
+          "kind": "removed",
+          "text": "Technische Universiteit Delft"
+        },
+        {
+          "kind": "removed",
+          "text": "aug 2024 tot jan 2025"
+        },
+        {
+          "kind": "removed",
+          "text": "Met de eerstegraads lesbevoegdheid informatica en een semester lesgeven aan 150 leerlingen op het Stanislascollege."
+        },
+        {
+          "kind": "removed",
+          "text": "MSc Computer Science"
+        },
+        {
+          "kind": "removed",
+          "text": "Technische Universiteit Delft"
+        },
+        {
+          "kind": "removed",
+          "text": "sep 2021 tot jun 2024"
+        },
+        {
+          "kind": "removed",
+          "text": "Specialisatie data science, met vakken in softwarearchitectuur en gedistribueerde systemen."
+        },
+        {
+          "kind": "removed",
+          "text": "Een uitwisselingssemester aan de KTH in Stockholm, met vakken in mens-computerinteractie en UX-design."
+        },
+        {
+          "kind": "removed",
+          "text": "Studentlid van de opleidingscommissie van de bachelor, en secretaris van Valerius, de muziekvereniging van Sint Jansbrug."
+        },
+        {
+          "kind": "removed",
+          "text": "Scriptie: Debugging the Divide, over motivatie en betrokkenheid in online informaticacursussen."
+        },
+        {
+          "kind": "removed",
+          "text": "BSc Computer Science and Engineering"
+        },
+        {
+          "kind": "removed",
+          "text": "Technische Universiteit Delft"
+        },
+        {
+          "kind": "removed",
+          "text": "sep 2018 tot jun 2021"
+        },
+        {
+          "kind": "removed",
+          "text": "Vakken in algoritmen, software engineering, machine learning, computernetwerken, databases en wiskunde."
+        },
+        {
+          "kind": "removed",
+          "text": "Specialisatie in data: big data processing, data mining en computational intelligence."
+        },
+        {
+          "kind": "removed",
+          "text": "Minor onderwijs, met een semester lesgeven aan 100 leerlingen op Pieter Groen in Katwijk."
+        },
+        {
+          "kind": "removed",
+          "text": "Vaardigheden"
+        },
+        {
+          "kind": "removed",
+          "text": "Programmeertalen"
+        },
+        {
+          "kind": "removed",
+          "text": "TypeScript, JavaScript, Java, Python, C#, SQL, HTML en CSS"
+        },
+        {
+          "kind": "removed",
+          "text": "Frontend"
+        },
+        {
+          "kind": "removed",
+          "text": "React, Vue.js, Nuxt.js, Vite, Tailwind CSS"
+        },
+        {
+          "kind": "removed",
+          "text": "Backend en data"
+        },
+        {
+          "kind": "removed",
+          "text": "AWS (Lambda, DynamoDB, S3), .NET, Meteor, PostgreSQL, SQL Server, MongoDB, Docker"
+        },
+        {
+          "kind": "removed",
+          "text": "Werkwijze"
+        },
+        {
+          "kind": "removed",
+          "text": "Agentic engineering, Git, GitHub Actions, CI/CD, unit tests met Vitest en Jest"
+        },
+        {
+          "kind": "removed",
+          "text": "Talen"
+        },
+        {
+          "kind": "removed",
+          "text": "Nederlands en Engels (moedertaal), Koreaans en Zweeds (basis)"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "added",
+          "text": "Privacy"
+        }
+      ],
+      "path": "/education",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      },
+      "look": "different",
+      "reason": null,
+      "before": "page-16-before.png",
+      "after": "page-16-after.png"
+    },
+    {
+      "spots": [
+        {
+          "before": "page-17-spot-1-before.png",
+          "after": "page-17-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Opleiding"
+        },
+        {
+          "kind": "added",
+          "text": "Een bachelor Computer Science and Engineering, een master informatica en een lerarenmaster, alle drie aan de TU Delft."
+        },
+        {
+          "kind": "added",
+          "text": "MSc Science Education and Communication, richting informatica"
+        },
+        {
+          "kind": "added",
+          "text": "Technische Universiteit Delft"
+        },
+        {
+          "kind": "added",
+          "text": "aug 2024 tot jan 2025"
+        },
+        {
+          "kind": "added",
+          "text": "Met de eerstegraads lesbevoegdheid informatica en een semester lesgeven aan 150 leerlingen op het Stanislascollege."
+        },
+        {
+          "kind": "added",
+          "text": "MSc Computer Science"
+        },
+        {
+          "kind": "added",
+          "text": "Technische Universiteit Delft"
+        },
+        {
+          "kind": "added",
+          "text": "sep 2021 tot jun 2024"
+        },
+        {
+          "kind": "added",
+          "text": "Specialisatie data science, met vakken in softwarearchitectuur en gedistribueerde systemen."
+        },
+        {
+          "kind": "added",
+          "text": "Een uitwisselingssemester aan de KTH in Stockholm, met vakken in mens-computerinteractie en UX-design."
+        },
+        {
+          "kind": "added",
+          "text": "Studentlid van de opleidingscommissie van de bachelor, en secretaris van Valerius, de muziekvereniging van Sint Jansbrug."
+        },
+        {
+          "kind": "added",
+          "text": "BSc Computer Science and Engineering"
+        },
+        {
+          "kind": "added",
+          "text": "Technische Universiteit Delft"
+        },
+        {
+          "kind": "added",
+          "text": "sep 2018 tot jun 2021"
+        },
+        {
+          "kind": "added",
+          "text": "Vakken in algoritmen, software engineering, machine learning, computernetwerken, databases en wiskunde."
+        },
+        {
+          "kind": "added",
+          "text": "Specialisatie in data: big data processing, data mining en computational intelligence."
+        },
+        {
+          "kind": "added",
+          "text": "Minor onderwijs, met een semester lesgeven aan 100 leerlingen op Pieter Groen in Katwijk."
+        },
+        {
+          "kind": "added",
+          "text": "Masterscriptie"
+        },
+        {
+          "kind": "added",
+          "text": "TU Delft, 2024"
+        },
+        {
+          "kind": "added",
+          "text": "Debugging the Divide: Exploring Men’s and Women’s Motivations and Engagement in Computer Science MOOCs"
+        },
+        {
+          "kind": "added",
+          "text": "Ik combineerde inschrijfenquêtes met clickstreamdata van vier online cursussen van de TU Delft. Vrouwen schreven zich vaker in voor hun carrière, mannen uit interesse, en mannen maakten de cursus vaker af. De reden van inschrijving voorspelde niet hoe actief iemand meedeed."
+        },
+        {
+          "kind": "added",
+          "text": "Lees de scriptie bij de TU Delft"
+        },
+        {
+          "kind": "added",
+          "text": "Neem contact op"
+        },
+        {
+          "kind": "added",
+          "text": "Ik hoor graag hoe AI jouw werk verandert, en deel graag wat ik leer nu ik er elke dag mee bouw."
+        },
+        {
+          "kind": "added",
+          "text": "hello@cashil.dev"
+        },
+        {
+          "kind": "added",
+          "text": "Kopiëren"
+        },
+        {
+          "kind": "added",
+          "text": "Mail me"
+        },
+        {
+          "kind": "added",
+          "text": "Download CV (pdf)"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "added",
+          "text": "Privacy"
+        }
+      ],
+      "path": "/cv",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      },
+      "look": "different",
+      "reason": null,
+      "before": "page-17-before.png",
+      "after": "page-17-after.png"
+    }
+  ]
+}
