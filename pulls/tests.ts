@@ -1393,7 +1393,7 @@ await test('protected changes are asked for as soon as they are ready, together 
   await evening(jobs, [], []);
   await evening({ ...jobs, stillReading: true }, [guarded(1)], []);
   assert.equal(issues.length, 0, 'what is being read now comes along');
-  await evening(jobs, [guarded(1), guarded(2), guarded(3, { audience: 'auto' })], []);
+  await evening(jobs, [guarded(1), guarded(2), guarded(3, { audience: 'casper' })], []);
   assert.deepEqual(issues.map(({ title }) => title), ['Guardrails: 2 changes to approve']);
   assert.match(issues[0]?.body ?? '', /\[Change 1\]\(https:\/\/github\.com\/CasHil\/cashil\.dev\/pull\/1\) \(cashil\.dev\)\n- \[Change 2\]/);
   await evening({ ...jobs, now: MIDDAY + 59 * 60_000 }, [guarded(1), guarded(4)], []);
@@ -1420,6 +1420,41 @@ await test('an unanswered request is replaced after an hour when something new i
   await evening({ ...late.jobs, agent }, [guarded(1), guarded(4)], []);
   assert.equal(late.issues.length, 0);
   assert.match(late.store.data.get('evening') ?? '', /"items":\[\{"repo":"CasHil\/cashil.dev","number":1,"sha":"abcdef1234"\}\],"approved":true/);
+});
+
+await test('what nobody has to see but may not merge by itself goes along in a request', async () => {
+  const { jobs, issues, store } = eveningWorld(MIDDAY);
+  const switchedOff = guarded(9, { repo: 'CasHil/blog', audience: 'auto', files: ['scripts/build.ts'] });
+  const harmless = guarded(8, { audience: 'auto', files: ['knip.json'] });
+  await evening(jobs, [guarded(1), switchedOff, harmless], []);
+  assert.deepEqual(issues.map(({ title }) => title), ['Guardrails: 3 changes to approve']);
+  assert.match(issues[0]?.body ?? '', /guardrails themselves:[^]*Change 1[^]*nothing anyone sees[^]*Change 9[^]*Give this issue/);
+  assert.match(store.data.get('evening') ?? '', /"repo":"CasHil\/blog","number":9/);
+});
+
+const withGuards = (found: Guards, agent: Api): Api => async (repo, path, init) => (path.startsWith('/issues?') || path.includes('/runs') ? guards(found) : agent)(repo, path, init);
+
+await test('a guard that stops a merge puts the PR in the request, and a PR that merges by itself stays out', async () => {
+  const own = guarded(8, { audience: 'auto' });
+  const free = eveningWorld(TODAY);
+  await evening({ ...free.jobs, agent: withGuards({}, free.jobs.agent) }, [guarded(1), own], []);
+  assert.doesNotMatch(free.issues[0]?.body ?? '', /Change 8/);
+  const stopped = eveningWorld(TODAY);
+  await evening({ ...stopped.jobs, agent: withGuards({ brake: [{ title: 'Stop' }] }, stopped.jobs.agent) }, [guarded(1), own], []);
+  assert.match(stopped.issues[0]?.body ?? '', /can't merge by themselves right now:[^]*Change 8/);
+});
+
+await test('what goes along opens a request itself only when the last one is a day old', async () => {
+  const { jobs, issues } = eveningWorld(MIDDAY);
+  const other = guarded(9, { repo: 'CasHil/blog', audience: 'auto', files: ['scripts/build.ts'] });
+  await evening(jobs, [guarded(1)], []);
+  await evening({ ...jobs, now: MIDDAY + DAY - 60_000 }, [other], []);
+  assert.equal(issues.length, 1);
+  await evening({ ...jobs, now: MIDDAY + DAY }, [other], []);
+  assert.equal(issues.length, 2);
+  assert.doesNotMatch(issues[1]?.body ?? '', /guardrails themselves/);
+  await evening({ ...jobs, now: MIDDAY + 3 * DAY }, [other], []);
+  assert.equal(issues.length, 2);
 });
 
 await test('a request waits a quarter of an hour at most for others that are nearly ready', async () => {
