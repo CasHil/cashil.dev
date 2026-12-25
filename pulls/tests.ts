@@ -1730,6 +1730,24 @@ await test('a refused label is tried again later without a second comment, and a
   assert.equal((await autofix({ api: deaf.api, store: quiet, token: 't', now: 1 }, [stuck])).length, 1);
 });
 
+await test('a comment that succeeded is remembered when the label request throws, and a changed reason is handed over again', async () => {
+  const stuck = card({ repo: 'CasHil/blog', pr: pr({ mergeable_state: 'dirty' }), files: [] }, null);
+  const base = fixApi();
+  const throwing: Api = (repo, path, init) => (path.endsWith('/labels') ? Promise.reject(new Error('timeout')) : base.api(repo, path, init));
+  const store = memoryStore();
+  await assert.rejects(autofix({ api: throwing, store, token: 't', now: 0 }, [stuck]));
+  const [again] = await autofix({ api: base.api, store, token: 't', now: 1 }, [stuck]);
+  assert.match(again ?? '', /left for the next quality run/);
+  assert.equal(base.calls.filter((k) => k.endsWith('/comments')).length, 1);
+  const worn = { ...failingCard(), repo: 'CasHil/blog', sha: stuck.sha };
+  const order = fixApi();
+  const kept = memoryStore({ 'fixing:CasHil/blog#7': JSON.stringify({ sha: stuck.sha, since: 0, fixes: MAX_FIXES, gaveUp: true }) });
+  assert.match((await autofix({ api: order.api, store: kept, token: 't', now: 0 }, [worn]))[0] ?? '', /still failing after 2 fixes/);
+  assert.match((await autofix({ api: order.api, store: kept, token: 't', now: 1 }, [stuck]))[0] ?? '', /needs main merged in/);
+  assert.equal(order.calls.filter((k) => k.endsWith('/comments')).length, 2);
+  assert.deepEqual(await autofix({ api: order.api, store: kept, token: 't', now: 2 }, [stuck]), []);
+});
+
 await test('a PR that was stopped for good is left to its last stop: no rerun, no fixer, no newer comment', async () => {
   const { api, calls } = fixApi();
   const stuck = card({ repo: 'CasHil/blog', pr: pr({ mergeable_state: 'dirty' }), files: [] }, null);
