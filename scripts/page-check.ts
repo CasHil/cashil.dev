@@ -72,10 +72,12 @@ async function phonePage(browser: Browser, base: string, width: number, javaScri
   return page;
 }
 
+const toHundredth = (pixels: number): number => Math.round(pixels * 100) / 100;
+
 async function rowProblems(page: Page): Promise<string[]> {
   const problems: string[] = [];
   for (const row of await page.locator("#site-menu a, #site-menu button").filter({ visible: true }).all()) {
-    const height = (await row.boundingBox())?.height ?? 0;
+    const height = toHundredth((await row.boundingBox())?.height ?? 0);
     const size = await row.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
     if (height < 48 || size < 18) problems.push(`menu row "${await row.textContent()}" is ${height}px tall at ${size}px text, needs 48px and 18px`);
   }
