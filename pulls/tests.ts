@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, matchesGlob } from 'node:path';
 import { z } from 'zod';
+import { rememberedAnswers } from './lib/answers.ts';
 import { autofix, GRACE_MS, logTail, MAX_FIXES, nextStep } from './lib/autofix.ts';
 import { whyStopped } from './lib/alive.ts';
 import { audience, onlyLowered, type Change } from './lib/audience.ts';
@@ -17,6 +18,7 @@ import { recorded } from './lib/doubletake.ts';
 import { REPOS } from './lib/repos.ts';
 import { ownedIn } from './lib/owners.ts';
 import { reasonToRun } from './lib/wait.ts';
+import { untilSettled } from './lib/settle.ts';
 import { lookAfter, watchedMerges, type Watched, type Watching } from './lib/undo.ts';
 import { mergeUnreviewed, remember, sorted, type Jobs } from './lib/unreviewed.ts';
 import { onlyVersionsMoved } from '../scripts/doors.ts';
@@ -248,7 +250,7 @@ await test('kv: finds the namespace by title, reads, writes and fails loudly', a
 void test('a write the token may not do says which repo and which permission', () => {
   const blocked = refusal('CasHil/blog', { ok: false, status: 403, needs: 'contents=write,pull_requests=write', data: { message: 'Resource not accessible by personal access token' } });
   assert.equal(blocked.ok, false);
-  assert.match(blocked.message, /may not write to CasHil\/blog\. It needs contents=write, pull_requests=write\./);
+  assert.match(blocked.message, /may not write to CasHil\/blog\. It needs contents=write, pull_requests=write\..*GitHub said: Resource not accessible/);
   assert.match(refusal('CasHil/blog', { ok: false, status: 403, needs: null, data: null }).message, /^The review token may not write to CasHil\/blog\. Add/);
   assert.equal(refusal('CasHil/blog', { ok: false, status: 405, needs: null, data: { message: 'Pull Request is not mergeable' } }).message, 'Pull Request is not mergeable');
   assert.equal(refusal('CasHil/blog', { ok: false, status: 500, needs: null, data: null }).message, 'GitHub answered 500');
@@ -1391,15 +1393,94 @@ await test('protected changes are asked for as soon as they are ready, together 
   await evening(jobs, [], []);
   await evening({ ...jobs, stillReading: true }, [guarded(1)], []);
   assert.equal(issues.length, 0, 'what is being read now comes along');
-  await evening(jobs, [guarded(1), guarded(2), guarded(3, { audience: 'auto' })], []);
+  await evening(jobs, [guarded(1), guarded(2), guarded(3, { audience: 'casper' })], []);
   assert.deepEqual(issues.map(({ title }) => title), ['Guardrails: 2 changes to approve']);
   assert.match(issues[0]?.body ?? '', /\[Change 1\]\(https:\/\/github\.com\/CasHil\/cashil\.dev\/pull\/1\) \(cashil\.dev\)\n- \[Change 2\]/);
-  await evening({ ...jobs, now: MIDDAY + 3 * DAY }, [guarded(1), guarded(4)], []);
+  await evening({ ...jobs, now: MIDDAY + 59 * 60_000 }, [guarded(1), guarded(4)], []);
+  await evening({ ...jobs, now: MIDDAY + 3 * DAY }, [guarded(1), guarded(2)], []);
   assert.equal(issues.length, 1, 'no reminder, and never two at once');
   await evening(jobs, [guarded(1, { sha: 'newer' }), guarded(4)], []);
   assert.equal(issues.length, 2);
   assert.ok(calls.includes('PATCH CasHil/home/issues/41'), 'a request that no longer holds closes');
   assert.match(store.data.get('evening') ?? '', /"issue":42/);
+});
+
+await test('an unanswered request is replaced after an hour when something new is ready, by all that is ready then, and a thumb given just before counts for the old list', async () => {
+  const world = (thumb: { login: string } | null, old = [1]) => eveningWorld(MIDDAY + 60 * 60_000, thumb, memoryStore({ evening: JSON.stringify({ issue: 41, body: requestBody(old.map((n) => guarded(n))), items: old.map((number) => ({ repo: SITE_REPO, number, sha: 'abcdef1234' })), approved: false, askedAt: MIDDAY }) }));
+  const quiet = world(null);
+  await evening(quiet.jobs, [guarded(1)], []);
+  assert.equal(quiet.issues.length, 0);
+  await evening(quiet.jobs, [guarded(1), guarded(4)], []);
+  assert.deepEqual([quiet.issues.map(({ title }) => title), quiet.calls.filter((c) => c.startsWith('PATCH'))], [['Guardrails: 2 changes to approve'], ['PATCH CasHil/home/issues/41']]);
+  const shrunk = world(null, [1, 2]);
+  await evening(shrunk.jobs, [guarded(1), guarded(4)], []);
+  assert.deepEqual(shrunk.issues.map((made) => [...made.body.matchAll(/Change (\d)/g)].map(([, n]) => n)), [['1', '4']], '2 is no longer ready');
+  const late = world(null);
+  const agent: Api = (repo, path, init) => (path.includes('/reactions') && late.calls.includes('PATCH CasHil/home/issues/41') ? Promise.resolve(answer([{ content: '+1', user: { login: 'CasHil' } }])) : late.jobs.agent(repo, path, init));
+  await evening({ ...late.jobs, agent }, [guarded(1), guarded(4)], []);
+  assert.equal(late.issues.length, 0);
+  assert.match(late.store.data.get('evening') ?? '', /"items":\[\{"repo":"CasHil\/cashil.dev","number":1,"sha":"abcdef1234"\}\],"approved":true/);
+});
+
+await test('what nobody has to see but may not merge by itself goes along in a request', async () => {
+  const { jobs, issues, store } = eveningWorld(MIDDAY);
+  const switchedOff = guarded(9, { repo: 'CasHil/blog', audience: 'auto', files: ['scripts/build.ts'] });
+  const harmless = guarded(8, { audience: 'auto', files: ['knip.json'] });
+  await evening(jobs, [guarded(1), switchedOff, harmless], []);
+  assert.deepEqual(issues.map(({ title }) => title), ['Guardrails: 3 changes to approve']);
+  assert.match(issues[0]?.body ?? '', /guardrails themselves:[^]*Change 1[^]*nothing anyone sees[^]*Change 9[^]*Give this issue/);
+  assert.match(store.data.get('evening') ?? '', /"repo":"CasHil\/blog","number":9/);
+});
+
+const withGuards = (found: Guards, agent: Api): Api => async (repo, path, init) => (path.startsWith('/issues?') || path.includes('/runs') ? guards(found) : agent)(repo, path, init);
+
+await test('a guard that stops a merge puts the PR in the request, and a PR that merges by itself stays out', async () => {
+  const own = guarded(8, { audience: 'auto' });
+  const free = eveningWorld(TODAY);
+  await evening({ ...free.jobs, agent: withGuards({}, free.jobs.agent) }, [guarded(1), own], []);
+  assert.doesNotMatch(free.issues[0]?.body ?? '', /Change 8/);
+  const stopped = eveningWorld(TODAY);
+  await evening({ ...stopped.jobs, agent: withGuards({ brake: [{ title: 'Stop' }] }, stopped.jobs.agent) }, [guarded(1), own], []);
+  assert.match(stopped.issues[0]?.body ?? '', /can't merge by themselves right now:[^]*Change 8/);
+});
+
+await test('what goes along opens a request itself only when the last one is a day old', async () => {
+  const { jobs, issues } = eveningWorld(MIDDAY);
+  const other = guarded(9, { repo: 'CasHil/blog', audience: 'auto', files: ['scripts/build.ts'] });
+  await evening(jobs, [guarded(1)], []);
+  await evening({ ...jobs, now: MIDDAY + DAY - 60_000 }, [other], []);
+  assert.equal(issues.length, 1);
+  await evening({ ...jobs, now: MIDDAY + DAY }, [other], []);
+  assert.equal(issues.length, 2);
+  assert.doesNotMatch(issues[1]?.body ?? '', /guardrails themselves/);
+  await evening({ ...jobs, now: MIDDAY + 3 * DAY }, [other], []);
+  assert.equal(issues.length, 2);
+});
+
+await test('a request waits a quarter of an hour at most for others that are nearly ready', async () => {
+  const { jobs, issues } = eveningWorld(MIDDAY);
+  const at = async (minutes: number, nearlyReady: boolean): Promise<number> => {
+    await evening({ ...jobs, nearlyReady, now: MIDDAY + minutes * 60_000 }, [guarded(1)], []);
+    return issues.length;
+  };
+  assert.deepEqual([await at(0, true), await at(14, true), await at(15, true)], [0, 0, 1]);
+});
+
+await test('a change that drops out while the request waits does not cut the next wait short', async () => {
+  const { jobs, issues } = eveningWorld(MIDDAY);
+  const nearly = { ...jobs, nearlyReady: true };
+  await evening(nearly, [guarded(1)], []);
+  await evening({ ...nearly, now: MIDDAY + 10 * 60_000 }, [], []);
+  await evening({ ...nearly, now: MIDDAY + 20 * 60_000 }, [guarded(2)], []);
+  assert.equal(issues.length, 0);
+  await evening({ ...nearly, now: MIDDAY + 35 * 60_000 }, [guarded(2)], []);
+  assert.equal(issues.length, 1);
+});
+
+await test('a request doesn\'t list what merged in the same round', async () => {
+  const { jobs, issues } = eveningWorld(MIDDAY, { login: 'CasHil' }, requested([guarded(1)]));
+  await evening(jobs, [guarded(1), guarded(4)], []);
+  assert.deepEqual(issues.map(({ title }) => title), ['Guardrails: 1 change to approve']);
 });
 
 await test('the next request waits for the approved merges, but one that never gets in does not hold it up or lose its approval', async () => {
@@ -1557,4 +1638,48 @@ await test('the agent that reads a change has no shell, and its step gets no Git
   assert.equal(steps.length, 1);
   assert.doesNotMatch(steps[0] ?? '', /GITHUB_TOKEN|CLOUDFLARE/);
   assert.match(fs.readFileSync(new URL('./judge.ts', import.meta.url), 'utf8'), /'--restricted', '--strict-mcp-config', '--tools', 'Read,Glob,Grep'/);
+});
+
+await test('a run waits until what the run before it wrote can be read', async () => {
+  const minute = Date.parse('2026-01-01T00:01:00Z');
+  const waits = async (...runs: { conclusion: string; updated_at: string }[]): Promise<number> => untilSettled(async () => answer({ workflow_runs: runs }), minute);
+  assert.equal(await waits({ conclusion: 'success', updated_at: '2026-01-01T00:00:50Z' }), 65_000);
+  assert.equal(await waits({ conclusion: 'cancelled', updated_at: '2026-01-01T00:00:59Z' }, { conclusion: 'failure', updated_at: '2026-01-01T00:00:30Z' }), 45_000);
+  assert.equal(await waits({ conclusion: 'success', updated_at: '2025-12-31T23:59:00Z' }), 0);
+  assert.equal(await waits(), 0);
+});
+
+await test('an answer GitHub gave before is asked for with its etag, which costs nothing when it is unchanged; whether a PR can merge is always asked fresh', async () => {
+  const store = memoryStore();
+  const sent: (string | null)[] = [];
+  let version = 'one';
+  const real: Fetcher = (_url, init) => {
+    const tag = new Headers(init?.headers).get('if-none-match');
+    sent.push(tag);
+    return Promise.resolve(tag === version ? new Response(null, { status: 304 }) : Response.json({ version }, { headers: { etag: version } }));
+  };
+  const files = 'https://api.github.com/repos/CasHil/blog/pulls/7/files';
+  const round = async (url: string): Promise<unknown> => {
+    const answers = await rememberedAnswers(store, real);
+    const data: unknown = await (await answers.fetcher(url)).json();
+    await answers.save();
+    return data;
+  };
+  assert.deepEqual([await round(files), await round(files)], [{ version: 'one' }, { version: 'one' }]);
+  version = 'two';
+  assert.deepEqual(await round(files), { version: 'two' });
+  assert.deepEqual(sent, [null, 'one', 'one']);
+  await round('https://api.github.com/repos/CasHil/blog/pulls/7');
+  await round('https://api.github.com/repos/CasHil/blog/pulls/7');
+  assert.deepEqual(sent.slice(3), [null, null]);
+});
+
+await test('a send back is queued per PR, and no newer one pushes it out', async () => {
+  const workflow = fs.readFileSync(new URL('../.github/workflows/send-back.yml', import.meta.url), 'utf8');
+  const settings = /^concurrency:\n((?: +.*\n)+)/m.exec(workflow)?.[1] ?? '';
+  const sent: Record<string, unknown> = await reportFor(failingCard(), logs);
+  const group = /^ +group: (.+)$/m.exec(settings)?.[1]?.replaceAll(/\$\{\{ github\.event\.client_payload\.(\w+) \}\}/g, (_, key: string) => String(sent[key]));
+  assert.equal(group, 'send-back-CasHil/olaf-rs-7');
+  assert.match(settings, /^ +queue: max$/m);
+  assert.match(settings, /^ +cancel-in-progress: false$/m);
 });

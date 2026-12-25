@@ -14,7 +14,8 @@ on:
     types: [send-back, doubletake-send-back]
 
 concurrency:
-  group: send-back
+  group: send-back-${{ github.event.client_payload.repo }}-${{ github.event.client_payload.number }}
+  queue: max
   cancel-in-progress: false
 
 jobs:
