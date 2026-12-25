@@ -37,7 +37,7 @@ export const nlPrivacy: PrivacyTranslations = {
     },
     {
       heading: "Je rechten",
-      text: "Je kunt vragen om inzage in je persoonsgegevens, of om correctie, verwijdering, beperking of overdracht ervan, en je kunt bezwaar maken tegen het gebruik. Stuur je verzoek naar hello@cashil.dev. Je kunt ook een klacht indienen bij de toezichthouder.",
+      text: "Je kunt vragen om inzage in je persoonsgegevens, of om correctie, verwijdering of beperking ervan, en je kunt bezwaar maken tegen het gebruik. De bezoekersstatistieken en downloadgegevens zijn niet tot een persoon te herleiden, dus in de praktijk gaat het om e-mails die je hebt gestuurd. Stuur je verzoek naar hello@cashil.dev. Je kunt ook een klacht indienen bij de toezichthouder.",
       link: { text: "Autoriteit Persoonsgegevens", url: "https://www.autoriteitpersoonsgegevens.nl" },
     },
   ],
