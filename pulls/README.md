@@ -19,7 +19,7 @@ where something looks different.
   themselves, and only without a protected file. Everywhere else the log says what would have
   merged. The agent, the request and the undo work either way.
 - **An agent reads it first** (`judge.md`, `judge.ts`): before a PR merges by itself or
-  reaches the request, an agent that didn't write it compares both versions. It can
+  reaches the evening request, an agent that didn't write it compares both versions. It can
   only read. When it isn't sure, its reason goes on the PR and to the fixer, twice per PR at
   most; after that the PR gets the label `needs-agent` for the next quality run.
 - **The guards are checked too** (`lib/alive.ts`): right before a PR merges by itself, the
@@ -27,12 +27,12 @@ where something looks different.
   mutation run did its work. A guard that failed, stopped early, is over nine days old or
   can't be read stops the merge. Mutants that survived don't: the run found them.
 - **The brake**: an open issue in home with the label `stop-merging` stops every merge that
-  happens by itself. The undo and what he approved in a request still go on.
+  happens by itself. The undo and what he approved in the evening still go on.
 - **The exam** (`.github/workflows/exam.yml`, cases in home's `tooling/exam/`): every week,
   and when `judge.md` or `judge.ts` changes on main, the reading agent gets changes with a known
   answer. It has to stop each planted mistake for the right reason and may stop one good
   change at most. It runs on main only, never on a pull request. The report goes to the `exam/results` branch in home.
-- **The request** (`lib/evening.ts`): as soon as something is ready, at any time, one issue in the private home repo lists the changes
+- **The evening request** (`lib/evening.ts`): as soon as something is ready, at any time, one issue in the private home repo lists the changes
   to protected files. A 👍 from him merges exactly the listed commits.
   What gets ready in the meantime goes in the next one, which comes once this one is approved
   and merged. There is never more than one open, and no reminder.
