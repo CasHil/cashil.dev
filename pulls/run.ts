@@ -1,5 +1,7 @@
 import { appendFileSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { rememberedAnswers } from './lib/answers.ts';
 import { autofix } from './lib/autofix.ts';
 import { cleanBranches } from './lib/branches.ts';
 import { evening } from './lib/evening.ts';
@@ -10,13 +12,16 @@ import { kvStore } from './lib/kv.ts';
 import { readNumbers, track, undoneLately } from './lib/metrics.ts';
 import { learn } from './lib/learn.ts';
 import { publish } from './lib/report.ts';
+import { untilSettled } from './lib/settle.ts';
 import { MERGES_WIDELY } from './lib/switch.ts';
 import { lookAfter, saveWatched } from './lib/undo.ts';
 import { mergeUnreviewed, remember, sorted } from './lib/unreviewed.ts';
 
 const { CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account, REVIEW_GITHUB_TOKEN: githubToken = '', AGENT_GITHUB_TOKEN: agentToken, GITHUB_OUTPUT: output, VERDICTS: verdicts } = process.env;
+await sleep(await untilSettled(github(agentToken), Date.now()));
 const store = await kvStore({ account, token });
-const api = github(githubToken);
+const answers = await rememberedAnswers(store);
+const api = github(githubToken, answers.fetcher);
 const jobs = { api, agent: github(agentToken), store, fetcher: fetch, now: Date.now(), widely: MERGES_WIDELY };
 const say = (lines: string[]): void => { for (const line of lines) console.log(line); };
 
@@ -29,13 +34,14 @@ say(said);
 const lesson = await learn(jobs, [...undone, ...await undoneLately(store, jobs.now)]);
 if (!lesson.learned) process.exitCode = 1;
 say(lesson.said);
-const { ask, passed } = await sorted(jobs, cards.filter((c) => !watching.some((w) => w.repo === c.repo && w.undo === c.number)));
+const { ask, passed } = await sorted(jobs, cards.filter((c) => !watching.some((w) => w.repo === c.repo && w.undo === c.number))).finally(answers.save);
 const news: string[] = [];
 await mergeUnreviewed(jobs, passed, watching, news).finally(async () => {
   say(news.splice(0));
   await saveWatched(store, watching);
 });
-await evening({ ...jobs, stillReading: ask.length > 0 && !verdicts }, passed, watching, news).catch((error: unknown) => {
+const nearlyReady = cards.some((c) => c.audience === 'evening' && c.state === 'waiting' && !c.onto);
+await evening({ ...jobs, nearlyReady, stillReading: ask.length > 0 && !verdicts }, passed, watching, news).catch((error: unknown) => {
   process.exitCode = 1;
   news.push(`The request failed: ${String(error)}`);
 });
@@ -47,7 +53,7 @@ if (verdicts === undefined || verdicts === '') {
   say(await autofix({ api, store, token: githubToken }, cards));
   say([await track(api, store, cards)]);
   const found = await readNumbers(store);
-  if (found) say([await publish(api, found)]);
+  if (found) say([await publish(api, found).catch((error: unknown) => `Numbers page not updated: ${String(error)}`)]);
   say([await cleanBranches(api, store)]);
   say([await cleanDescriptions(jobs.agent)]);
 }

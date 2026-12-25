@@ -15,6 +15,7 @@ export interface Jobs {
   now: number;
   widely: boolean;
   stillReading?: boolean;
+  nearlyReady?: boolean;
 }
 
 const verdict = z.object({ repo: z.string(), number: z.number(), sha: z.string(), description: z.string(), pass: z.boolean() });
