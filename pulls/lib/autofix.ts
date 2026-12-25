@@ -106,9 +106,10 @@ async function fix(fixer: Fixer, c: Card, rec: FixRecord, runs: number[]): Promi
   return `${c.repo}#${c.number}: fix ${rec.fixes} of ${MAX_FIXES}, ${note}.`;
 }
 
-async function askForMain(agent: Api, { repo, number }: Card, why: string): Promise<string> {
-  await agent(repo, `/issues/${number}/comments`, { method: 'POST', body: JSON.stringify({ body: `${why} The fixer may not push that, so it needs an agent that can.` }) });
-  return `needs main merged in, ${await leaveForAgent(agent, { repo, number })}`;
+async function handOver({ agent, api }: Fixer, { repo, number }: Card, why: string): Promise<string> {
+  const asker = agent ?? api;
+  await asker(repo, `/issues/${number}/comments`, { method: 'POST', body: JSON.stringify({ body: why }) });
+  return leaveForAgent(asker, { repo, number });
 }
 
 function stepFor(c: Card, before: FixRecord | null, now: number): ReturnType<typeof nextStep> {
@@ -118,11 +119,11 @@ function stepFor(c: Card, before: FixRecord | null, now: number): ReturnType<typ
 
 async function act(fixer: Fixer, c: Card, step: Step, rec: FixRecord): Promise<string> {
   const label = `${c.repo}#${c.number}`;
-  if (c.needsMain) return `${label}: ${await askForMain(fixer.agent ?? fixer.api, c, c.needsMain)}.`;
+  if (c.needsMain) return `${label}: needs main merged in, ${await handOver(fixer, c, `${c.needsMain} The fixer may not push that, so it needs an agent that can.`)}.`;
   const runs = await failedRuns(fixer.api, c.repo, c.sha);
   if (step === 'rerun') return `${label}: reran ${runs.length} failed run(s)${await rerun(fixer.api, c.repo, runs)}.`;
   if (step === 'fix') return fix(fixer, c, rec, runs);
-  return `${label}: still failing after ${MAX_FIXES} fixes, ${await leaveForAgent(fixer.api, c)}.`;
+  return `${label}: still failing after ${MAX_FIXES} fixes, ${await handOver(fixer, c, `This PR still fails after ${MAX_FIXES} automatic fixes. The failing checks say why.`)}.`;
 }
 
 export async function autofix(fixer: Fixer, cards: Card[]): Promise<string[]> {

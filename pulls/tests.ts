@@ -812,6 +812,7 @@ await test('a failing PR is rerun once, then after the grace period sent to the 
   assert.ok(sent);
   assert.deepEqual(await at(2 * GRACE_MS), ['CasHil/olaf-rs#7: fix 2 of 2, sent to the fixer.']);
   assert.deepEqual(await at(3 * GRACE_MS), [`CasHil/olaf-rs#7: still failing after ${MAX_FIXES} fixes, left for the next quality run, as needs-agent.`]);
+  assert.ok(calls.includes('POST CasHil/olaf-rs/issues/7/comments'), 'the comment tells the next agent what is needed');
   assert.ok(calls.includes('POST CasHil/olaf-rs/issues/7/labels'));
   assert.deepEqual(await at(4 * GRACE_MS), []);
 });
