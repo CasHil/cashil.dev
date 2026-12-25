@@ -1,7 +1,7 @@
 
 export const ROUTES = ["/", "/work-experience", "/education", "/cv"];
 
-export const PAGES = [...ROUTES, "/projects"];
+export const PAGES = [...ROUTES, "/projects", "/privacy"];
 
 const normal = (pathname: string) => pathname.toLowerCase().replace(/\/+$/, "") || "/";
 

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { digest, type Card, type State } from './card.ts';
 import type { Fetcher } from './kv.ts';
+import { hasSomethingToCompare } from './compare.ts';
 import { audience, MAX_FILES, onlyLowered } from './audience.ts';
 import { recorded, recordedAt, type Proof } from './doubletake.ts';
 import { ownedIn, type Owned } from './owners.ts';
@@ -11,7 +12,7 @@ export const OWNER = 'CasHil';
 const OWN_REPO = new RegExp(`^${OWNER}/(?!\\.\\.?$)[\\w.-]+$`);
 const OPEN_PRS = `/search/issues?per_page=100&q=${encodeURIComponent(`is:pr is:open archived:false user:${OWNER}`)}`;
 const RANK = ['ready', 'waiting', 'failing'];
-const NO_CLIPS: Proof = { problems: [], none: null, criteria: [], allSame: false };
+const NO_CLIPS: Proof = { problems: [], none: null, criteria: [], allSame: false, showsNew: false };
 const UPSTREAM_TIMEOUT_MS = 8000;
 const CODEOWNERS = '/contents/.github/CODEOWNERS';
 const FAILED = new Set(['failure', 'cancelled', 'timed_out', 'action_required', 'startup_failure']);
@@ -21,6 +22,7 @@ const pull = z.object({
   title: z.string().optional(),
   body: z.string().nullish(),
   draft: z.boolean().optional(),
+  changed_files: z.number().optional(),
   mergeable_state: z.string().optional(),
   requested_reviewers: z.array(z.object({ login: z.string() })).optional(),
   requested_teams: z.array(z.unknown()).optional(),
@@ -39,7 +41,7 @@ const numbers = z.array(z.object({ number: z.number() }));
 const baselineCounts = z.record(z.string(), z.number());
 const mergedAs = z.object({ sha: z.string() });
 const contents = z.object({ content: z.string() });
-const fileList = z.array(z.object({ filename: z.string(), status: z.string().optional(), previous_filename: z.string().optional(), additions: z.number().optional(), deletions: z.number().optional() }));
+const fileList = z.array(z.object({ filename: z.string(), status: z.string().optional(), previous_filename: z.string().optional(), additions: z.number().optional(), deletions: z.number().optional(), changes: z.number().optional(), patch: z.string().optional() }));
 type ChangedFiles = z.infer<typeof fileList>;
 
 export interface Answer {
@@ -282,11 +284,12 @@ export async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetch
   const workflowRuns = runs.safeParse(checks.data).data?.workflow_runs;
   const compared = { repo, pr, files };
   const [proof, lowered, versions] = await Promise.all([proofOf(compared, proofFetch), tightened(compared, proofFetch), bumped(compared, proofFetch)]);
+  const shown = hasSomethingToCompare({ repo, changed, total: pr.changed_files, proof });
   const unseen = typeof proof?.none === 'string' && proof.allSame;
   return {
     ...card(compared, proof),
     state: verdict(pr, proof, await checksFailed(workflowRuns, jobsOf), stillRunning(workflowRuns)),
-    audience: audience({ repo, files: pr.head.repo?.full_name === repo ? files : null, unseen, tightened: lowered, bumped: versions, weakensTest: weakenedTests(changed ?? []).length > 0, announced: announces(pr.body), owned }),
+    audience: audience({ repo, files: pr.head.repo?.full_name === repo ? files : null, shown, unseen, tightened: lowered, bumped: versions, weakensTest: weakenedTests(changed ?? []).length > 0, announced: announces(pr.body), owned }),
   };
 }
 

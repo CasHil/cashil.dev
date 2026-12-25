@@ -8,7 +8,7 @@ The reader is a tech recruiter or hiring manager who gives the site under a minu
 - State a fact once. The home page tells the story. The work page lists the roles. The CV page is the one-page document.
 - No claim without a source: his CV, his thesis record, or his own notes. No computed years of experience.
 - Headings use sentence case in both languages.
-- Every page except the CV ends with the contact block: an invitation to talk, email, CV download, LinkedIn and GitHub.
+- Every page except the CV and the privacy statement ends with the contact block: an invitation to talk, email, CV download, LinkedIn and GitHub.
 - English and Dutch stay in step. Run `pnpm run lint:prose` after any copy change.
 - Every text has a word limit and at most one marker. The limits are in `DESIGN.md` and a test enforces them.
 
@@ -39,6 +39,12 @@ The page header, then every project, the five from the home page first. Each has
 Question: what did he study, and is the thesis real?
 
 The page header, then the four programmes, each led by the degree with the university under it. Then the thesis, told once: exact title, what he measured, what he found, and the link to the TU Delft repository record.
+
+## Privacy (`/privacy`)
+
+Question: what happens to my data, and what can I do about it?
+
+A privacy statement in a neutral tone, with what [Article 13 GDPR](https://gdpr-info.eu/art-13-gdpr/) asks for: who is responsible, what is recorded and for how long, cookies, the legal basis, Cloudflare as processor, and the visitor's rights. Change its date with its content. It covers every site under cashil.dev and is linked in small print in the footer. It says the same as `PRIVACY.md`.
 
 ## CV (`/cv`)
 
