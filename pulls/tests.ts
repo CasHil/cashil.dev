@@ -247,6 +247,28 @@ await test('kv: finds the namespace by title, reads, writes and fails loudly', a
   assert.deepEqual(kvCalls, ['GET ?per_page=100', 'GET /ns/values/fixing%3Aa', 'GET /ns/values/missing', 'PUT /ns/values/broken']);
 });
 
+void test('a value is saved only when it changed, because the free plan saves 1,000 a day', async () => {
+  const saved: string[] = [];
+  let full = false;
+  const fetcher: Fetcher = async (url, init = {}) => {
+    if (url.endsWith('?per_page=100')) return Response.json({ result: [{ title: 'cashil-pull-jobs', id: 'ns' }] });
+    if (init.method !== 'PUT') return new Response('old');
+    if (full) return new Response('', { status: 429 });
+    saved.push(typeof init.body === 'string' ? init.body : '');
+    return new Response('');
+  };
+  const kv = await kvStore({ account: 'acc', token: 't' }, fetcher);
+  assert.equal(await kv.get('watched'), 'old');
+  for (const text of ['old', 'new', 'new', 'old']) await kv.put('watched', text);
+  await kv.put('never read', 'x');
+  assert.deepEqual(saved, ['new', 'old', 'x']);
+  full = true;
+  await assert.rejects(kv.put('watched', 'newer'), /put watched: 429\. The free plan saves 1,000 values a day/);
+  full = false;
+  await kv.put('watched', 'newer');
+  assert.equal(saved.at(-1), 'newer', 'a refused value isn\'t taken for saved');
+});
+
 void test('a write the token may not do says which repo and which permission', () => {
   const blocked = refusal('CasHil/blog', { ok: false, status: 403, needs: 'contents=write,pull_requests=write', data: { message: 'Resource not accessible by personal access token' } });
   assert.equal(blocked.ok, false);
@@ -1034,6 +1056,20 @@ void test('a merge that was undone by hand in the last day is learned from only 
 });
 
 const refusingApi: Api = () => Promise.resolve({ ok: false, status: 403, data: null, needs: null });
+
+void test('the numbers are saved when a PR opens or merges, and otherwise once an hour', async () => {
+  const kv = metricsStore();
+  let saves = 0;
+  const counting = { get: kv.get, put: (key: string, value: string): Promise<void> => { saves += 1; return kv.put(key, value); } };
+  const prs = { 1: { file: 'src/a.ts' } };
+  const minute = 60_000;
+  const at = async (now: number, cards: Card[]): Promise<number> => { await track(fakeGithub(prs), counting, cards, now); return saves; };
+  assert.equal(await at(NOON, []), 1);
+  assert.equal(await at(NOON + minute, []), 1);
+  assert.equal(await at(NOON + 2 * minute, [failingCard()]), 2);
+  assert.equal(await at(NOON + 61 * minute, [failingCard()]), 2);
+  assert.equal(await at(NOON + 62 * minute, [failingCard()]), 3);
+});
 
 void test('a PR GitHub fails on is tried again next time, with the audience from its open card', async () => {
   const kv = metricsStore();

@@ -84,7 +84,9 @@ where something looks different.
   A PR counts as ready when its last check before the merge finished, and as reverted when a
   later merged PR says `Reverts #N` or holds a `This reverts commit` for it.
 
-The jobs keep their notes in the Workers KV namespace `cashil-pull-jobs`. They use the
+The jobs keep their notes in the Workers KV namespace `cashil-pull-jobs`. The free plan saves
+[1,000 values a day](https://developers.cloudflare.com/kv/platform/limits/) for the whole account,
+and Doubletake uses them too, so `lib/kv.ts` only saves a value that changed. They use the
 secrets `CLOUDFLARE_REVIEW_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `REVIEW_GITHUB_TOKEN`.
 
 ## GitHub keys

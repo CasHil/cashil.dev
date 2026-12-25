@@ -8,7 +8,8 @@ import type { Numbers, Week } from './numbers.ts';
 import type { Store } from './kv.ts';
 
 const KEY = 'metrics';
-const DAY = 24 * 60 * 60 * 1000;
+const HOUR = 60 * 60 * 1000;
+const DAY = 24 * HOUR;
 const WEEK = 7 * DAY;
 const PAGE = 100;
 const MAX_PAGES = 10;
@@ -107,7 +108,8 @@ export async function track(api: Api, store: Pick<Store, 'get' | 'put'>, cards: 
   const merged = [...old.merged, ...fresh].filter((m) => m.merged >= now - 2 * WEEK);
   const seen = Object.fromEntries(cards.map((c) => [keyOf(c), c.audience] as const));
   const waiting = Object.fromEntries(Object.entries(old.open).filter(([key]) => !merged.some((m) => keyOf(m) === key)));
-  await store.put(KEY, JSON.stringify({ at: now, merged, open: { ...waiting, ...seen } } satisfies Saved));
+  const next = { at: old.at, merged, open: { ...waiting, ...seen } } satisfies Saved;
+  if (now - old.at >= HOUR || JSON.stringify(next) !== JSON.stringify(old)) await store.put(KEY, JSON.stringify({ ...next, at: now }));
   return `Numbers updated: ${fresh.length} of ${missing.length} newly merged PRs measured.`;
 }
 

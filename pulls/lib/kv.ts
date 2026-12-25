@@ -9,11 +9,14 @@ export interface Store {
 
 const API = 'https://api.cloudflare.com/client/v4/accounts';
 const STORE = 'cashil-pull-jobs';
+const TOO_MANY = 429;
+const USED_UP = 'The free plan saves 1,000 values a day and counts again from midnight UTC: https://developers.cloudflare.com/kv/platform/limits/';
 
 const namespaces = z.object({ result: z.array(z.object({ title: z.string(), id: z.string() })) });
 const created = z.object({ result: z.object({ id: z.string() }) });
 
 async function checked(response: Response, what: string): Promise<Response> {
+  if (response.status === TOO_MANY) throw new Error(`Workers KV ${what}: 429. ${USED_UP}`);
   if (!response.ok) throw new Error(`Workers KV ${what}: ${response.status}. The token needs Account · Workers KV Storage · Edit.`);
   return response;
 }
@@ -38,13 +41,18 @@ export async function kvStore(options: Account, fetcher: Fetcher = fetch): Promi
   const headers = { authorization: `Bearer ${options.token}` };
   const base = `${API}/${options.account}/storage/kv/namespaces/${id}`;
   const value = (key: string): string => `${base}/values/${encodeURIComponent(key)}`;
+  const known = new Map<string, string>();
   const get = async (key: string): Promise<string | null> => {
     const response = await fetcher(value(key), { headers });
     if (response.status === 404) return null;
-    return (await checked(response, `get ${key}`)).text();
+    const text = await (await checked(response, `get ${key}`)).text();
+    known.set(key, text);
+    return text;
   };
-  return {
-    get,
-    put: async (key, body) => { await checked(await fetcher(value(key), { method: 'PUT', headers, body }), `put ${key}`); },
+  const put = async (key: string, body: string): Promise<void> => {
+    if (known.get(key) === body) return;
+    await checked(await fetcher(value(key), { method: 'PUT', headers, body }), `put ${key}`);
+    known.set(key, body);
   };
+  return { get, put };
 }
