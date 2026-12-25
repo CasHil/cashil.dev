@@ -57,8 +57,9 @@ where something looks different.
   the next one lists everything that is ready by then. A 👍 counts for the list it is on, also
   when it comes just before the job closes that request, but not on one that is already closed. A new request waits 15
   minutes at most for PRs whose checks are still running. There is never more than one open, and
-  no reminder. While `lib/switch.ts` is off, a PR that would merge by itself in another repo goes
-  along in a request, but never opens one.
+  no reminder. A PR nobody has to see but that can't merge by itself right now goes along in the
+  request: `lib/switch.ts` is off for its repo or files, or one of its guards doesn't pass. It
+  opens a request of its own only when the last one is a day old, so it never waits unseen.
 - **A bad merge is undone** (`lib/undo.ts`): one merge at a time per repo, watched until its
   runs on main are green and up to 40 live pages still read the same. When something broke,
   it gets one rerun, and five minutes later a revert PR that merges by itself. What already

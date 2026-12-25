@@ -74,14 +74,18 @@ export async function mergeWatched(jobs: Jobs, target: Commit, watching: Watched
 
 const FROM_THE_START = new Set(['CasHil/cashil.dev', 'CasHil/home']);
 
-export function mergesAlone({ repo, files }: Card, widely: boolean): boolean {
+function switchedOn({ repo, files }: Card, widely: boolean): boolean {
   return widely || (FROM_THE_START.has(repo) && !files.some((file) => REPOS[repo]?.harmless.some((pattern) => pattern.test(file))));
+}
+
+export async function whyHeldBack({ store, agent, now, widely }: Jobs, c: Card): Promise<string | null> {
+  if (!switchedOn(c, widely)) return 'merging by itself is switched off for this (pulls/lib/switch.ts)';
+  return await stillToLearn(store, now) ? 'an undone merge is only now becoming an exam question' : whyStopped(agent, c.repo, now);
 }
 
 async function mergeAlone(jobs: Jobs, c: Card, watching: Watched[]): Promise<string> {
   const { repo, number, sha } = c;
-  if (!mergesAlone(c, jobs.widely)) return `${repo}#${number} would merge by itself now, but that is switched off (pulls/lib/switch.ts).`;
-  const stopped = await stillToLearn(jobs.store, jobs.now) ? 'an undone merge is only now becoming an exam question' : await whyStopped(jobs.agent, repo, jobs.now);
+  const stopped = await whyHeldBack(jobs, c);
   if (stopped) return `${repo}#${number} waits: ${stopped}.`;
   return (await mergeWatched(jobs, { repo, number, sha }, watching)).message;
 }
