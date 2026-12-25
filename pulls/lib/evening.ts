@@ -4,6 +4,7 @@ import { OWNER, type Api } from './feed.ts';
 import type { Store } from './kv.ts';
 import { mergeWatched, whyHeldBack, type Jobs } from './unreviewed.ts';
 import type { Watched } from './undo.ts';
+import { onePerWorkflow } from './workflows.ts';
 
 const KEY = 'evening';
 const REPO = 'CasHil/home';
@@ -118,9 +119,9 @@ async function heldBack(jobs: Jobs, cards: Card[]): Promise<Card[]> {
   return held;
 }
 
-function worthAsking(left: Request | null, waiting: Card[], along: Card[], now: number): boolean {
-  const isNew = (c: Card): boolean => !left?.items.some((i) => same(c, i));
-  return waiting.some(isNew) || (now - (left?.askedAt ?? 0) >= HELD_BACK_AT_MOST && along.some(isNew));
+function worthAsking(left: Request | null, cards: Card[], now: number): boolean {
+  const fresh = cards.filter((c) => !left?.items.some((i) => same(c, i)));
+  return fresh.some(({ audience }) => audience === 'evening') || (fresh.length > 0 && now - (left?.askedAt ?? 0) >= HELD_BACK_AT_MOST);
 }
 
 async function askAgain(jobs: Jobs, passed: Card[], left: Request | null): Promise<Request | null> {
@@ -128,8 +129,8 @@ async function askAgain(jobs: Jobs, passed: Card[], left: Request | null): Promi
   const carried = left ? stillApproved(left) : [];
   const open = passed.filter((c) => !listed(carried, c));
   const waiting = open.filter(({ audience }) => audience === 'evening');
-  const along = await heldBack(jobs, open);
-  if (!worthAsking(left, waiting, along, jobs.now)) {
+  const all = onePerWorkflow([...waiting, ...await heldBack(jobs, open)]);
+  if (!worthAsking(left, all, jobs.now)) {
     await startOver(jobs.store);
     return left;
   }
@@ -137,7 +138,7 @@ async function askAgain(jobs: Jobs, passed: Card[], left: Request | null): Promi
   const approvedJustNow = await replaced(jobs, left);
   if (approvedJustNow) return approvedJustNow;
   await startOver(jobs.store);
-  return ask(jobs, [...waiting, ...along], carried);
+  return ask(jobs, all, carried);
 }
 
 export async function evening(jobs: Jobs, passed: Card[], watching: Watched[], said: string[] = []): Promise<string[]> {

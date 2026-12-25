@@ -59,7 +59,9 @@ where something looks different.
   minutes at most for PRs whose checks are still running. There is never more than one open, and
   no reminder. A PR nobody has to see but that can't merge by itself right now goes along in the
   request: `lib/switch.ts` is off for its repo or files, or one of its guards doesn't pass. It
-  opens a request of its own only when the last one is a day old, so it never waits unseen.
+  opens a request of its own only when the last one is a day old, so it never waits unseen. A
+  request lists one PR per workflow file (`lib/workflows.ts`): the merging key may not make a new
+  version of a workflow, so after the first merge the second needs main merged in.
 - **A bad merge is undone** (`lib/undo.ts`): one merge at a time per repo, watched until its
   runs on main are green and up to 40 live pages still read the same. When something broke,
   it gets one rerun, and five minutes later a revert PR that merges by itself. What already
@@ -70,7 +72,12 @@ where something looks different.
   newer versions in `package.json` don't need Casper; raising it, or a new package, does.
 - **Failing PRs fix themselves** (`lib/autofix.ts`): each new failing commit gets one rerun.
   If it still fails 30 minutes later, the failing log lines go to
-  `.github/workflows/send-back.yml`, twice per PR at most. A private repo's PR goes to that
+  `.github/workflows/send-back.yml`, twice per PR at most.
+  When that doesn't help, it gets the label `needs-agent`. So does, at once, a PR that needs main
+  merged in, for a conflict or a workflow that main changed too: the fixer may not push such a
+  merge. Nothing is remembered about the label: a PR that needs it and doesn't have it gets it. The
+  quality runs pick those PRs up and see for themselves what they need (`agents/credit-run.md`
+  here, `docs/daily-quality.md` in home). A private repo's PR goes to that
   repo's own fixer (home's `fix-pr.yml`), so its code stays out of the public logs.
 - **Finished branches go away** (`lib/branches.ts`): once a day, in every repo, a branch is
   deleted when its last commit was merged or its PR was closed over a week ago. A closed PR

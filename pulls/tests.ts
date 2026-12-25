@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, matchesGlob } from 'node:path';
 import { z } from 'zod';
 import { rememberedAnswers } from './lib/answers.ts';
-import { autofix, GRACE_MS, logTail, MAX_FIXES, nextStep } from './lib/autofix.ts';
+import { autofix, GRACE_MS, logTail, nextStep } from './lib/autofix.ts';
 import { whyStopped } from './lib/alive.ts';
 import { audience, onlyLowered, type Change } from './lib/audience.ts';
 import { hasSomethingToCompare, type ChangedFile } from './lib/compare.ts';
@@ -18,6 +18,7 @@ import { recorded } from './lib/doubletake.ts';
 import { REPOS } from './lib/repos.ts';
 import { ownedIn } from './lib/owners.ts';
 import { reasonToRun } from './lib/wait.ts';
+import { mixedWorkflows, onePerWorkflow } from './lib/workflows.ts';
 import { untilSettled } from './lib/settle.ts';
 import { lookAfter, watchedMerges, type Watched, type Watching } from './lib/undo.ts';
 import { mergeUnreviewed, remember, sorted, type Jobs } from './lib/unreviewed.ts';
@@ -792,8 +793,9 @@ await test('a failing PR is rerun once, then after the grace period sent to the 
   const sent = calls.find((k) => k.startsWith('POST CasHil/cashil.dev/dispatches'));
   assert.ok(sent);
   assert.deepEqual(await at(2 * GRACE_MS), ['CasHil/olaf-rs#7: fix 2 of 2, sent to the fixer.']);
-  assert.deepEqual(await at(3 * GRACE_MS), [`CasHil/olaf-rs#7: still failing after ${MAX_FIXES} fixes, left for Casper.`]);
-  assert.deepEqual(await at(4 * GRACE_MS), []);
+  assert.deepEqual(await at(3 * GRACE_MS), ['CasHil/olaf-rs#7: the fixer couldn\'t solve it, left for the next quality run, as needs-agent.']);
+  assert.equal(calls.at(-1), 'POST CasHil/olaf-rs/issues/7/labels');
+  assert.deepEqual(await autofix({ api, store: kept, token: 't', now: 4 * GRACE_MS }, [{ ...c, leftForAgent: true }]), []);
 });
 
 await test('the fixer gets the failing job and its error lines; a private repo goes to its own fixer; a refused dispatch counts as given up', async () => {
@@ -813,6 +815,7 @@ await test('the fixer gets the failing job and its error lines; a private repo g
   const declined: Api = async (repo, path, init = {}) => (path === '/dispatches' ? { ok: false, status: 404, data: null, needs: null } : hidden.api(repo, path, init));
   const lost = memoryStore({ 'fixing:CasHil/olaf-rs#7': JSON.stringify({ sha: 'sha7', since: 0, fixes: 0, gaveUp: false }) });
   assert.match((await autofix({ api: declined, store: lost, token: 't', fetcher: logs, now: GRACE_MS }, [failingCard()]))[0] ?? '', /got 404, so it stays failing/);
+  assert.match((await autofix({ api: declined, store: lost, token: 't', now: GRACE_MS + 1 }, [failingCard()]))[0] ?? '', /left for the next quality run/);
 });
 
 await test('a new commit starts over with a rerun but keeps the fix count', () => {
@@ -1037,7 +1040,7 @@ const refusingApi: Api = () => Promise.resolve({ ok: false, status: 403, data: n
 
 void test('a PR GitHub fails on is tried again next time, with the audience from its open card', async () => {
   const kv = metricsStore();
-  const open: Card = { repo: SITE_REPO, number: 1, title: 'A PR', files: [], description: '', sha: 's', onto: null, problems: [], criteria: [], state: 'ready', audience: 'auto' };
+  const open: Card = { repo: SITE_REPO, number: 1, title: 'A PR', files: [], description: '', sha: 's', onto: null, problems: [], needsMain: false, leftForAgent: false, criteria: [], state: 'ready', audience: 'auto' };
   const prs = { 1: { file: 'src/a.ts' } };
   assert.equal(await track(fakeGithub(prs, [1]), kv, [open], NOON), 'Numbers updated: 0 of 1 newly merged PRs measured.');
   await track(fakeGithub(prs), kv, [], NOON);
@@ -1672,6 +1675,67 @@ await test('an answer GitHub gave before is asked for with its etag, which costs
   await round('https://api.github.com/repos/CasHil/blog/pulls/7');
   await round('https://api.github.com/repos/CasHil/blog/pulls/7');
   assert.deepEqual(sent.slice(3), [null, null]);
+});
+
+await test('a PR that needs main goes to an agent at once, and its fixes go on when main is no longer needed', async () => {
+  const conflicted = pr({ mergeable_state: 'dirty', head: { sha: 'sha7', ref: 'feat/x', repo: { full_name: 'CasHil/olaf-rs' } } });
+  const stuck = card({ repo: 'CasHil/olaf-rs', pr: conflicted, files: [] }, null);
+  assert.equal(stuck.state, 'failing', 'also without a proof yet');
+  const { api, calls } = fixApi();
+  const store = memoryStore();
+  const at = (now: number, c: Card, over: Api = api): Promise<string[]> => autofix({ api, agent: over, store, token: 't', fetcher: logs, now }, [c]);
+  assert.deepEqual(await at(0, stuck, refusingApi), ['CasHil/olaf-rs#7: needs main merged in, not labelled needs-agent: GitHub answered 403.']);
+  await assert.rejects(at(1, stuck, () => Promise.reject(new Error('timeout'))));
+  assert.deepEqual(await at(2, stuck), ['CasHil/olaf-rs#7: needs main merged in, left for the next quality run, as needs-agent.']);
+  assert.deepEqual(calls, ['POST CasHil/olaf-rs/issues/7/labels'], 'no rerun, no fixer');
+  const labelled = card({ repo: 'CasHil/olaf-rs', pr: { ...conflicted, labels: [{ name: 'needs-agent' }] }, files: [] }, null);
+  assert.deepEqual(await at(3, labelled), [], 'it has the label already');
+  assert.deepEqual(await at(4, failingCard()), ['CasHil/olaf-rs#7: reran 1 failed run(s).']);
+  assert.deepEqual(await at(4 + GRACE_MS, failingCard()), ['CasHil/olaf-rs#7: fix 1 of 2, sent to the fixer.']);
+});
+
+const CI = '.github/workflows/ci.yml';
+
+function versionsOf(versions: Record<string, string>): Api {
+  return async (_, path) => {
+    if (path.startsWith('/compare/')) return answer({ merge_base_commit: { sha: 'base' } });
+    const ref = /ref=(\w+)/.exec(path)?.[1] ?? '';
+    return path.startsWith('/contents/.github/workflows/') ? answer({ sha: versions[ref] }) : answer({});
+  };
+}
+
+const silent: Api = async () => ({ ok: false, status: 502, data: null, needs: null });
+
+await test('a workflow that main and the PR both changed has to come from the branch first', async () => {
+  const at = async (versions: Record<string, string>, files = [CI]): Promise<string[]> => mixedWorkflows(versionsOf(versions), SITE_REPO, { main: 'main', head: 'head', files });
+  assert.deepEqual(await at({ base: 'one', head: 'two', main: 'three' }), [CI]);
+  assert.deepEqual(await at({ base: 'one', head: 'two', main: 'one' }), []);
+  assert.deepEqual(await at({ base: 'one', head: 'two', main: 'two' }), []);
+  assert.deepEqual(await at({ base: 'one', head: 'two', main: 'three' }, ['src/a.ts']), []);
+  assert.deepEqual(await mixedWorkflows(silent, SITE_REPO, { main: 'main', head: 'head', files: [CI] }), [], 'one unanswered question doesn\'t stop the round');
+  const { api } = fakeApi([pr()]);
+  const mixed = versionsOf({ base: 'one', head: 'two', abcdef1234: 'two', main: 'three' });
+  const both: Api = async (repo, path, init) => (/^\/(compare|contents\/\.github\/workflows)\//.test(path) ? mixed(repo, path, init) : api(repo, path, init));
+  const [c] = await feed(withFiles(both, { 7: [CI] }), clips(unchanged));
+  assert.equal(c?.state, 'failing');
+  assert.equal(c?.needsMain, true);
+  const stacked = fakeApi([pr({ base: { ref: 'feat/below', repo: { default_branch: 'main' } } })]).api;
+  const onLower: Api = async (repo, path, init) => (/^\/(compare|contents\/\.github\/workflows)\//.test(path) ? versionsOf({ base: 'one', head: 'two', abcdef1234: 'two', feat: 'three' })(repo, path, init) : stacked(repo, path, init));
+  const [above] = await feed(withFiles(onLower, { 7: [CI] }), clips(unchanged));
+  assert.equal(above?.onto, 'feat/below');
+  assert.equal(above?.needsMain, false, 'the branch below it is not main');
+});
+
+const touching = (repo: string, number: number, files: string[]): Card => card({ repo, pr: pr({ number }), files }, held);
+
+await test('a request lists one PR per workflow file, so the first merge doesn\'t block the second', async () => {
+  const cards = [touching(SITE_REPO, 1, [CI]), touching(SITE_REPO, 2, [CI, 'a.ts']), touching('CasHil/blog', 3, [CI]), touching(SITE_REPO, 4, ['a.ts'])];
+  assert.deepEqual(onePerWorkflow(cards).map(({ number }) => number), [1, 3, 4]);
+  const { jobs, issues } = eveningWorld(MIDDAY);
+  await evening(jobs, [guarded(1, { files: [CI] }), guarded(2, { files: [CI] })], []);
+  const requestText = issues[0]?.body ?? '';
+  assert.match(requestText, /Change 1/);
+  assert.doesNotMatch(requestText, /Change 2/);
 });
 
 await test('a send back is queued per PR, and no newer one pushes it out', async () => {
