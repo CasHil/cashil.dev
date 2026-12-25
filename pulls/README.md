@@ -74,7 +74,7 @@ where something looks different.
   If it still fails 30 minutes later, the failing log lines go to
   `.github/workflows/send-back.yml`, twice per PR at most, and then it gets a comment and the label `needs-agent`.
   A PR that needs main merged in, for a conflict or a workflow that main changed too, gets
-  both straight away: the fixer may not push such a merge. The quality runs pick the label up in
+  both straight away, even when it was already given up on: the fixer may not push such a merge. A refused comment or label is tried again on the next run, and the comment is never posted twice. The quality runs pick the label up in
   every repo and read in the comment what is needed (`agents/credit-run.md` here,
   `docs/daily-quality.md` in home). A PR that was stopped three times gets nothing more: its last
   stop says what to do. `AGENT_GITHUB_TOKEN` may not push workflows, so the credit

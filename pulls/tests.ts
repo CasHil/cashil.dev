@@ -767,23 +767,31 @@ await test('a baseline that can\'t be read on either side never merges by itself
 
 const failingCard = (sha = 'sha7'): Card => ({ ...card({ repo: 'CasHil/olaf-rs', pr: pr({ head: { sha, ref: 'feat/x', repo: { full_name: 'CasHil/olaf-rs' } } }), files: [] }, held), state: 'failing' });
 
-function fixApi(isPrivate = false): { api: Api; calls: string[] } {
+const bodyOf = (init: RequestInit): string => (typeof init.body === 'string' ? init.body : '');
+const commentsOn = (spoken: string[]): string => spoken.join('\n');
+
+function fixApi(isPrivate = false): { api: Api; calls: string[]; spoken: string[] } {
   const calls: string[] = [];
+  const spoken: string[] = [];
   const api: Api = async (repo, path, init = {}) => {
     calls.push(`${init.method ?? 'GET'} ${repo}${path}`);
+    if (path.endsWith('/comments')) spoken.push(bodyOf(init));
     if (path.startsWith('/actions/runs?')) return answer({ workflow_runs: [{ id: 1, workflow_id: 9, conclusion: 'success' }, { id: 2, workflow_id: 9, conclusion: 'failure' }, { id: 3, workflow_id: 8, conclusion: 'success' }] });
     if (path.endsWith('/jobs?filter=latest&per_page=100')) return answer({ jobs: [{ id: 5, name: 'wasm', conclusion: 'failure' }, { id: 6, name: 'cli', conclusion: 'success' }] });
     if (path === '') return answer({ private: isPrivate });
     return answer(null);
   };
-  return { api, calls };
+  return { api, calls, spoken };
 }
 
 const logs: Fetcher = async () => new Response('2026-12-21T14:21:32.46Z setting up\n2026-12-21T14:21:33.00Z error[E0308]: mismatched types\n');
 
 await test('a failing PR is rerun once, then after the grace period sent to the fixer with its failing log lines, and given up after the cap', async () => {
   const kept = memoryStore();
-  const { api, calls } = fixApi();
+  const fixes = fixApi();
+  const spoken = fixes.spoken;
+  const { calls } = fixes;
+  const api = fixes.api;
   const c = failingCard();
   const at = (now: number): Promise<string[]> => autofix({ api, store: kept, token: 't', fetcher: logs, now }, [c]);
   assert.deepEqual(await at(0), ['CasHil/olaf-rs#7: reran 1 failed run(s).']);
@@ -794,7 +802,8 @@ await test('a failing PR is rerun once, then after the grace period sent to the 
   assert.ok(sent);
   assert.deepEqual(await at(2 * GRACE_MS), ['CasHil/olaf-rs#7: fix 2 of 2, sent to the fixer.']);
   assert.deepEqual(await at(3 * GRACE_MS), [`CasHil/olaf-rs#7: still failing after ${MAX_FIXES} fixes, left for the next quality run, as needs-agent.`]);
-  assert.ok(calls.includes('POST CasHil/olaf-rs/issues/7/comments'), 'the comment tells the next agent what is needed');
+  assert.ok(calls.includes('POST CasHil/olaf-rs/issues/7/comments'));
+  assert.match(commentsOn(spoken), /still fails after 2 automatic fixes/);
   assert.ok(calls.includes('POST CasHil/olaf-rs/issues/7/labels'));
   assert.deepEqual(await at(4 * GRACE_MS), []);
 });
@@ -1144,7 +1153,6 @@ await test('branches: deletes only finished ones, once a day, and skips archives
   assert.equal(await cleanBranches(branchApi(calls), store, NOW + 1000), 'Branches were cleaned less than a day ago.');
 });
 
-const bodyOf = (init: RequestInit): string => (typeof init.body === 'string' ? init.body : '');
 
 const mergeOf = (extra: Partial<Watched> = {}): Watched => ({ repo: SITE_REPO, number: 7, sha: 'merge', at: TODAY, before: {}, struck: null, undo: null, ...extra });
 type SiteRun = { id: number; name: string; conclusion: string | null };
@@ -1680,12 +1688,46 @@ await test('an answer GitHub gave before is asked for with its etag, which costs
 await test('a PR with a conflict goes to an agent at once, because the fixer may not push a merge of main', async () => {
   const stuck = card({ repo: 'CasHil/blog', pr: pr({ mergeable_state: 'dirty' }), files: [] }, null);
   assert.equal(stuck.state, 'failing', 'also without a proof yet');
-  const { api, calls } = fixApi();
+  const { api, calls, spoken } = fixApi();
   const store = memoryStore();
   const said = await autofix({ api, store, token: 't', now: 0 }, [stuck]);
+  assert.match(commentsOn(spoken), /needs an agent that can/);
   assert.deepEqual(said, ['CasHil/blog#7: needs main merged in, left for the next quality run, as needs-agent.']);
   assert.deepEqual(calls, ['POST CasHil/blog/issues/7/comments', 'POST CasHil/blog/issues/7/labels']);
   assert.deepEqual(await autofix({ api, store, token: 't', now: 3 * GRACE_MS }, [stuck]), [], 'once per commit');
+});
+
+const refusing = (api: Api, ending: string): Api => async (repo, path, init = {}) => (path.endsWith(ending) ? { ok: false, status: 422, data: null, needs: null } : api(repo, path, init));
+
+await test('a PR already marked as given up, without a hand-over, still gets the comment and the label', async () => {
+  const stuck = card({ repo: 'CasHil/blog', pr: pr({ mergeable_state: 'dirty' }), files: [] }, null);
+  const { api, calls } = fixApi();
+  const store = memoryStore({ 'fixing:CasHil/blog#7': JSON.stringify({ sha: stuck.sha, since: 0, fixes: 1, gaveUp: true }) });
+  assert.equal((await autofix({ api, store, token: 't', now: 0 }, [stuck])).length, 1);
+  assert.deepEqual(calls, ['POST CasHil/blog/issues/7/comments', 'POST CasHil/blog/issues/7/labels']);
+  const worn = { ...failingCard(), repo: 'CasHil/blog' };
+  const old = memoryStore({ 'fixing:CasHil/blog#7': JSON.stringify({ sha: worn.sha, since: 0, fixes: MAX_FIXES, gaveUp: true }) });
+  const again = fixApi();
+  assert.match((await autofix({ api: again.api, store: old, token: 't', now: 0 }, [worn]))[0] ?? '', /still failing after 2 fixes, left for/);
+  assert.deepEqual(await autofix({ api: again.api, store: old, token: 't', now: 0 }, [worn]), []);
+});
+
+await test('a refused label is tried again later without a second comment, and a refused comment is tried again whole', async () => {
+  const stuck = card({ repo: 'CasHil/blog', pr: pr({ mergeable_state: 'dirty' }), files: [] }, null);
+  const base = fixApi();
+  const store = memoryStore();
+  const [first] = await autofix({ api: refusing(base.api, '/labels'), store, token: 't', now: 0 }, [stuck]);
+  assert.match(first ?? '', /not labelled needs-agent: GitHub answered 422/);
+  const [second] = await autofix({ api: base.api, store, token: 't', now: 1 }, [stuck]);
+  assert.match(second ?? '', /left for the next quality run/);
+  assert.equal(base.calls.filter((k) => k.endsWith('/comments')).length, 1);
+  assert.deepEqual(await autofix({ api: base.api, store, token: 't', now: 2 }, [stuck]), []);
+  const deaf = fixApi();
+  const quiet = memoryStore();
+  const [none] = await autofix({ api: refusing(deaf.api, '/comments'), store: quiet, token: 't', now: 0 }, [stuck]);
+  assert.match(none ?? '', /the comment got 422/);
+  assert.ok(!deaf.calls.some((k) => k.endsWith('/labels')));
+  assert.equal((await autofix({ api: deaf.api, store: quiet, token: 't', now: 1 }, [stuck])).length, 1);
 });
 
 await test('a PR that was stopped for good is left to its last stop: no rerun, no fixer, no newer comment', async () => {
@@ -1725,9 +1767,14 @@ await test('a workflow that main and the PR both changed has to come from the br
 
 const touching = (repo: string, number: number, files: string[]): Card => card({ repo, pr: pr({ number }), files }, held);
 
-await test('a request lists one PR per workflow file, so the first merge doesn\'t block the second', () => {
+await test('a request lists one PR per workflow file, so the first merge doesn\'t block the second', async () => {
   const cards = [touching(SITE_REPO, 1, [CI]), touching(SITE_REPO, 2, [CI, 'a.ts']), touching('CasHil/blog', 3, [CI]), touching(SITE_REPO, 4, ['a.ts'])];
   assert.deepEqual(onePerWorkflow(cards).map(({ number }) => number), [1, 3, 4]);
+  const { jobs, issues } = eveningWorld(MIDDAY);
+  await evening(jobs, [guarded(1, { files: [CI] }), guarded(2, { files: [CI] })], []);
+  const requestText = issues[0]?.body ?? '';
+  assert.match(requestText, /Change 1/);
+  assert.doesNotMatch(requestText, /Change 2/);
 });
 
 await test('a send back is queued per PR, and no newer one pushes it out', async () => {
