@@ -85,7 +85,7 @@ jobs:
         if: steps.tree.outputs.finished != 'true'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: ~/.cache/Tectonic
+          path: ~/.cache/tectonic
           key: tectonic-0.17.0-${{ hashFiles('scripts/generate-cv-tex.ts') }}
           restore-keys: tectonic-0.17.0-
 
@@ -96,7 +96,7 @@ jobs:
       # The page check in `pnpm run check` drives the built site in Chromium.
       - name: Install Chromium for the page check
         if: steps.tree.outputs.passed != 'true'
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install chromium
 
       - name: No new code comments
         if: steps.tree.outputs.finished != 'true'
@@ -109,6 +109,10 @@ jobs:
       - name: Build only
         if: steps.tree.outputs.passed == 'true' && steps.tree.outputs.finished != 'true'
         run: pnpm run build
+
+      - name: The LaTeX cache has something to keep
+        if: steps.tree.outputs.finished != 'true'
+        run: test -d ~/.cache/tectonic
 
       # Dead links: every link in the built site, internal and external, must
       # answer. 403/429/999 mean a site blocks bots, not a dead page. LinkedIn
@@ -181,7 +185,7 @@ jobs:
       - name: Cache the LaTeX packages
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
-          path: ~/.cache/Tectonic
+          path: ~/.cache/tectonic
           key: tectonic-0.17.0-${{ hashFiles('scripts/generate-cv-tex.ts') }}
           restore-keys: tectonic-0.17.0-
 
@@ -194,6 +198,9 @@ jobs:
           # Doubletake checks this to know the preview is this commit.
           mkdir -p dist/_proof
           echo "$SHA" > dist/_proof/sha.txt
+
+      - name: The LaTeX cache has something to keep
+        run: test -d ~/.cache/tectonic
 
       - name: Where previews go
         id: project
