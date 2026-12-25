@@ -15,7 +15,7 @@ const ONE_WAY_DOORS: RegExp[] = [
   /^scripts\/(lint-ratchet|findings|mutate-changed|crap|knip)\./,
   /^knip\.json$/,
   /^budgets\.json$/,
-  /^scripts\/(check|page-check|dependency-check|pr-size)\./,
+  /^scripts\/(check|page-check|tap-size|dependency-check|pr-size)\./,
   /^stryker\.config\.json$/,
   /^REVIEW\.md$/,
   /^pulls\/lib\/audience\.ts$/,
