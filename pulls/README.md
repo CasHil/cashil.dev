@@ -49,7 +49,8 @@ where something looks different.
 - **A bad merge is undone** (`lib/undo.ts`): one merge at a time per repo, watched until its
   runs on main are green and up to 40 live pages still read the same. When something broke,
   it gets one rerun, and five minutes later a revert PR that merges by itself. What already
-  failed before the merge doesn't count.
+  failed before the merge doesn't count, and neither does a check that a later commit already
+  repaired. Closing the undo without merging it ends the watching: the merge stays.
 - A PR needs its main checks passed on its last commit. A fork's PR never merges by itself,
   and a stacked PR waits until the one below it is merged. Lowering `lint/baseline.json` and
   newer versions in `package.json` don't need Casper; raising it, or a new package, does.

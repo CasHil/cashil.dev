@@ -1122,11 +1122,12 @@ interface World {
   runs?: Record<string, SiteRun[]>;
   tip?: string;
   undoMerges?: boolean;
+  undoState?: string;
 }
 
-function mainOf({ runs = {}, tip = 'merge', undoMerges = true }: World): { api: Api; calls: string[] } {
+function mainOf({ runs = {}, tip = 'merge', undoMerges = true, undoState = 'open' }: World): { api: Api; calls: string[] } {
   const calls: string[] = [];
-  const undo = { number: 99, merged: false, head: { sha: 'undo' } };
+  const undo = { number: 99, state: undoState, merged: false, head: { sha: 'undo' } };
   const known: Record<string, unknown> = {
     '': { default_branch: 'main' },
     '/commits/main': { sha: tip, parents: [] },
@@ -1246,6 +1247,31 @@ await test('a merge that breaks or changes a live page is undone; a later merge 
 await test('a merge isn\'t blamed for what already failed before it', async () => {
   const red = { runs: { merge: [deploy('failure')], before: [deploy('failure')] } };
   assert.deepEqual((await lookedAt(red, mergeOf({ struck: TODAY }), { now: LATER })).said, ['CasHil/cashil.dev#7 is live and healthy.']);
+});
+
+await test('a break that a later commit on main solved is not undone, and one that a later commit still has is', async () => {
+  const later = async (...tips: SiteRun[]): Promise<[string[], number]> => {
+    const { reverted, watching } = await lookedAt({ tip: 'newer', runs: { merge: [deploy('failure')], before: [deploy('success')], newer: tips } }, mergeOf({ struck: TODAY }), { now: LATER });
+    return [reverted, watching.length];
+  };
+  assert.deepEqual(await later(deploy('success')), [[], 0]);
+  assert.deepEqual(await later(deploy(null)), [[], 1]);
+  assert.deepEqual(await later(deploy('failure')), [['merge on undo/7-merge'], 0]);
+  assert.deepEqual(await later(), [['merge on undo/7-merge'], 0]);
+});
+
+await test('a merge whose failed checks were repaired later is still undone when it broke a live page', async () => {
+  const before = await livePages(LIVE, siteFetcher({ '/': 'Home', '/cv': 'CV' }));
+  const repaired: World = { tip: 'newer', runs: { merge: [deploy('failure')], before: [deploy('success')], newer: [deploy('success')] } };
+  const undoneWith = async (pages: Record<string, string>): Promise<string[]> => (await lookedAt(repaired, mergeOf({ before, struck: TODAY }), { now: LATER, fetcher: siteFetcher(pages) })).reverted;
+  assert.deepEqual(await undoneWith({ '/': 'Home' }), ['merge on undo/7-merge']);
+  assert.deepEqual(await undoneWith({ '/': 'Home, changed by the later commit', '/cv': 'CV' }), []);
+});
+
+await test('closing the undo ends the watching without counting the merge as undone', async () => {
+  const closed = await lookedAt({ undoState: 'closed', undoMerges: false }, mergeOf({ undo: 99 }));
+  assert.deepEqual([closed.watching, closed.undone, closed.calls], [[], [], []]);
+  assert.deepEqual(closed.said, ['CasHil/cashil.dev#7 stays, because its undo was closed.']);
 });
 
 await test('an undo that has to wait for its checks is tried again, and one that can\'t be made is said and kept', async () => {
