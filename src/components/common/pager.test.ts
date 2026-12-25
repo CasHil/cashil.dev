@@ -452,7 +452,7 @@ describe("the pager", () => {
 test("the projects page is one of the site's pages, but not in the swipe row", async () => {
   vi.resetModules();
   const fresh = await import("./pager");
-  expect(fresh.PAGES).toEqual(["/", "/work-experience", "/education", "/cv", "/projects"]);
+  expect(fresh.PAGES).toEqual(["/", "/work-experience", "/education", "/cv", "/projects", "/privacy"]);
   expect(fresh.pageIndex("/Projects//")).toBe(4);
   expect(fresh.routeIndex("/projects")).toBe(-1);
 });
