@@ -48,8 +48,9 @@ where something looks different.
 - **The evening request** (`lib/evening.ts`): as soon as something is ready, at any time, one issue in the private home repo lists the changes
   to protected files. A 👍 from him merges exactly the listed commits.
   What gets ready in the meantime goes in the next one, which comes once this one is approved
-  and merged. A request nobody answered in an hour is replaced by a longer one, if there is
-  more by then; a 👍 on the old one still counts for the old list alone. A new request waits 15
+  and merged. A request nobody answered in an hour is closed once something new is ready, and
+  the next one lists everything that is ready by then. A 👍 counts for the list it is on, also
+  when it comes just before the job closes that request, but not on one that is already closed. A new request waits 15
   minutes at most for PRs whose checks are still running. There is never more than one open, and
   no reminder.
 - **A bad merge is undone** (`lib/undo.ts`): one merge at a time per repo, watched until its

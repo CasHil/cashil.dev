@@ -92,6 +92,10 @@ async function waitsForOthers({ store, now, nearlyReady }: Jobs): Promise<boolea
   return nearlyReady === true && now - first < WAIT_FOR_OTHERS;
 }
 
+async function startOver(store: Store): Promise<void> {
+  if (Number((await store.get(FIRST_READY)) ?? 0) > 0) await store.put(FIRST_READY, '0');
+}
+
 async function replaced(jobs: Jobs, left: Request | null): Promise<Request | null> {
   if (!left || left.approved) return null;
   await close(jobs.agent, left.issue);
@@ -105,11 +109,14 @@ async function askAgain(jobs: Jobs, passed: Card[], left: Request | null): Promi
   if (jobs.stillReading || (left && !mayFollow(left, passed, jobs.now))) return left;
   const carried = left ? stillApproved(left) : [];
   const waiting = passed.filter((c) => c.audience === 'evening' && !listed(carried, c));
-  if (waiting.every((c) => left?.items.some((i) => same(c, i)))) return left;
+  if (waiting.every((c) => left?.items.some((i) => same(c, i)))) {
+    await startOver(jobs.store);
+    return left;
+  }
   if (await waitsForOthers(jobs)) return left;
   const approvedJustNow = await replaced(jobs, left);
   if (approvedJustNow) return approvedJustNow;
-  await jobs.store.put(FIRST_READY, '0');
+  await startOver(jobs.store);
   return ask(jobs, waiting, carried);
 }
 

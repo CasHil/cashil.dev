@@ -1352,13 +1352,16 @@ await test('protected changes are asked for as soon as they are ready, together 
   assert.match(store.data.get('evening') ?? '', /"issue":42/);
 });
 
-await test('an unanswered request is replaced after an hour, but only by a longer one, and a thumb given meanwhile counts for the old list', async () => {
-  const world = (thumb: { login: string } | null) => eveningWorld(MIDDAY + 60 * 60_000, thumb, memoryStore({ evening: JSON.stringify({ issue: 41, body: requestBody([guarded(1)]), items: [{ repo: SITE_REPO, number: 1, sha: 'abcdef1234' }], approved: false, askedAt: MIDDAY }) }));
+await test('an unanswered request is replaced after an hour when something new is ready, by all that is ready then, and a thumb given just before counts for the old list', async () => {
+  const world = (thumb: { login: string } | null, old = [1]) => eveningWorld(MIDDAY + 60 * 60_000, thumb, memoryStore({ evening: JSON.stringify({ issue: 41, body: requestBody(old.map((n) => guarded(n))), items: old.map((number) => ({ repo: SITE_REPO, number, sha: 'abcdef1234' })), approved: false, askedAt: MIDDAY }) }));
   const quiet = world(null);
   await evening(quiet.jobs, [guarded(1)], []);
   assert.equal(quiet.issues.length, 0);
   await evening(quiet.jobs, [guarded(1), guarded(4)], []);
   assert.deepEqual([quiet.issues.map(({ title }) => title), quiet.calls.filter((c) => c.startsWith('PATCH'))], [['Guardrails: 2 changes to approve'], ['PATCH CasHil/home/issues/41']]);
+  const shrunk = world(null, [1, 2]);
+  await evening(shrunk.jobs, [guarded(1), guarded(4)], []);
+  assert.deepEqual(shrunk.issues.map((made) => [...made.body.matchAll(/Change (\d)/g)].map(([, n]) => n)), [['1', '4']], '2 is no longer ready');
   const late = world(null);
   const agent: Api = (repo, path, init) => (path.includes('/reactions') && late.calls.includes('PATCH CasHil/home/issues/41') ? Promise.resolve(answer([{ content: '+1', user: { login: 'CasHil' } }])) : late.jobs.agent(repo, path, init));
   await evening({ ...late.jobs, agent }, [guarded(1), guarded(4)], []);
@@ -1373,6 +1376,17 @@ await test('a request waits a quarter of an hour at most for others that are nea
     return issues.length;
   };
   assert.deepEqual([await at(0, true), await at(14, true), await at(15, true)], [0, 0, 1]);
+});
+
+await test('a change that drops out while the request waits does not cut the next wait short', async () => {
+  const { jobs, issues } = eveningWorld(MIDDAY);
+  const nearly = { ...jobs, nearlyReady: true };
+  await evening(nearly, [guarded(1)], []);
+  await evening({ ...nearly, now: MIDDAY + 10 * 60_000 }, [], []);
+  await evening({ ...nearly, now: MIDDAY + 20 * 60_000 }, [guarded(2)], []);
+  assert.equal(issues.length, 0);
+  await evening({ ...nearly, now: MIDDAY + 35 * 60_000 }, [guarded(2)], []);
+  assert.equal(issues.length, 1);
 });
 
 await test('a request doesn\'t list what merged in the same round', async () => {
