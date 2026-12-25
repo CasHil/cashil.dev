@@ -12,10 +12,10 @@ const FAILED = new Set(['failure', 'timed_out', 'startup_failure']);
 const LEFT_FOR_AGENT = 'needs-agent';
 const SITE = 'CasHil/cashil.dev';
 
-const reason = z.enum(['main', 'failing']);
-const record = z.object({ sha: z.string(), since: z.number(), fixes: z.number(), gaveUp: z.boolean(), commented: reason.optional(), handed: reason.optional() });
+const handReason = z.enum(['main', 'failing']);
+const record = z.object({ sha: z.string(), since: z.number(), fixes: z.number(), gaveUp: z.boolean(), commented: handReason.optional(), handed: handReason.optional() });
 export type FixRecord = z.infer<typeof record>;
-type Reason = z.infer<typeof reason>;
+type HandOver = { because: z.infer<typeof handReason>; comment: string };
 export type Step = 'rerun' | 'wait' | 'fix' | 'give-up' | 'done';
 
 const runList = z.object({ workflow_runs: z.array(z.object({ id: z.number(), workflow_id: z.number(), conclusion: z.string().nullable() })) });
@@ -113,11 +113,11 @@ async function fix(fixer: Fixer, c: Card, rec: FixRecord, runs: number[]): Promi
   return `${c.repo}#${c.number}: fix ${rec.fixes} of ${MAX_FIXES}, ${note}.`;
 }
 
-async function handOver({ agent, api, store }: Fixer, c: Card, why: string, because: Reason, rec: FixRecord): Promise<{ note: string; rec: FixRecord }> {
+async function handOver({ agent, api, store }: Fixer, c: Card, rec: FixRecord, { because, comment }: HandOver): Promise<{ note: string; rec: FixRecord }> {
   const asker = agent ?? api;
   let next = rec;
   if (rec.commented !== because) {
-    const said = await asker(c.repo, `/issues/${c.number}/comments`, { method: 'POST', body: JSON.stringify({ body: why }) });
+    const said = await asker(c.repo, `/issues/${c.number}/comments`, { method: 'POST', body: JSON.stringify({ body: comment }) });
     if (!said.ok) return { note: `not handed over: the comment got ${said.status}, so it is tried again`, rec };
     next = { ...rec, commented: because };
     await store.put(fixKey(c), JSON.stringify(next));
@@ -139,13 +139,13 @@ const HANDING = new Set<Step>(['give-up']);
 async function act(fixer: Fixer, c: Card, step: Step, rec: FixRecord): Promise<{ line: string; rec: FixRecord }> {
   const label = `${c.repo}#${c.number}`;
   if (c.needsMain) {
-    const over = await handOver(fixer, c, `${c.needsMain} The fixer may not push that, so it needs an agent that can.`, 'main', rec);
+    const over = await handOver(fixer, c, rec, { because: 'main', comment: `${c.needsMain} The fixer may not push that, so it needs an agent that can.` });
     return { line: `${label}: needs main merged in, ${over.note}.`, rec: over.rec };
   }
   const runs = await failedRuns(fixer.api, c.repo, c.sha);
   if (step === 'rerun') return { line: `${label}: reran ${runs.length} failed run(s)${await rerun(fixer.api, c.repo, runs)}.`, rec };
   if (step === 'fix') return { line: await fix(fixer, c, rec, runs), rec };
-  const over = await handOver(fixer, c, `This PR still fails after ${MAX_FIXES} automatic fixes. The failing checks say why.`, 'failing', rec);
+  const over = await handOver(fixer, c, rec, { because: 'failing', comment: `This PR still fails after ${MAX_FIXES} automatic fixes. The failing checks say why.` });
   return { line: `${label}: still failing after ${MAX_FIXES} fixes, ${over.note}.`, rec: over.rec };
 }
 
