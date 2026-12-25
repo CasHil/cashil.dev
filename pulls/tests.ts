@@ -1551,12 +1551,15 @@ function versionsOf(versions: Record<string, string>): Api {
   };
 }
 
+const silent: Api = async () => ({ ok: false, status: 502, data: null, needs: null });
+
 await test('a workflow that main and the PR both changed has to come from the branch first', async () => {
   const at = async (versions: Record<string, string>, files = [CI]): Promise<string[]> => mixedWorkflows(versionsOf(versions), SITE_REPO, { main: 'main', head: 'head', files });
   assert.deepEqual(await at({ base: 'one', head: 'two', main: 'three' }), [CI]);
   assert.deepEqual(await at({ base: 'one', head: 'two', main: 'one' }), []);
   assert.deepEqual(await at({ base: 'one', head: 'two', main: 'two' }), []);
   assert.deepEqual(await at({ base: 'one', head: 'two', main: 'three' }, ['src/a.ts']), []);
+  assert.deepEqual(await mixedWorkflows(silent, SITE_REPO, { main: 'main', head: 'head', files: [CI] }), [], 'one unanswered question doesn\'t stop the round');
   const { api } = fakeApi([pr()]);
   const mixed = versionsOf({ base: 'one', head: 'two', abcdef1234: 'two', main: 'three' });
   const both: Api = async (repo, path, init) => (/^\/(compare|contents\/\.github\/workflows)\//.test(path) ? mixed(repo, path, init) : api(repo, path, init));

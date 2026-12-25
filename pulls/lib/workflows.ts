@@ -10,7 +10,8 @@ const workflowsIn = (files: string[]): string[] => files.filter((file) => file.s
 export async function mixedWorkflows(api: Api, repo: string, { main, head, files }: { main: string; head: string; files: string[] }): Promise<string[]> {
   const workflows = workflowsIn(files);
   if (workflows.length === 0) return [];
-  const base = compared.parse((await api(repo, `/compare/${main}...${head}?per_page=1`)).data).merge_base_commit.sha;
+  const base = compared.safeParse((await api(repo, `/compare/${main}...${head}?per_page=1`)).data).data?.merge_base_commit.sha;
+  if (!base) return [];
   const versionAt = async (file: string, ref: string): Promise<string | undefined> => blob.safeParse((await api(repo, `/contents/${file}?ref=${ref}`)).data).data?.sha;
   const mixed = await Promise.all(workflows.map(async (file) => {
     const [before, inPr, onMain] = await Promise.all([base, head, main].map((ref) => versionAt(file, ref)));
