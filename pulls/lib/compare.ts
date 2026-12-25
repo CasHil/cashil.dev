@@ -14,7 +14,8 @@ const MOST_LINES = 1000;
 const changedLines = (patch: string): number => patch.split('\n').filter((line) => /^[+-]/.test(line)).length;
 
 function readable({ filename, previous_filename: before = filename, changes = 0, patch = '' }: ChangedFile): boolean {
-  return [filename, before].every((name) => PROSE.test(name)) && changedLines(patch) === changes;
+  const showsLines = patch !== '' || before !== filename;
+  return showsLines && [filename, before].every((name) => PROSE.test(name)) && changedLines(patch) === changes;
 }
 
 const namesIn = (changed: ChangedFile[]): string[] => changed.flatMap(({ filename, previous_filename: before = filename }) => [filename, before]);

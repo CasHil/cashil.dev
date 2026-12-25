@@ -342,7 +342,7 @@ await test('a summary over 50 words fails the card and says why, so a PR stays s
   assert.deepEqual(card({ repo: 'CasHil/home', pr: pr({ body: long }), files: [] }, null).problems, [longSummary(long)]);
 });
 
-const audienceIn = (repo: string, files: string[], unseen: boolean, extra: Partial<Change> = {}) => audience({ repo, files, unseen, shown: !unseen && hasSomethingToCompare({ repo, changed: files.map((filename) => ({ filename })), total: files.length, proof: null }), owned: ownedIn(ownersOf(repo)), ...extra });
+const audienceIn = (repo: string, files: string[], unseen: boolean, extra: Partial<Change> = {}) => audience({ repo, files, unseen, shown: !unseen && hasSomethingToCompare({ repo, changed: files.map((filename) => ({ filename, changes: 1, patch: '+x' })), total: files.length, proof: null }), owned: ownedIn(ownersOf(repo)), ...extra });
 const site = (files: string[], unseen = false, extra: Partial<Change> = {}) => audienceIn('CasHil/cashil.dev', files, unseen, extra);
 const blog = (files: string[], unseen = false, extra: Partial<Change> = {}) => audienceIn('CasHil/blog', files, unseen, extra);
 const home = (files: string[], extra: Partial<Change> = {}) => audienceIn('CasHil/home', files, false, extra);
@@ -415,6 +415,9 @@ await test('Doubletake or the evening request, never neither: only what Doubleta
   assert.equal(inApp('CasHil/doubletake', [{ ...doc, changes: 900 }]), false, 'GitHub cut the diff off');
   assert.equal(inApp('CasHil/doubletake', [doc], null, 2), false, 'a file is missing from the list');
   assert.equal(inApp('CasHil/doubletake', [{ ...doc, filename: 'AGENTS.md' }]), false);
+  const empty: ChangedFile = { filename: 'docs/pages/new.md', changes: 0 };
+  assert.equal(inApp('CasHil/doubletake', [doc, empty]), false, 'GitHub shows no lines for a new empty file');
+  assert.equal(inApp('CasHil/doubletake', [doc, { ...empty, previous_filename: 'docs/pages/old.md' }]), true, 'a file that only moved');
   assert.deepEqual([held, unchanged, null].map((proof) => inApp('CasHil/cashil.dev', [doc], proof)), [true, false, null]);
   const kept = { sha: 's', problems: [], none: null, criteria: [{ n: 1, title: 'T', verdict: 'pass', reason: null, options: { kept: true } }], pages: [{ look: 'same' }] };
   assert.equal(recorded(kept, 's')?.showsNew, false);
