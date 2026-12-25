@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { Card } from './card.ts';
 import { OWNER, type Api } from './feed.ts';
 import type { Store } from './kv.ts';
-import { mergesAlone, mergeWatched, type Jobs } from './unreviewed.ts';
+import { mergeWatched, whyHeldBack, type Jobs } from './unreviewed.ts';
 import type { Watched } from './undo.ts';
 import { onePerWorkflow } from './workflows.ts';
 
@@ -12,6 +12,7 @@ const FIRST_READY = 'evening-first-ready';
 const MERGING_TAKES = 2 * 60 * 60_000;
 const WAIT_FOR_OTHERS = 15 * 60_000;
 const REFRESH_AFTER = 60 * 60_000;
+const HELD_BACK_AT_MOST = 24 * 60 * 60_000;
 
 const item = z.object({ repo: z.string(), number: z.number(), sha: z.string() });
 type Item = z.infer<typeof item>;
@@ -29,17 +30,15 @@ export async function savedRequest(store: Store): Promise<Request | null> {
 
 const lineOf = ({ repo, number, title }: Card): string => `- [${title.replaceAll(/[[\]<>]/g, '')}](https://github.com/${repo}/pull/${number}) (${repo.split('/')[1] ?? repo})`;
 
-const linesOf = (cards: Card[], audience: Card['audience']): string => cards.filter((c) => c.audience === audience).map(lineOf).join('\n');
-
-const alongside = (cards: Card[]): string[] => {
-  const lines = linesOf(cards, 'auto');
-  return lines ? [`These change nothing anyone sees, and only go along because their repos don't merge by themselves yet:\n\n${lines}`] : [];
+const part = (intro: string, cards: Card[], audience: Card['audience']): string[] => {
+  const lines = cards.filter((c) => c.audience === audience).map(lineOf);
+  return lines.length > 0 ? [intro, lines.join('\n')] : [];
 };
 
 export const requestBody = (cards: Card[]): string => [
-  'These change the guardrails themselves. Each is green, and an agent that didn\'t write it read it.',
-  linesOf(cards, 'evening'),
-  ...alongside(cards),
+  'Each of these is green, and an agent that didn\'t write it read it.',
+  ...part('These change the guardrails themselves:', cards, 'evening'),
+  ...part('These change nothing anyone sees, but can\'t merge by themselves right now:', cards, 'auto'),
   'Give this issue a 👍 and they all merge. To stop one, leave out the 👍 and say so in the project chat.',
 ].join('\n\n');
 
@@ -114,11 +113,24 @@ async function replaced(jobs: Jobs, left: Request | null): Promise<Request | nul
 
 const stillApproved = ({ approved, items, carried }: Request): Item[] => (approved ? [...carried, ...items] : carried);
 
+async function heldBack(jobs: Jobs, cards: Card[]): Promise<Card[]> {
+  const held: Card[] = [];
+  for (const c of cards.filter(({ audience }) => audience === 'auto')) if (await whyHeldBack(jobs, c)) held.push(c);
+  return held;
+}
+
+function worthAsking(left: Request | null, cards: Card[], now: number): boolean {
+  const fresh = cards.filter((c) => !left?.items.some((i) => same(c, i)));
+  return fresh.some(({ audience }) => audience === 'evening') || (fresh.length > 0 && now - (left?.askedAt ?? 0) >= HELD_BACK_AT_MOST);
+}
+
 async function askAgain(jobs: Jobs, passed: Card[], left: Request | null): Promise<Request | null> {
   if (jobs.stillReading || (left && !mayFollow(left, passed, jobs.now))) return left;
   const carried = left ? stillApproved(left) : [];
-  const waiting = onePerWorkflow(passed.filter((c) => c.audience === 'evening' && !listed(carried, c)));
-  if (waiting.every((c) => left?.items.some((i) => same(c, i)))) {
+  const open = passed.filter((c) => !listed(carried, c));
+  const waiting = open.filter(({ audience }) => audience === 'evening');
+  const all = onePerWorkflow([...waiting, ...await heldBack(jobs, open)]);
+  if (!worthAsking(left, all, jobs.now)) {
     await startOver(jobs.store);
     return left;
   }
@@ -126,8 +138,7 @@ async function askAgain(jobs: Jobs, passed: Card[], left: Request | null): Promi
   const approvedJustNow = await replaced(jobs, left);
   if (approvedJustNow) return approvedJustNow;
   await startOver(jobs.store);
-  const along = passed.filter((c) => c.audience === 'auto' && !mergesAlone(c, jobs.widely) && !listed(carried, c));
-  return ask(jobs, onePerWorkflow([...waiting, ...along]), carried);
+  return ask(jobs, all, carried);
 }
 
 export async function evening(jobs: Jobs, passed: Card[], watching: Watched[], said: string[] = []): Promise<string[]> {

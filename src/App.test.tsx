@@ -56,13 +56,13 @@ const description = () =>
     ?.replace(/ /g, " ");
 
 test("every page has its own browser title, in the language of the page", () => {
-  const routes = ["/", "/work-experience", "/education", "/cv", "/projects"];
+  const routes = ["/", "/work-experience", "/education", "/cv", "/projects", "/privacy"];
   document.head.innerHTML =
     '<meta name="description" content="" /><link rel="canonical" href="https://cashil.dev/" />';
   for (const language of ["en", "nl"] as const) {
     localStorage.setItem("lang", language);
     const meta = translations[language].meta;
-    const titles = [meta.home, meta.work, meta.education, meta.cv, meta.projects];
+    const titles = [meta.home, meta.work, meta.education, meta.cv, meta.projects, meta.privacy];
     routes.forEach((route, at) => {
       window.history.pushState({}, "", route);
       const { unmount } = render(<App />);
@@ -73,7 +73,7 @@ test("every page has its own browser title, in the language of the page", () => 
     });
   }
   const en = translations.en.meta;
-  expect(new Set([en.home, en.work, en.education, en.cv, en.projects]).size).toBe(5);
+  expect(new Set([en.home, en.work, en.education, en.cv, en.projects, en.privacy]).size).toBe(6);
   localStorage.setItem("lang", "en");
   window.history.pushState({}, "", "/");
 });
@@ -100,7 +100,7 @@ test("a path that does not exist says so and offers the way back", () => {
 
 test("the title of every page is the same size", () => {
   const sizes = new Set<string>();
-  for (const route of ["/", "/work-experience", "/education", "/cv", "/projects"]) {
+  for (const route of ["/", "/work-experience", "/education", "/cv", "/projects", "/privacy"]) {
     window.history.pushState({}, "", route);
     const { unmount } = render(<App />);
     const title = screen.getByRole("heading", { level: 1 });
@@ -190,7 +190,7 @@ test("home page tells the story and offers email and CV actions", () => {
   expect(cvLinks[0]).toHaveAttribute("href", "/cv/Casper_Hildebrand_CV.pdf");
 });
 
-test("every page except the CV ends with a contact call to action", () => {
+test("every page except the CV and the privacy statement ends with a contact call to action", () => {
   for (const route of ["/", "/work-experience", "/education", "/projects"]) {
     window.history.pushState({}, "", route);
     const { unmount } = render(<App />);
@@ -372,6 +372,24 @@ test("the projects page stands apart from the page bar, with its own title", () 
   expect(container.querySelector("[data-nav-pill]")).toBeNull();
   expect(document.title).toBe(translations.nl.meta.projects);
   unmount();
+  localStorage.setItem("lang", "en");
+  window.history.pushState({}, "", "/");
+});
+
+test("the footer leads to a privacy page that names the counter and the cookie, in both languages", () => {
+  for (const language of ["en", "nl"] as const) {
+    localStorage.setItem("lang", language);
+    window.history.pushState({}, "", "/");
+    const { container, unmount } = render(<App />);
+    fireEvent.click(screen.getByRole("link", { name: "Privacy" }));
+    expect(screen.getByRole("heading", { level: 1, name: translations[language].privacy.title })).toBeInTheDocument();
+    expect(container.textContent).toContain("Cloudflare Web Analytics");
+    expect(container.textContent).toContain("cf_clearance");
+    expect(screen.getByRole("link", { name: "Autoriteit Persoonsgegevens" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "hello@cashil.dev" })).toHaveAttribute("href", "mailto:hello@cashil.dev");
+    expect(screen.queryByRole("heading", { name: translations[language].contact.heading })).toBeNull();
+    unmount();
+  }
   localStorage.setItem("lang", "en");
   window.history.pushState({}, "", "/");
 });
