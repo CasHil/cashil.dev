@@ -21,7 +21,7 @@ export const REPO_CHECKS: Record<RepoCheckId, boolean[]> = {
   description: [true, true, true, true, false],
   pinned: [true, true, true, true, false],
   filmed: [true, true, true, true, false],
-  agent: [true, false, false, false, true],
+  agent: [true, true, true, true, true],
   mutation: [true, true, true, true, false],
 };
 

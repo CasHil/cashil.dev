@@ -16,6 +16,8 @@
 .how-i-work .way-back { stroke: var(--text-muted); stroke-width: 2.5; stroke-dasharray: 2 7; }
 .how-i-work svg .way-back-tip { fill: var(--text-muted); }
 .how-i-work svg .tip { fill: rgb(var(--accent-rgb)); }
+.how-i-work svg .tip-waiting { fill: var(--quiet-line); }
+.phase-detail-top { scroll-margin-block: 96px 360px; }
 .how-i-work .stop { fill: var(--canvas); stroke: var(--text-primary); stroke-width: 4; transform-box: fill-box; transform-origin: center; }
 .how-i-work .stop.reached { fill: var(--lit, rgb(var(--accent-rgb))); }
 .how-i-work .first-try, .how-i-work .traveller, .how-i-work .traveller-rim { opacity: 0; }
@@ -32,10 +34,10 @@
 .phase-name::after { content: ""; position: absolute; inset: auto 0 -1px; height: 3px; background: rgb(var(--accent-rgb)); transform: scaleX(0); transform-origin: left; transition: transform 420ms var(--curve); }
 .phase-button:hover .phase-name::after, summary:hover .phase-name::after, [aria-expanded="true"] .phase-name::after, details[open] .phase-name::after { transform: none; }
 
-.captions { position: absolute; left: 71.5%; top: 71%; width: 24%; line-height: 1.35; }
+.captions { position: absolute; left: 0; top: 45%; width: 20.5%; line-height: 1.35; }
 .captions li { position: absolute; inset: 0 0 auto; }
 .captions li:not(:last-child) { opacity: 0; }
-.replay-button { position: absolute; left: 0; top: 50%; width: 19%; min-height: 48px; display: flex; align-items: center; gap: 12px; text-align: left; line-height: 1.25; }
+.replay-button { position: absolute; left: 0; top: 65%; width: 20.5%; min-height: 48px; display: flex; align-items: center; gap: 12px; text-align: left; line-height: 1.25; }
 .replay-button svg { flex: none; width: 34px; padding: 8px; border-radius: 50%; background: rgb(var(--accent-rgb)); }
 .how-i-work .replay-button path { fill: rgb(var(--ink-fixed-rgb)); }
 

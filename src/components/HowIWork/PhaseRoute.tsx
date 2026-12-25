@@ -13,7 +13,7 @@ const REST = 24;
 
 function Tracks({ phase, names }: { phase: TrackPhase; names: string[] }) {
   const height = names.length * ROW + REST;
-  const gap = names.length > 4 ? 8.4 : 13;
+  const gap = names.length > 4 ? 7.2 : 13;
   const x = (track: number) => MAIN + track * gap;
   const path = (track: number) =>
     `M${MAIN} -18C${MAIN} 0 ${x(track)} -8 ${x(track)} 12V${height - 24}C${x(track)} ${height - 8} ${MAIN} ${height - 14} ${MAIN} ${height}`;
@@ -60,7 +60,7 @@ export default function PhaseRoute({ copy, numbers }: PhaseRouteProps) {
           <svg aria-hidden="true" width={52} height={56} className="phase-stop absolute left-0 top-0"><circle cx={MAIN} cy={28} r={9} className="stop reached" /></svg>
           <details>
             <summary>
-              <span className="phase-button" style={{ height: TOP }}><PhaseName phase={copy.phases[phase]} as="h2" /></span>
+              <span className="phase-button" style={{ minHeight: TOP }}><PhaseName phase={copy.phases[phase]} as="h2" /></span>
               {hasTracks(phase) && <Tracks phase={phase} names={copy.tracks[phase]} />}
             </summary>
             <div className="pb-6 pt-1"><PhaseDetail phase={phase} copy={copy} numbers={numbers} /></div>

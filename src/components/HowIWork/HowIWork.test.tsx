@@ -45,6 +45,8 @@ const answers: Record<string, unknown> = {
   },
 };
 
+const scrolled = vi.fn<() => void>();
+
 const github = vi.fn<(url: string, options?: RequestInit) => Promise<Response>>();
 
 function answer(url: string) {
@@ -72,6 +74,7 @@ const animationEnds = () => new Event("webkitAnimationEnd", { bubbles: true });
 const mapButton = (name: string) => screen.getByRole("button", { name: new RegExp(`^${name}`) });
 
 beforeEach(() => {
+  Element.prototype.scrollIntoView = scrolled.mockReset();
   localStorage.setItem("lang", "en");
   vi.spyOn(Date, "now").mockReturnValue(NOW);
   github.mockReset().mockImplementation(answer);
@@ -86,12 +89,12 @@ afterEach(() => {
 test("the phases say what is happening in the public repos now", async () => {
   open();
   await waitFor(() => expect(panel("build")).toHaveTextContent("Open changes in five public repos: 6."));
-  expect(panel("test")).toHaveTextContent("Being checked: 1. Being repaired: 2.");
+  expect(panel("test")).toHaveTextContent("Checks running: 1. Failed: 2.");
   expect(panel("deploy")).toHaveTextContent("Merged in the last 24 hours: 3.");
   expect(panel("plan")).not.toHaveTextContent(copy.labels.now);
 });
 
-test("a phase on the map opens its part of the story and closes the one before", () => {
+test("a phase on the map opens its part of the story, brings it into view, and closes again", () => {
   open();
   expect(panel("test")).toBeVisible();
   expect(mapButton("Test")).toHaveAttribute("aria-expanded", "true");
@@ -99,7 +102,11 @@ test("a phase on the map opens its part of the story and closes the one before",
   expect(panel("review")).toBeVisible();
   expect(panel("test")).not.toBeVisible();
   expect(mapButton("Test")).toHaveAttribute("aria-expanded", "false");
+  expect(scrolled).toHaveBeenCalledOnce();
   expect(within(panel("review")).getByRole("link", { name: "Doubletake on GitHub" })).toHaveAttribute("href", "https://github.com/CasHil/doubletake");
+  fireEvent.click(mapButton("Review"));
+  expect(panel("review")).not.toBeVisible();
+  expect(scrolled).toHaveBeenCalledOnce();
 });
 
 test("pointing at a phase fades the other phases, and leaving brings them back", () => {

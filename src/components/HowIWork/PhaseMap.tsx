@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { HowIWorkTranslations, PhaseId } from "../../i18n/types";
 import PhaseName from "./PhaseName";
 import Replay from "./Replay";
-import { ARROWS, BUTTONS, COLUMNS, LINES, SIZE, STOPS, TRACK_HEIGHTS, TRACK_LABELS, WAY_BACK } from "./drawing";
+import { ARROWS, BUTTONS, COLUMNS, LINES, SECOND_VERSION, SIZE, STOPS, TRACK_HEIGHTS, TRACK_LABELS, WAY_BACK } from "./drawing";
 import { PHASES, type TrackPhase, hasTracks, isOnRoute } from "./phases";
 import { FirstTry, Traveller } from "./Travellers";
 import { at } from "./moments";
@@ -28,8 +28,8 @@ function Marks({ phase, copy }: { phase: PhaseId; copy: HowIWorkTranslations }) 
   return (
     <>
       <path d={WAY_BACK.path} className="way-back" />
-      <path d="M555 240l-8-17h16z" className="way-back-tip" />
-      <text x={703} y={101} textAnchor="middle">{copy.marks.back}</text>
+      <path d="M500 166l-8-17h16z" className="way-back-tip" />
+      <text x={675} y={101} textAnchor="middle">{copy.marks.back}</text>
     </>
   );
 }
@@ -50,7 +50,10 @@ function PhaseDrawing({ phase, copy, faded }: { phase: PhaseId; copy: HowIWorkTr
         <circle key={`${x} ${y}`} cx={x} cy={y} r={8} className={start === undefined ? "stop" : "stop reached"} style={{ "--start": `${start ?? 0}s` }} />
       ))}
       {ARROWS.filter((arrow) => arrow.phase === phase).map(({ x, y, start }) => (
-        <path key={x} d={`M${x} ${y}l-13 28h26z`} className="tip" style={{ "--start": `${start ?? 0}s` }} />
+        <g key={x}>
+          <path d={`M${x} ${y}l-13 28h26z`} className="tip-waiting" />
+          <path d={`M${x} ${y}l-13 28h26z`} className="tip" style={{ "--start": `${start ?? 0}s` }} />
+        </g>
       ))}
     </g>
   );
@@ -58,7 +61,7 @@ function PhaseDrawing({ phase, copy, faded }: { phase: PhaseId; copy: HowIWorkTr
 
 interface PhaseMapProps {
   copy: HowIWorkTranslations;
-  open: PhaseId;
+  open: PhaseId | null;
   onOpen: (phase: PhaseId) => void;
 }
 
@@ -72,6 +75,7 @@ export default function PhaseMap({ copy, open, onOpen }: PhaseMapProps) {
           {PHASES.map((phase) => <PhaseDrawing key={phase} phase={phase} copy={copy} faded={pointedAt !== null && pointedAt !== phase} />)}
           {LINES.map(({ path, start, lasts }) => start !== undefined && lasts !== undefined && <Traveller key={path} path={path} start={start} lasts={lasts} />)}
           <Traveller {...WAY_BACK} />
+          <Traveller {...SECOND_VERSION} />
         </svg>
       </Replay>
       {PHASES.map((phase) => (

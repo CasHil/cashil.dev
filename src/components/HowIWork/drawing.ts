@@ -40,6 +40,8 @@ const checkTime = (seconds: number) => 0.5 + seconds * 0.013;
 
 export const FIRST_TRY = { start: 5.2, lasts: 1.6, fades: 3.2 };
 const SECOND_TRY = 10.1;
+const READER = 5;
+const ANSWERED = 0.5;
 
 export const firstTry = CHECK_SECONDS.map((seconds, track) => ({
   track,
@@ -49,7 +51,7 @@ export const firstTry = CHECK_SECONDS.map((seconds, track) => ({
 }));
 
 function trackMoments(phase: TrackPhase, track: number): [Moment, Moment] | [] {
-  if (phase === "test") return [{ start: SECOND_TRY, lasts: checkTime(CHECK_SECONDS[track] ?? 0) }, { start: 13.2, lasts: 0.6 }];
+  if (phase === "test") return [{ start: SECOND_TRY, lasts: track === READER ? ANSWERED : checkTime(CHECK_SECONDS[track] ?? 0) }, { start: 13.2, lasts: 0.6 }];
   if (track > 0) return [];
   return phase === "build" ? [{ start: 3.2, lasts: 1.5 }, { start: 4.7, lasts: 0.5 }] : [{ start: 13.8, lasts: 1.5 }, { start: 15.3, lasts: 0.4 }];
 }
@@ -107,13 +109,15 @@ export const ARROWS: Stop[] = [
   { phase: "rules", x: 285, y: 376, start: 22.4 },
 ];
 
-export const WAY_BACK = { path: "M850 248V130Q850 112 832 112H575Q555 112 555 130V222", start: 7.8, lasts: 1.5 };
+export const WAY_BACK = { path: "M850 248V130Q850 112 832 112H518Q500 112 500 130V150", start: 7.8, lasts: 1.6 };
+
+export const SECOND_VERSION = { path: trackPath("build", 180)[1], start: 9.5, lasts: 0.6 };
 
 export const CAPTION_STARTS = [1.4, 2.3, 4.7, 6.9, 9.6, 13.2, 13.8, 16.6, 19.2, 23.4];
 
 export const COLUMNS = [
-  { x: 106, bottom: 320 },
-  { x: 268, bottom: 430 },
+  { x: 106, bottom: 250 },
+  { x: 268, bottom: 250 },
   { x: 563, bottom: 430 },
   { x: 856, bottom: 430 },
   { x: 1038, bottom: 66 },
