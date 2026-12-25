@@ -1728,6 +1728,7 @@ const touching = (repo: string, number: number, files: string[]): Card => card({
 await test('a request lists one PR per workflow file, so the first merge doesn\'t block the second', () => {
   const cards = [touching(SITE_REPO, 1, [CI]), touching(SITE_REPO, 2, [CI, 'a.ts']), touching('CasHil/blog', 3, [CI]), touching(SITE_REPO, 4, ['a.ts'])];
   assert.deepEqual(onePerWorkflow(cards).map(({ number }) => number), [1, 3, 4]);
+});
 
 await test('a send back is queued per PR, and no newer one pushes it out', async () => {
   const workflow = fs.readFileSync(new URL('../.github/workflows/send-back.yml', import.meta.url), 'utf8');
