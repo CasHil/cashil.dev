@@ -1,4 +1,3 @@
-import ContactCta from "../common/ContactCta";
 import PageHeader from "../common/PageHeader";
 import { useLanguage } from "../../context/LanguageContext";
 import { pageStack, textLink } from "../common/links";
@@ -17,7 +16,7 @@ export default function Privacy() {
             <div className="max-w-[62ch] space-y-3">
               <p className="text-lg text-text-secondary leading-relaxed">{text}</p>
               {link && (
-                <a href={link.url} target="_blank" rel="noopener noreferrer" className={`${textLink} text-base inline-flex items-center min-h-[44px]`}>
+                <a href={link.url} className={`${textLink} text-base inline-flex items-center min-h-[44px]`}>
                   {link.text}
                 </a>
               )}
@@ -25,8 +24,6 @@ export default function Privacy() {
           </section>
         ))}
       </div>
-
-      <ContactCta />
     </div>
   );
 }

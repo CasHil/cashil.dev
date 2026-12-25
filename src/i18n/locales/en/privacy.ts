@@ -7,7 +7,8 @@ export const enPrivacy: PrivacyTranslations = {
   sections: [
     {
       heading: "Who is responsible",
-      text: "Casper Hildebrand, in Amsterdam, is the controller for the personal data described here. You can reach me at hello@cashil.dev.",
+      text: "Casper Hildebrand is the controller for the personal data described here. You can send questions about it by email.",
+      link: { text: "hello@cashil.dev", url: "mailto:hello@cashil.dev" },
     },
     {
       heading: "Visitor statistics",
@@ -19,7 +20,7 @@ export const enPrivacy: PrivacyTranslations = {
     },
     {
       heading: "Email",
-      text: "If you email me, I use your address and message to reply and to handle your question. I keep them for as long as that requires.",
+      text: "If you email me, I use your address and message to reply and to handle your question. I keep them for as long as that requires. Google (Gmail) handles my email.",
     },
     {
       heading: "Cookies and browser storage",

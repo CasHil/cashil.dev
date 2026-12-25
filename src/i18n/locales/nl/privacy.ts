@@ -7,7 +7,8 @@ export const nlPrivacy: PrivacyTranslations = {
   sections: [
     {
       heading: "Wie verantwoordelijk is",
-      text: "Casper Hildebrand, in Amsterdam, is de verwerkingsverantwoordelijke voor de persoonsgegevens die hier beschreven staan. Je bereikt mij via hello@cashil.dev.",
+      text: "Casper Hildebrand is de verwerkingsverantwoordelijke voor de persoonsgegevens die hier beschreven staan. Vragen daarover kun je per e-mail stellen.",
+      link: { text: "hello@cashil.dev", url: "mailto:hello@cashil.dev" },
     },
     {
       heading: "Bezoekersstatistieken",
@@ -19,7 +20,7 @@ export const nlPrivacy: PrivacyTranslations = {
     },
     {
       heading: "E-mail",
-      text: "Als je mij mailt, gebruik ik je adres en bericht om te antwoorden en je vraag af te handelen. Ik bewaar ze zolang dat nodig is.",
+      text: "Als je mij mailt, gebruik ik je adres en bericht om te antwoorden en je vraag af te handelen. Ik bewaar ze zolang dat nodig is. Google (Gmail) verwerkt mijn e-mail.",
     },
     {
       heading: "Cookies en opslag in de browser",

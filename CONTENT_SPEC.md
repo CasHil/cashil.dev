@@ -8,7 +8,7 @@ The reader is a tech recruiter or hiring manager who gives the site under a minu
 - State a fact once. The home page tells the story. The work page lists the roles. The CV page is the one-page document.
 - No claim without a source: his CV, his thesis record, or his own notes. No computed years of experience.
 - Headings use sentence case in both languages.
-- Every page except the CV ends with the contact block: an invitation to talk, email, CV download, LinkedIn and GitHub.
+- Every page except the CV and the privacy statement ends with the contact block: an invitation to talk, email, CV download, LinkedIn and GitHub.
 - English and Dutch stay in step. Run `pnpm run lint:prose` after any copy change.
 - Every text has a word limit and at most one marker. The limits are in `DESIGN.md` and a test enforces them.
 
