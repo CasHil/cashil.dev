@@ -1638,3 +1638,13 @@ await test('an answer GitHub gave before is asked for with its etag, which costs
   await round('https://api.github.com/repos/CasHil/blog/pulls/7');
   assert.deepEqual(sent.slice(3), [null, null]);
 });
+
+await test('a send back is queued per PR, and no newer one pushes it out', async () => {
+  const workflow = fs.readFileSync(new URL('../.github/workflows/send-back.yml', import.meta.url), 'utf8');
+  const settings = /^concurrency:\n((?: +.*\n)+)/m.exec(workflow)?.[1] ?? '';
+  const sent: Record<string, unknown> = await reportFor(failingCard(), logs);
+  const group = /^ +group: (.+)$/m.exec(settings)?.[1]?.replaceAll(/\$\{\{ github\.event\.client_payload\.(\w+) \}\}/g, (_, key: string) => String(sent[key]));
+  assert.equal(group, 'send-back-CasHil/olaf-rs-7');
+  assert.match(settings, /^ +queue: max$/m);
+  assert.match(settings, /^ +cancel-in-progress: false$/m);
+});
