@@ -63,10 +63,10 @@ describe("Anti-slop design guardrails", () => {
   });
 
   test("Navigation opens only as one phone menu under the header: no dropdown, drawer, scrim, scroll lock or animation library", () => {
-    const masthead = fs.readFileSync(
-      path.resolve(SRC_OUTSIDE_STRYKER_COPY, "components/layout/Masthead.tsx"),
-      "utf-8"
-    );
+    const masthead = componentSources()
+      .filter(({ file }) => file.startsWith(path.join("components", "layout")))
+      .map(({ content }) => content)
+      .join("\n");
     expect(masthead).not.toContain("framer-motion");
     expect(masthead).not.toContain("rounded-squircle");
     expect(masthead.match(/aria-expanded/g)).toHaveLength(1);
