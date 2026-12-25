@@ -1370,6 +1370,21 @@ await test('an unanswered request is replaced after an hour when something new i
   assert.match(late.store.data.get('evening') ?? '', /"items":\[\{"repo":"CasHil\/cashil.dev","number":1,"sha":"abcdef1234"\}\],"approved":true/);
 });
 
+await test('what may not merge by itself yet goes along in a request, but never opens one', async () => {
+  const { jobs, issues, store } = eveningWorld(MIDDAY);
+  const other = guarded(9, { repo: 'CasHil/blog', audience: 'auto', files: ['scripts/build.ts'] });
+  const own = guarded(8, { audience: 'auto' });
+  await evening(jobs, [other, own], []);
+  assert.equal(issues.length, 0);
+  await evening(jobs, [guarded(1), other, own], []);
+  assert.deepEqual(issues.map(({ title }) => title), ['Guardrails: 2 changes to approve']);
+  assert.match(issues[0]?.body ?? '', /change nothing anyone sees[^]*Change 9[^]*Give this issue/);
+  assert.match(store.data.get('evening') ?? '', /"repo":"CasHil\/blog","number":9/);
+  const widely = eveningWorld(MIDDAY);
+  await evening({ ...widely.jobs, widely: true }, [guarded(1), other], []);
+  assert.doesNotMatch(widely.issues[0]?.body ?? '', /Change 9/);
+});
+
 await test('a request waits a quarter of an hour at most for others that are nearly ready', async () => {
   const { jobs, issues } = eveningWorld(MIDDAY);
   const at = async (minutes: number, nearlyReady: boolean): Promise<number> => {

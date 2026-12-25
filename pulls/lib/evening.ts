@@ -2,7 +2,7 @@ import { z } from 'zod';
 import type { Card } from './card.ts';
 import { OWNER, type Api } from './feed.ts';
 import type { Store } from './kv.ts';
-import { mergeWatched, type Jobs } from './unreviewed.ts';
+import { mergesAlone, mergeWatched, type Jobs } from './unreviewed.ts';
 import type { Watched } from './undo.ts';
 
 const KEY = 'evening';
@@ -28,9 +28,17 @@ export async function savedRequest(store: Store): Promise<Request | null> {
 
 const lineOf = ({ repo, number, title }: Card): string => `- [${title.replaceAll(/[[\]<>]/g, '')}](https://github.com/${repo}/pull/${number}) (${repo.split('/')[1] ?? repo})`;
 
+const linesOf = (cards: Card[], audience: Card['audience']): string => cards.filter((c) => c.audience === audience).map(lineOf).join('\n');
+
+const alongside = (cards: Card[]): string[] => {
+  const lines = linesOf(cards, 'auto');
+  return lines ? [`These change nothing anyone sees, and only go along because their repos don't merge by themselves yet:\n\n${lines}`] : [];
+};
+
 export const requestBody = (cards: Card[]): string => [
   'These change the guardrails themselves. Each is green, and an agent that didn\'t write it read it.',
-  cards.map(lineOf).join('\n'),
+  linesOf(cards, 'evening'),
+  ...alongside(cards),
   'Give this issue a 👍 and they all merge. To stop one, leave out the 👍 and say so in the project chat.',
 ].join('\n\n');
 
@@ -117,7 +125,8 @@ async function askAgain(jobs: Jobs, passed: Card[], left: Request | null): Promi
   const approvedJustNow = await replaced(jobs, left);
   if (approvedJustNow) return approvedJustNow;
   await startOver(jobs.store);
-  return ask(jobs, waiting, carried);
+  const along = passed.filter((c) => c.audience === 'auto' && !mergesAlone(c, jobs.widely) && !listed(carried, c));
+  return ask(jobs, [...waiting, ...along], carried);
 }
 
 export async function evening(jobs: Jobs, passed: Card[], watching: Watched[], said: string[] = []): Promise<string[]> {
