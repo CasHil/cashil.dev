@@ -61,6 +61,8 @@ where something looks different.
   deleted when its last commit was merged or its PR was closed over a week ago. A closed PR
   keeps its commits and a button to restore the branch. A branch without a PR, with
   newer commits or with a PR stacked on it stays.
+- **Descriptions stay about the change** (`lib/footer.ts`): each run removes the footer that
+  a tool adds under a description. An agent that already read the PR doesn't read it again.
 - **Review numbers** (`lib/metrics.ts`, `lib/report.ts`): how long PRs waited for Casper and
   how many were reverted, last week next to the week before, on one page in the private
   home repo: [review-numbers](https://github.com/CasHil/home/blob/review-numbers/README.md).
