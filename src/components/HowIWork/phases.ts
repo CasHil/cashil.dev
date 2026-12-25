@@ -30,3 +30,7 @@ export type TrackPhase = "build" | "test" | "review";
 export const hasTracks = (phase: PhaseId): phase is TrackPhase => phase === "build" || phase === "test" || phase === "review";
 
 export const isOnRoute = (phase: TrackPhase, track: number) => phase === "test" || track === 0;
+
+export const TALKED_OVER = 2;
+
+export const TIMED_MOMENTS: Partial<Record<PhaseId, number[]>> = { build: [2], test: [3, 4, 5], review: [6], deploy: [7], maintain: [8] };

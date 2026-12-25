@@ -3,11 +3,11 @@ import type { HowIWorkTranslations } from "../../types";
 export const enHowIWork: HowIWorkTranslations = {
   title: "How I work",
   intro: "I build my own projects with agents. This is the whole software lifecycle, with one real change going through it.",
-  change: "The change: a new phone menu for this site",
+  change: "The change: a new phone menu",
   mapLabel: "The software lifecycle as a loop. Agents build side by side, six checks run side by side, and the kind of change says who decides. Mistakes become checks and rules, which every agent starts with.",
-  labels: { me: "My part", agents: "The agents' part", example: "The phone menu", now: "Right now", unsolved: "What isn't solved yet" },
+  labels: { me: "My part", agents: "The agents’ part", example: "The phone menu", now: "Right now", unsolved: "What isn't solved yet" },
   replay: { play: "Follow the phone menu", pause: "Pause", resume: "Go on" },
-  marks: { back: "A check fails: back to an agent", check: "A new check", rules: "Every agent starts here" },
+  marks: { back: "A check fails: back to an agent", check: "A new check", rules: "Every agent starts here", again: "The next change starts with these rules" },
   phases: {
     plan: {
       name: "Plan",
@@ -132,6 +132,8 @@ export const enHowIWork: HowIWorkTranslations = {
     },
     yes: "yes",
     no: "not yet",
+    all: "all five",
+    allBut: "not {repo}",
   },
   unsolved: [
     "**Some rules have no check**, such as looking things up before asking me.",

@@ -152,12 +152,16 @@ test.each(Object.entries(translations))("the drawing has a name for every track,
   for (const phase of PHASES) expect(Boolean(howIWork.phases[phase].link)).toBe(phase in PHASE_LINKS);
 });
 
-test("on a phone every phase folds open under its own heading, with its tracks in view", () => {
+test("on a phone every phase folds open under its own heading, with its tracks and minutes under it", () => {
   const { container } = open();
   const folds = [...container.querySelectorAll("details")];
   expect(folds.map((fold) => fold.querySelector("summary h2")?.textContent)).toEqual(PHASES.map((phase) => copy.phases[phase].name));
   expect(folds.every((fold) => !fold.open)).toBe(true);
-  expect(folds[3]?.querySelector("summary")).toHaveTextContent("Before and after, filmed");
+  const test = folds[3]?.parentElement;
+  expect(test).toHaveTextContent("Before and after, filmed");
+  expect(test).toHaveTextContent("8 minEverything passes.");
+  expect(folds[0]?.querySelector("summary")).toHaveTextContent("I ask for a better menu on phones.");
+  expect(folds[3]).toHaveTextContent("Fixed versionsnot Doubletake");
 });
 
 test("GitHub is asked about the five public projects only, without anything about the visitor", async () => {

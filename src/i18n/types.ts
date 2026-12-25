@@ -110,10 +110,10 @@ export interface HowIWorkTranslations {
   mapLabel: string;
   labels: Record<"me" | "agents" | "example" | "now" | "unsolved", string>;
   replay: Record<"play" | "pause" | "resume", string>;
-  marks: Record<"back" | "check" | "rules", string>;
+  marks: Record<"back" | "check" | "rules" | "again", string>;
   phases: Record<PhaseId, Phase>;
   tracks: Record<"build" | "test" | "review", string[]>;
-  repoChecks: { heading: string; rows: Record<RepoCheckId, string>; yes: string; no: string };
+  repoChecks: { heading: string; rows: Record<RepoCheckId, string>; yes: string; no: string; all: string; allBut: string };
   unsolved: string[];
   now: Record<"build" | "test" | "deploy" | "waiting" | "failed", string>;
   story: { when: string; what: string }[];

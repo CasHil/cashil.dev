@@ -3,11 +3,11 @@ import type { HowIWorkTranslations } from "../../types";
 export const nlHowIWork: HowIWorkTranslations = {
   title: "Zo werk ik",
   intro: "Mijn eigen projecten bouw ik met agents. Dit is de hele weg die software aflegt, aan de hand van één echte wijziging.",
-  change: "De wijziging: een nieuw telefoonmenu voor deze site",
+  change: "De wijziging: een nieuw telefoonmenu",
   mapLabel: "De weg van software als een kring. Agents bouwen naast elkaar, zes checks draaien naast elkaar, en wie beslist, hangt af van de wijziging. Fouten worden checks en regels, waar elke agent mee begint.",
   labels: { me: "Mijn deel", agents: "Het deel van de agents", example: "Het telefoonmenu", now: "Op dit moment", unsolved: "Wat nog niet is opgelost" },
   replay: { play: "Volg het telefoonmenu", pause: "Pauze", resume: "Verder" },
-  marks: { back: "Een check faalt: terug naar een agent", check: "Een nieuwe check", rules: "Hier begint elke agent" },
+  marks: { back: "Een check faalt: terug naar een agent", check: "Een nieuwe check", rules: "Hier begint elke agent", again: "De volgende wijziging begint met deze regels" },
   phases: {
     plan: {
       name: "Plan",
@@ -132,6 +132,8 @@ export const nlHowIWork: HowIWorkTranslations = {
     },
     yes: "ja",
     no: "nog niet",
+    all: "alle vijf",
+    allBut: "niet {repo}",
   },
   unsolved: [
     "**Sommige regels hebben geen check**, zoals iets opzoeken voordat een agent mij iets vraagt.",
