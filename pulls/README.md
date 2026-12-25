@@ -61,7 +61,12 @@ where something looks different.
   If it still fails 30 minutes later, the failing log lines go to
   `.github/workflows/send-back.yml`, twice per PR at most, and then it gets the label `needs-agent`.
   A PR that needs main merged in, for a conflict or a workflow that main changed too, gets
-  that label and a comment straight away: the fixer may not push such a merge. A private repo's PR goes to that
+  that label and a comment straight away: the fixer may not push such a merge. The credit run
+  (`agents/credit-run.md`, step 0) tells the three uses of the label apart: merge main in
+  and remove the label, start over after three stops, or fix the failing check after two fixes
+  (that path leaves no comment). A merge that changes a workflow needs a key with Workflows:
+  write, which `AGENT_GITHUB_TOKEN` is not listed with below, and only the runs here read the
+  label; the other repos' quality runs don't yet, so for now Casper hands those over. A private repo's PR goes to that
   repo's own fixer (home's `fix-pr.yml`), so its code stays out of the public logs.
 - **Finished branches go away** (`lib/branches.ts`): once a day, in every repo, a branch is
   deleted when its last commit was merged or its PR was closed over a week ago. A closed PR
