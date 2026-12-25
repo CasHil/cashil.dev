@@ -52,7 +52,6 @@
   --canvas-rgb: 251 247 236;
   --canvas: rgb(var(--canvas-rgb));
   --surface-rgb: 255 255 255;
-  /* The quiet strip the navigation sits on from 768px. */
   --track-rgb: 243 237 221;
   --border-subtle-rgb: 230 222 201;
   --text-primary-rgb: 31 29 82;
@@ -283,6 +282,54 @@
 
   .nav-pill-labels {
     transform: translate3d(calc(var(--pos, var(--at)) * -100% / var(--count, 4)), 0, 0);
+  }
+
+  @media (min-width: 768px) {
+    .menu-row > a {
+      position: relative;
+      overflow: clip;
+      border-radius: 0 0 20px 20px;
+    }
+
+    .menu-row > a::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto;
+      height: 7px;
+      border-radius: 0 0 7px 7px;
+      background: rgb(var(--accent-rgb));
+      transform: translateY(-101%);
+      transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    [data-page-links]:has([aria-current="page"]:focus-visible) .nav-pill {
+      outline: 2px solid rgb(var(--ink-fixed-rgb));
+      outline-offset: -6px;
+    }
+
+    .menu-row > a:hover::before {
+      transform: none;
+    }
+
+    .nav-side {
+      position: relative;
+    }
+
+    .nav-side::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      height: 20px;
+      border-left: 1px solid rgb(var(--border-subtle-rgb));
+    }
+
+    .nav-out svg {
+      transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    .nav-out:hover svg {
+      transform: translate(2px, -2px);
+    }
   }
 
   .nav-pill,

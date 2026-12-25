@@ -8,7 +8,7 @@ The reader is a tech recruiter or hiring manager who gives the site under a minu
 - State a fact once. The home page tells the story. The work page lists the roles. The CV page is the one-page document.
 - No claim without a source: his CV, his thesis record, or his own notes. No computed years of experience.
 - Headings use sentence case in both languages.
-- Every page except the CV ends with the contact block: whether he is looking for work, email, CV download, LinkedIn and GitHub.
+- Every page except the CV ends with the contact block: an invitation to talk, email, CV download, LinkedIn and GitHub.
 - English and Dutch stay in step. Run `pnpm run lint:prose` after any copy change.
 - Every text has a word limit and at most one marker. The limits are in `DESIGN.md` and a test enforces them.
 
@@ -19,7 +19,7 @@ Question: who is this, and is he worth a call?
 1. Headline: what he builds now and the thread that sets him apart: he taught 500 students (250 at CSG De Lage Waard, 150 at Stanislascollege and 100 at Pieter Groen) and now teaches his colleagues.
 2. His photo beside one line of facts a recruiter filters on: role, city, stack, languages.
 3. Two actions: email him, download the CV.
-4. The story in at most five short paragraphs and 120 words, each beat linked to the last by "but" or "so", never "and then": who he is (an engineer who likes explaining things as much as building them, so he also qualified as a teacher), the school that asked him to step in after months without a teacher, so he caught the exam classes up, but he missed engineering, so Tikkie; agents changed that job, so he trains colleagues; one line about life outside work. Bitsized is in the short version; the story skips it so a stranger's minute goes to the one thread.
+4. The story in at most five short paragraphs and 120 words, each beat linked to the last by "but" or "so", never "and then": who he is (an engineer who likes explaining things as much as building them, so he also qualified as a teacher), the school that asked him to step in after months without a teacher, so he caught the exam classes up and every student passed computer science, but he missed engineering, so Tikkie; agents changed that job, so he trains colleagues; one line about life outside work. Bitsized is in the short version; the story skips it so a stranger's minute goes to the one thread.
 5. The short version: six rows, newest first, a period and a line each.
 
 ## Work experience (`/work-experience`)

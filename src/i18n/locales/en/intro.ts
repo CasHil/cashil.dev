@@ -3,12 +3,12 @@ import type { IntroTranslations } from "../../types";
 import { enDates } from "./dates";
 
 export const enIntro: IntroTranslations = {
-  heroTitle: "I build Tikkie Business, and I still teach: first **500 students**, now my colleagues.",
+  heroTitle: "I taught **500 students**. Now I build Tikkie Business and teach colleagues to use AI.",
   heroFacts: "Software engineer in Amsterdam. TypeScript, React and AWS. Dutch and English.",
   story: [
-    "I'm a software engineer who likes explaining things as much as building them, so at TU Delft I also became a **fully qualified teacher**.",
-    "The day after I graduated, a secondary school asked me to step in: their 250 students had gone **months without a computer science teacher**. I said yes, caught the exam classes up and made sure every one of them could finish school.",
-    "But I missed building software, so after some time travelling I joined **Tikkie Business** in March 2026.",
+    "I'm a software engineer who likes explaining as much as building, so at TU Delft I became a **fully qualified teacher** and taught my first 250 students.",
+    "The day after I graduated, a secondary school asked me to take on 250 more, who had gone **months without a computer science teacher**. I said yes, caught the exam classes up, and every student passed computer science.",
+    "But I missed building software, so after travelling I joined ABN AMRO's **Tikkie Business**, where companies send payment requests.",
     "Coding agents are changing how software gets built, so I use them every day and **train my colleagues** in working with AI.",
     "Outside work I play bass guitar and chess, and I'm learning Korean.",
   ],
@@ -16,12 +16,12 @@ export const enIntro: IntroTranslations = {
   highlights: {
     doubletake: {
       title: "Doubletake",
-      text: "My open-source tool for checking pull requests: it films each change before and after, so you can approve it from your phone.",
+      text: "My open-source tool that films a web app before and after every change, so you can see for yourself whether it's right.",
       button: "View on GitHub",
     },
     blog: {
       title: "Blog",
-      text: "What I learn about building software with AI agents, with the slides and every source.",
+      text: "AI agents write code faster than we can check it. I write about what works and what goes wrong, with every source.",
       button: "Read the blog",
     },
     lessons: {
@@ -36,7 +36,7 @@ export const enIntro: IntroTranslations = {
     },
     olafRs: {
       title: "olaf-rs",
-      text: "Olaf, Joren Six's audio fingerprinting tool, rewritten in Rust. Try it in your browser: it names a recording from a few seconds of sound.",
+      text: "Like a small Shazam in your browser: it names a recording from a few seconds of sound. Joren Six's Olaf, rewritten in Rust.",
       button: "Try the demo",
     },
   },

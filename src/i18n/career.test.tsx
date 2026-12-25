@@ -88,3 +88,12 @@ test("no year is typed into the copy, apart from the lines that tell a story", (
   const typed = Object.values(translations).flatMap((t) => yearsIn(t, ""));
   expect(typed, "Put the date in src/i18n/career.ts and derive it").toEqual([]);
 });
+
+test.each([
+  ["en", /\b(small|minor|simple|just)\b/i],
+  ["nl", /\b(kleine?|simpele?|eenvoudige?|gewoon)\b/i],
+] as const)("the role at Tikkie Business never makes the work sound small (%s)", (language, belittling) => {
+  const tikkie = translations[language].workExperience.items.find((item) => item.id === "tikkie");
+  assert(tikkie);
+  expect(tikkie.text).not.toMatch(belittling);
+});
