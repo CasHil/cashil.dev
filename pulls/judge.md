@@ -31,10 +31,12 @@ Read `change.diff` and the description first, then the code around every changed
    nobody updated.
 4. **The tests still prove as much.** No test, check, limit or rule got weaker, no expectation
    was changed to fit the code, no finding was hidden instead of solved. When the description
-   openly says that a rule or permission changes, judge whether it does exactly that. Then
-   take every assertion that the change adds or edits, and every line that sets it up: if the
-   behaviour in the title broke, would it fail? Follow the value to where it is made. One that
-   can't fail is a problem, also when others in that test can: something is absent from a value
+   openly says that a rule or permission changes, judge whether it does exactly that. A new
+   test is a problem when nothing in it checks its title: no assertion at all, a value
+   collected but never compared, an assertion that nearly anything meets. Then take every
+   assertion that the change adds or edits, and every line that sets it up: if the behaviour
+   in the title broke, would it fail? Follow the value to where it is made. One that can't
+   fail is a problem, also when others in that test can: something is absent from a value
    that is always empty or looked up by a name that doesn't exist, two types that never match,
    a loop over nothing, a missing `await`, an expected value that comes from the code under
    test, a setup that never reaches the case. A title that promises a little more than its
