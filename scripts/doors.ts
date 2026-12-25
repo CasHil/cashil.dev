@@ -15,7 +15,7 @@ const ONE_WAY_DOORS: RegExp[] = [
   /^scripts\/(lint-ratchet|findings|mutate-changed|crap|knip)\./,
   /^knip\.json$/,
   /^budgets\.json$/,
-  /^scripts\/(page-check|dependency-check|pr-size)\./,
+  /^scripts\/(check|page-check|dependency-check|pr-size)\./,
   /^stryker\.config\.json$/,
   /^REVIEW\.md$/,
   /^pulls\/lib\/audience\.ts$/,
@@ -25,7 +25,7 @@ const ONE_WAY_DOORS: RegExp[] = [
 const SITE_DOORS: RegExp[] = [
   /(^|\/)\./,
   /^(?!(index\.html|wrangler\.json|(tailwind|postcss)\.config\.ts|pnpm-lock\.yaml|[^/]+\.md)$)[^/]+$/,
-  /^pulls\/((run|judge)\.ts$|judge\.md$|lib\/)/,
+  /^pulls\/((run|judge|wait)\.ts$|judge\.md$|lib\/)/,
   /^agents\/(?!README\.md$|tests\.ts$)/,
   /^upkeep\/(run\.ts$|lib\/)/,
   /^scripts\/(changed-pages|check_attribution|check-runs|no_new_js|sync-secrets)\.(?!test\.)/,

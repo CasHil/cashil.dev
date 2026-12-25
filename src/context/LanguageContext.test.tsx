@@ -29,6 +29,26 @@ test("the written copy itself stays as it is", async () => {
   expect(JSON.stringify(written)).not.toContain("ABN\u00a0AMRO");
 });
 
+test.each([
+  { browser: "nl-NL", saved: null, shown: "nl" },
+  { browser: "NL", saved: null, shown: "nl" },
+  { browser: "en-NL", saved: null, shown: "en" },
+  { browser: "de-DE", saved: null, shown: "en" },
+  { browser: "nl-NL", saved: "en", shown: "en" },
+  { browser: "en-US", saved: "nl", shown: "nl" },
+  { browser: "nl-NL", saved: "fr", shown: "nl" },
+])("a $browser browser with $saved saved opens in $shown", async ({ browser, saved, shown }) => {
+  localStorage.clear();
+  if (saved) localStorage.setItem("lang", saved);
+  vi.spyOn(navigator, "language", "get").mockReturnValue(browser);
+  const { LanguageProvider, useLanguage } = await import("./LanguageContext");
+  const { result } = renderHook(() => useLanguage(), { wrapper: LanguageProvider });
+  expect(result.current.language).toBe(shown);
+  expect(document.documentElement.lang).toBe(shown);
+  localStorage.clear();
+  vi.restoreAllMocks();
+});
+
 test("useLanguage outside its provider says what to wrap", async () => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
   const { useLanguage } = await import("./LanguageContext");

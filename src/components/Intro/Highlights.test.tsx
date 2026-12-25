@@ -128,12 +128,31 @@ test("the olaf-rs highlight has its own title, line and button in both languages
   expect(OLAF_URL).toBe("https://olaf.cashil.dev");
   expect(fresh.en.intro.highlights.olafRs).toEqual({
     title: "olaf-rs",
-    text: "Olaf, Joren Six's audio fingerprinting tool, rewritten in Rust. Try it in your browser: it names a recording from a few seconds of sound.",
+    text: "Like a small Shazam in your browser: it names a recording from a few seconds of sound. Joren Six's Olaf, rewritten in Rust.",
     button: "Try the demo",
   });
   expect(fresh.nl.intro.highlights.olafRs).toEqual({
     title: "olaf-rs",
-    text: "Olaf, de tool van Joren Six die audio herkent, herschreven in Rust. Probeer hem in je browser: hij herkent een opname aan een paar seconden geluid.",
+    text: "Een kleine Shazam in je browser: hij herkent een opname aan een paar seconden geluid. Olaf van Joren Six, herschreven in Rust.",
     button: "Probeer de demo",
   });
+});
+
+test("every highlight link names the language of the site it leads to", () => {
+  const { container } = render(
+    <LanguageProvider>
+      <Highlights />
+    </LanguageProvider>,
+  );
+  const languages = Array.from(container.querySelectorAll("a[hreflang]:not([aria-hidden])")).map((a) => [
+    a.getAttribute("href"),
+    a.getAttribute("hreflang"),
+  ]);
+  expect(languages).toEqual([
+    ["https://github.com/CasHil/doubletake", "en"],
+    ["https://blog.cashil.dev", "en"],
+    ["https://informatica.cashil.dev", "nl"],
+    ["https://olaf.cashil.dev", "en"],
+    ["https://fractals.cashil.dev", "en"],
+  ]);
 });

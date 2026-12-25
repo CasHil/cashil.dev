@@ -15,6 +15,20 @@ never blocks a pull request.
   count. The formula, the 5 and the 30 are [Code Maat](https://github.com/adamtornhill/code-maat)'s;
   its lower bound of 30% gave mostly noise here.
 
+- **Mutation score**: when the weekly mutation run scores two points lower than the time
+  before, that is on the list too. It only covers the lines changed since the last run that
+  passed, so two weeks are never exactly the same code.
+
+## What each check is worth
+
+The same run adds a line per repo to `record.jsonl` on the `upkeep/results` branch of my
+home repo: how many branches each check stopped in CI last week, by step and by lint rule,
+and how many minutes each workflow ran. Checks also run before a push, and nobody counts
+those catches, so the numbers are a lower bound. A check that stops nothing for eight weeks
+is a candidate to drop.
+
+## Exceptions
+
 Tests are left out. Code that has to stay as it is goes in `skips` in `lib/repos.ts`, with
 the reason. The limits are in `lib/history.ts`: a limit that only gives noise goes up.
 

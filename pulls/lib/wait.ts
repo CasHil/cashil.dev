@@ -1,0 +1,58 @@
+import { z } from 'zod';
+import { approvedBy, savedRequest } from './evening.ts';
+import { OWNER, type Api } from './feed.ts';
+import type { Store } from './kv.ts';
+import { watchedMerges } from './undo.ts';
+
+export interface Waiting {
+  api: Api;
+  agent: Api;
+  store: Store;
+  now: () => number;
+  sleep: (ms: number) => Promise<unknown>;
+  lastRunFailed: boolean;
+}
+
+const MINUTE = 60_000;
+const SETTLING = 3 * MINUTE;
+const LOOK_AGAIN = 15 * MINUTE;
+const STUCK = 60 * MINUTE;
+const LISTENING = 120 * MINUTE;
+const LAST_TOUCHED = `/search/issues?per_page=1&sort=updated&q=${encodeURIComponent(`is:pr is:open draft:false archived:false user:${OWNER}`)}`;
+
+const touched = z.object({ items: z.array(z.object({ updated_at: z.string() })) });
+
+async function mergeSettling({ store, now }: Waiting): Promise<boolean> {
+  return (await watchedMerges(store)).some(({ at }) => now() - at < STUCK);
+}
+
+async function openRequest({ agent, store }: Waiting): Promise<'none' | 'waiting' | 'approved'> {
+  const request = await savedRequest(store);
+  if (!request || request.approved) return 'none';
+  return (await approvedBy(agent, request)) ? 'approved' : 'waiting';
+}
+
+async function beingWorkedOn({ api, now }: Waiting): Promise<boolean> {
+  const { items: [last] } = touched.parse((await api('', LAST_TOUCHED)).data);
+  return last !== undefined && now() - Date.parse(last.updated_at) < LISTENING;
+}
+
+async function thumbOrWork(waiting: Waiting): Promise<string | null> {
+  const { now, sleep } = waiting;
+  const started = now();
+  const busy = await beingWorkedOn(waiting);
+  for (;;) {
+    const request = await openRequest(waiting);
+    if (request === 'approved') return 'the request is approved';
+    if (busy && now() - started >= LOOK_AGAIN) return 'someone is working on a PR';
+    if (!busy && (request === 'none' || now() - started >= LISTENING)) return null;
+    await sleep(MINUTE);
+  }
+}
+
+export async function reasonToRun(waiting: Waiting): Promise<string | null> {
+  if (waiting.lastRunFailed) await waiting.sleep(LOOK_AGAIN);
+  if (!(await mergeSettling(waiting))) return thumbOrWork(waiting);
+  await waiting.sleep(SETTLING);
+  return 'a merge had time to settle';
+}

@@ -92,13 +92,13 @@ Someone who reads only the marked words should still get the story.
 The copy is Casper talking, not a résumé and not a brand.
 
 - First person, written as prose that flows. Join sentences that belong together, and do not start every sentence with "I". A row of short, clipped sentences reads as staccato.
-- Tell the story as one thread, so a stranger's minute is not wasted: who he is (an engineer who likes explaining things as much as building them, so he also qualified as a teacher), the school that asked him to step in after months without a teacher, so he caught the exam classes up, but he missed engineering, so Tikkie; coding agents are changing how software gets built, so he uses them daily and trains colleagues. Describe who he is, not single events: no blog and no talks in the story. Link beats with "but" and "so", never "and then". The headline gives the whole thread in one line; the story shows it.
+- Tell the story as one thread, so a stranger's minute is not wasted: who he is (an engineer who likes explaining things as much as building them, so he also qualified as a teacher), the school that asked him to step in after months without a teacher, so he caught the exam classes up and every student passed computer science, but he missed engineering, so Tikkie; coding agents are changing how software gets built, so he uses them daily and trains colleagues. Describe who he is, not single events: no blog and no talks in the story. Link beats with "but" and "so", never "and then". The headline gives the whole thread in one line; the story shows it.
 - Character comes from what happened, told plainly. Do not add observations or lessons he did not write himself.
 - Plain words. If a sentence could appear on anyone's site, cut it.
 - Dutch is written as Dutch, not translated.
 - Stay professional. No nicknames for people ("pubers") and no jokes at anyone's expense.
 - Do not explain what a recruiter can see. No "one page, in English or Dutch".
-- About Tikkie, say only what he said himself: he maintains the Tikkie Business portal and builds small new features, helps shape the roadmap, owns and actively improves how his team works, and trains colleagues in working with AI.
+- About Tikkie, say only what he said himself: he builds the Tikkie Business portal, from redesigned pages to the backend behind them, helps shape the roadmap, keeps improving how his team works, and trains colleagues in working with AI. Say it with confidence: never call the work small.
 - His title is "software engineer" everywhere. The second master's is "a teaching master's" or "made me a (fully) qualified teacher" in English and "lerarenmaster" or "eerstegraads bevoegd docent" in Dutch, never "teaching it"; only the degree's own row uses the official name.
 - The contact block invites the reader to talk, in one warm and confident sentence that also says what they get from it. It never opens with what he isn't looking for, and it leaves job hunting out.
 

@@ -3,6 +3,7 @@ import { whyStopped } from './alive.ts';
 import type { Card } from './card.ts';
 import { merge, passedHere, type Api } from './feed.ts';
 import type { Fetcher, Store } from './kv.ts';
+import { lastRead, stillToLearn } from './learn.ts';
 import { REPOS } from './repos.ts';
 import { busy, watch, type Watched } from './undo.ts';
 
@@ -13,6 +14,7 @@ export interface Jobs {
   fetcher: Fetcher;
   now: number;
   widely: boolean;
+  stillReading?: boolean;
 }
 
 const verdict = z.object({ repo: z.string(), number: z.number(), sha: z.string(), description: z.string(), pass: z.boolean() });
@@ -25,6 +27,7 @@ const keyOf = ({ repo, number, sha, description }: Asked): string => `judged:${r
 
 export async function remember(store: Store, text: string): Promise<void> {
   const found = verdict.parse(JSON.parse(text));
+  await store.put(lastRead(found), String(found.pass));
   await store.put(keyOf(found), String(found.pass));
 }
 
@@ -72,13 +75,12 @@ function allowed({ repo, files }: Card, widely: boolean): boolean {
 async function mergeAlone(jobs: Jobs, c: Card, watching: Watched[]): Promise<string> {
   const { repo, number, sha } = c;
   if (!allowed(c, jobs.widely)) return `${repo}#${number} would merge by itself now, but that is switched off (pulls/lib/switch.ts).`;
-  const stopped = await whyStopped(jobs.agent, repo, jobs.now);
+  const stopped = await stillToLearn(jobs.store, jobs.now) ? 'an undone merge is only now becoming an exam question' : await whyStopped(jobs.agent, repo, jobs.now);
   if (stopped) return `${repo}#${number} waits: ${stopped}.`;
   return (await mergeWatched(jobs, { repo, number, sha }, watching)).message;
 }
 
-export async function mergeUnreviewed(jobs: Jobs, passed: Card[], watching: Watched[]): Promise<string[]> {
-  const said: string[] = [];
+export async function mergeUnreviewed(jobs: Jobs, passed: Card[], watching: Watched[], said: string[] = []): Promise<string[]> {
   for (const c of passed.filter(({ audience }) => audience === 'auto')) {
     said.push(await mergeAlone(jobs, c, watching));
   }

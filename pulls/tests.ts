@@ -8,19 +8,21 @@ import { z } from 'zod';
 import { autofix, GRACE_MS, logTail, MAX_FIXES, nextStep } from './lib/autofix.ts';
 import { whyStopped } from './lib/alive.ts';
 import { audience, onlyLowered, type Change } from './lib/audience.ts';
-import { clockIn, evening, requestBody } from './lib/evening.ts';
+import { evening, requestBody } from './lib/evening.ts';
 import { reverter } from './lib/git.ts';
 import { describe, readAnswer, tell } from './lib/judge.ts';
 import { changedLive, livePages, visibleText } from './lib/live.ts';
 import { ownedIn } from './lib/owners.ts';
+import { reasonToRun } from './lib/wait.ts';
 import { lookAfter, watchedMerges, type Watched, type Watching } from './lib/undo.ts';
 import { mergeUnreviewed, remember, sorted, type Jobs } from './lib/unreviewed.ts';
 import { onlyVersionsMoved } from '../scripts/doors.ts';
 import { cleanBranches, CLOSED_FOR, finished, type Pulls } from './lib/branches.ts';
 import { digest, type Card, type State } from './lib/card.ts';
-import { card, cardFor, checksFailed, feed, longSummary, merge, refusal, verdict, type Answer, type Api } from './lib/feed.ts';
+import { card, cardFor, checksFailed, feed, github, longSummary, merge, refusal, verdict, type Answer, type Api } from './lib/feed.ts';
 import { kvStore, type Fetcher, type Store } from './lib/kv.ts';
-import { numbersOf, readNumbers, readyAt, revertsIn, track, type Merged } from './lib/metrics.ts';
+import { numbersOf, readNumbers, readyAt, revertsIn, track, undoneLately, type Merged } from './lib/metrics.ts';
+import { learn } from './lib/learn.ts';
 import { duration, rowsOf, type Numbers, type Week } from './lib/numbers.ts';
 import { publish, reportOf } from './lib/report.ts';
 
@@ -286,6 +288,44 @@ await test('merging the bottom PR moves the PRs above onto main before deleting 
   assert.deepEqual(calls.filter((c) => !c.startsWith('GET')), ['PUT /pulls/6/merge', 'PATCH /pulls/7', 'PATCH /pulls/9', 'DELETE /git/refs/heads/feat/low']);
 });
 
+const answering = (...answers: Response[]) => {
+  const waited: number[] = [];
+  let asked = 0;
+  const ask = github('key', () => { asked += 1; return Promise.resolve(answers.shift() ?? Response.json({ content: 'x' })); }, (ms) => { waited.push(ms); return Promise.resolve(); });
+  return { ask, waited, asked: () => asked };
+};
+const limited = (headers = {}): Response => Response.json({ message: 'You have exceeded a secondary rate limit.' }, { status: 403, headers });
+
+await test('a branch stays when a PR on top of it could not be moved, because deleting it would close that PR', async () => {
+  const { api, calls } = stackApi([onBranch(6, 'feat/low', 'main'), onBranch(7, 'feat/mid', 'feat/low')]);
+  const stuck: Api = async (repo, path, init) => (init?.method === 'PATCH' ? { ok: false, status: 502, data: null, needs: null } : api(repo, path, init));
+  assert.match((await merge(stuck, { ...site7, number: 6, sha: 'sha6' }, clips(held))).message, /^Merged .*Still to do by hand.*GitHub answered 502 to moving a PR/);
+  assert.ok(!calls.some((call) => call.startsWith('DELETE')));
+});
+
+const saidWhenDeleting = async (status: number): Promise<string> => {
+  const { api } = stackApi([onBranch(6, 'feat/low', 'main')]);
+  const refusing: Api = async (repo, path, init) => (init?.method === 'DELETE' ? { ok: false, status, data: null, needs: null } : api(repo, path, init));
+  return (await merge(refusing, { ...site7, number: 6, sha: 'sha6' }, clips(held))).message;
+};
+
+await test('a branch that could not be deleted is named as left over, one that was already gone is not', async () => {
+  assert.match(await saidWhenDeleting(403), /Still to do by hand.*GitHub answered 403 to deleting the branch/);
+  assert.equal(await saidWhenDeleting(422), 'Merged CasHil/cashil.dev#6.');
+});
+
+await test('a merge counts as merged when GitHub is too busy to tidy up after it, and says what is left to do', async () => {
+  const { api, calls } = stackApi([onBranch(6, 'feat/low', 'main')]);
+  const { ask } = answering(limited(), limited(), limited());
+  const busy: Api = async (repo, path, init) => (path.includes('base=') ? ask(repo, path, init) : api(repo, path, init));
+  assert.deepEqual(await merge(busy, { ...site7, number: 6, sha: 'sha6' }, clips(held)), {
+    ok: true,
+    message: 'Merged CasHil/cashil.dev#6. Still to do by hand: move the PRs on top of #6 to the branch it went into, then delete its branch. Error: GitHub kept answering 403, and half an answer could hide a PR.',
+    sha: 'm6',
+  });
+  assert.ok(!calls.some((call) => call.startsWith('DELETE')));
+});
+
 await test('a summary over 50 words fails the card and says why, so a PR stays small enough to read at a glance', () => {
   const long = `## Summary\n\n<!-- a hint that does not count -->\n${'word '.repeat(51)}\n\n## Criteria\n\n${'x '.repeat(300)}`;
   assert.match(longSummary(long) ?? '', /^The summary is 51 words\. Keep it to 50/);
@@ -416,15 +456,17 @@ function siteFetcher(pages: Record<string, string>, results: Proof | null = held
 
 interface Guards {
   brake?: object[];
+  questions?: object[];
   exam?: object[];
   weekly?: object[];
   open?: object[];
 }
 const lastRun = (conclusion: string | null, hoursAgo = 24): object => ({ id: 5, status: conclusion ? 'completed' : 'in_progress', conclusion, created_at: new Date(TODAY - hoursAgo * 3_600_000).toISOString() });
 
-function guards({ brake = [], exam = [lastRun('success')], weekly = [lastRun('success')], open = [] }: Guards = {}): Api {
+function guards({ brake = [], questions = [], exam = [lastRun('success')], weekly = [lastRun('success')], open = [] }: Guards = {}): Api {
   return async (repo, path) => {
     if (path.includes('labels=stop-merging')) return answer(repo === 'CasHil/home' ? brake : []);
+    if (path.includes('labels=exam-question')) return answer(repo === 'CasHil/home' ? questions : []);
     if (path.startsWith('/issues?')) return answer(open);
     return answer({ workflow_runs: path.includes('exam.yml') ? exam : weekly });
   };
@@ -463,6 +505,19 @@ await test('one merge at a time per repo, and none while its live site can not b
   assert.ok(!calls.some((call) => call.startsWith('PUT')));
 });
 
+await test('a merge that fails halfway makes the run fail, and what was said about the merge before it stays', async () => {
+  const { api } = fakeApi([pr({ number: 1 }), pr({ number: 2 })]);
+  const files = withFiles(withJobs(api, GREEN), { 1: ['docs/a.md'], 2: ['docs/b.md'] });
+  const [first, second] = await feed(files, clips(held));
+  assert.ok(first && second);
+  const busy: Api = async (repo, path, init) => (path === '/pulls/9' ? Promise.reject(new Error('GitHub kept answering 403')) : files(repo, path, init));
+  const watching: Watched[] = [];
+  const said: string[] = [];
+  await assert.rejects(mergeUnreviewed(jobsFor(busy), [first, { ...second, repo: 'CasHil/home', number: 9 }], watching, said), /GitHub kept answering 403/);
+  assert.deepEqual(said, ['Merged CasHil/cashil.dev#1.']);
+  assert.deepEqual(watching.map(({ number }) => number), [1]);
+});
+
 const say = async (repo: string, files: string[], widely: boolean): Promise<string> => {
   const c: Card = { ...card({ repo, pr: pr(), files }, held), audience: 'auto' };
   return (await mergeUnreviewed(jobsFor(fakeApi([pr()]).api, { widely, fetcher: async () => new Response(null, { status: 404 }) }), [c], [])).join('');
@@ -475,7 +530,7 @@ await test('while the switch is off, nothing new merges by itself: only cashil.d
   assert.doesNotMatch(await say('CasHil/blog', ['test/a.test.ts'], true), /switched off/);
 });
 
-const issueWith = (text: string, ...labels: string[]): object => ({ body: text, labels: labels.map((name) => ({ name })) });
+const issueWith = (text: string, ...labels: string[]): object => ({ title: '', body: text, labels: labels.map((name) => ({ name })) });
 const LISTED = 'Run: https://github.com/CasHil/blog/actions/runs/5';
 
 await test('nothing merges by itself while a guard is broken, stale, running or unreadable, or while the brake is on', async () => {
@@ -492,6 +547,12 @@ await test('nothing merges by itself while a guard is broken, stale, running or 
   assert.equal(await why({ weekly: [lastRun('failure')], open: [issueWith(LISTED)] }), null, 'a run that lists what no test caught did its work');
   assert.equal(await why({ weekly: [] }, 'CasHil/home'), null, 'home has no mutation run');
   assert.match(await whyStopped(async () => ({ ok: false, status: 403, data: null, needs: null }), SITE_REPO, TODAY) ?? '', /could not be read/);
+});
+
+await test('an undone merge that is not in the exam yet holds up its own repo only', async () => {
+  const api = guards({ questions: [{ title: 'Exam question: CasHil/blog#5 was undone' }] });
+  assert.match(await whyStopped(api, 'CasHil/blog', TODAY) ?? '', /not in the exam yet/);
+  assert.equal(await whyStopped(api, 'CasHil/informatica', TODAY), null);
 });
 
 await test('a PR that may merge by itself stays open while the brake is on', async () => {
@@ -927,6 +988,22 @@ void test('track measures each merged PR once and keeps the audience seen while 
   assert.deepEqual(await readNumbers(kv), found);
 });
 
+void test('a merge that was undone by hand in the last day is learned from only when the agent had passed the commit that merged', async () => {
+  const undoing = async (read: { sha: string; pass: boolean }[], merged = NOON): Promise<string[]> => {
+    const all = [mergedPr(1, { shas: ['older', 'head', 'mergedsha'] }), mergedPr(2, { reverts: [`${SITE_REPO}#1`], merged })];
+    const store = memoryStore({ metrics: JSON.stringify({ at: NOON, merged: all, open: {} }) });
+    for (const one of read) await remember(store, JSON.stringify({ repo: SITE_REPO, number: 1, description: 'd', ...one }));
+    return (await undoneLately(store, NOON)).map(({ number, sha }) => `${number} ${sha}`);
+  };
+  const passed = { sha: 'head', pass: true };
+  assert.deepEqual(await undoing([passed]), ['1 mergedsha']);
+  assert.deepEqual(await undoing([]), [], 'never read');
+  assert.deepEqual(await undoing([{ sha: 'older', pass: true }]), [], 'read before the last commit');
+  assert.deepEqual(await undoing([passed, { sha: 'head', pass: false }]), [], 'stopped at the last read');
+  assert.deepEqual(await undoing([passed], NOON - 2 * DAY), []);
+  assert.deepEqual(await undoneLately(metricsStore(), NOON), []);
+});
+
 const refusingApi: Api = () => Promise.resolve({ ok: false, status: 403, data: null, needs: null });
 
 void test('a PR GitHub fails on is tried again next time, with the audience from its open card', async () => {
@@ -1083,7 +1160,7 @@ await test('a merge is watched until its own runs on main are green and its page
   assert.equal((await lookedAt({}, merged)).watching.length, 1);
   assert.equal((await lookedAt({ runs: { merge: [deploy(null)] } }, merged)).watching.length, 1);
   const healthy = await lookedAt({ runs: { merge: [deploy('success')] } }, merged, { fetcher: siteFetcher({ '/': 'Home', '/cv': 'CV' }) });
-  assert.deepEqual([healthy.watching, healthy.said], [[], ['CasHil/cashil.dev#7 is live and healthy.']]);
+  assert.deepEqual([healthy.watching, healthy.undone, healthy.said], [[], [], ['CasHil/cashil.dev#7 is live and healthy.']]);
   assert.deepEqual(healthy.calls, []);
 });
 
@@ -1096,6 +1173,62 @@ await test('a merge that breaks main gets one rerun, and is undone when it still
   assert.deepEqual(second.reverted, ['merge on undo/7-merge']);
   assert.deepEqual(second.calls, ['POST CasHil/cashil.dev/pulls', 'POST CasHil/cashil.dev/issues/7/comments', 'PUT CasHil/cashil.dev/pulls/99/merge']);
   assert.deepEqual(second.watching, []);
+  assert.deepEqual([second.said, second.undone.map(({ number }) => number)], [['CasHil/cashil.dev#7 is undone.'], [7]]);
+});
+
+interface Made { title: string; body: string; labels: string[] }
+
+function lessons({ refuses = false } = {}): { agent: Api; made: Made[]; set: (on: boolean) => void } {
+  const made: Made[] = [];
+  let down = refuses;
+  const agent: Api = async (repo, path, init = {}) => {
+    assert.equal(repo, 'CasHil/home');
+    if (init.method !== 'POST') return answer(made.filter(({ labels }) => path.includes(`labels=${labels[0] ?? ''}&`)));
+    if (down) return { ok: false, status: 502, data: null, needs: null };
+    made.push(z.object({ title: z.string(), body: z.string(), labels: z.array(z.string()) }).parse(JSON.parse(bodyOf(init))));
+    return answer({});
+  };
+  return { agent, made, set: (on) => { down = on; } };
+}
+const undoneMerge = (number: number) => ({ repo: 'CasHil/blog', number, sha: `sha${number}` });
+
+await test('an undone merge becomes one exam question, and two within a week pull the brake', async () => {
+  const { agent, made } = lessons();
+  const store = memoryStore();
+  await learn({ agent, store, now: TODAY }, [undoneMerge(1)]);
+  await learn({ agent, store, now: TODAY }, [undoneMerge(1)]);
+  assert.deepEqual(made.map(({ title, labels }) => [title, ...labels]), [['Exam question: CasHil/blog#1 was undone', 'exam-question']]);
+  assert.match(made[0]?.body ?? '', /base `sha1\^1`, head `sha1`/);
+  await learn({ agent, store, now: TODAY + 6 * DAY }, [undoneMerge(2)]);
+  assert.deepEqual(made.slice(1).map(({ labels }) => labels), [['stop-merging'], ['exam-question']]);
+  assert.match(made[1]?.body ?? '', /CasHil\/blog#1, CasHil\/blog#2/);
+  await learn({ agent, store, now: TODAY + 6 * DAY }, [undoneMerge(3)]);
+  assert.equal(made.filter(({ labels }) => labels[0] === 'stop-merging').length, 1, 'an open brake is not opened twice');
+});
+
+await test('two undone merges over a week apart leave the brake off', async () => {
+  const { agent, made } = lessons();
+  const store = memoryStore();
+  await learn({ agent, store, now: TODAY }, [undoneMerge(1)]);
+  await learn({ agent, store, now: TODAY + 8 * DAY }, [undoneMerge(2)]);
+  assert.deepEqual(made.map(({ labels }) => labels[0]), ['exam-question', 'exam-question']);
+});
+
+await test('when GitHub refuses the question nothing merges by itself, and the next run asks again', async () => {
+  const { agent, made, set } = lessons({ refuses: true });
+  const store = memoryStore();
+  const { api, calls } = fakeApi([pr()]);
+  const files = withFiles(withJobs(api, GREEN), { 7: ['docs/a.md'] });
+  const quiet = (await feed(files, clips(held))).map((c) => ({ ...c, audience: 'auto' as const }));
+  const refused = await learn({ agent, store, now: TODAY }, [undoneMerge(1)]);
+  assert.deepEqual([refused.learned, refused.said.join().includes('502')], [false, true]);
+  assert.match((await mergeUnreviewed(jobsFor(files, { store }), quiet, [])).join(), /#7 waits: an undone merge is only now becoming an exam question/);
+  assert.ok(!calls.some((call) => call.startsWith('PUT')));
+  set(false);
+  assert.equal((await learn({ agent, store, now: TODAY }, [])).learned, true);
+  assert.equal(made.length, 1);
+  const waitsAt = async (now: number): Promise<boolean> => (await mergeUnreviewed(jobsFor(files, { store, now }), quiet, [])).join().includes('only now becoming');
+  assert.deepEqual([await waitsAt(TODAY), await waitsAt(TODAY + 9 * MIN), await waitsAt(TODAY + 11 * MIN)], [true, true, false], 'GitHub lists a new issue a little later');
 });
 
 await test('a merge that breaks or changes a live page is undone; a later merge may change the words', async () => {
@@ -1152,8 +1285,7 @@ await test('live pages are read by their words, on the address that serves them'
   assert.deepEqual(await changedLive({ [`${LIVE}/`]: 'x' }, { sameText: false }, async () => { throw new Error('down'); }), [`${LIVE}/`]);
 });
 
-const TEN_PM = Date.parse('2030-06-01T13:05:00Z');
-const ZONES = { until: [{ day: '2030-07-01', zone: 'Asia/Tokyo' }], after: 'Etc/UTC' };
+const MIDDAY = Date.parse('2030-06-01T12:00:00Z');
 const guarded = (number: number, extra: Partial<Card> = {}): Card => ({ ...card({ repo: SITE_REPO, pr: pr({ number, title: `Change ${number}` }), files: ['pulls/run.ts'] }, held), audience: 'evening', ...extra });
 
 function eveningWorld(now: number, thumb: { login: string; body?: string } | null = null, store = memoryStore()) {
@@ -1169,39 +1301,71 @@ function eveningWorld(now: number, thumb: { login: string; body?: string } | nul
     const saved = store.data.get('evening');
     return answer({ number: 41, body: thumb?.body ?? (saved ? z.object({ body: z.string() }).parse(JSON.parse(saved)).body : '') });
   };
-  const local: Api = async (repo, path, init) => (path === '/contents/docs/evening.json' ? answer(text64(JSON.stringify(ZONES))) : api(repo, path, init));
-  return { jobs: jobsFor(local, { agent, store, now }), issues, calls, store };
+  return { jobs: jobsFor(api, { agent, store, now }), issues, calls, store };
 }
 
-await test('protected changes come once a day, from 10 PM local time, and only when there is something new', async () => {
-  assert.deepEqual(clockIn('Asia/Tokyo', TEN_PM), { day: '2030-06-01', hour: 22 });
-  assert.deepEqual(clockIn('Etc/UTC', TEN_PM), { day: '2030-06-01', hour: 13 });
-  const early = eveningWorld(TEN_PM - 10 * 60_000);
-  await evening(early.jobs, [guarded(1)], []);
-  assert.equal(early.issues.length, 0);
-  const night = eveningWorld(TEN_PM);
-  await evening(night.jobs, [], []);
-  assert.equal(night.issues.length, 0);
-  await evening(night.jobs, [guarded(1), guarded(2), guarded(3, { audience: 'auto' })], []);
-  assert.deepEqual(night.issues.map(({ title }) => title), ['Guardrails: 2 changes to approve']);
-  assert.match(night.issues[0]?.body ?? '', /\[Change 1\]\(https:\/\/github\.com\/CasHil\/cashil\.dev\/pull\/1\) \(cashil\.dev\)\n- \[Change 2\]/);
-  await evening(night.jobs, [guarded(1), guarded(2), guarded(4)], []);
-  assert.equal(night.issues.length, 1);
-  const tomorrow = (cards: Card[]) => evening({ ...night.jobs, now: TEN_PM + DAY }, cards, []);
-  await tomorrow([guarded(1), guarded(2)]);
-  assert.equal(night.issues.length, 1, 'nothing new, so no reminder');
-  await tomorrow([guarded(1), guarded(2), guarded(4)]);
-  assert.equal(night.issues.length, 2);
-  assert.ok(night.calls.includes('PATCH CasHil/home/issues/41'), 'the older request closes');
+const unsure = (state = 'open'): Response => Response.json({ state, mergeable_state: 'unknown' });
+
+await test('GitHub is asked again while it has not worked out whether an open PR can merge, and believed after three times', async () => {
+  const decides = answering(unsure(), Response.json({ state: 'open', mergeable_state: 'clean' }));
+  assert.deepEqual((await decides.ask('CasHil/blog', '/pulls/1')).data, { state: 'open', mergeable_state: 'clean' });
+  const stays = answering(unsure(), unsure(), unsure());
+  assert.deepEqual((await stays.ask('CasHil/blog', '/pulls/1')).data, { state: 'open', mergeable_state: 'unknown' });
+  const closed = answering(unsure('closed'));
+  await closed.ask('CasHil/blog', '/pulls/1');
+  assert.deepEqual([decides.waited, stays.waited, closed.asked()], [[2_000], [2_000, 2_000], 1]);
+});
+
+await test('a busy GitHub is asked again, and a run never goes on with half an answer', async () => {
+  const recovers = answering(limited({ 'retry-after': '7' }), Response.json({}, { status: 502 }));
+  assert.deepEqual((await recovers.ask('CasHil/home', '/contents/docs/evening.json')).data, { content: 'x' });
+  assert.deepEqual(recovers.waited, [7_000, 2_000]);
+  const stays = answering(limited(), limited(), limited());
+  await assert.rejects(stays.ask('CasHil/home', '/pulls'), /kept answering 403/);
+  assert.deepEqual(stays.waited, [60_000, 60_000]);
+  const refused = answering(Response.json({ message: 'Resource not accessible by personal access token' }, { status: 403 }));
+  assert.equal((await refused.ask('CasHil/home', '/pulls')).status, 403);
+  const written = answering(Response.json({}, { status: 502 }));
+  assert.equal((await written.ask('CasHil/home', '/issues', { method: 'POST' })).status, 502);
+  assert.deepEqual([refused.asked(), written.asked()], [1, 1]);
 });
 
 const requested = (cards: Card[]): ReturnType<typeof memoryStore> =>
-  memoryStore({ evening: JSON.stringify({ day: '2030-06-01', issue: 41, body: requestBody(cards), items: cards.map(({ repo, number, sha }) => ({ repo, number, sha })), approved: false }) });
+  memoryStore({ evening: JSON.stringify({ issue: 41, body: requestBody(cards), items: cards.map(({ repo, number, sha }) => ({ repo, number, sha })), approved: false }) });
+
+await test('protected changes are asked for as soon as they are ready, together and one request at a time', async () => {
+  const { jobs, issues, calls, store } = eveningWorld(MIDDAY);
+  await evening(jobs, [], []);
+  await evening({ ...jobs, stillReading: true }, [guarded(1)], []);
+  assert.equal(issues.length, 0, 'what is being read now comes along');
+  await evening(jobs, [guarded(1), guarded(2), guarded(3, { audience: 'auto' })], []);
+  assert.deepEqual(issues.map(({ title }) => title), ['Guardrails: 2 changes to approve']);
+  assert.match(issues[0]?.body ?? '', /\[Change 1\]\(https:\/\/github\.com\/CasHil\/cashil\.dev\/pull\/1\) \(cashil\.dev\)\n- \[Change 2\]/);
+  await evening({ ...jobs, now: MIDDAY + 3 * DAY }, [guarded(1), guarded(4)], []);
+  assert.equal(issues.length, 1, 'no reminder, and never two at once');
+  await evening(jobs, [guarded(1, { sha: 'newer' }), guarded(4)], []);
+  assert.equal(issues.length, 2);
+  assert.ok(calls.includes('PATCH CasHil/home/issues/41'), 'a request that no longer holds closes');
+  assert.match(store.data.get('evening') ?? '', /"issue":42/);
+});
+
+await test('the next request waits for the approved merges, but one that never gets in does not hold it up or lose its approval', async () => {
+  const { jobs, issues, store } = eveningWorld(MIDDAY, { login: 'CasHil' }, requested([guarded(1), guarded(2)]));
+  const all = [guarded(1), guarded(2), guarded(4)];
+  await evening(jobs, all, []);
+  assert.equal(issues.length, 0);
+  const busy: Watched = { repo: SITE_REPO, number: 1, sha: 'x', at: MIDDAY, before: {}, struck: null, undo: null };
+  await evening({ ...jobs, now: MIDDAY + 3 * 60 * 60_000 }, all.slice(1), [busy]);
+  assert.match(issues[0]?.body ?? '', /Change 4/);
+  assert.doesNotMatch(issues[0]?.body ?? '', /Change 2/);
+  const { carried } = z.object({ carried: z.array(z.object({ number: z.number() })) }).parse(JSON.parse(store.data.get('evening') ?? ''));
+  assert.deepEqual(carried.map(({ number }) => number), [2]);
+});
 
 await test('only Casper\'s thumb on an unchanged request merges what it lists, one at a time per repo', async () => {
   const cards = [guarded(1), guarded(2)];
   const mergedWith = async (thumb: { login: string; body?: string } | null, passed = cards): Promise<string[]> => {
-    const { jobs, calls } = eveningWorld(TEN_PM - DAY / 2, thumb, requested(cards));
+    const { jobs, calls } = eveningWorld(MIDDAY, thumb, requested(cards));
     await evening(jobs, passed, []);
     return calls.filter((c) => c.startsWith('PUT'));
   };
@@ -1210,10 +1374,37 @@ await test('only Casper\'s thumb on an unchanged request merges what it lists, o
   assert.deepEqual(await mergedWith({ login: 'CasHil', body: 'something else' }), []);
   assert.deepEqual(await mergedWith({ login: 'CasHil' }), ['PUT site/pulls/1/merge']);
   assert.deepEqual(await mergedWith({ login: 'CasHil' }, [guarded(1, { sha: 'newer' })]), []);
-  const { jobs, calls } = eveningWorld(TEN_PM - DAY / 2, { login: 'CasHil' }, requested(cards));
+  const { jobs, calls } = eveningWorld(MIDDAY, { login: 'CasHil' }, requested(cards));
   await evening(jobs, cards, []);
   await evening(jobs, cards, []);
   assert.deepEqual(calls.filter((c) => /^(PUT|PATCH CasHil\/home)/.test(c)), ['PATCH CasHil/home/issues/41', 'PUT site/pulls/1/merge', 'PUT site/pulls/2/merge']);
+});
+
+const waiting = async (thumb: { login: string; after?: number } | null, data: Record<string, string> = {}, { lastRunFailed = false, touched = MIDDAY - DAY } = {}): Promise<{ reason: string | null; minutes: number }> => {
+  let clock = MIDDAY;
+  const { jobs } = eveningWorld(MIDDAY, thumb, memoryStore(data));
+  const api: Api = () => Promise.resolve(answer({ items: [{ updated_at: new Date(touched).toISOString() }] }));
+  const agent: Api = (repo, path, init) => (path.includes('/reactions') && clock < MIDDAY + (thumb?.after ?? 0) ? Promise.resolve(answer([])) : jobs.agent(repo, path, init));
+  const reason = await reasonToRun({ ...jobs, lastRunFailed, api, agent, now: () => clock, sleep: (ms) => { clock += ms; return Promise.resolve(); } });
+  return { reason, minutes: (clock - MIDDAY) / 60_000 };
+};
+const asked = { evening: requested([guarded(1)]).data.get('evening') ?? '' };
+const jobLimit = Number(/timeout-minutes: (\d+)/.exec(fs.readFileSync(new URL('../.github/workflows/pull-jobs-wait.yml', import.meta.url), 'utf8'))?.[1]);
+const watchedAt = (at: number): string => JSON.stringify([{ repo: SITE_REPO, number: 1, sha: 'x', at, before: {}, struck: null, undo: null }]);
+
+await test('the jobs start again soon after a thumbs up, after a merge and while someone works on a PR, without the schedule', async () => {
+  const touched = MIDDAY - 60 * 60_000;
+  const approved = 'the request is approved';
+  assert.deepEqual(await waiting({ login: 'CasHil', after: 7 * 60_000 }, asked), { reason: approved, minutes: 7 });
+  assert.deepEqual(await waiting({ login: 'CasHil-agent' }, asked), { reason: null, minutes: 120 });
+  assert.deepEqual(await waiting({ login: 'CasHil', after: 7 * 60_000 }, asked, { touched }), { reason: approved, minutes: 7 });
+  assert.deepEqual(await waiting(null, asked, { touched }), { reason: 'someone is working on a PR', minutes: 15 });
+  assert.deepEqual(await waiting(null, {}, { touched }), { reason: 'someone is working on a PR', minutes: 15 });
+  assert.deepEqual(await waiting(null), { reason: null, minutes: 0 }, 'it stops when nobody works');
+  assert.deepEqual(await waiting(null, { watching: watchedAt(MIDDAY) }), { reason: 'a merge had time to settle', minutes: 3 });
+  assert.deepEqual(await waiting(null, { watching: watchedAt(MIDDAY - DAY) }), { reason: null, minutes: 0 }, 'a stuck merge does not keep it going');
+  assert.deepEqual(await waiting({ login: 'CasHil' }, asked, { lastRunFailed: true }), { reason: approved, minutes: 15 }, 'a run that keeps failing is not started over and over');
+  assert.ok((await waiting(null, asked, { lastRunFailed: true })).minutes < jobLimit, 'the job is never cut off while it waits');
 });
 
 const told = async (earlier: number): Promise<{ note: string; posts: [string, string][] }> => {

@@ -2,11 +2,13 @@ import { z } from 'zod';
 import { audience, AUDIENCES, type Audience } from './audience.ts';
 import type { Card } from './card.ts';
 import { filesOf, namesOf, type Api, type Target } from './feed.ts';
+import { lastRead, type Undone } from './learn.ts';
 import type { Numbers, Week } from './numbers.ts';
 import type { Store } from './kv.ts';
 
 const KEY = 'metrics';
-const WEEK = 7 * 24 * 60 * 60 * 1000;
+const DAY = 24 * 60 * 60 * 1000;
+const WEEK = 7 * DAY;
 const PAGE = 100;
 const MAX_PAGES = 10;
 const AT_ONCE = 10;
@@ -117,6 +119,17 @@ const waitOf = (m: Merged): number => m.ready < m.merged ? m.merged - m.ready : 
 
 function undone(all: Merged[], target: Merged): boolean {
   return all.some((m) => m !== target && m.reverts.some((ref) => ref === keyOf(target) || (m.repo === target.repo && target.shas.some((sha) => sha.startsWith(ref)))));
+}
+
+export async function undoneLately(store: Pick<Store, 'get'>, now: number): Promise<Undone[]> {
+  const all = (await load(store))?.merged ?? [];
+  const lately = all.filter((m) => m.merged >= now - DAY);
+  const found: Undone[] = [];
+  for (const m of all.filter((one) => undone(lately, one))) {
+    const [head = '', sha = ''] = m.shas.slice(-2);
+    if (await store.get(lastRead({ ...m, sha: head })) === 'true') found.push({ repo: m.repo, number: m.number, sha });
+  }
+  return found;
 }
 
 function weekOf(all: Merged[], from: number, to: number): Week {

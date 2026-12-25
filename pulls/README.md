@@ -2,19 +2,22 @@
 
 What happens to open PRs without Casper, in every CasHil repo the GitHub token can see.
 `.github/workflows/pull-jobs.yml` runs `run.ts` after every CI run here and every 15
-minutes. In [doubletake.cashil.dev](https://doubletake.cashil.dev) he compares old and new
+minutes, and GitHub often skips that schedule. So `pull-jobs-wait.yml` runs `wait.ts` after
+each run and starts the next one in time: three minutes after a merge, within a minute of a
+thumbs up in the first two hours, and every 15 minutes until no open PR was touched for two
+hours. In [doubletake.cashil.dev](https://doubletake.cashil.dev) he compares old and new
 where something looks different.
 
 - **Who decides** (`lib/audience.ts`, with what counts as visible per repo in
   `lib/repos.ts`):
   - Casper, in Doubletake: a page or a public text looks different.
-  - Casper, in the evening: the PR changes what decides on merging (the files the repo's
+  - Casper, in the request: the PR changes what decides on merging (the files the repo's
     `CODEOWNERS` names), removes tests, or changes something visible that no comparison shows.
   - Nobody: the rest. Code behind a site counts only when the proof found every page the
     same and the criteria say `None`.
 - **The switch** (`lib/switch.ts`): while it is off, only cashil.dev and home merge by
   themselves, and only without a protected file. Everywhere else the log says what would have
-  merged. The agent, the evening request and the undo work either way.
+  merged. The agent, the request and the undo work either way.
 - **An agent reads it first** (`judge.md`, `judge.ts`): before a PR merges by itself or
   reaches the evening request, an agent that didn't write it compares both versions. It can
   only read. When it isn't sure, its reason goes on the PR and to the fixer, twice per PR at
@@ -25,13 +28,21 @@ where something looks different.
   can't be read stops the merge. Mutants that survived don't: the run found them.
 - **The brake**: an open issue in home with the label `stop-merging` stops every merge that
   happens by itself. The undo and what he approved in the evening still go on.
+- **It gets stricter by itself** (`lib/learn.ts`): each undone merge that the agent had passed
+  opens an issue in home with the label `exam-question`, also when someone undid it by hand. A
+  merge that the agent never read, such as a visible change, doesn't count. Nothing merges by
+  itself in that repo until the change is a question in the exam. Two undone merges within a
+  week also open the brake's issue, for every repo. When the issue can't be opened, nothing
+  merges by itself until a later run opens it. GitHub lists a new issue only after some seconds,
+  so the first ten minutes nothing merges by itself either.
 - **The exam** (`.github/workflows/exam.yml`, cases in home's `tooling/exam/`): every week,
   and when `judge.md` or `judge.ts` changes on main, the reading agent gets changes with a known
   answer. It has to stop each planted mistake for the right reason and may stop one good
   change at most. It runs on main only, never on a pull request. The report goes to the `exam/results` branch in home.
-- **The evening request** (`lib/evening.ts`): once a day at most, from 10 PM local
-  time and only when there is something new, one issue in the private home repo lists the changes
+- **The evening request** (`lib/evening.ts`): as soon as something is ready, at any time, one issue in the private home repo lists the changes
   to protected files. A 👍 from him merges exactly the listed commits.
+  What gets ready in the meantime goes in the next one, which comes once this one is approved
+  and merged. There is never more than one open, and no reminder.
 - **A bad merge is undone** (`lib/undo.ts`): one merge at a time per repo, watched until its
   runs on main are green and up to 40 live pages still read the same. When something broke,
   it gets one rerun, and five minutes later a revert PR that merges by itself. What already
@@ -62,12 +73,12 @@ Two fine-grained tokens, both kept only in this repo's secrets.
 
 | Secret | Used by | Permissions |
 | --- | --- | --- |
-| `REVIEW_GITHUB_TOKEN` | Doubletake, `pull-jobs.yml` and `sync-secrets.yml`: merge, rerun checks, start a fix, copy shared secrets | Contents, Pull requests, Actions and Secrets: write |
-| `AGENT_GITHUB_TOKEN` | `pull-jobs.yml` (comments, the evening request and the guards), `exam.yml`, `agent-runs.yml`, `agent-eval.yml`, `lesson-check.yml`, `send-back.yml`: push branches, open and edit PRs | Contents, Pull requests and Issues: write; Actions: read |
+| `REVIEW_GITHUB_TOKEN` | Doubletake, `pull-jobs.yml`, `pull-jobs-wait.yml` and `sync-secrets.yml`: merge, rerun checks, start a fix, copy shared secrets | Contents, Pull requests, Actions and Secrets: write |
+| `AGENT_GITHUB_TOKEN` | `pull-jobs.yml` (comments, the request and the guards), `pull-jobs-wait.yml` (reads the thumbs up), `exam.yml`, `agent-runs.yml`, `agent-eval.yml`, `lesson-check.yml`, `send-back.yml`: push branches, open and edit PRs | Contents, Pull requests and Issues: write; Actions: read |
 
 Make or renew the agent key on the Mac with `node tooling/global-rules/new-key.ts agent` in
 the home repo: it opens GitHub's page filled in, checks the copied key and saves it here.
 A job that only touches its own repo uses the built-in `github.token`.
-The weekly `upkeep.yml` uses the agent key too, for its issues in the other repos.
+The weekly `upkeep.yml` uses the agent key too, for its issues in the other repos and the record in the home repo.
 
 Tests: `node --test pulls/tests.ts` (part of `pnpm run check`).
