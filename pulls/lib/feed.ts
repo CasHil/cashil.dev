@@ -33,7 +33,7 @@ const runs = z.object({ workflow_runs: z.array(z.object({ id: z.number().optiona
 const jobList = z.object({ jobs: z.array(z.object({ name: z.string(), conclusion: z.string().nullable() })) });
 type Job = z.infer<typeof jobList>['jobs'][number];
 type Run = NonNullable<z.infer<typeof runs>['workflow_runs']>[number];
-const search = z.object({ items: z.array(z.object({ number: z.number(), repository_url: z.string() })) });
+const search = z.object({ items: z.array(z.object({ number: z.number(), repository_url: z.string(), body: z.string().nullish() })) });
 const message = z.object({ message: z.string() });
 const numbers = z.array(z.object({ number: z.number() }));
 const baselineCounts = z.record(z.string(), z.number());
@@ -290,10 +290,10 @@ export async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetch
   };
 }
 
-async function openPrs(api: Api): Promise<Target[]> {
+export async function openPrs(api: Api): Promise<(Target & { body: string })[]> {
   const found = await api('', OPEN_PRS);
   if (!found.ok) throw new Error(`GitHub answered ${found.status} to the PR search`);
-  const open = search.parse(found.data).items.map((item) => ({ repo: item.repository_url.split('/repos/')[1] ?? '', number: item.number }));
+  const open = search.parse(found.data).items.map((item) => ({ repo: item.repository_url.split('/repos/')[1] ?? '', number: item.number, body: item.body ?? '' }));
   return open.filter(({ repo }) => OWN_REPO.test(repo));
 }
 

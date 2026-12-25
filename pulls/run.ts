@@ -4,6 +4,7 @@ import { autofix } from './lib/autofix.ts';
 import { cleanBranches } from './lib/branches.ts';
 import { evening } from './lib/evening.ts';
 import { feed, github } from './lib/feed.ts';
+import { cleanDescriptions } from './lib/footer.ts';
 import { reverter } from './lib/git.ts';
 import { kvStore } from './lib/kv.ts';
 import { readNumbers, track } from './lib/metrics.ts';
@@ -44,4 +45,5 @@ if (verdicts === undefined || verdicts === '') {
   const found = await readNumbers(store);
   if (found) say([await publish(api, found)]);
   say([await cleanBranches(api, store)]);
+  say([await cleanDescriptions(jobs.agent)]);
 }
