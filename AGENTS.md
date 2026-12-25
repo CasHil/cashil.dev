@@ -15,7 +15,7 @@ Assume you see only the files you open, copy the nearest example and take the sh
 
 ## Commands
 
-- `pnpm run check`: everything CI runs, in the same order: lint ratchet, buzzword lint, Vale, tests, CV build (fails past one page), site build. Run it before every push.
+- `pnpm run check`: everything CI runs, next to each other: lint ratchet, buzzword lint, Vale, tests, CV build (fails past one page), site build and page check. The parts are in `scripts/check.ts`. Run it before every push.
 - `pnpm start`: dev server. `pnpm run screenshot`: previews the built `dist/` and writes screenshots to `screenshots/`.
 - Needs Node 26 (`.node-version`), pnpm, [Vale](https://vale.sh/docs/install) and [Tectonic](https://tectonic-typesetting.github.io/en-US/install.html) (`brew install tectonic`, `scoop install tectonic`).
 - All tooling is TypeScript that Node 26 runs directly (`node scripts/x.ts`, type stripping): erasable syntax only (no `enum`, `namespace` or parameter properties), `import type` for types, `.ts` in import paths. Parse JSON from outside (APIs, tool reports) with a `zod` schema, never a cast.
@@ -60,6 +60,7 @@ Assume you see only the files you open, copy the nearest example and take the sh
 | A token shared by several repos (`SHARED` in `scripts/sync-secrets.ts`) is set once, in this repo's secrets; never ask Casper to add it to another repo | `.github/workflows/sync-secrets.yml` copies it daily (and on Run workflow) to every repo of his whose workflows use it |
 | A PR changes at most 400 lines (lockfiles, the lint baseline and images don't count), unless its description has a "Why this can't be split" section | `scripts/pr-size.ts`, the `size` job in `.github/workflows/ci.yml` |
 | No dead links on the built site, internal or external | lychee (`Dead links` step in `.github/workflows/ci.yml`) |
+| A check that passed on exactly these files isn't run again, and a check that needs a file it doesn't name fails. Never for a check of the outside world (links, advisories, a deployed site) | `.github/actions/once`: it checks out only the files the job names, and remembers a pass for a week |
 | CI and local checks are the same | `.github/workflows/ci.yml` runs `pnpm run check` |
 | Every PR carries the least proof that shows the change: a preview deploy, and a PR comment with only the pages that look different from main, before next to after | the `preview` and `doubletake` jobs in `.github/workflows/ci.yml`, with [CasHil/doubletake](https://github.com/CasHil/doubletake) |
 | Acceptance tests come first: each criterion in the description (at most three, Given / When / Then) holds on the preview, shown as a clip, and fails on main unless marked `kept`; no criteria only as `None: <why>` when nothing a visitor sees changes, anything else fails | `doubletake` job in `.github/workflows/ci.yml`; [the grammar](https://github.com/CasHil/doubletake/blob/main/docs/pages/criteria.md) |

@@ -13,6 +13,7 @@
     "build": "node scripts/build-cv.ts && tsc && vite build && node scripts/prerender.ts",
     "preview": "vite preview",
     "test": "vitest",
+    "test:scripts": "node --test pulls/tests.ts agents/tests.ts upkeep/tests.ts .github/actions/pinned/tests.ts .github/actions/no-new-comments/tests.ts .github/actions/once/tests.ts",
     "lint:copy": "node scripts/lint-copy.ts",
     "lint:ratchet": "node scripts/lint-ratchet.ts",
     "mutate": "node scripts/mutate-changed.ts",
@@ -24,7 +25,7 @@
     "screenshot": "node scripts/screenshot.ts",
     "check:pages": "node scripts/page-check.ts",
     "check:deps": "node scripts/dependency-check.ts",
-    "check": "node .github/actions/pinned/check.ts && node scripts/lint-ratchet.ts && node scripts/dependency-check.ts && pnpm run lint:deps && node scripts/lint-copy.ts && node scripts/lint-prose.ts && vitest run && node --test pulls/tests.ts agents/tests.ts upkeep/tests.ts .github/actions/pinned/tests.ts .github/actions/no-new-comments/tests.ts && pnpm run build && node scripts/page-check.ts",
+    "check": "node scripts/check.ts",
     "deploy": "wrangler pages deploy dist --project-name casperhildebrand",
     "stats": "node scripts/stats.ts"
   },
