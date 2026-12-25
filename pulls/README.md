@@ -10,7 +10,9 @@ where something looks different.
 
 - **Who decides** (`lib/audience.ts`, with what counts as visible per repo in
   `lib/repos.ts`):
-  - Casper, in Doubletake: a page or a public text looks different.
+  - Casper, in Doubletake: a page or a public text looks different. `lib/compare.ts` follows the
+    app: when it has nothing to compare, for example text mixed with code, the PR goes in the
+    request instead, so it is never in neither place.
   - Casper, in the request: the PR changes what decides on merging (the files the repo's
     `CODEOWNERS` names), removes tests, or changes something visible that no comparison shows.
   - Nobody: the rest. Code behind a site counts only when the proof found every page the
@@ -60,7 +62,8 @@ where something looks different.
 - **A bad merge is undone** (`lib/undo.ts`): one merge at a time per repo, watched until its
   runs on main are green and up to 40 live pages still read the same. When something broke,
   it gets one rerun, and five minutes later a revert PR that merges by itself. What already
-  failed before the merge doesn't count.
+  failed before the merge doesn't count, and neither does a check that a later commit already
+  repaired. Closing the undo without merging it ends the watching: the merge stays.
 - A PR needs its main checks passed on its last commit. A fork's PR never merges by itself,
   and a stacked PR waits until the one below it is merged. Lowering `lint/baseline.json` and
   newer versions in `package.json` don't need Casper; raising it, or a new package, does.
