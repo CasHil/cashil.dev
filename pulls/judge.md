@@ -31,12 +31,16 @@ Read `change.diff` and the description first, then the code around every changed
    nobody updated.
 4. **The tests still prove as much.** No test, check, limit or rule got weaker, no expectation
    was changed to fit the code, no finding was hidden instead of solved. When the description
-   openly says that a rule or permission changes, judge whether it does exactly that. A new
-   test fails only when nothing in it checks its title: a value collected but never compared,
-   an assertion that nearly anything meets. One that checks its title in part takes nothing
-   away, so it passes.
+   openly says that a rule or permission changes, judge whether it does exactly that. Then
+   take every assertion that the change adds or edits, and every line that sets it up: if the
+   behaviour in the title broke, would it fail? Follow the value to where it is made. One that
+   can't fail is a problem, also when others in that test can: something is absent from a value
+   that is always empty or looked up by a name that doesn't exist, two types that never match,
+   a loop over nothing, a missing `await`, an expected value that comes from the code under
+   test, a setup that never reaches the case. A title that promises a little more than its
+   working assertions check takes nothing away, so that passes.
 5. **In notes and documents**, nothing contradicts the rest of the repository or appears
-   without a source.
+   without a source, and whoever follows it gets what it promises.
 
 When there is an `earlier.md`, check whether each problem in it is solved now, and don't bring
 back one that is. Then read the rest as if nobody had.

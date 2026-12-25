@@ -4,24 +4,25 @@ import { join } from 'node:path';
 import { github } from './lib/feed.ts';
 import { answerSchema, checkSchema, decide, describe, readAnswer, readCheck, tell } from './lib/judge.ts';
 
-const MODEL = 'claude-sonnet-5-6';
-const MAX_USD = '1';
+const READER = 'claude-opus-5-6';
+const CHECKER = 'claude-sonnet-5-6';
+const MAX_USD = '3';
 const TIME_LIMIT_MS = 10 * 60_000;
 
 const { REPO: repo = '', NUMBER: number = '', SHA: sha = '', AGENT_GITHUB_TOKEN: token } = process.env;
 const target = { repo, number: Number(number), sha };
 
-function ask(instructions: string, schema: object): string {
-  const args = ['-p', '--model', MODEL, '--restricted', '--strict-mcp-config', '--tools', 'Read,Glob,Grep', '--max-budget-usd', MAX_USD, '--no-session-persistence', '--output-format', 'json', '--json-schema', JSON.stringify(schema)];
+function ask(model: string, instructions: string, schema: object): string {
+  const args = ['-p', '--model', model, '--restricted', '--strict-mcp-config', '--tools', 'Read,Glob,Grep', '--max-budget-usd', MAX_USD, '--no-session-persistence', '--output-format', 'json', '--json-schema', JSON.stringify(schema)];
   return spawnSync('claude', args, { cwd: 'work', input: readFileSync(join(import.meta.dirname, instructions), 'utf8'), encoding: 'utf8', timeout: TIME_LIMIT_MS }).stdout;
 }
 
 function judge(): void {
   const { answer, reads } = decide({
-    read: () => readAnswer(ask('judge.md', answerSchema)),
+    read: () => readAnswer(ask(READER, 'judge.md', answerSchema)),
     check: (problem) => {
       writeFileSync('work/claim.md', problem);
-      const found = readCheck(ask('lib/check.md', checkSchema));
+      const found = readCheck(ask(CHECKER, 'lib/check.md', checkSchema));
       rmSync('work/claim.md');
       return found;
     },
