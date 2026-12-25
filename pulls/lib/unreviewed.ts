@@ -44,13 +44,15 @@ export interface Sorted {
 
 const settled = (c: Card): boolean => c.state === 'ready' && !c.onto && c.audience !== 'casper';
 
+export const stoppedForGood = async (store: Store, target: Pick<Asked, 'repo' | 'number'>): Promise<boolean> => (await stops(store, target)) >= MAX_STOPS;
+
 export async function sorted({ api, store }: Pick<Jobs, 'api' | 'store'>, cards: Card[]): Promise<Sorted> {
   const found: Sorted = { ask: [], passed: [] };
   for (const c of cards.filter(settled)) {
     if (!(await passedHere(api, c))) continue;
     const said = await store.get(keyOf(c));
     if (said === 'true') found.passed.push(c);
-    if (said === null && found.ask.length < AT_ONCE && (await stops(store, c)) < MAX_STOPS) found.ask.push({ repo: c.repo, number: c.number, sha: c.sha, description: c.description });
+    if (said === null && found.ask.length < AT_ONCE && !(await stoppedForGood(store, c))) found.ask.push({ repo: c.repo, number: c.number, sha: c.sha, description: c.description });
   }
   return found;
 }

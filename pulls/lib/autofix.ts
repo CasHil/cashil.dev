@@ -2,12 +2,14 @@ import { z } from 'zod';
 import type { Card } from './card.ts';
 import type { Api, Target } from './feed.ts';
 import type { Fetcher, Store } from './kv.ts';
+import { stoppedForGood } from './unreviewed.ts';
 
 export const MAX_FIXES = 2;
 export const GRACE_MS = 30 * 60_000;
 const LOG_LINES = 60;
 const LOG_CHARS = 6000;
 const FAILED = new Set(['failure', 'timed_out', 'startup_failure']);
+const LEFT_FOR_AGENT = 'needs-agent';
 const SITE = 'CasHil/cashil.dev';
 
 const record = z.object({ sha: z.string(), since: z.number(), fixes: z.number(), gaveUp: z.boolean() });
@@ -20,6 +22,7 @@ const repoInfo = z.object({ private: z.boolean() });
 
 export interface Fixer {
   api: Api;
+  agent?: Api;
   store: Store;
   token: string;
   fetcher?: Fetcher;
@@ -85,6 +88,11 @@ function dispatchFor(c: Target, hidden: boolean, reason: string): { repo: string
   return { repo: SITE, body: JSON.stringify({ event_type: 'send-back', client_payload: { repo: c.repo, number: c.number, reason } }) };
 }
 
+export async function leaveForAgent(api: Api, { repo, number }: Target): Promise<string> {
+  const { ok, status } = await api(repo, `/issues/${number}/labels`, { method: 'POST', body: JSON.stringify({ labels: [LEFT_FOR_AGENT] }) });
+  return ok ? `left for the next quality run, as ${LEFT_FOR_AGENT}` : `not labelled ${LEFT_FOR_AGENT}: GitHub answered ${status}`;
+}
+
 export async function sendToFixer(api: Api, c: Target, report: string): Promise<{ sent: boolean; note: string }> {
   const hidden = repoInfo.safeParse((await api(c.repo, '')).data).data?.private !== false;
   const { repo, body } = dispatchFor(c, hidden, report);
@@ -99,18 +107,31 @@ async function fix(fixer: Fixer, c: Card, rec: FixRecord, runs: number[]): Promi
   return `${c.repo}#${c.number}: fix ${rec.fixes} of ${MAX_FIXES}, ${note}.`;
 }
 
+async function handOver({ agent, api }: Fixer, { repo, number }: Card, why: string): Promise<string> {
+  const asker = agent ?? api;
+  await asker(repo, `/issues/${number}/comments`, { method: 'POST', body: JSON.stringify({ body: why }) });
+  return leaveForAgent(asker, { repo, number });
+}
+
+function stepFor(c: Card, before: FixRecord | null, now: number): ReturnType<typeof nextStep> {
+  const next = nextStep(before, c.sha, now);
+  return c.needsMain && next.step !== 'done' ? { step: 'give-up', rec: { ...next.rec, gaveUp: true } } : next;
+}
+
 async function act(fixer: Fixer, c: Card, step: Step, rec: FixRecord): Promise<string> {
-  const runs = await failedRuns(fixer.api, c.repo, c.sha);
   const label = `${c.repo}#${c.number}`;
+  if (c.needsMain) return `${label}: needs main merged in, ${await handOver(fixer, c, `${c.needsMain} The fixer may not push that, so it needs an agent that can.`)}.`;
+  const runs = await failedRuns(fixer.api, c.repo, c.sha);
   if (step === 'rerun') return `${label}: reran ${runs.length} failed run(s)${await rerun(fixer.api, c.repo, runs)}.`;
   if (step === 'fix') return fix(fixer, c, rec, runs);
-  return `${label}: still failing after ${MAX_FIXES} fixes, left for Casper.`;
+  return `${label}: still failing after ${MAX_FIXES} fixes, ${await handOver(fixer, c, `This PR still fails after ${MAX_FIXES} automatic fixes. The failing checks say why.`)}.`;
 }
 
 export async function autofix(fixer: Fixer, cards: Card[]): Promise<string[]> {
   const done: string[] = [];
   for (const c of cards.filter((k) => k.state === 'failing')) {
-    const { step, rec } = nextStep(await fixRecord(fixer.store, c), c.sha, fixer.now ?? Date.now());
+    if (await stoppedForGood(fixer.store, c)) continue;
+    const { step, rec } = stepFor(c, await fixRecord(fixer.store, c), fixer.now ?? Date.now());
     if (step === 'wait' || step === 'done') continue;
     await fixer.store.put(fixKey(c), JSON.stringify(rec));
     done.push(await act(fixer, c, step, rec));

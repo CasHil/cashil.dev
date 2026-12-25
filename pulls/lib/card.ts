@@ -31,6 +31,7 @@ export interface Card {
   sha: string;
   onto: string | null;
   problems: string[];
+  needsMain?: string | undefined;
   criteria: Criterion[];
   state: State;
   audience: Audience;

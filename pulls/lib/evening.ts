@@ -4,6 +4,7 @@ import { OWNER, type Api } from './feed.ts';
 import type { Store } from './kv.ts';
 import { mergesAlone, mergeWatched, type Jobs } from './unreviewed.ts';
 import type { Watched } from './undo.ts';
+import { onePerWorkflow } from './workflows.ts';
 
 const KEY = 'evening';
 const REPO = 'CasHil/home';
@@ -116,7 +117,7 @@ const stillApproved = ({ approved, items, carried }: Request): Item[] => (approv
 async function askAgain(jobs: Jobs, passed: Card[], left: Request | null): Promise<Request | null> {
   if (jobs.stillReading || (left && !mayFollow(left, passed, jobs.now))) return left;
   const carried = left ? stillApproved(left) : [];
-  const waiting = passed.filter((c) => c.audience === 'evening' && !listed(carried, c));
+  const waiting = onePerWorkflow(passed.filter((c) => c.audience === 'evening' && !listed(carried, c)));
   if (waiting.every((c) => left?.items.some((i) => same(c, i)))) {
     await startOver(jobs.store);
     return left;
@@ -126,7 +127,7 @@ async function askAgain(jobs: Jobs, passed: Card[], left: Request | null): Promi
   if (approvedJustNow) return approvedJustNow;
   await startOver(jobs.store);
   const along = passed.filter((c) => c.audience === 'auto' && !mergesAlone(c, jobs.widely) && !listed(carried, c));
-  return ask(jobs, [...waiting, ...along], carried);
+  return ask(jobs, onePerWorkflow([...waiting, ...along]), carried);
 }
 
 export async function evening(jobs: Jobs, passed: Card[], watching: Watched[], said: string[] = []): Promise<string[]> {

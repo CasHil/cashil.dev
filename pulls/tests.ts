@@ -18,6 +18,7 @@ import { recorded } from './lib/doubletake.ts';
 import { REPOS } from './lib/repos.ts';
 import { ownedIn } from './lib/owners.ts';
 import { reasonToRun } from './lib/wait.ts';
+import { mixedWorkflows, onePerWorkflow } from './lib/workflows.ts';
 import { untilSettled } from './lib/settle.ts';
 import { lookAfter, watchedMerges, type Watched, type Watching } from './lib/undo.ts';
 import { mergeUnreviewed, remember, sorted, type Jobs } from './lib/unreviewed.ts';
@@ -792,7 +793,9 @@ await test('a failing PR is rerun once, then after the grace period sent to the 
   const sent = calls.find((k) => k.startsWith('POST CasHil/cashil.dev/dispatches'));
   assert.ok(sent);
   assert.deepEqual(await at(2 * GRACE_MS), ['CasHil/olaf-rs#7: fix 2 of 2, sent to the fixer.']);
-  assert.deepEqual(await at(3 * GRACE_MS), [`CasHil/olaf-rs#7: still failing after ${MAX_FIXES} fixes, left for Casper.`]);
+  assert.deepEqual(await at(3 * GRACE_MS), [`CasHil/olaf-rs#7: still failing after ${MAX_FIXES} fixes, left for the next quality run, as needs-agent.`]);
+  assert.ok(calls.includes('POST CasHil/olaf-rs/issues/7/comments'), 'the comment tells the next agent what is needed');
+  assert.ok(calls.includes('POST CasHil/olaf-rs/issues/7/labels'));
   assert.deepEqual(await at(4 * GRACE_MS), []);
 });
 
@@ -1652,4 +1655,57 @@ await test('an answer GitHub gave before is asked for with its etag, which costs
   await round('https://api.github.com/repos/CasHil/blog/pulls/7');
   await round('https://api.github.com/repos/CasHil/blog/pulls/7');
   assert.deepEqual(sent.slice(3), [null, null]);
+});
+
+await test('a PR with a conflict goes to an agent at once, because the fixer may not push a merge of main', async () => {
+  const stuck = card({ repo: 'CasHil/blog', pr: pr({ mergeable_state: 'dirty' }), files: [] }, null);
+  assert.equal(stuck.state, 'failing', 'also without a proof yet');
+  const { api, calls } = fixApi();
+  const store = memoryStore();
+  const said = await autofix({ api, store, token: 't', now: 0 }, [stuck]);
+  assert.deepEqual(said, ['CasHil/blog#7: needs main merged in, left for the next quality run, as needs-agent.']);
+  assert.deepEqual(calls, ['POST CasHil/blog/issues/7/comments', 'POST CasHil/blog/issues/7/labels']);
+  assert.deepEqual(await autofix({ api, store, token: 't', now: 3 * GRACE_MS }, [stuck]), [], 'once per commit');
+});
+
+await test('a PR that was stopped for good is left to its last stop: no rerun, no fixer, no newer comment', async () => {
+  const { api, calls } = fixApi();
+  const stuck = card({ repo: 'CasHil/blog', pr: pr({ mergeable_state: 'dirty' }), files: [] }, null);
+  const store = memoryStore({ 'stops:CasHil/blog#7': '3' });
+  assert.deepEqual(await autofix({ api, store, token: 't', now: 0 }, [stuck, { ...failingCard(), repo: 'CasHil/blog' }]), []);
+  assert.deepEqual(calls, []);
+});
+
+const CI = '.github/workflows/ci.yml';
+
+function versionsOf(versions: Record<string, string>): Api {
+  return async (_, path) => {
+    if (path.startsWith('/compare/')) return answer({ merge_base_commit: { sha: 'base' } });
+    const ref = /ref=(\w+)/.exec(path)?.[1] ?? '';
+    return path.startsWith('/contents/.github/workflows/') ? answer({ sha: versions[ref] }) : answer({});
+  };
+}
+
+const silent: Api = async () => ({ ok: false, status: 502, data: null, needs: null });
+
+await test('a workflow that main and the PR both changed has to come from the branch first', async () => {
+  const at = async (versions: Record<string, string>, files = [CI]): Promise<string[]> => mixedWorkflows(versionsOf(versions), SITE_REPO, { main: 'main', head: 'head', files });
+  assert.deepEqual(await at({ base: 'one', head: 'two', main: 'three' }), [CI]);
+  assert.deepEqual(await at({ base: 'one', head: 'two', main: 'one' }), []);
+  assert.deepEqual(await at({ base: 'one', head: 'two', main: 'two' }), []);
+  assert.deepEqual(await at({ base: 'one', head: 'two', main: 'three' }, ['src/a.ts']), []);
+  assert.deepEqual(await mixedWorkflows(silent, SITE_REPO, { main: 'main', head: 'head', files: [CI] }), [], 'one unanswered question doesn\'t stop the round');
+  const { api } = fakeApi([pr()]);
+  const mixed = versionsOf({ base: 'one', head: 'two', abcdef1234: 'two', main: 'three' });
+  const both: Api = async (repo, path, init) => (/^\/(compare|contents\/\.github\/workflows)\//.test(path) ? mixed(repo, path, init) : api(repo, path, init));
+  const [c] = await feed(withFiles(both, { 7: [CI] }), clips(unchanged));
+  assert.equal(c?.state, 'failing');
+  assert.match(c?.needsMain ?? '', /Main also changed \.github\/workflows\/ci\.yml.*merge main into this branch/);
+});
+
+const touching = (repo: string, number: number, files: string[]): Card => card({ repo, pr: pr({ number }), files }, held);
+
+await test('a request lists one PR per workflow file, so the first merge doesn\'t block the second', () => {
+  const cards = [touching(SITE_REPO, 1, [CI]), touching(SITE_REPO, 2, [CI, 'a.ts']), touching('CasHil/blog', 3, [CI]), touching(SITE_REPO, 4, ['a.ts'])];
+  assert.deepEqual(onePerWorkflow(cards).map(({ number }) => number), [1, 3, 4]);
 });

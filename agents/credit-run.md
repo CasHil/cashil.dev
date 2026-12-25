@@ -15,7 +15,12 @@ This is a paid API run, not the daily subscription run. The procedure after this
 
 Beyond the procedure's list, in this order:
 
-0. **An open PR with the label `needs-agent`.** An agent stopped three versions of it, so it isn't read again: the reasons are in its comments. Don't patch it once more. Work out why the approach keeps failing, open a new PR that starts from a better one (often smaller), and close this one with a link to it, or close it when the change isn't worth it.
+0. **An open PR with the label `needs-agent`.** Its newest comment by the pull jobs says which of these it is:
+   - *It needs main merged in* (a conflict, or a workflow that main changed too). The change itself is fine and may already be approved: merge main into the same branch, solve the conflicts, push, and remove the label. When GitHub refuses the push because of a file in `.github/workflows`, leave the PR and its label as they are: home's daily quality run can push it.
+   - *It still fails after two fixes.* Find the cause in its failing checks, fix it on the same branch, push, and remove the label.
+   - *An agent stopped three versions of it*, so it isn't read again. Don't patch it once more. Work out why the approach keeps failing, open a new PR that starts from a better one (often smaller), and close this one with a link to it.
+
+   Close a PR whose change isn't worth it anymore, with one line that says why.
 0. **The open issue "Weekly mutation testing: changes no test catches"**, if the repo has one. Mutation testing runs once a week, not on PRs, so this issue is the only place its survivors show up. Write the tests that catch them; the next weekly run closes the issue.
 0. **The open issue "Weekly upkeep: code that is hard to change"**, if the repo has one. It lists files that are nested deeply and change often, and files that change together without importing each other. Follow the rules in the issue: an import or a moved line that only quiets the measurement is no fix. The next weekly run closes the issue once nothing is left.
 1. **Tests that prove behaviour.** Code with no test, or a test that would still pass if the code broke. Run the repo's coverage or mutation tool where it has one (`pnpm run mutate`, `cargo mutants`, `vitest --coverage`) and kill survivors.

@@ -58,7 +58,9 @@ where something looks different.
   when it comes just before the job closes that request, but not on one that is already closed. A new request waits 15
   minutes at most for PRs whose checks are still running. There is never more than one open, and
   no reminder. While `lib/switch.ts` is off, a PR that would merge by itself in another repo goes
-  along in a request, but never opens one.
+  along in a request, but never opens one. A request lists one PR per workflow file
+  (`lib/workflows.ts`): the merging key may not make a new version of a workflow, so a PR whose
+  workflow main changed too first needs main merged in.
 - **A bad merge is undone** (`lib/undo.ts`): one merge at a time per repo, watched until its
   runs on main are green and up to 40 live pages still read the same. When something broke,
   it gets one rerun, and five minutes later a revert PR that merges by itself. What already
@@ -69,7 +71,13 @@ where something looks different.
   newer versions in `package.json` don't need Casper; raising it, or a new package, does.
 - **Failing PRs fix themselves** (`lib/autofix.ts`): each new failing commit gets one rerun.
   If it still fails 30 minutes later, the failing log lines go to
-  `.github/workflows/send-back.yml`, twice per PR at most. A private repo's PR goes to that
+  `.github/workflows/send-back.yml`, twice per PR at most, and then it gets a comment and the label `needs-agent`.
+  A PR that needs main merged in, for a conflict or a workflow that main changed too, gets
+  both straight away: the fixer may not push such a merge. The quality runs pick the label up in
+  every repo and read in the comment what is needed (`agents/credit-run.md` here,
+  `docs/daily-quality.md` in home). A PR that was stopped three times gets nothing more: its last
+  stop says what to do. `AGENT_GITHUB_TOKEN` may not push workflows, so the credit
+  run leaves those merges to home's daily run. A private repo's PR goes to that
   repo's own fixer (home's `fix-pr.yml`), so its code stays out of the public logs.
 - **Finished branches go away** (`lib/branches.ts`): once a day, in every repo, a branch is
   deleted when its last commit was merged or its PR was closed over a week ago. A closed PR

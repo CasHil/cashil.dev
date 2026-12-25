@@ -6,6 +6,7 @@ import { audience, MAX_FILES, onlyLowered } from './audience.ts';
 import { recorded, recordedAt, type Proof } from './doubletake.ts';
 import { ownedIn, type Owned } from './owners.ts';
 import { REPOS } from './repos.ts';
+import { mixedProblem, mixedWorkflows } from './workflows.ts';
 import { BASELINE, MANIFEST, onlyVersionsMoved, weakenedTests } from '../../scripts/doors.ts';
 
 export const OWNER = 'CasHil';
@@ -89,7 +90,11 @@ const announces = (body: string | null | undefined): boolean => {
   return criteria !== '' && !/^None\b/.test(criteria);
 };
 
-const failingNow = (pr: Pull, failed: boolean): boolean => failed || longSummary(pr.body) !== null;
+const CONFLICT = 'This branch conflicts with the one it goes into: merge that one in and solve the conflicts.';
+
+const inConflict = ({ mergeable_state: state }: Pull): boolean => state === 'dirty';
+
+const failingNow = (pr: Pull, failed: boolean): boolean => failed || inConflict(pr) || longSummary(pr.body) !== null;
 
 const runFailed = (run: Run | undefined): boolean => run?.status === 'completed' && FAILED.has(run.conclusion ?? '');
 
@@ -171,6 +176,7 @@ export function card({ repo, pr, files }: Compared, proof: Proof | null): Card {
     sha: pr.head.sha,
     onto: stackedOn(pr),
     problems: [...(proof?.problems ?? []), ...[longSummary(pr.body)].filter((p) => p !== null)],
+    ...(inConflict(pr) ? { needsMain: CONFLICT } : {}),
     criteria: proof?.criteria ?? [],
     state: verdict(pr, proof),
     audience: 'casper',
@@ -271,9 +277,18 @@ export async function passedHere(api: Api, { repo, sha, files }: Card): Promise<
 
 export async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetcher = fetch): Promise<Card | null> {
   if (!OWN_REPO.test(repo)) return null;
-  const proofFetch = patient(fetcher);
   const pr = pull.safeParse((await api(repo, `/pulls/${number}`)).data).data;
-  if (!pr) return null;
+  return pr ? unlessMixed(api, pr, await looked(api, { repo, number }, pr, fetcher)) : null;
+}
+
+async function unlessMixed(api: Api, pr: Pull, c: Card): Promise<Card> {
+  if (c.state !== 'ready') return c;
+  const mixed = await mixedWorkflows(api, c.repo, { main: pr.base?.ref ?? 'main', head: c.sha, files: c.files });
+  return mixed.length > 0 ? { ...c, state: 'failing', needsMain: mixedProblem(mixed) } : c;
+}
+
+async function looked(api: Api, { repo, number }: Target, pr: Pull, fetcher: Fetcher): Promise<Card> {
+  const proofFetch = patient(fetcher);
   const [checks, changed, owned] = await Promise.all([
     api(repo, `/actions/runs?head_sha=${pr.head.sha}&per_page=100`),
     filesOf(api, repo, number),
