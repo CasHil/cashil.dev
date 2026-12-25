@@ -99,7 +99,8 @@ export async function evening(jobs: Jobs, passed: Card[], watching: Watched[], s
   const before = await savedRequest(jobs.store);
   const left = before ? await carryOut(jobs, before, { passed, watching, said }) : null;
   if (left) await jobs.store.put(KEY, JSON.stringify(left));
-  const next = await askAgain(jobs, passed, left);
+  const open = passed.filter(({ repo, number }) => !watching.some((w) => w.repo === repo && w.number === number));
+  const next = await askAgain(jobs, open, left);
   if (next) await jobs.store.put(KEY, JSON.stringify(next));
   return said;
 }

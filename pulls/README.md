@@ -49,7 +49,7 @@ where something looks different.
   What gets ready in the meantime goes in the next one, which comes once this one is approved
   and merged. There is never more than one open, and no reminder. It lists one PR per workflow
   file (`lib/workflows.ts`): the merging key may not make a new version of a workflow, so a PR
-  whose workflow main changed too first gets main merged in.
+  whose workflow main changed too first needs main merged in.
 - **A bad merge is undone** (`lib/undo.ts`): one merge at a time per repo, watched until its
   runs on main are green and up to 40 live pages still read the same. When something broke,
   it gets one rerun, and five minutes later a revert PR that merges by itself. What already
@@ -59,8 +59,9 @@ where something looks different.
   newer versions in `package.json` don't need Casper; raising it, or a new package, does.
 - **Failing PRs fix themselves** (`lib/autofix.ts`): each new failing commit gets one rerun.
   If it still fails 30 minutes later, the failing log lines go to
-  `.github/workflows/send-back.yml`, twice per PR at most, and then it gets the label `needs-agent`. A PR with a conflict goes the
-  same way. A private repo's PR goes to that
+  `.github/workflows/send-back.yml`, twice per PR at most, and then it gets the label `needs-agent`.
+  A PR that needs main merged in, for a conflict or a workflow that main changed too, gets
+  that label and a comment straight away: the fixer may not push such a merge. A private repo's PR goes to that
   repo's own fixer (home's `fix-pr.yml`), so its code stays out of the public logs.
 - **Finished branches go away** (`lib/branches.ts`): once a day, in every repo, a branch is
   deleted when its last commit was merged or its PR was closed over a week ago. A closed PR

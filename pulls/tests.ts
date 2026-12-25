@@ -416,10 +416,15 @@ await test('an unknown repo, and any PR whose files are unknown, waits for Caspe
 
 const inApp = (repo: string, changed: ChangedFile[], proof: Proof | null = null, total = changed.length) => hasSomethingToCompare({ repo, changed, total, proof });
 
-await test('a PR with a conflict tells the fixer so, because no check failed', () => {
-  const stuck = card({ repo: 'CasHil/blog', pr: pr({ mergeable_state: 'dirty' }), files: [] }, held);
-  assert.equal(stuck.state, 'failing');
-  assert.match(stuck.problems.join(), /merge that branch in/);
+await test('a PR with a conflict goes to an agent at once, because the fixer may not push a merge of main', async () => {
+  const stuck = card({ repo: 'CasHil/blog', pr: pr({ mergeable_state: 'dirty' }), files: [] }, null);
+  assert.equal(stuck.state, 'failing', 'also without a proof yet');
+  const { api, calls } = fixApi();
+  const store = memoryStore();
+  const said = await autofix({ api, store, token: 't', now: 0 }, [stuck]);
+  assert.deepEqual(said, ['CasHil/blog#7: needs main merged in, left for the next quality run, as needs-agent.']);
+  assert.deepEqual(calls, ['POST CasHil/blog/issues/7/comments', 'POST CasHil/blog/issues/7/labels']);
+  assert.deepEqual(await autofix({ api, store, token: 't', now: 3 * GRACE_MS }, [stuck]), [], 'once per commit');
 });
 
 await test('Doubletake or the evening request, never neither: only what Doubletake can show goes to Doubletake', () => {
@@ -1306,6 +1311,7 @@ await test('a break that a later commit on main solved is not undone, and one th
 await test('closing the undo ends the watching without counting the merge as undone', async () => {
   const closed = await lookedAt({ undoState: 'closed', undoMerges: false }, mergeOf({ undo: 99 }));
   assert.deepEqual([closed.watching, closed.undone, closed.calls], [[], [], []]);
+  assert.deepEqual(closed.said, ['CasHil/cashil.dev#7 stays, because its undo was closed.']);
 });
 
 await test('an undo that has to wait for its checks is tried again, and one that can\'t be made is said and kept', async () => {
@@ -1408,6 +1414,12 @@ await test('protected changes are asked for as soon as they are ready, together 
   assert.equal(issues.length, 2);
   assert.ok(calls.includes('PATCH CasHil/home/issues/41'), 'a request that no longer holds closes');
   assert.match(store.data.get('evening') ?? '', /"issue":42/);
+});
+
+await test('a request doesn\'t list what merged in the same round', async () => {
+  const { jobs, issues } = eveningWorld(MIDDAY, { login: 'CasHil' }, requested([guarded(1)]));
+  await evening(jobs, [guarded(1), guarded(4)], []);
+  assert.deepEqual(issues.map(({ title }) => title), ['Guardrails: 1 change to approve']);
 });
 
 await test('the next request waits for the approved merges, but one that never gets in does not hold it up or lose its approval', async () => {
@@ -1591,7 +1603,7 @@ await test('a workflow that main and the PR both changed has to come from the br
   const both: Api = async (repo, path, init) => (/^\/(compare|contents\/\.github\/workflows)\//.test(path) ? mixed(repo, path, init) : api(repo, path, init));
   const [c] = await feed(withFiles(both, { 7: [CI] }), clips(unchanged));
   assert.equal(c?.state, 'failing');
-  assert.match(c?.problems.join() ?? '', /Main also changed \.github\/workflows\/ci\.yml.*merge main into this branch/);
+  assert.match(c?.needsMain ?? '', /Main also changed \.github\/workflows\/ci\.yml.*merge main into this branch/);
 });
 
 const touching = (repo: string, number: number, files: string[]): Card => card({ repo, pr: pr({ number }), files }, held);

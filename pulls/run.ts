@@ -44,7 +44,7 @@ await saveWatched(store, watching);
 
 if (verdicts === undefined || verdicts === '') {
   if (output) appendFileSync(output, `ask=${JSON.stringify(ask)}\n`);
-  say(await autofix({ api, store, token: githubToken }, cards));
+  say(await autofix({ api, agent: jobs.agent, store, token: githubToken }, cards));
   say([await track(api, store, cards)]);
   const found = await readNumbers(store);
   if (found) say([await publish(api, found).catch((error: unknown) => `Numbers page not updated: ${String(error)}`)]);

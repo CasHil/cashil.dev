@@ -91,9 +91,11 @@ const announces = (body: string | null | undefined): boolean => {
   return criteria !== '' && !/^None\b/.test(criteria);
 };
 
-const conflicts = ({ mergeable_state: state }: Pull): string | null => (state === 'dirty' ? 'It conflicts with the branch it goes into: merge that branch in and solve the conflicts.' : null);
+const CONFLICT = 'This branch conflicts with the one it goes into: merge that one in and solve the conflicts.';
 
-const failingNow = (pr: Pull, failed: boolean): boolean => failed || longSummary(pr.body) !== null;
+const inConflict = ({ mergeable_state: state }: Pull): boolean => state === 'dirty';
+
+const failingNow = (pr: Pull, failed: boolean): boolean => failed || inConflict(pr) || longSummary(pr.body) !== null;
 
 const runFailed = (run: Run | undefined): boolean => run?.status === 'completed' && FAILED.has(run.conclusion ?? '');
 
@@ -174,7 +176,8 @@ export function card({ repo, pr, files }: Compared, proof: Proof | null): Card {
     description: digest(pr.body),
     sha: pr.head.sha,
     onto: stackedOn(pr),
-    problems: [...(proof?.problems ?? []), ...[longSummary(pr.body), conflicts(pr)].filter((p) => p !== null)],
+    problems: [...(proof?.problems ?? []), ...[longSummary(pr.body)].filter((p) => p !== null)],
+    ...(inConflict(pr) ? { needsMain: CONFLICT } : {}),
     criteria: proof?.criteria ?? [],
     state: verdict(pr, proof),
     audience: 'casper',
@@ -283,7 +286,7 @@ export async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetch
 async function unlessMixed(api: Api, pr: Pull, c: Card): Promise<Card> {
   if (c.state !== 'ready') return c;
   const mixed = await mixedWorkflows(api, c.repo, { main: pr.base?.ref ?? 'main', head: c.sha, files: c.files });
-  return mixed.length > 0 ? { ...c, state: 'failing', problems: [...c.problems, mixedProblem(mixed)] } : c;
+  return mixed.length > 0 ? { ...c, state: 'failing', needsMain: mixedProblem(mixed) } : c;
 }
 
 async function looked(api: Api, repo: string, pr: Pull, { fetcher, ownedOf }: { fetcher: Fetcher; ownedOf: typeof ownedOnMain }): Promise<Card> {

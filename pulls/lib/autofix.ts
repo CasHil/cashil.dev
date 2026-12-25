@@ -21,6 +21,7 @@ const repoInfo = z.object({ private: z.boolean() });
 
 export interface Fixer {
   api: Api;
+  agent?: Api;
   store: Store;
   token: string;
   fetcher?: Fetcher;
@@ -105,9 +106,20 @@ async function fix(fixer: Fixer, c: Card, rec: FixRecord, runs: number[]): Promi
   return `${c.repo}#${c.number}: fix ${rec.fixes} of ${MAX_FIXES}, ${note}.`;
 }
 
+async function askForMain(agent: Api, { repo, number }: Card, why: string): Promise<string> {
+  await agent(repo, `/issues/${number}/comments`, { method: 'POST', body: JSON.stringify({ body: `${why} The fixer may not push that, so it needs an agent that can.` }) });
+  return `needs main merged in, ${await leaveForAgent(agent, { repo, number })}`;
+}
+
+function stepFor(c: Card, before: FixRecord | null, now: number): ReturnType<typeof nextStep> {
+  const next = nextStep(before, c.sha, now);
+  return c.needsMain && next.step !== 'done' ? { step: 'give-up', rec: { ...next.rec, gaveUp: true } } : next;
+}
+
 async function act(fixer: Fixer, c: Card, step: Step, rec: FixRecord): Promise<string> {
-  const runs = await failedRuns(fixer.api, c.repo, c.sha);
   const label = `${c.repo}#${c.number}`;
+  if (c.needsMain) return `${label}: ${await askForMain(fixer.agent ?? fixer.api, c, c.needsMain)}.`;
+  const runs = await failedRuns(fixer.api, c.repo, c.sha);
   if (step === 'rerun') return `${label}: reran ${runs.length} failed run(s)${await rerun(fixer.api, c.repo, runs)}.`;
   if (step === 'fix') return fix(fixer, c, rec, runs);
   return `${label}: still failing after ${MAX_FIXES} fixes, ${await leaveForAgent(fixer.api, c)}.`;
@@ -116,7 +128,7 @@ async function act(fixer: Fixer, c: Card, step: Step, rec: FixRecord): Promise<s
 export async function autofix(fixer: Fixer, cards: Card[]): Promise<string[]> {
   const done: string[] = [];
   for (const c of cards.filter((k) => k.state === 'failing')) {
-    const { step, rec } = nextStep(await fixRecord(fixer.store, c), c.sha, fixer.now ?? Date.now());
+    const { step, rec } = stepFor(c, await fixRecord(fixer.store, c), fixer.now ?? Date.now());
     if (step === 'wait' || step === 'done') continue;
     await fixer.store.put(fixKey(c), JSON.stringify(rec));
     done.push(await act(fixer, c, step, rec));
