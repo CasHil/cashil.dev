@@ -5,6 +5,7 @@ import { merge, passedHere, type Api } from './feed.ts';
 import type { Fetcher, Store } from './kv.ts';
 import { lastRead, stillToLearn } from './learn.ts';
 import { REPOS } from './repos.ts';
+import { fromTheGround } from './stacks.ts';
 import { busy, watch, type Watched } from './undo.ts';
 
 export interface Jobs {
@@ -42,11 +43,11 @@ export interface Sorted {
   passed: Card[];
 }
 
-const settled = (c: Card): boolean => c.state === 'ready' && !c.onto && c.audience !== 'casper';
+const settled = (c: Card): boolean => c.state === 'ready' && c.audience !== 'casper';
 
 export async function sorted({ api, store }: Pick<Jobs, 'api' | 'store'>, cards: Card[]): Promise<Sorted> {
   const found: Sorted = { ask: [], passed: [] };
-  for (const c of cards.filter(settled)) {
+  for (const c of fromTheGround(cards.filter(settled))) {
     if (!(await passedHere(api, c))) continue;
     const said = await store.get(keyOf(c));
     if (said === 'true') found.passed.push(c);
@@ -91,7 +92,7 @@ async function mergeAlone(jobs: Jobs, c: Card, watching: Watched[]): Promise<str
 }
 
 export async function mergeUnreviewed(jobs: Jobs, passed: Card[], watching: Watched[], said: string[] = []): Promise<string[]> {
-  for (const c of passed.filter(({ audience }) => audience === 'auto')) {
+  for (const c of passed.filter(({ audience, onto }) => audience === 'auto' && !onto)) {
     said.push(await mergeAlone(jobs, c, watching));
   }
   return said;

@@ -15,6 +15,7 @@ import { reverter } from './lib/git.ts';
 import { decide, describe, readAnswer, readCheck, tell } from './lib/judge.ts';
 import { changedLive, livePages, visibleText } from './lib/live.ts';
 import { recorded } from './lib/doubletake.ts';
+import { fromTheGround } from './lib/stacks.ts';
 import { REPOS } from './lib/repos.ts';
 import { ownedIn } from './lib/owners.ts';
 import { reasonToRun } from './lib/wait.ts';
@@ -1361,6 +1362,43 @@ function eveningWorld(now: number, thumb: { login: string; body?: string } | nul
   };
   return { jobs: jobsFor(api, { agent, store, now }), issues, calls, store };
 }
+
+const stackOf = (c: Card, branch: string, onto: string | null): Card => ({ ...c, branch, onto });
+
+await test('a stack is read and asked for as a whole, from the ground up, and only as far as each PR rests on one that may go', async () => {
+  const [low, mid, top] = [stackOf(guarded(1), 'feat/low', null), stackOf(guarded(2), 'feat/mid', 'feat/low'), stackOf(guarded(3), 'feat/top', 'feat/mid')];
+  const elsewhere = stackOf(guarded(4, { repo: 'CasHil/blog' }), 'feat/other', 'feat/low');
+  assert.deepEqual(fromTheGround([top, elsewhere, mid, low]).map(({ number }) => number), [1, 2, 3]);
+  assert.deepEqual(fromTheGround([top, low]).map(({ number }) => number), [1], 'the one in between is not ready');
+  const { api } = fakeApi([pr()]);
+  const { ask } = await sorted({ api: withJobs(api, GREEN), store: memoryStore() }, [top, mid, low]);
+  assert.deepEqual(ask.map(({ number }) => number), [1, 2, 3]);
+  const { ask: seenByCasper } = await sorted({ api: withJobs(api, GREEN), store: memoryStore() }, [mid, { ...low, audience: 'casper' }]);
+  assert.deepEqual(seenByCasper, [], 'the one below is his to look at first');
+  const { jobs, issues } = eveningWorld(MIDDAY);
+  await evening(jobs, [top, mid, low], []);
+  assert.match(issues[0]?.title ?? '', /3 changes/);
+  const alone = eveningWorld(MIDDAY);
+  await evening(alone.jobs, [mid, top], []);
+  assert.equal(alone.issues.length, 0);
+});
+
+await test('one thumbs up merges a stack one by one, each when the one below it is merged and healthy', async () => {
+  const store = memoryStore();
+  const low = stackOf(guarded(1), 'feat/low', null);
+  const mid = stackOf(guarded(2), 'feat/mid', 'feat/low');
+  await evening(eveningWorld(MIDDAY, null, store).jobs, [low, mid], []);
+  const merges = ({ calls }: { calls: string[] }): string[] => calls.filter((c) => /^PUT .*\/merge$/.test(c));
+  const first = eveningWorld(MIDDAY + 1, { login: 'CasHil' }, store);
+  const watching: Watched[] = [];
+  await evening(first.jobs, [low, mid], watching);
+  assert.deepEqual(merges(first), ['PUT site/pulls/1/merge']);
+  assert.equal(watching.length, 1);
+  const next = eveningWorld(MIDDAY + 2, null, store);
+  await evening(next.jobs, [{ ...mid, onto: null }], []);
+  assert.deepEqual(merges(next), ['PUT site/pulls/2/merge']);
+  assert.equal(next.issues.length, 0, 'no second request');
+});
 
 const unsure = (state = 'open'): Response => Response.json({ state, mergeable_state: 'unknown' });
 

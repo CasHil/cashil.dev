@@ -170,6 +170,7 @@ export function card({ repo, pr, files }: Compared, proof: Proof | null): Card {
     description: digest(pr.body),
     sha: pr.head.sha,
     onto: stackedOn(pr),
+    branch: pr.head.ref,
     problems: [...(proof?.problems ?? []), ...[longSummary(pr.body)].filter((p) => p !== null)],
     criteria: proof?.criteria ?? [],
     state: verdict(pr, proof),

@@ -3,6 +3,7 @@ import type { Card } from './card.ts';
 import { OWNER, type Api } from './feed.ts';
 import type { Store } from './kv.ts';
 import { mergeWatched, whyHeldBack, type Jobs } from './unreviewed.ts';
+import { fromTheGround } from './stacks.ts';
 import type { Watched } from './undo.ts';
 
 const KEY = 'evening';
@@ -144,7 +145,7 @@ export async function evening(jobs: Jobs, passed: Card[], watching: Watched[], s
   const before = await savedRequest(jobs.store);
   const left = before ? await carryOut(jobs, before, { passed, watching, said }) : null;
   if (left) await jobs.store.put(KEY, JSON.stringify(left));
-  const open = passed.filter(({ repo, number }) => !watching.some((w) => w.repo === repo && w.number === number));
+  const open = fromTheGround(passed.filter(({ repo, number }) => !watching.some((w) => w.repo === repo && w.number === number)));
   const next = await askAgain(jobs, open, left);
   if (next) await jobs.store.put(KEY, JSON.stringify(next));
   return said;
