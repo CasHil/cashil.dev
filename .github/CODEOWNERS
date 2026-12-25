@@ -24,6 +24,7 @@
 /agents/tests.ts
 /scripts/* @CasHil
 /scripts/*.test.ts
+/scripts/crap.test.ts @CasHil
 /scripts/merge-gate.test.ts @CasHil
 /scripts/mutate-changed.test.ts @CasHil
 /scripts/build-cv.ts

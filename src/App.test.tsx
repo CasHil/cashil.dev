@@ -190,7 +190,7 @@ test("home page tells the story and offers email and CV actions", () => {
   expect(cvLinks[0]).toHaveAttribute("href", "/cv/Casper_Hildebrand_CV.pdf");
 });
 
-test("every page except the CV and the privacy statement ends with a contact call to action", () => {
+test("every page except the CV, the privacy statement and Not found ends with a contact call to action", () => {
   for (const route of ["/", "/work-experience", "/education", "/projects"]) {
     window.history.pushState({}, "", route);
     const { unmount } = render(<App />);
@@ -198,6 +198,13 @@ test("every page except the CV and the privacy statement ends with a contact cal
     expect(screen.getAllByRole("link", { name: /email me|mail me/i }).length).toBeGreaterThan(0);
     unmount();
   }
+  for (const route of ["/cv", "/privacy", "/nothing-here"]) {
+    window.history.pushState({}, "", route);
+    const { unmount } = render(<App />);
+    expect(screen.queryByRole("heading", { name: /get in touch|neem contact op/i })).toBeNull();
+    unmount();
+  }
+  window.history.pushState({}, "", "/");
 });
 
 test("the footer links to LinkedIn and GitHub", () => {
