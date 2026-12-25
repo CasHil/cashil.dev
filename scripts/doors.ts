@@ -25,7 +25,7 @@ const ONE_WAY_DOORS: RegExp[] = [
 const SITE_DOORS: RegExp[] = [
   /(^|\/)\./,
   /^(?!(index\.html|wrangler\.json|(tailwind|postcss)\.config\.ts|pnpm-lock\.yaml|[^/]+\.md)$)[^/]+$/,
-  /^pulls\/((run|judge)\.ts$|judge\.md$|lib\/)/,
+  /^pulls\/((run|judge|wait)\.ts$|judge\.md$|lib\/)/,
   /^agents\/(?!README\.md$|tests\.ts$)/,
   /^upkeep\/(run\.ts$|lib\/)/,
   /^scripts\/(changed-pages|check_attribution|check-runs|no_new_js|sync-secrets)\.(?!test\.)/,

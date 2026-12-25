@@ -13,6 +13,7 @@ export interface Jobs {
   fetcher: Fetcher;
   now: number;
   widely: boolean;
+  stillReading?: boolean;
 }
 
 const verdict = z.object({ repo: z.string(), number: z.number(), sha: z.string(), description: z.string(), pass: z.boolean() });
@@ -77,8 +78,7 @@ async function mergeAlone(jobs: Jobs, c: Card, watching: Watched[]): Promise<str
   return (await mergeWatched(jobs, { repo, number, sha }, watching)).message;
 }
 
-export async function mergeUnreviewed(jobs: Jobs, passed: Card[], watching: Watched[]): Promise<string[]> {
-  const said: string[] = [];
+export async function mergeUnreviewed(jobs: Jobs, passed: Card[], watching: Watched[], said: string[] = []): Promise<string[]> {
   for (const c of passed.filter(({ audience }) => audience === 'auto')) {
     said.push(await mergeAlone(jobs, c, watching));
   }

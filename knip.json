@@ -9,6 +9,7 @@
     "agents/run.ts",
     "doubletake/setup.ts",
     "pulls/run.ts",
+    "pulls/wait.ts",
     "scripts/merge-gate.ts",
     "scripts/sync-secrets.ts",
     "scripts/strip-comments.ts",

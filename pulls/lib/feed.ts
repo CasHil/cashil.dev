@@ -175,20 +175,46 @@ export function card({ repo, pr, files }: Compared, proof: Proof | null): Card {
   };
 }
 
-export function github(token: string | undefined, fetcher: Fetcher = fetch): Api {
-  return async (repo, path, init = {}) => {
-    const response = await fetcher(`https://api.github.com${repo ? `/repos/${repo}` : ''}${path}`, {
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
-      ...init,
-      headers: {
-        accept: 'application/vnd.github+json',
-        authorization: `Bearer ${token}`,
-        'user-agent': 'cashil-pull-jobs',
-        'x-github-api-version': '2022-11-28',
-      },
-    });
-    const data: unknown = response.status === 204 ? null : await response.json().catch(() => null);
-    return { ok: response.ok, status: response.status, data, needs: response.headers.get('x-accepted-github-permissions') };
+type Sleep = (ms: number) => Promise<unknown>;
+
+const TRIES = 3;
+const MOMENT_MS = 2_000;
+const MINUTE_MS = 60_000;
+const pause: Sleep = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+const undecided = z.object({ state: z.literal('open'), mergeable_state: z.literal('unknown') });
+
+function busyFor(response: Response, data: unknown): number | null {
+  if (response.status >= 500) return MOMENT_MS;
+  const limited = response.status === 429 || (response.status === 403 && /rate limit/i.test(message.safeParse(data).data?.message ?? ''));
+  return limited ? Math.min(Number(response.headers.get('retry-after') ?? 60) * 1_000, MINUTE_MS) : null;
+}
+
+const addressOf = (repo: string, path: string): string => `https://api.github.com${repo ? `/repos/${repo}` : ''}${path}`;
+
+async function call(token: string | undefined, url: string, init: RequestInit, fetcher: Fetcher): Promise<{ answer: Answer; busy: number | null }> {
+  const response = await fetcher(url, {
+    signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    ...init,
+    headers: {
+      accept: 'application/vnd.github+json',
+      authorization: `Bearer ${token}`,
+      'user-agent': 'cashil-pull-jobs',
+      'x-github-api-version': '2022-11-28',
+    },
+  });
+  const data: unknown = response.status === 204 ? null : await response.json().catch(() => null);
+  return { answer: { ok: response.ok, status: response.status, data, needs: response.headers.get('x-accepted-github-permissions') }, busy: busyFor(response, data) };
+}
+
+export function github(token: string | undefined, fetcher: Fetcher = fetch, sleep: Sleep = pause): Api {
+  return async function ask(repo, path, init = {}, left = TRIES): Promise<Answer> {
+    const { answer, busy } = await call(token, addressOf(repo, path), init, fetcher);
+    if (init.method !== undefined && init.method !== 'GET') return answer;
+    if (busy === null && (left === 1 || !undecided.safeParse(answer.data).success)) return answer;
+    if (left === 1) throw new Error(`GitHub kept answering ${answer.status}, and half an answer could hide a PR.`);
+    await sleep(busy ?? MOMENT_MS);
+    return ask(repo, path, init, left - 1);
   };
 }
 
@@ -302,12 +328,23 @@ export function refusal(repo: string, answer: Answer): Outcome {
 async function liftAbove(api: Api, repo: string, pr: Pull): Promise<void> {
   const listed = numbers.safeParse((await api(repo, `/pulls?state=open&per_page=100&base=${encodeURIComponent(pr.head.ref)}`)).data).data ?? [];
   const body = JSON.stringify({ base: pr.base?.ref });
-  await Promise.all(listed.map(({ number }) => api(repo, `/pulls/${number}`, { method: 'PATCH', body })));
+  const moved = await Promise.all(listed.map(({ number }) => api(repo, `/pulls/${number}`, { method: 'PATCH', body })));
+  const refused = moved.find(({ ok }) => !ok);
+  if (refused) throw new Error(`GitHub answered ${refused.status} to moving a PR.`);
 }
+
+const ALREADY_GONE = 422;
 
 async function tidy(api: Api, repo: string, pr: Pull): Promise<void> {
   await liftAbove(api, repo, pr);
-  if (pr.head.repo?.full_name === repo) await api(repo, `/git/refs/heads/${pr.head.ref}`, { method: 'DELETE' });
+  if (pr.head.repo?.full_name !== repo) return;
+  const { ok, status } = await api(repo, `/git/refs/heads/${pr.head.ref}`, { method: 'DELETE' });
+  if (!ok && status !== ALREADY_GONE) throw new Error(`GitHub answered ${status} to deleting the branch.`);
+}
+
+function leftover(repo: string, { number, head }: Pull): string {
+  const branch = head.repo?.full_name === repo ? ', then delete its branch' : '';
+  return `Still to do by hand: move the PRs on top of #${number} to the branch it went into${branch}.`;
 }
 
 export async function merge(api: Api, target: Target & { sha: string }, fetcher: Fetcher = fetch): Promise<Outcome> {
@@ -320,6 +357,6 @@ export async function merge(api: Api, target: Target & { sha: string }, fetcher:
   if (review?.ok === false) return refusal(repo, review);
   const merged = await api(repo, `/pulls/${number}/merge`, { method: 'PUT', body: JSON.stringify({ sha, merge_method: 'merge' }) });
   if (!merged.ok) return refusal(repo, merged);
-  await tidy(api, repo, pr);
-  return { ok: true, message: `Merged ${repo}#${number}.`, sha: mergedAs.parse(merged.data).sha };
+  const untidy = await tidy(api, repo, pr).then(() => '', (error: unknown) => ` ${leftover(repo, pr)} ${String(error)}`);
+  return { ok: true, message: `Merged ${repo}#${number}.${untidy}`, sha: mergedAs.parse(merged.data).sha };
 }
