@@ -40,6 +40,12 @@ Question: what did he study, and is the thesis real?
 
 The page header, then the four programmes, each led by the degree with the university under it. Then the thesis, told once: exact title, what he measured, what he found, and the link to the TU Delft repository record.
 
+## Privacy (`/privacy`)
+
+Question: what does this site keep about me?
+
+The page header, then one short text each on the visitor counts, Cloudflare's security cookie, the CV downloads, the settings kept in the browser, and where to ask. It covers every site under cashil.dev and is linked in small print in the footer. It says the same as `PRIVACY.md`.
+
 ## CV (`/cv`)
 
 Question: can I have this as a file?

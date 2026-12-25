@@ -6,6 +6,7 @@ export const enMeta: MetaTranslations = {
   projects: "Projects by Casper Hildebrand",
   education: "Education of Casper Hildebrand",
   cv: "CV of Casper Hildebrand",
+  privacy: "Privacy on the sites of Casper Hildebrand",
   description:
     "Software engineer at Tikkie Business (ABN AMRO), trained as a computer science teacher. TypeScript, React and AWS.",
   notFoundTitle: "Page not found",

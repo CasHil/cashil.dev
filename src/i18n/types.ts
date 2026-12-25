@@ -120,12 +120,20 @@ export interface ContactTranslations {
   copied: string;
 }
 
+export interface PrivacyTranslations {
+  title: string;
+  intro: string;
+  footerLink: string;
+  sections: { heading: string; text: string }[];
+}
+
 export interface MetaTranslations {
   home: string;
   work: string;
   projects: string;
   education: string;
   cv: string;
+  privacy: string;
   description: string;
   notFoundTitle: string;
   notFoundReason: string;
@@ -142,4 +150,5 @@ export interface TranslationDictionary {
   projects: ProjectsTranslations;
   education: EducationTranslations;
   contact: ContactTranslations;
+  privacy: PrivacyTranslations;
 }
