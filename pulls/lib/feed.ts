@@ -6,7 +6,7 @@ import { audience, MAX_FILES, onlyLowered } from './audience.ts';
 import { recorded, recordedAt, type Proof } from './doubletake.ts';
 import { ownedIn, type Owned } from './owners.ts';
 import { REPOS } from './repos.ts';
-import { mixedProblem, mixedWorkflows } from './workflows.ts';
+import { MERGE_IN, mixedProblem, mixedWorkflows } from './workflows.ts';
 import { BASELINE, MANIFEST, onlyVersionsMoved, weakenedTests } from '../../scripts/doors.ts';
 
 export const OWNER = 'CasHil';
@@ -91,7 +91,7 @@ const announces = (body: string | null | undefined): boolean => {
   return criteria !== '' && !/^None\b/.test(criteria);
 };
 
-const conflicts = ({ mergeable_state: state }: Pull): string | null => (state === 'dirty' ? 'It conflicts with the branch it goes into: merge that branch in and solve the conflicts.' : null);
+const conflicts = ({ mergeable_state: state }: Pull): string | null => (state === 'dirty' ? `It conflicts with the branch it goes into: merge that branch in and solve the conflicts. ${MERGE_IN}` : null);
 
 const failingNow = (pr: Pull, failed: boolean): boolean => failed || longSummary(pr.body) !== null;
 
@@ -147,7 +147,7 @@ function stackedOn(pr: Pull): string | null {
 
 export function verdict(pr: Pull, proof: Proof | null, failed = false, running = false): State {
   if (pr.draft) return 'draft';
-  if (failingNow(pr, failed)) return 'failing';
+  if (failingNow(pr, failed) || pr.mergeable_state === 'dirty') return 'failing';
   if (!proof) return 'waiting';
   if (!holds(proof)) return 'failing';
   return byMergeState(waitsForOwner(pr) && !running ? 'clean' : pr.mergeable_state, running);

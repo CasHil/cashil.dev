@@ -113,14 +113,14 @@ async function startUndo({ api, revert }: Watching, w: Watched, onto: string, wh
   return number;
 }
 
-type Stepped = { left: Watched | null; undone: boolean };
+type Stepped = { left: Watched | null; undone: boolean; closed?: boolean };
 const gone: Stepped = { left: null, undone: true };
 const stays = (left: Watched | null): Stepped => ({ left, undone: false });
 
 async function finishUndo(api: Api, w: Watched, undo: number): Promise<Stepped> {
   const pr = await read(api, opened, w.repo, `/pulls/${undo}`);
   if (pr.merged) return gone;
-  if (pr.state === 'closed') return stays(null);
+  if (pr.state === 'closed') return { left: null, undone: false, closed: true };
   const done = await api(w.repo, `/pulls/${undo}/merge`, { method: 'PUT', body: JSON.stringify({ sha: pr.head.sha, merge_method: 'merge' }) });
   return done.ok ? gone : stays({ ...w, undo });
 }
@@ -152,12 +152,13 @@ export async function lookAfter(jobs: Watching): Promise<Looked> {
   const looked: Looked = { watching: [], undone: [], said: [] };
   for (const w of all) {
     const name = `${w.repo}#${w.number}`;
-    const { left, undone } = await step(jobs, w).catch((error: unknown) => {
+    const { left, undone, closed } = await step(jobs, w).catch((error: unknown) => {
       looked.said.push(`${name}: ${String(error)}`);
       return stays(w);
     });
     if (undone) looked.undone.push(w);
     if (left) looked.watching.push(left);
+    else if (closed) looked.said.push(`${name}: the undo was closed without merging, so the broken merge stays.`);
     else looked.said.push(undone ? `${name} is undone.` : `${name} is live and healthy.`);
   }
   return looked;

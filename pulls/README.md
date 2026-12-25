@@ -59,8 +59,8 @@ where something looks different.
   newer versions in `package.json` don't need Casper; raising it, or a new package, does.
 - **Failing PRs fix themselves** (`lib/autofix.ts`): each new failing commit gets one rerun.
   If it still fails 30 minutes later, the failing log lines go to
-  `.github/workflows/send-back.yml`, twice per PR at most, and then it gets the label `needs-agent`. A PR with a conflict goes the
-  same way. A private repo's PR goes to that
+  `.github/workflows/send-back.yml`, twice per PR at most, and then it gets the label `needs-agent`. A PR with a conflict, or one that needs main merged in
+  because both changed a workflow, is labelled `needs-agent` at once: the fixer can't merge a branch in. A private repo's PR goes to that
   repo's own fixer (home's `fix-pr.yml`), so its code stays out of the public logs.
 - **Finished branches go away** (`lib/branches.ts`): once a day, in every repo, a branch is
   deleted when its last commit was merged or its PR was closed over a week ago. A closed PR

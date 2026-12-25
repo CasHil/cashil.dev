@@ -20,7 +20,9 @@ export async function mixedWorkflows(api: Api, repo: string, { main, head, files
   return workflows.filter((_, i) => mixed[i]);
 }
 
-export const mixedProblem = (files: string[]): string => `Main also changed ${files.join(' and ')}, and the key that merges may not make a new version of a workflow: merge main into this branch.`;
+export const MERGE_IN = 'The fixer can\'t merge a branch in: this is left for an agent or a person.';
+
+export const mixedProblem = (files: string[]): string => `Main also changed ${files.join(' and ')}, and the key that merges may not make a new version of a workflow: merge main into this branch. ${MERGE_IN}`;
 
 export function onePerWorkflow(cards: Card[]): Card[] {
   const taken = new Set<string>();

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { Card } from './card.ts';
 import type { Api, Target } from './feed.ts';
 import type { Fetcher, Store } from './kv.ts';
+import { MERGE_IN } from './workflows.ts';
 
 export const MAX_FIXES = 2;
 export const GRACE_MS = 30 * 60_000;
@@ -108,6 +109,7 @@ async function fix(fixer: Fixer, c: Card, rec: FixRecord, runs: number[]): Promi
 async function act(fixer: Fixer, c: Card, step: Step, rec: FixRecord): Promise<string> {
   const runs = await failedRuns(fixer.api, c.repo, c.sha);
   const label = `${c.repo}#${c.number}`;
+  if (c.problems.some((p) => p.endsWith(MERGE_IN))) return `${label}: needs main merged in, ${await leaveForAgent(fixer.api, c)}.`;
   if (step === 'rerun') return `${label}: reran ${runs.length} failed run(s)${await rerun(fixer.api, c.repo, runs)}.`;
   if (step === 'fix') return fix(fixer, c, rec, runs);
   return `${label}: still failing after ${MAX_FIXES} fixes, ${await leaveForAgent(fixer.api, c)}.`;

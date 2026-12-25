@@ -419,6 +419,7 @@ await test('a PR with a conflict tells the fixer so, because no check failed', (
   const stuck = card({ repo: 'CasHil/blog', pr: pr({ mergeable_state: 'dirty' }), files: [] }, held);
   assert.equal(stuck.state, 'failing');
   assert.match(stuck.problems.join(), /merge that branch in/);
+  assert.equal(verdict(pr({ mergeable_state: 'dirty' }), null), 'failing', 'a conflict counts before any proof exists');
 });
 
 await test('Doubletake or the evening request, never neither: only what Doubletake can show goes to Doubletake', () => {
@@ -808,6 +809,14 @@ await test('a failing PR is rerun once, then after the grace period sent to the 
   assert.deepEqual(await at(3 * GRACE_MS), [`CasHil/olaf-rs#7: still failing after ${MAX_FIXES} fixes, left for the next quality run, as needs-agent.`]);
   assert.ok(calls.includes('POST CasHil/olaf-rs/issues/7/labels'));
   assert.deepEqual(await at(4 * GRACE_MS), []);
+});
+
+await test('a PR that needs main merged in is labelled for an agent at once, never sent to the fixer', async () => {
+  const { api, calls } = fixApi();
+  const stuck = card({ repo: 'CasHil/olaf-rs', pr: pr({ mergeable_state: 'dirty' }), files: [] }, held);
+  assert.deepEqual(await autofix({ api, store: memoryStore(), token: 't', fetcher: logs, now: 0 }, [stuck]), ['CasHil/olaf-rs#7: needs main merged in, left for the next quality run, as needs-agent.']);
+  assert.ok(calls.includes('POST CasHil/olaf-rs/issues/7/labels'));
+  assert.ok(!calls.some((k) => k.includes('/dispatches') || k.includes('rerun')));
 });
 
 await test('the fixer gets the failing job and its error lines; a private repo goes to its own fixer; a refused dispatch counts as given up', async () => {
@@ -1305,6 +1314,8 @@ await test('a break that a later commit on main solved is not undone, and one th
 await test('closing the undo ends the watching without counting the merge as undone', async () => {
   const closed = await lookedAt({ undoState: 'closed', undoMerges: false }, mergeOf({ undo: 99 }));
   assert.deepEqual([closed.watching, closed.undone, closed.calls], [[], [], []]);
+  assert.match(closed.said.join(), /undo was closed without merging/);
+  assert.doesNotMatch(closed.said.join(), /healthy/);
 });
 
 await test('an undo that has to wait for its checks is tried again, and one that can\'t be made is said and kept', async () => {
