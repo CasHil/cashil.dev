@@ -8,220 +8,1762 @@
   "criteria": [],
   "pages": [
     {
-      "spots": [],
+      "spots": [
+        {
+          "before": "page-1-spot-1-before.png",
+          "after": "page-1-spot-1-after.png"
+        }
+      ],
       "moreSpots": 0,
-      "words": [],
+      "words": [
+        {
+          "kind": "added",
+          "text": "Work experience"
+        },
+        {
+          "kind": "added",
+          "text": "I build Tikkie Business at ABN AMRO, after teaching computer science, co-founding Bitsized and working part-time as a developer during my studies."
+        },
+        {
+          "kind": "added",
+          "text": "Tikkie Business (ABN AMRO)"
+        },
+        {
+          "kind": "added",
+          "text": "Software engineer, via the Harvest talent programme"
+        },
+        {
+          "kind": "added",
+          "text": "Mar 2026 to now"
+        },
+        {
+          "kind": "added",
+          "text": "I build the Tikkie Business portal, where companies manage their payment requests, from redesigned pages to the backend behind them."
+        },
+        {
+          "kind": "added",
+          "text": "I help shape the roadmap, and I keep improving how my team works."
+        },
+        {
+          "kind": "added",
+          "text": "I train colleagues in working with AI."
+        },
+        {
+          "kind": "added",
+          "text": "TypeScript, React, AWS, Java"
+        },
+        {
+          "kind": "added",
+          "text": "CSG De Lage Waard"
+        },
+        {
+          "kind": "added",
+          "text": "Computer science teacher, part-time"
+        },
+        {
+          "kind": "added",
+          "text": "Feb 2025 to Jul 2025"
+        },
+        {
+          "kind": "added",
+          "text": "I taught 10 classes, 250 students in all, from algorithms to web development."
+        },
+        {
+          "kind": "added",
+          "text": "I designed the new programme of tests and examinations (PTA), wrote all its tests and supervised two final-year projects."
+        },
+        {
+          "kind": "added",
+          "text": "Every student passed computer science."
+        },
+        {
+          "kind": "added",
+          "text": "My computer science lessons, free online"
+        },
+        {
+          "kind": "added",
+          "text": "Bitsized"
+        },
+        {
+          "kind": "added",
+          "text": "Co-founder"
+        },
+        {
+          "kind": "added",
+          "text": "Jan 2023 to Feb 2025"
+        },
+        {
+          "kind": "added",
+          "text": "I co-founded a web platform where secondary-school students wrote and ran code in the browser."
+        },
+        {
+          "kind": "added",
+          "text": "I built the frontend in Vue.js on Meteor and worked with teachers on how to explain errors to beginners."
+        },
+        {
+          "kind": "added",
+          "text": "Vue.js, Meteor, JavaScript, MongoDB"
+        },
+        {
+          "kind": "added",
+          "text": "Netcompany"
+        },
+        {
+          "kind": "added",
+          "text": "Software consultant, part-time"
+        },
+        {
+          "kind": "added",
+          "text": "Sep 2021 to Jun 2022"
+        },
+        {
+          "kind": "added",
+          "text": "I developed applications for two Dutch education funds, Vervangingsfonds and Participatiefonds."
+        },
+        {
+          "kind": "added",
+          "text": "I built a government website that shows how to make a house or building more sustainable."
+        },
+        {
+          "kind": "added",
+          "text": "C#, .NET, React, TypeScript"
+        },
+        {
+          "kind": "added",
+          "text": "Bexter"
+        },
+        {
+          "kind": "added",
+          "text": "Software developer, part-time"
+        },
+        {
+          "kind": "added",
+          "text": "Sep 2019 to May 2021"
+        },
+        {
+          "kind": "added",
+          "text": "I worked on the backend of TrackOnline, which tracks assets such as containers and dollies, in C# and .NET."
+        },
+        {
+          "kind": "added",
+          "text": "I built and maintained Bexter’s three websites in Nuxt.js, and built new campaigns with the marketing team."
+        },
+        {
+          "kind": "added",
+          "text": "C#, .NET, Nuxt.js, Vue.js, JavaScript"
+        },
+        {
+          "kind": "added",
+          "text": "Get in touch"
+        },
+        {
+          "kind": "added",
+          "text": "I’d love to hear how AI is changing your work, and to share what I learn from building with it every day."
+        },
+        {
+          "kind": "added",
+          "text": "hello@cashil.dev"
+        },
+        {
+          "kind": "added",
+          "text": "Copy"
+        },
+        {
+          "kind": "added",
+          "text": "Email me"
+        },
+        {
+          "kind": "added",
+          "text": "Download CV (PDF)"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Privacy"
+        }
+      ],
       "path": "/",
       "options": {},
-      "look": "same",
+      "look": "different",
       "reason": null,
-      "before": null,
-      "after": null
+      "before": "page-1-before.png",
+      "after": "page-1-after.png"
     },
     {
-      "spots": [],
+      "spots": [
+        {
+          "before": "page-2-spot-1-before.png",
+          "after": "page-2-spot-1-after.png"
+        }
+      ],
       "moreSpots": 0,
-      "words": [],
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Privacy"
+        }
+      ],
       "path": "/",
       "options": {
         "dark": true
       },
-      "look": "same",
+      "look": "different",
       "reason": null,
-      "before": null,
-      "after": null
+      "before": "page-2-before.png",
+      "after": "page-2-after.png"
     },
     {
-      "spots": [],
+      "spots": [
+        {
+          "before": "page-3-spot-1-before.png",
+          "after": "page-3-spot-1-after.png"
+        }
+      ],
       "moreSpots": 0,
-      "words": [],
+      "words": [
+        {
+          "kind": "added",
+          "text": "I taught 500 students. Now I build Tikkie Business and teach colleagues to use AI."
+        },
+        {
+          "kind": "added",
+          "text": "Software engineer in Amsterdam. TypeScript, React and AWS. Dutch and English."
+        },
+        {
+          "kind": "added",
+          "text": "Email me"
+        },
+        {
+          "kind": "added",
+          "text": "Download CV (PDF)"
+        },
+        {
+          "kind": "added",
+          "text": "I’m a software engineer who likes explaining as much as building, so at TU Delft I became a fully qualified teacher and taught my first 250 students."
+        },
+        {
+          "kind": "added",
+          "text": "The day after I graduated, a secondary school asked me to take on 250 more, who had gone months without a computer science teacher. I said yes, caught the exam classes up, and every student passed computer science."
+        },
+        {
+          "kind": "added",
+          "text": "But I missed building software, so after travelling I joined ABN AMRO’s Tikkie Business, where companies send payment requests."
+        },
+        {
+          "kind": "added",
+          "text": "Coding agents are changing how software gets built, so I use them every day and train my colleagues in working with AI."
+        },
+        {
+          "kind": "added",
+          "text": "Outside work I play bass guitar and chess, and I’m learning Korean."
+        },
+        {
+          "kind": "added",
+          "text": "Things I work on"
+        },
+        {
+          "kind": "added",
+          "text": "Doubletake"
+        },
+        {
+          "kind": "added",
+          "text": "My open-source tool that films a web app before and after every change, so you can see for yourself whether it’s right."
+        },
+        {
+          "kind": "added",
+          "text": "View on GitHub"
+        },
+        {
+          "kind": "added",
+          "text": "Blog"
+        },
+        {
+          "kind": "added",
+          "text": "AI agents write code faster than we can check it. I write about what works and what goes wrong, with every source."
+        },
+        {
+          "kind": "added",
+          "text": "Read the blog"
+        },
+        {
+          "kind": "added",
+          "text": "Computer science lessons"
+        },
+        {
+          "kind": "added",
+          "text": "254 free lessons in Dutch for secondary schools, each with slides, a lesson plan and a worksheet."
+        },
+        {
+          "kind": "added",
+          "text": "See the lessons"
+        },
+        {
+          "kind": "added",
+          "text": "olaf-rs"
+        },
+        {
+          "kind": "added",
+          "text": "Like a small Shazam in your browser: it names a recording from a few seconds of sound. Joren Six’s Olaf, rewritten in Rust."
+        },
+        {
+          "kind": "added",
+          "text": "Try the demo"
+        },
+        {
+          "kind": "added",
+          "text": "Fractal Drawer"
+        },
+        {
+          "kind": "added",
+          "text": "Five famous fractals to build, zoom into and play with, each with its recipe, maths and history."
+        },
+        {
+          "kind": "added",
+          "text": "Explore the fractals"
+        },
+        {
+          "kind": "added",
+          "text": "All my projects"
+        },
+        {
+          "kind": "added",
+          "text": "The short version"
+        },
+        {
+          "kind": "added",
+          "text": "Since 2026"
+        },
+        {
+          "kind": "added",
+          "text": "Software engineer at Tikkie Business (ABN AMRO)"
+        },
+        {
+          "kind": "added",
+          "text": "2025"
+        },
+        {
+          "kind": "added",
+          "text": "Computer science teacher at CSG De Lage Waard"
+        },
+        {
+          "kind": "added",
+          "text": "2023 to 2025"
+        },
+        {
+          "kind": "added",
+          "text": "Co-founder of Bitsized"
+        },
+        {
+          "kind": "added",
+          "text": "2021 to 2025"
+        },
+        {
+          "kind": "added",
+          "text": "Master’s in computer science and a teaching master’s at TU Delft"
+        },
+        {
+          "kind": "added",
+          "text": "2019 to 2022"
+        },
+        {
+          "kind": "added",
+          "text": "Part-time developer at Bexter and Netcompany"
+        },
+        {
+          "kind": "added",
+          "text": "2018 to 2021"
+        },
+        {
+          "kind": "added",
+          "text": "Bachelor’s in Computer Science and Engineering at TU Delft"
+        },
+        {
+          "kind": "added",
+          "text": "Full work experience"
+        },
+        {
+          "kind": "added",
+          "text": "Get in touch"
+        },
+        {
+          "kind": "added",
+          "text": "I’d love to hear how AI is changing your work, and to share what I learn from building with it every day."
+        },
+        {
+          "kind": "added",
+          "text": "hello@cashil.dev"
+        },
+        {
+          "kind": "added",
+          "text": "Copy"
+        },
+        {
+          "kind": "added",
+          "text": "Email me"
+        },
+        {
+          "kind": "added",
+          "text": "Download CV (PDF)"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "added",
+          "text": "Education"
+        },
+        {
+          "kind": "added",
+          "text": "A bachelor’s in Computer Science and Engineering, a master’s in computer science and a teaching master’s, all from TU Delft."
+        },
+        {
+          "kind": "added",
+          "text": "MSc Science Education and Communication, Computer Science track"
+        },
+        {
+          "kind": "added",
+          "text": "Delft University of Technology"
+        },
+        {
+          "kind": "added",
+          "text": "Aug 2024 to Jan 2025"
+        },
+        {
+          "kind": "added",
+          "text": "With the first-degree (eerstegraads) teaching qualification, and a semester teaching 150 students at Stanislascollege."
+        },
+        {
+          "kind": "added",
+          "text": "MSc Computer Science"
+        },
+        {
+          "kind": "added",
+          "text": "Delft University of Technology"
+        },
+        {
+          "kind": "added",
+          "text": "Sep 2021 to Jun 2024"
+        },
+        {
+          "kind": "added",
+          "text": "Data science track, with courses in software architecture and distributed systems."
+        },
+        {
+          "kind": "added",
+          "text": "An exchange semester at KTH in Stockholm, with courses in human-computer interaction and UX design."
+        },
+        {
+          "kind": "added",
+          "text": "Student member of the bachelor’s Board of Studies, and secretary of Valerius, the music association of Sint Jansbrug."
+        },
+        {
+          "kind": "added",
+          "text": "BSc Computer Science and Engineering"
+        },
+        {
+          "kind": "added",
+          "text": "Delft University of Technology"
+        },
+        {
+          "kind": "added",
+          "text": "Sep 2018 to Jun 2021"
+        },
+        {
+          "kind": "added",
+          "text": "Courses in algorithms, software engineering, machine learning, computer networks, databases and mathematics."
+        },
+        {
+          "kind": "added",
+          "text": "Data track: big data processing, data mining and computational intelligence."
+        },
+        {
+          "kind": "added",
+          "text": "A minor in education, with a semester teaching 100 students at Pieter Groen in Katwijk."
+        },
+        {
+          "kind": "added",
+          "text": "Master’s thesis"
+        },
+        {
+          "kind": "added",
+          "text": "TU Delft, 2024"
+        },
+        {
+          "kind": "added",
+          "text": "Debugging the Divide: Exploring Men’s and Women’s Motivations and Engagement in Computer Science MOOCs"
+        },
+        {
+          "kind": "added",
+          "text": "I combined enrolment surveys with clickstream data from four TU Delft online courses. Women more often enrolled for their career, men out of interest, and men finished more often. The reason for enrolling didn’t predict engagement."
+        },
+        {
+          "kind": "added",
+          "text": "Read the thesis at TU Delft"
+        },
+        {
+          "kind": "added",
+          "text": "Get in touch"
+        },
+        {
+          "kind": "added",
+          "text": "I’d love to hear how AI is changing your work, and to share what I learn from building with it every day."
+        },
+        {
+          "kind": "added",
+          "text": "hello@cashil.dev"
+        },
+        {
+          "kind": "added",
+          "text": "Copy"
+        },
+        {
+          "kind": "added",
+          "text": "Email me"
+        },
+        {
+          "kind": "added",
+          "text": "Download CV (PDF)"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Privacy"
+        }
+      ],
       "path": "/work-experience",
       "options": {},
-      "look": "same",
+      "look": "different",
       "reason": null,
-      "before": null,
-      "after": null
+      "before": "page-3-before.png",
+      "after": "page-3-after.png"
     },
     {
-      "spots": [],
+      "spots": [
+        {
+          "before": "page-4-spot-1-before.png",
+          "after": "page-4-spot-1-after.png"
+        }
+      ],
       "moreSpots": 0,
-      "words": [],
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Privacy"
+        }
+      ],
       "path": "/work-experience",
       "options": {
         "dark": true
       },
-      "look": "same",
+      "look": "different",
       "reason": null,
-      "before": null,
-      "after": null
+      "before": "page-4-before.png",
+      "after": "page-4-after.png"
     },
     {
-      "spots": [],
+      "spots": [
+        {
+          "before": "page-5-spot-1-before.png",
+          "after": "page-5-spot-1-after.png"
+        }
+      ],
       "moreSpots": 0,
-      "words": [],
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Privacy"
+        }
+      ],
       "path": "/projects",
       "options": {},
-      "look": "same",
+      "look": "different",
       "reason": null,
-      "before": null,
-      "after": null
+      "before": "page-5-before.png",
+      "after": "page-5-after.png"
     },
     {
-      "spots": [],
+      "spots": [
+        {
+          "before": "page-6-spot-1-before.png",
+          "after": "page-6-spot-1-after.png"
+        }
+      ],
       "moreSpots": 0,
-      "words": [],
+      "words": [
+        {
+          "kind": "added",
+          "text": "Work experience"
+        },
+        {
+          "kind": "added",
+          "text": "I build Tikkie Business at ABN AMRO, after teaching computer science, co-founding Bitsized and working part-time as a developer during my studies."
+        },
+        {
+          "kind": "added",
+          "text": "Tikkie Business (ABN AMRO)"
+        },
+        {
+          "kind": "added",
+          "text": "Software engineer, via the Harvest talent programme"
+        },
+        {
+          "kind": "added",
+          "text": "Mar 2026 to now"
+        },
+        {
+          "kind": "added",
+          "text": "I build the Tikkie Business portal, where companies manage their payment requests, from redesigned pages to the backend behind them."
+        },
+        {
+          "kind": "added",
+          "text": "I help shape the roadmap, and I keep improving how my team works."
+        },
+        {
+          "kind": "added",
+          "text": "I train colleagues in working with AI."
+        },
+        {
+          "kind": "added",
+          "text": "TypeScript, React, AWS, Java"
+        },
+        {
+          "kind": "added",
+          "text": "CSG De Lage Waard"
+        },
+        {
+          "kind": "added",
+          "text": "Computer science teacher, part-time"
+        },
+        {
+          "kind": "added",
+          "text": "Feb 2025 to Jul 2025"
+        },
+        {
+          "kind": "added",
+          "text": "I taught 10 classes, 250 students in all, from algorithms to web development."
+        },
+        {
+          "kind": "added",
+          "text": "I designed the new programme of tests and examinations (PTA), wrote all its tests and supervised two final-year projects."
+        },
+        {
+          "kind": "added",
+          "text": "Every student passed computer science."
+        },
+        {
+          "kind": "added",
+          "text": "My computer science lessons, free online"
+        },
+        {
+          "kind": "added",
+          "text": "Bitsized"
+        },
+        {
+          "kind": "added",
+          "text": "Co-founder"
+        },
+        {
+          "kind": "added",
+          "text": "Jan 2023 to Feb 2025"
+        },
+        {
+          "kind": "added",
+          "text": "I co-founded a web platform where secondary-school students wrote and ran code in the browser."
+        },
+        {
+          "kind": "added",
+          "text": "I built the frontend in Vue.js on Meteor and worked with teachers on how to explain errors to beginners."
+        },
+        {
+          "kind": "added",
+          "text": "Vue.js, Meteor, JavaScript, MongoDB"
+        },
+        {
+          "kind": "added",
+          "text": "Netcompany"
+        },
+        {
+          "kind": "added",
+          "text": "Software consultant, part-time"
+        },
+        {
+          "kind": "added",
+          "text": "Sep 2021 to Jun 2022"
+        },
+        {
+          "kind": "added",
+          "text": "I developed applications for two Dutch education funds, Vervangingsfonds and Participatiefonds."
+        },
+        {
+          "kind": "added",
+          "text": "I built a government website that shows how to make a house or building more sustainable."
+        },
+        {
+          "kind": "added",
+          "text": "C#, .NET, React, TypeScript"
+        },
+        {
+          "kind": "added",
+          "text": "Bexter"
+        },
+        {
+          "kind": "added",
+          "text": "Software developer, part-time"
+        },
+        {
+          "kind": "added",
+          "text": "Sep 2019 to May 2021"
+        },
+        {
+          "kind": "added",
+          "text": "I worked on the backend of TrackOnline, which tracks assets such as containers and dollies, in C# and .NET."
+        },
+        {
+          "kind": "added",
+          "text": "I built and maintained Bexter’s three websites in Nuxt.js, and built new campaigns with the marketing team."
+        },
+        {
+          "kind": "added",
+          "text": "C#, .NET, Nuxt.js, Vue.js, JavaScript"
+        },
+        {
+          "kind": "added",
+          "text": "Get in touch"
+        },
+        {
+          "kind": "added",
+          "text": "I’d love to hear how AI is changing your work, and to share what I learn from building with it every day."
+        },
+        {
+          "kind": "added",
+          "text": "hello@cashil.dev"
+        },
+        {
+          "kind": "added",
+          "text": "Copy"
+        },
+        {
+          "kind": "added",
+          "text": "Email me"
+        },
+        {
+          "kind": "added",
+          "text": "Download CV (PDF)"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "added",
+          "text": "CV"
+        },
+        {
+          "kind": "added",
+          "text": "Download PDF"
+        },
+        {
+          "kind": "added",
+          "text": "Dutch version (PDF)"
+        },
+        {
+          "kind": "added",
+          "text": "Casper Hildebrand"
+        },
+        {
+          "kind": "added",
+          "text": "Software engineer, Amsterdam"
+        },
+        {
+          "kind": "added",
+          "text": "hello@cashil.dev"
+        },
+        {
+          "kind": "added",
+          "text": "Profile"
+        },
+        {
+          "kind": "added",
+          "text": "Software engineer at Tikkie Business (ABN AMRO), working full-stack in TypeScript, React and AWS, mostly on the frontend. I work with AI coding agents every day and train colleagues in using them. I hold a bachelor’s and a master’s in computer science and a teaching master’s, all from TU Delft."
+        },
+        {
+          "kind": "added",
+          "text": "Experience"
+        },
+        {
+          "kind": "added",
+          "text": "Tikkie Business (ABN AMRO)"
+        },
+        {
+          "kind": "added",
+          "text": "Software engineer, via the Harvest talent programme"
+        },
+        {
+          "kind": "added",
+          "text": "Mar 2026 to now"
+        },
+        {
+          "kind": "added",
+          "text": "I build the Tikkie Business portal, where companies manage their payment requests, from redesigned pages to the backend behind them."
+        },
+        {
+          "kind": "added",
+          "text": "I help shape the roadmap, and I keep improving how my team works."
+        },
+        {
+          "kind": "added",
+          "text": "I train colleagues in working with AI."
+        },
+        {
+          "kind": "added",
+          "text": "CSG De Lage Waard"
+        },
+        {
+          "kind": "added",
+          "text": "Computer science teacher, part-time"
+        },
+        {
+          "kind": "added",
+          "text": "Feb 2025 to Jul 2025"
+        },
+        {
+          "kind": "added",
+          "text": "I taught 10 classes, 250 students in all, from algorithms to web development."
+        },
+        {
+          "kind": "added",
+          "text": "I designed the new programme of tests and examinations (PTA), wrote all its tests and supervised two final-year projects."
+        },
+        {
+          "kind": "added",
+          "text": "Every student passed computer science."
+        },
+        {
+          "kind": "added",
+          "text": "Bitsized"
+        },
+        {
+          "kind": "added",
+          "text": "Co-founder"
+        },
+        {
+          "kind": "added",
+          "text": "Jan 2023 to Feb 2025"
+        },
+        {
+          "kind": "added",
+          "text": "I co-founded a web platform where secondary-school students wrote and ran code in the browser."
+        },
+        {
+          "kind": "added",
+          "text": "I built the frontend in Vue.js on Meteor and worked with teachers on how to explain errors to beginners."
+        },
+        {
+          "kind": "added",
+          "text": "Netcompany"
+        },
+        {
+          "kind": "added",
+          "text": "Software consultant, part-time"
+        },
+        {
+          "kind": "added",
+          "text": "Sep 2021 to Jun 2022"
+        },
+        {
+          "kind": "added",
+          "text": "I developed applications for two Dutch education funds, Vervangingsfonds and Participatiefonds."
+        },
+        {
+          "kind": "added",
+          "text": "I built a government website that shows how to make a house or building more sustainable."
+        },
+        {
+          "kind": "added",
+          "text": "Bexter"
+        },
+        {
+          "kind": "added",
+          "text": "Software developer, part-time"
+        },
+        {
+          "kind": "added",
+          "text": "Sep 2019 to May 2021"
+        },
+        {
+          "kind": "added",
+          "text": "I worked on the backend of TrackOnline, which tracks assets such as containers and dollies, in C# and .NET."
+        },
+        {
+          "kind": "added",
+          "text": "I built and maintained Bexter’s three websites in Nuxt.js, and built new campaigns with the marketing team."
+        },
+        {
+          "kind": "added",
+          "text": "Education"
+        },
+        {
+          "kind": "added",
+          "text": "MSc Science Education and Communication, Computer Science track"
+        },
+        {
+          "kind": "added",
+          "text": "Delft University of Technology"
+        },
+        {
+          "kind": "added",
+          "text": "Aug 2024 to Jan 2025"
+        },
+        {
+          "kind": "added",
+          "text": "With the first-degree (eerstegraads) teaching qualification, and a semester teaching 150 students at Stanislascollege."
+        },
+        {
+          "kind": "added",
+          "text": "MSc Computer Science"
+        },
+        {
+          "kind": "added",
+          "text": "Delft University of Technology"
+        },
+        {
+          "kind": "added",
+          "text": "Sep 2021 to Jun 2024"
+        },
+        {
+          "kind": "added",
+          "text": "Data science track, with courses in software architecture and distributed systems."
+        },
+        {
+          "kind": "added",
+          "text": "An exchange semester at KTH in Stockholm, with courses in human-computer interaction and UX design."
+        },
+        {
+          "kind": "added",
+          "text": "Student member of the bachelor’s Board of Studies, and secretary of Valerius, the music association of Sint Jansbrug."
+        },
+        {
+          "kind": "added",
+          "text": "Thesis: Debugging the Divide, on motivation and engagement in online computer science courses."
+        },
+        {
+          "kind": "added",
+          "text": "BSc Computer Science and Engineering"
+        },
+        {
+          "kind": "added",
+          "text": "Delft University of Technology"
+        },
+        {
+          "kind": "added",
+          "text": "Sep 2018 to Jun 2021"
+        },
+        {
+          "kind": "added",
+          "text": "Courses in algorithms, software engineering, machine learning, computer networks, databases and mathematics."
+        },
+        {
+          "kind": "added",
+          "text": "Data track: big data processing, data mining and computational intelligence."
+        },
+        {
+          "kind": "added",
+          "text": "A minor in education, with a semester teaching 100 students at Pieter Groen in Katwijk."
+        },
+        {
+          "kind": "added",
+          "text": "Skills"
+        },
+        {
+          "kind": "added",
+          "text": "Programming languages"
+        },
+        {
+          "kind": "added",
+          "text": "TypeScript, JavaScript, Java, Python, C#, SQL, HTML and CSS"
+        },
+        {
+          "kind": "added",
+          "text": "Frontend"
+        },
+        {
+          "kind": "added",
+          "text": "React, Vue.js, Nuxt.js, Vite, Tailwind CSS"
+        },
+        {
+          "kind": "added",
+          "text": "Backend and data"
+        },
+        {
+          "kind": "added",
+          "text": "AWS (Lambda, DynamoDB, S3), .NET, Meteor, PostgreSQL, SQL Server, MongoDB, Docker"
+        },
+        {
+          "kind": "added",
+          "text": "Practices"
+        },
+        {
+          "kind": "added",
+          "text": "Agentic engineering, Git, GitHub Actions, CI/CD, unit testing with Vitest and Jest"
+        },
+        {
+          "kind": "added",
+          "text": "Spoken languages"
+        },
+        {
+          "kind": "added",
+          "text": "Dutch and English (native), Korean and Swedish (elementary)"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Privacy"
+        }
+      ],
       "path": "/education",
       "options": {},
-      "look": "same",
+      "look": "different",
       "reason": null,
-      "before": null,
-      "after": null
+      "before": "page-6-before.png",
+      "after": "page-6-after.png"
     },
     {
-      "spots": [],
+      "spots": [
+        {
+          "before": "page-7-spot-1-before.png",
+          "after": "page-7-spot-1-after.png"
+        }
+      ],
       "moreSpots": 0,
-      "words": [],
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Privacy"
+        }
+      ],
       "path": "/education",
       "options": {
         "dark": true
       },
-      "look": "same",
+      "look": "different",
       "reason": null,
-      "before": null,
-      "after": null
+      "before": "page-7-before.png",
+      "after": "page-7-after.png"
     },
     {
-      "spots": [],
+      "spots": [
+        {
+          "before": "page-8-spot-1-before.png",
+          "after": "page-8-spot-1-after.png"
+        }
+      ],
       "moreSpots": 0,
-      "words": [],
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Privacy"
+        }
+      ],
       "path": "/cv",
       "options": {},
-      "look": "same",
+      "look": "different",
       "reason": null,
-      "before": null,
-      "after": null
+      "before": "page-8-before.png",
+      "after": "page-8-after.png"
     },
     {
-      "spots": [],
+      "spots": [
+        {
+          "before": "page-9-spot-1-before.png",
+          "after": "page-9-spot-1-after.png"
+        }
+      ],
       "moreSpots": 0,
-      "words": [],
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Privacy"
+        }
+      ],
       "path": "/",
       "options": {
         "phone": true
       },
-      "look": "same",
+      "look": "different",
       "reason": null,
-      "before": null,
-      "after": null
+      "before": "page-9-before.png",
+      "after": "page-9-after.png"
     },
     {
-      "spots": [],
+      "spots": [
+        {
+          "before": "page-10-spot-1-before.png",
+          "after": "page-10-spot-1-after.png"
+        }
+      ],
       "moreSpots": 0,
-      "words": [],
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Privacy"
+        }
+      ],
       "path": "/",
       "options": {
         "phone": true,
         "dark": true
       },
-      "look": "same",
+      "look": "different",
       "reason": null,
-      "before": null,
-      "after": null
+      "before": "page-10-before.png",
+      "after": "page-10-after.png"
     },
     {
-      "spots": [],
+      "spots": [
+        {
+          "before": "page-11-spot-1-before.png",
+          "after": "page-11-spot-1-after.png"
+        }
+      ],
       "moreSpots": 0,
-      "words": [],
+      "words": [
+        {
+          "kind": "added",
+          "text": "I taught 500 students. Now I build Tikkie Business and teach colleagues to use AI."
+        },
+        {
+          "kind": "added",
+          "text": "Software engineer in Amsterdam. TypeScript, React and AWS. Dutch and English."
+        },
+        {
+          "kind": "added",
+          "text": "Email me"
+        },
+        {
+          "kind": "added",
+          "text": "Download CV (PDF)"
+        },
+        {
+          "kind": "added",
+          "text": "I’m a software engineer who likes explaining as much as building, so at TU Delft I became a fully qualified teacher and taught my first 250 students."
+        },
+        {
+          "kind": "added",
+          "text": "The day after I graduated, a secondary school asked me to take on 250 more, who had gone months without a computer science teacher. I said yes, caught the exam classes up, and every student passed computer science."
+        },
+        {
+          "kind": "added",
+          "text": "But I missed building software, so after travelling I joined ABN AMRO’s Tikkie Business, where companies send payment requests."
+        },
+        {
+          "kind": "added",
+          "text": "Coding agents are changing how software gets built, so I use them every day and train my colleagues in working with AI."
+        },
+        {
+          "kind": "added",
+          "text": "Outside work I play bass guitar and chess, and I’m learning Korean."
+        },
+        {
+          "kind": "added",
+          "text": "Things I work on"
+        },
+        {
+          "kind": "added",
+          "text": "Doubletake"
+        },
+        {
+          "kind": "added",
+          "text": "My open-source tool that films a web app before and after every change, so you can see for yourself whether it’s right."
+        },
+        {
+          "kind": "added",
+          "text": "View on GitHub"
+        },
+        {
+          "kind": "added",
+          "text": "Blog"
+        },
+        {
+          "kind": "added",
+          "text": "AI agents write code faster than we can check it. I write about what works and what goes wrong, with every source."
+        },
+        {
+          "kind": "added",
+          "text": "Read the blog"
+        },
+        {
+          "kind": "added",
+          "text": "Computer science lessons"
+        },
+        {
+          "kind": "added",
+          "text": "254 free lessons in Dutch for secondary schools, each with slides, a lesson plan and a worksheet."
+        },
+        {
+          "kind": "added",
+          "text": "See the lessons"
+        },
+        {
+          "kind": "added",
+          "text": "olaf-rs"
+        },
+        {
+          "kind": "added",
+          "text": "Like a small Shazam in your browser: it names a recording from a few seconds of sound. Joren Six’s Olaf, rewritten in Rust."
+        },
+        {
+          "kind": "added",
+          "text": "Try the demo"
+        },
+        {
+          "kind": "added",
+          "text": "Fractal Drawer"
+        },
+        {
+          "kind": "added",
+          "text": "Five famous fractals to build, zoom into and play with, each with its recipe, maths and history."
+        },
+        {
+          "kind": "added",
+          "text": "Explore the fractals"
+        },
+        {
+          "kind": "added",
+          "text": "All my projects"
+        },
+        {
+          "kind": "added",
+          "text": "The short version"
+        },
+        {
+          "kind": "added",
+          "text": "Since 2026"
+        },
+        {
+          "kind": "added",
+          "text": "Software engineer at Tikkie Business (ABN AMRO)"
+        },
+        {
+          "kind": "added",
+          "text": "2025"
+        },
+        {
+          "kind": "added",
+          "text": "Computer science teacher at CSG De Lage Waard"
+        },
+        {
+          "kind": "added",
+          "text": "2023 to 2025"
+        },
+        {
+          "kind": "added",
+          "text": "Co-founder of Bitsized"
+        },
+        {
+          "kind": "added",
+          "text": "2021 to 2025"
+        },
+        {
+          "kind": "added",
+          "text": "Master’s in computer science and a teaching master’s at TU Delft"
+        },
+        {
+          "kind": "added",
+          "text": "2019 to 2022"
+        },
+        {
+          "kind": "added",
+          "text": "Part-time developer at Bexter and Netcompany"
+        },
+        {
+          "kind": "added",
+          "text": "2018 to 2021"
+        },
+        {
+          "kind": "added",
+          "text": "Bachelor’s in Computer Science and Engineering at TU Delft"
+        },
+        {
+          "kind": "added",
+          "text": "Full work experience"
+        },
+        {
+          "kind": "added",
+          "text": "Get in touch"
+        },
+        {
+          "kind": "added",
+          "text": "I’d love to hear how AI is changing your work, and to share what I learn from building with it every day."
+        },
+        {
+          "kind": "added",
+          "text": "hello@cashil.dev"
+        },
+        {
+          "kind": "added",
+          "text": "Copy"
+        },
+        {
+          "kind": "added",
+          "text": "Email me"
+        },
+        {
+          "kind": "added",
+          "text": "Download CV (PDF)"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "added",
+          "text": "Education"
+        },
+        {
+          "kind": "added",
+          "text": "A bachelor’s in Computer Science and Engineering, a master’s in computer science and a teaching master’s, all from TU Delft."
+        },
+        {
+          "kind": "added",
+          "text": "MSc Science Education and Communication, Computer Science track"
+        },
+        {
+          "kind": "added",
+          "text": "Delft University of Technology"
+        },
+        {
+          "kind": "added",
+          "text": "Aug 2024 to Jan 2025"
+        },
+        {
+          "kind": "added",
+          "text": "With the first-degree (eerstegraads) teaching qualification, and a semester teaching 150 students at Stanislascollege."
+        },
+        {
+          "kind": "added",
+          "text": "MSc Computer Science"
+        },
+        {
+          "kind": "added",
+          "text": "Delft University of Technology"
+        },
+        {
+          "kind": "added",
+          "text": "Sep 2021 to Jun 2024"
+        },
+        {
+          "kind": "added",
+          "text": "Data science track, with courses in software architecture and distributed systems."
+        },
+        {
+          "kind": "added",
+          "text": "An exchange semester at KTH in Stockholm, with courses in human-computer interaction and UX design."
+        },
+        {
+          "kind": "added",
+          "text": "Student member of the bachelor’s Board of Studies, and secretary of Valerius, the music association of Sint Jansbrug."
+        },
+        {
+          "kind": "added",
+          "text": "BSc Computer Science and Engineering"
+        },
+        {
+          "kind": "added",
+          "text": "Delft University of Technology"
+        },
+        {
+          "kind": "added",
+          "text": "Sep 2018 to Jun 2021"
+        },
+        {
+          "kind": "added",
+          "text": "Courses in algorithms, software engineering, machine learning, computer networks, databases and mathematics."
+        },
+        {
+          "kind": "added",
+          "text": "Data track: big data processing, data mining and computational intelligence."
+        },
+        {
+          "kind": "added",
+          "text": "A minor in education, with a semester teaching 100 students at Pieter Groen in Katwijk."
+        },
+        {
+          "kind": "added",
+          "text": "Master’s thesis"
+        },
+        {
+          "kind": "added",
+          "text": "TU Delft, 2024"
+        },
+        {
+          "kind": "added",
+          "text": "Debugging the Divide: Exploring Men’s and Women’s Motivations and Engagement in Computer Science MOOCs"
+        },
+        {
+          "kind": "added",
+          "text": "I combined enrolment surveys with clickstream data from four TU Delft online courses. Women more often enrolled for their career, men out of interest, and men finished more often. The reason for enrolling didn’t predict engagement."
+        },
+        {
+          "kind": "added",
+          "text": "Read the thesis at TU Delft"
+        },
+        {
+          "kind": "added",
+          "text": "Get in touch"
+        },
+        {
+          "kind": "added",
+          "text": "I’d love to hear how AI is changing your work, and to share what I learn from building with it every day."
+        },
+        {
+          "kind": "added",
+          "text": "hello@cashil.dev"
+        },
+        {
+          "kind": "added",
+          "text": "Copy"
+        },
+        {
+          "kind": "added",
+          "text": "Email me"
+        },
+        {
+          "kind": "added",
+          "text": "Download CV (PDF)"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Privacy"
+        }
+      ],
       "path": "/work-experience",
       "options": {
         "phone": true
       },
-      "look": "same",
+      "look": "different",
       "reason": null,
-      "before": null,
-      "after": null
+      "before": "page-11-before.png",
+      "after": "page-11-after.png"
     },
     {
-      "spots": [],
+      "spots": [
+        {
+          "before": "page-12-spot-1-before.png",
+          "after": "page-12-spot-1-after.png"
+        }
+      ],
       "moreSpots": 0,
-      "words": [],
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Privacy"
+        }
+      ],
       "path": "/education",
       "options": {
         "phone": true
       },
-      "look": "same",
+      "look": "different",
       "reason": null,
-      "before": null,
-      "after": null
+      "before": "page-12-before.png",
+      "after": "page-12-after.png"
     },
     {
-      "spots": [],
+      "spots": [
+        {
+          "before": "page-13-spot-1-before.png",
+          "after": "page-13-spot-1-after.png"
+        }
+      ],
       "moreSpots": 0,
-      "words": [],
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Privacy"
+        }
+      ],
       "path": "/cv",
       "options": {
         "phone": true
       },
-      "look": "same",
+      "look": "different",
       "reason": null,
-      "before": null,
-      "after": null
+      "before": "page-13-before.png",
+      "after": "page-13-after.png"
     },
     {
-      "spots": [],
+      "spots": [
+        {
+          "before": "page-14-spot-1-before.png",
+          "after": "page-14-spot-1-after.png"
+        }
+      ],
       "moreSpots": 0,
-      "words": [],
+      "words": [
+        {
+          "kind": "added",
+          "text": "Werkervaring"
+        },
+        {
+          "kind": "added",
+          "text": "Ik bouw aan Tikkie Zakelijk. Eerder gaf ik informatica, was ik medeoprichter van Bitsized en werkte ik tijdens mijn studie parttime als developer."
+        },
+        {
+          "kind": "added",
+          "text": "Tikkie Zakelijk (ABN AMRO)"
+        },
+        {
+          "kind": "added",
+          "text": "Software engineer, via het talentprogramma van Harvest"
+        },
+        {
+          "kind": "added",
+          "text": "mrt 2026 tot heden"
+        },
+        {
+          "kind": "added",
+          "text": "Ik bouw aan Tikkie Zakelijk, het portaal waarin bedrijven hun betaalverzoeken beheren, van vernieuwde pagina’s tot de backend erachter."
+        },
+        {
+          "kind": "added",
+          "text": "Ik denk mee over de roadmap en verbeter steeds hoe ons team werkt."
+        },
+        {
+          "kind": "added",
+          "text": "Ik train collega’s in het werken met AI."
+        },
+        {
+          "kind": "added",
+          "text": "TypeScript, React, AWS, Java"
+        },
+        {
+          "kind": "added",
+          "text": "CSG De Lage Waard"
+        },
+        {
+          "kind": "added",
+          "text": "Docent informatica, parttime"
+        },
+        {
+          "kind": "added",
+          "text": "feb 2025 tot jul 2025"
+        },
+        {
+          "kind": "added",
+          "text": "Ik gaf 10 klassen, samen 250 leerlingen, les in alles van algoritmen tot webontwikkeling."
+        },
+        {
+          "kind": "added",
+          "text": "Ik schreef het nieuwe programma van toetsing en afsluiting (PTA) met alle toetsen en begeleidde twee profielwerkstukken."
+        },
+        {
+          "kind": "added",
+          "text": "Alle leerlingen haalden een voldoende voor informatica."
+        },
+        {
+          "kind": "added",
+          "text": "Mijn informaticalessen, gratis online"
+        },
+        {
+          "kind": "added",
+          "text": "Bitsized"
+        },
+        {
+          "kind": "added",
+          "text": "Medeoprichter"
+        },
+        {
+          "kind": "added",
+          "text": "jan 2023 tot feb 2025"
+        },
+        {
+          "kind": "added",
+          "text": "Ik richtte een webplatform mee op waarop middelbare scholieren code schreven en draaiden in de browser."
+        },
+        {
+          "kind": "added",
+          "text": "Ik bouwde de frontend in Vue.js op Meteor en bedacht met docenten hoe je foutmeldingen uitlegt aan beginners."
+        },
+        {
+          "kind": "added",
+          "text": "Vue.js, Meteor, JavaScript, MongoDB"
+        },
+        {
+          "kind": "added",
+          "text": "Netcompany"
+        },
+        {
+          "kind": "added",
+          "text": "Softwareconsultant, parttime"
+        },
+        {
+          "kind": "added",
+          "text": "sep 2021 tot jun 2022"
+        },
+        {
+          "kind": "added",
+          "text": "Ik ontwikkelde applicaties voor twee Nederlandse onderwijsfondsen: het Vervangingsfonds en het Participatiefonds."
+        },
+        {
+          "kind": "added",
+          "text": "Ik bouwde een overheidswebsite die laat zien hoe je een huis of gebouw duurzamer maakt."
+        },
+        {
+          "kind": "added",
+          "text": "C#, .NET, React, TypeScript"
+        },
+        {
+          "kind": "added",
+          "text": "Bexter"
+        },
+        {
+          "kind": "added",
+          "text": "Softwareontwikkelaar, parttime"
+        },
+        {
+          "kind": "added",
+          "text": "sep 2019 tot mei 2021"
+        },
+        {
+          "kind": "added",
+          "text": "Ik werkte aan de backend van TrackOnline, waarmee bedrijven assets als containers en dollies volgen, in C# en .NET."
+        },
+        {
+          "kind": "added",
+          "text": "Ik bouwde en onderhield de drie websites van Bexter in Nuxt.js, en bouwde met het marketingteam nieuwe campagnes."
+        },
+        {
+          "kind": "added",
+          "text": "C#, .NET, Nuxt.js, Vue.js, JavaScript"
+        },
+        {
+          "kind": "added",
+          "text": "Neem contact op"
+        },
+        {
+          "kind": "added",
+          "text": "Ik hoor graag hoe AI jouw werk verandert, en deel graag wat ik leer nu ik er elke dag mee bouw."
+        },
+        {
+          "kind": "added",
+          "text": "hello@cashil.dev"
+        },
+        {
+          "kind": "added",
+          "text": "Kopiëren"
+        },
+        {
+          "kind": "added",
+          "text": "Mail me"
+        },
+        {
+          "kind": "added",
+          "text": "Download CV (pdf)"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Privacy"
+        }
+      ],
       "path": "/",
       "options": {
         "phone": true,
         "locale": "nl"
       },
-      "look": "same",
+      "look": "different",
       "reason": null,
-      "before": null,
-      "after": null
+      "before": "page-14-before.png",
+      "after": "page-14-after.png"
     },
     {
-      "spots": [],
+      "spots": [
+        {
+          "before": "page-15-spot-1-before.png",
+          "after": "page-15-spot-1-after.png"
+        }
+      ],
       "moreSpots": 0,
-      "words": [],
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Privacy"
+        }
+      ],
       "path": "/work-experience",
       "options": {
         "phone": true,
         "locale": "nl"
       },
-      "look": "same",
+      "look": "different",
       "reason": null,
-      "before": null,
-      "after": null
+      "before": "page-15-before.png",
+      "after": "page-15-after.png"
     },
     {
-      "spots": [],
+      "spots": [
+        {
+          "before": "page-16-spot-1-before.png",
+          "after": "page-16-spot-1-after.png"
+        }
+      ],
       "moreSpots": 0,
-      "words": [],
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Privacy"
+        }
+      ],
       "path": "/education",
       "options": {
         "phone": true,
         "locale": "nl"
       },
-      "look": "same",
+      "look": "different",
       "reason": null,
-      "before": null,
-      "after": null
+      "before": "page-16-before.png",
+      "after": "page-16-after.png"
     },
     {
-      "spots": [],
+      "spots": [
+        {
+          "before": "page-17-spot-1-before.png",
+          "after": "page-17-spot-1-after.png"
+        }
+      ],
       "moreSpots": 0,
-      "words": [],
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Privacy"
+        }
+      ],
       "path": "/cv",
       "options": {
         "phone": true,
         "locale": "nl"
       },
-      "look": "same",
+      "look": "different",
       "reason": null,
-      "before": null,
-      "after": null
+      "before": "page-17-before.png",
+      "after": "page-17-after.png"
     }
   ]
 }
