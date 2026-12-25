@@ -4,6 +4,7 @@ import { OWNER, type Api } from './feed.ts';
 import type { Store } from './kv.ts';
 import { mergeWatched, type Jobs } from './unreviewed.ts';
 import type { Watched } from './undo.ts';
+import { onePerWorkflow } from './workflows.ts';
 
 const KEY = 'evening';
 const REPO = 'CasHil/home';
@@ -88,7 +89,7 @@ const stillApproved = ({ approved, items, carried }: Request): Item[] => (approv
 async function askAgain(jobs: Jobs, passed: Card[], left: Request | null): Promise<Request | null> {
   if (jobs.stillReading || (left && unfinished(left, passed, jobs.now))) return left;
   const carried = left ? stillApproved(left) : [];
-  const waiting = passed.filter((c) => c.audience === 'evening' && !listed(carried, c));
+  const waiting = onePerWorkflow(passed.filter((c) => c.audience === 'evening' && !listed(carried, c)));
   if (waiting.length === 0) return left;
   if (left?.approved === false) await close(jobs.agent, left.issue);
   return ask(jobs, waiting, carried);

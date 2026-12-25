@@ -46,10 +46,11 @@ const settled = (c: Card): boolean => c.state === 'ready' && !c.onto && c.audien
 export async function sorted({ api, store }: Pick<Jobs, 'api' | 'store'>, cards: Card[]): Promise<Sorted> {
   const found: Sorted = { ask: [], passed: [] };
   for (const c of cards.filter(settled)) {
-    if (!(await passedHere(api, c))) continue;
     const said = await store.get(keyOf(c));
+    const useful = said === 'true' || (said === null && found.ask.length < AT_ONCE && (await stops(store, c)) < MAX_STOPS);
+    if (!useful || !(await passedHere(api, c))) continue;
     if (said === 'true') found.passed.push(c);
-    if (said === null && found.ask.length < AT_ONCE && (await stops(store, c)) < MAX_STOPS) found.ask.push({ repo: c.repo, number: c.number, sha: c.sha, description: c.description });
+    else found.ask.push({ repo: c.repo, number: c.number, sha: c.sha, description: c.description });
   }
   return found;
 }

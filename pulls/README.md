@@ -10,7 +10,9 @@ where something looks different.
 
 - **Who decides** (`lib/audience.ts`, with what counts as visible per repo in
   `lib/repos.ts`):
-  - Casper, in Doubletake: a page or a public text looks different.
+  - Casper, in Doubletake: a page or a public text looks different. `lib/compare.ts` follows the
+    app: when it has nothing to compare, for example text mixed with code, the PR goes in the
+    request instead, so it is never in neither place.
   - Casper, in the request: the PR changes what decides on merging (the files the repo's
     `CODEOWNERS` names), removes tests, or changes something visible that no comparison shows.
   - Nobody: the rest. Code behind a site counts only when the proof found every page the
@@ -45,7 +47,9 @@ where something looks different.
 - **The evening request** (`lib/evening.ts`): as soon as something is ready, at any time, one issue in the private home repo lists the changes
   to protected files. A 👍 from him merges exactly the listed commits.
   What gets ready in the meantime goes in the next one, which comes once this one is approved
-  and merged. There is never more than one open, and no reminder.
+  and merged. There is never more than one open, and no reminder. It lists one PR per workflow
+  file (`lib/workflows.ts`): the merging key may not make a new version of a workflow, so a PR
+  whose workflow main changed too first gets main merged in.
 - **A bad merge is undone** (`lib/undo.ts`): one merge at a time per repo, watched until its
   runs on main are green and up to 40 live pages still read the same. When something broke,
   it gets one rerun, and five minutes later a revert PR that merges by itself. What already
@@ -55,7 +59,8 @@ where something looks different.
   newer versions in `package.json` don't need Casper; raising it, or a new package, does.
 - **Failing PRs fix themselves** (`lib/autofix.ts`): each new failing commit gets one rerun.
   If it still fails 30 minutes later, the failing log lines go to
-  `.github/workflows/send-back.yml`, twice per PR at most. A private repo's PR goes to that
+  `.github/workflows/send-back.yml`, twice per PR at most, and then it gets the label `needs-agent`. A PR with a conflict goes the
+  same way. A private repo's PR goes to that
   repo's own fixer (home's `fix-pr.yml`), so its code stays out of the public logs.
 - **Finished branches go away** (`lib/branches.ts`): once a day, in every repo, a branch is
   deleted when its last commit was merged or its PR was closed over a week ago. A closed PR

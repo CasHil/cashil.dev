@@ -46,6 +46,6 @@ if (verdicts === undefined || verdicts === '') {
   say(await autofix({ api, store, token: githubToken }, cards));
   say([await track(api, store, cards)]);
   const found = await readNumbers(store);
-  if (found) say([await publish(api, found)]);
+  if (found) say([await publish(api, found).catch((error: unknown) => `Numbers page not updated: ${String(error)}`)]);
   say([await cleanBranches(api, store)]);
 }

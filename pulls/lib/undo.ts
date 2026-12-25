@@ -24,7 +24,7 @@ export type Watched = z.infer<typeof watched>;
 const runList = z.object({ workflow_runs: z.array(z.object({ id: z.number(), name: z.string().nullish(), event: z.string(), status: z.string(), conclusion: z.string().nullable() })) });
 const commit = z.object({ sha: z.string(), parents: z.array(z.object({ sha: z.string() })) });
 const repository = z.object({ default_branch: z.string() });
-const opened = z.object({ number: z.number(), merged: z.boolean().optional(), head: z.object({ sha: z.string() }) });
+const opened = z.object({ number: z.number(), state: z.string().optional(), merged: z.boolean().optional(), head: z.object({ sha: z.string() }) });
 
 export type Revert = (commit: { repo: string; sha: string; onto: string; branch: string; message: string }) => void;
 
@@ -73,12 +73,25 @@ async function brokenRuns(api: Api, repo: string, parent: string | undefined, ru
   return bad.filter((run) => !already.has(run.name));
 }
 
+async function mendedSince(api: Api, repo: string, tip: string, broken: Run[]): Promise<Look | null> {
+  const names = new Set(broken.map((run) => run.name));
+  const now = (await runsOn(api, repo, tip)).filter((run) => names.has(run.name));
+  if (now.some((run) => run.status !== 'completed')) return { state: 'wait' };
+  return now.length === names.size && now.every((run) => run.conclusion === 'success') ? { state: 'good' } : null;
+}
+
+async function blame(api: Api, w: Watched, tip: string, broken: Run[]): Promise<Look> {
+  const why = `${broken.map((run) => run.name ?? run.id).join(', ')} failed on the merge`;
+  if (tip === w.sha) return { state: 'bad', why, rerun: broken.map((run) => run.id) };
+  return (await mendedSince(api, w.repo, tip, broken)) ?? { state: 'bad', why, rerun: [] };
+}
+
 async function look({ api, fetcher, now }: Watching, w: Watched, tip: string): Promise<Look> {
   const runs = await runsOn(api, w.repo, w.sha);
   if (runs.some((run) => run.status !== 'completed') || (runs.length === 0 && now - w.at < NO_RUNS_MS)) return { state: 'wait' };
   const { parents } = await read(api, commit, w.repo, `/commits/${w.sha}`);
   const broken = await brokenRuns(api, w.repo, parents[0]?.sha, runs);
-  if (broken.length > 0) return { state: 'bad', why: `${broken.map((run) => run.name ?? run.id).join(', ')} failed on the merge`, rerun: tip === w.sha ? broken.map((run) => run.id) : [] };
+  if (broken.length > 0) return blame(api, w, tip, broken);
   const changed = await changedLive(w.before, { sameText: tip === w.sha }, fetcher);
   return changed.length > 0 ? { state: 'bad', why: `these pages broke or changed: ${changed.slice(0, 5).join(', ')}`, rerun: [] } : { state: 'good' };
 }
@@ -107,6 +120,7 @@ const stays = (left: Watched | null): Stepped => ({ left, undone: false });
 async function finishUndo(api: Api, w: Watched, undo: number): Promise<Stepped> {
   const pr = await read(api, opened, w.repo, `/pulls/${undo}`);
   if (pr.merged) return gone;
+  if (pr.state === 'closed') return stays(null);
   const done = await api(w.repo, `/pulls/${undo}/merge`, { method: 'PUT', body: JSON.stringify({ sha: pr.head.sha, merge_method: 'merge' }) });
   return done.ok ? gone : stays({ ...w, undo });
 }

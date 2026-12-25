@@ -8,6 +8,7 @@ export const GRACE_MS = 30 * 60_000;
 const LOG_LINES = 60;
 const LOG_CHARS = 6000;
 const FAILED = new Set(['failure', 'timed_out', 'startup_failure']);
+const LEFT_FOR_AGENT = 'needs-agent';
 const SITE = 'CasHil/cashil.dev';
 
 const record = z.object({ sha: z.string(), since: z.number(), fixes: z.number(), gaveUp: z.boolean() });
@@ -85,6 +86,11 @@ function dispatchFor(c: Target, hidden: boolean, reason: string): { repo: string
   return { repo: SITE, body: JSON.stringify({ event_type: 'send-back', client_payload: { repo: c.repo, number: c.number, reason } }) };
 }
 
+export async function leaveForAgent(api: Api, { repo, number }: Target): Promise<string> {
+  const { ok, status } = await api(repo, `/issues/${number}/labels`, { method: 'POST', body: JSON.stringify({ labels: [LEFT_FOR_AGENT] }) });
+  return ok ? `left for the next quality run, as ${LEFT_FOR_AGENT}` : `not labelled ${LEFT_FOR_AGENT}: GitHub answered ${status}`;
+}
+
 export async function sendToFixer(api: Api, c: Target, report: string): Promise<{ sent: boolean; note: string }> {
   const hidden = repoInfo.safeParse((await api(c.repo, '')).data).data?.private !== false;
   const { repo, body } = dispatchFor(c, hidden, report);
@@ -104,7 +110,7 @@ async function act(fixer: Fixer, c: Card, step: Step, rec: FixRecord): Promise<s
   const label = `${c.repo}#${c.number}`;
   if (step === 'rerun') return `${label}: reran ${runs.length} failed run(s)${await rerun(fixer.api, c.repo, runs)}.`;
   if (step === 'fix') return fix(fixer, c, rec, runs);
-  return `${label}: still failing after ${MAX_FIXES} fixes, left for Casper.`;
+  return `${label}: still failing after ${MAX_FIXES} fixes, ${await leaveForAgent(fixer.api, c)}.`;
 }
 
 export async function autofix(fixer: Fixer, cards: Card[]): Promise<string[]> {

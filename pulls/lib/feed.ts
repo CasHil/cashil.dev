@@ -1,19 +1,22 @@
 import { z } from 'zod';
 import { digest, type Card, type State } from './card.ts';
 import type { Fetcher } from './kv.ts';
+import { hasSomethingToCompare } from './compare.ts';
 import { audience, MAX_FILES, onlyLowered } from './audience.ts';
 import { recorded, recordedAt, type Proof } from './doubletake.ts';
 import { ownedIn, type Owned } from './owners.ts';
 import { REPOS } from './repos.ts';
+import { mixedProblem, mixedWorkflows } from './workflows.ts';
 import { BASELINE, MANIFEST, onlyVersionsMoved, weakenedTests } from '../../scripts/doors.ts';
 
 export const OWNER = 'CasHil';
 const OWN_REPO = new RegExp(`^${OWNER}/(?!\\.\\.?$)[\\w.-]+$`);
 const OPEN_PRS = `/search/issues?per_page=100&q=${encodeURIComponent(`is:pr is:open archived:false user:${OWNER}`)}`;
 const RANK = ['ready', 'waiting', 'failing'];
-const NO_CLIPS: Proof = { problems: [], none: null, criteria: [], allSame: false };
+const NO_CLIPS: Proof = { problems: [], none: null, criteria: [], allSame: false, showsNew: false };
 const UPSTREAM_TIMEOUT_MS = 8000;
 const CODEOWNERS = '/contents/.github/CODEOWNERS';
+const SCANS = 'dynamic';
 const FAILED = new Set(['failure', 'cancelled', 'timed_out', 'action_required', 'startup_failure']);
 
 const pull = z.object({
@@ -21,6 +24,7 @@ const pull = z.object({
   title: z.string().optional(),
   body: z.string().nullish(),
   draft: z.boolean().optional(),
+  changed_files: z.number().optional(),
   mergeable_state: z.string().optional(),
   requested_reviewers: z.array(z.object({ login: z.string() })).optional(),
   requested_teams: z.array(z.unknown()).optional(),
@@ -29,7 +33,7 @@ const pull = z.object({
 });
 type Pull = z.infer<typeof pull>;
 
-const runs = z.object({ workflow_runs: z.array(z.object({ id: z.number().optional(), workflow_id: z.number().optional(), status: z.string(), conclusion: z.string().nullable() })).optional() });
+const runs = z.object({ workflow_runs: z.array(z.object({ id: z.number().optional(), event: z.string().optional(), workflow_id: z.number().optional(), status: z.string(), conclusion: z.string().nullable() })).optional() });
 const jobList = z.object({ jobs: z.array(z.object({ name: z.string(), conclusion: z.string().nullable() })) });
 type Job = z.infer<typeof jobList>['jobs'][number];
 type Run = NonNullable<z.infer<typeof runs>['workflow_runs']>[number];
@@ -39,7 +43,7 @@ const numbers = z.array(z.object({ number: z.number() }));
 const baselineCounts = z.record(z.string(), z.number());
 const mergedAs = z.object({ sha: z.string() });
 const contents = z.object({ content: z.string() });
-const fileList = z.array(z.object({ filename: z.string(), status: z.string().optional(), previous_filename: z.string().optional(), additions: z.number().optional(), deletions: z.number().optional() }));
+const fileList = z.array(z.object({ filename: z.string(), status: z.string().optional(), previous_filename: z.string().optional(), additions: z.number().optional(), deletions: z.number().optional(), changes: z.number().optional(), patch: z.string().optional() }));
 type ChangedFiles = z.infer<typeof fileList>;
 
 export interface Answer {
@@ -86,6 +90,8 @@ const announces = (body: string | null | undefined): boolean => {
   const criteria = outsideComments((body ?? '').split(/^## Criteria\s*$/m)[1] ?? '').split(/^## /m)[0]?.trim() ?? '';
   return criteria !== '' && !/^None\b/.test(criteria);
 };
+
+const conflicts = ({ mergeable_state: state }: Pull): string | null => (state === 'dirty' ? 'It conflicts with the branch it goes into: merge that branch in and solve the conflicts.' : null);
 
 const failingNow = (pr: Pull, failed: boolean): boolean => failed || longSummary(pr.body) !== null;
 
@@ -168,7 +174,7 @@ export function card({ repo, pr, files }: Compared, proof: Proof | null): Card {
     description: digest(pr.body),
     sha: pr.head.sha,
     onto: stackedOn(pr),
-    problems: [...(proof?.problems ?? []), ...[longSummary(pr.body)].filter((p) => p !== null)],
+    problems: [...(proof?.problems ?? []), ...[longSummary(pr.body), conflicts(pr)].filter((p) => p !== null)],
     criteria: proof?.criteria ?? [],
     state: verdict(pr, proof),
     audience: 'casper',
@@ -264,29 +270,40 @@ const jobsIn = (api: Api, repo: string): JobsOf => async (id) => jobList.safePar
 
 export async function passedHere(api: Api, { repo, sha, files }: Card): Promise<boolean> {
   const listed = runs.safeParse((await api(repo, `/actions/runs?head_sha=${sha}&per_page=100`)).data).data?.workflow_runs;
-  return mustHavePassed(REPOS[repo]?.checks(files) ?? [], listed, jobsIn(api, repo));
+  return mustHavePassed(REPOS[repo]?.checks(files) ?? [], listed?.filter(({ event }) => event !== SCANS), jobsIn(api, repo));
 }
 
-export async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetcher = fetch): Promise<Card | null> {
+export async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetcher = fetch, ownedOf: typeof ownedOnMain = ownedOnMain): Promise<Card | null> {
   if (!OWN_REPO.test(repo)) return null;
-  const proofFetch = patient(fetcher);
   const pr = pull.safeParse((await api(repo, `/pulls/${number}`)).data).data;
   if (!pr) return null;
+  return pr.draft ? card({ repo, pr, files: null }, null) : unlessMixed(api, pr, await looked(api, repo, pr, { fetcher, ownedOf }));
+}
+
+async function unlessMixed(api: Api, pr: Pull, c: Card): Promise<Card> {
+  if (c.state !== 'ready') return c;
+  const mixed = await mixedWorkflows(api, c.repo, { main: pr.base?.ref ?? 'main', head: c.sha, files: c.files });
+  return mixed.length > 0 ? { ...c, state: 'failing', problems: [...c.problems, mixedProblem(mixed)] } : c;
+}
+
+async function looked(api: Api, repo: string, pr: Pull, { fetcher, ownedOf }: { fetcher: Fetcher; ownedOf: typeof ownedOnMain }): Promise<Card> {
+  const proofFetch = patient(fetcher);
   const [checks, changed, owned] = await Promise.all([
     api(repo, `/actions/runs?head_sha=${pr.head.sha}&per_page=100`),
-    filesOf(api, repo, number),
-    ownedOnMain(api, repo),
+    filesOf(api, repo, pr.number),
+    ownedOf(api, repo),
   ]);
   const jobsOf = jobsIn(api, repo);
   const files = namesOf(changed);
   const workflowRuns = runs.safeParse(checks.data).data?.workflow_runs;
   const compared = { repo, pr, files };
   const [proof, lowered, versions] = await Promise.all([proofOf(compared, proofFetch), tightened(compared, proofFetch), bumped(compared, proofFetch)]);
+  const shown = hasSomethingToCompare({ repo, changed, total: pr.changed_files, proof });
   const unseen = typeof proof?.none === 'string' && proof.allSame;
   return {
     ...card(compared, proof),
     state: verdict(pr, proof, await checksFailed(workflowRuns, jobsOf), stillRunning(workflowRuns)),
-    audience: audience({ repo, files: pr.head.repo?.full_name === repo ? files : null, unseen, tightened: lowered, bumped: versions, weakensTest: weakenedTests(changed ?? []).length > 0, announced: announces(pr.body), owned }),
+    audience: audience({ repo, files: pr.head.repo?.full_name === repo ? files : null, shown, unseen, tightened: lowered, bumped: versions, weakensTest: weakenedTests(changed ?? []).length > 0, announced: announces(pr.body), owned }),
   };
 }
 
@@ -301,8 +318,18 @@ function ranked(cards: (Card | null)[]): Card[] {
   return cards.filter((c): c is Card => c !== null && c.state !== 'draft').toSorted((a, b) => RANK.indexOf(a.state) - RANK.indexOf(b.state));
 }
 
+function askedOnce(): typeof ownedOnMain {
+  const answers = new Map<string, Promise<Owned | null>>();
+  return async (api, repo) => {
+    const answer = answers.get(repo) ?? ownedOnMain(api, repo);
+    answers.set(repo, answer);
+    return answer;
+  };
+}
+
 export async function feed(api: Api, fetcher: Fetcher = fetch): Promise<Card[]> {
-  return ranked(await Promise.all((await openPrs(api)).map((target) => cardFor(api, target, fetcher))));
+  const ownedOf = askedOnce();
+  return ranked(await Promise.all((await openPrs(api)).map((target) => cardFor(api, target, fetcher, ownedOf))));
 }
 
 function unknownRepo(repo: string): Outcome | null {
@@ -322,7 +349,8 @@ async function mergeable(api: Api, { repo, number, sha }: Target & { sha: string
 export function refusal(repo: string, answer: Answer): Outcome {
   if (answer.status !== 403) return { ok: false, message: message.safeParse(answer.data).data?.message ?? `GitHub answered ${answer.status}` };
   const needs = answer.needs ? ` It needs ${answer.needs.replaceAll(',', ', ')}.` : '';
-  return { ok: false, message: `The review token may not write to ${repo}.${needs} Add the repo to REVIEW_GITHUB_TOKEN at github.com/settings/personal-access-tokens.` };
+  const said = message.safeParse(answer.data).data?.message;
+  return { ok: false, message: `The review token may not write to ${repo}.${needs} Add the repo to REVIEW_GITHUB_TOKEN at github.com/settings/personal-access-tokens.${said ? ` GitHub said: ${said}` : ''}` };
 }
 
 async function liftAbove(api: Api, repo: string, pr: Pull): Promise<void> {
