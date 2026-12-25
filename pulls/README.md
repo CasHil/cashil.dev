@@ -79,6 +79,6 @@ Two fine-grained tokens, both kept only in this repo's secrets.
 Make or renew the agent key on the Mac with `node tooling/global-rules/new-key.ts agent` in
 the home repo: it opens GitHub's page filled in, checks the copied key and saves it here.
 A job that only touches its own repo uses the built-in `github.token`.
-The weekly `upkeep.yml` uses the agent key too, for its issues in the other repos.
+The weekly `upkeep.yml` uses the agent key too, for its issues in the other repos and the record in the home repo.
 
 Tests: `node --test pulls/tests.ts` (part of `pnpm run check`).
