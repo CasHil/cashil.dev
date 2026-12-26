@@ -59,8 +59,11 @@ where something looks different.
   and merged. A request nobody answered in an hour is closed once something new is ready, and
   the next one lists everything that is ready by then. A 👍 counts for the list it is on, also
   when it comes just before the job closes that request, but not on one that is already closed. A new request waits 15
-  minutes at most for PRs whose checks are still running. There is never more than one open, and
-  no reminder. A PR nobody has to see but that can't merge by itself right now goes along in the
+  minutes at most for PRs whose checks are still running. A PR stacked on another is listed when
+  the one below it is listed too, so one 👍 covers a whole stack (`lib/stacks.ts`): each merges
+  once the one below it is merged and healthy. A pass from the reading agent lasts as long as the
+  PR starts at the same commit: when the branch below it was rewritten or closed, it is read
+  again. There is never more than one open, and no reminder. A PR nobody has to see but that can't merge by itself right now goes along in the
   request: `lib/switch.ts` is off for its repo or files, or one of its guards doesn't pass. It
   opens a request of its own only when the last one is a day old, so it never waits unseen.
 - **A bad merge is undone** (`lib/undo.ts`): one merge at a time per repo, watched until its
@@ -68,8 +71,11 @@ where something looks different.
   it gets one rerun, and five minutes later a revert PR that merges by itself. What already
   failed before the merge doesn't count, and neither does a check that a later commit already
   repaired. Closing the undo without merging it ends the watching: the merge stays.
+  After an undo, by the jobs or by hand, no 👍 on a request from before it and no pass from before
+  it counts anymore in that repo: those PRs are read and asked for again (`lib/undone.ts`). An
+  undo is a merged PR that says so, the way GitHub's Revert button does.
 - A PR needs its main checks passed on its last commit. A fork's PR never merges by itself,
-  and a stacked PR waits until the one below it is merged. Lowering `lint/baseline.json` and
+  and a stacked PR merges only after the one below it. Lowering `lint/baseline.json` and
   newer versions in `package.json` don't need Casper; raising it, or a new package, does.
 - **Failing PRs fix themselves** (`lib/autofix.ts`): each new failing commit gets one rerun.
   If it still fails 30 minutes later, the failing log lines go to
