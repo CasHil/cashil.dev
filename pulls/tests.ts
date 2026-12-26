@@ -22,6 +22,7 @@ import { reasonToRun } from './lib/wait.ts';
 import { untilSettled } from './lib/settle.ts';
 import { lookAfter, watchedMerges, type Watched, type Watching } from './lib/undo.ts';
 import { mergeUnreviewed, remember, sorted, type Jobs } from './lib/unreviewed.ts';
+import { behindPins, movedPins } from './lib/pins.ts';
 import { lastUndos } from './lib/undone.ts';
 import { onlyVersionsMoved } from '../scripts/doors.ts';
 import { cleanBranches, CLOSED_FOR, finished, type Pulls } from './lib/branches.ts';
@@ -1737,6 +1738,37 @@ await test('an agent that isn\'t sure sends the change back to an agent, twice, 
   assert.deepEqual(third.posts.map(([path]) => path), ['CasHil/blog/issues/3/comments', 'CasHil/blog/issues/3/labels']);
   assert.match(third.posts[0]?.[1] ?? '', /rethink the approach, or split it, and open a new pull request/);
   await assert.rejects(describe(moved, { repo: 'CasHil/blog', number: 3, sha: 's' }), /new commits/);
+});
+
+const [OLD, NEW] = ['a'.repeat(40), 'b'.repeat(40)];
+const actionMoved = `@@ -1,3 +1,3 @@\n       - uses: actions/checkout@${OLD} # v7\n-      - uses: CasHil/doubletake/action@${OLD} # main\n+      - uses: CasHil/doubletake/action@${NEW} # main`;
+const checkoutMoved = `@@ -4,3 +4,3 @@\n           repository: CasHil/doubletake\n-          ref: ${OLD}\n+          ref: ${NEW}`;
+const pinned = (patches: string[], { status = 'behind', ok = true, total = 1, more = 0 } = {}): { api: Api; compared: string[] } => {
+  const compared: string[] = [];
+  const api: Api = async (repo, path) => {
+    if (path.includes('/files?')) return answer(patches.map((patch, n) => ({ filename: `${n}.yml`, patch })));
+    compared.push(`${repo}${path}`);
+    const range = { status: path.includes('HEAD') ? status : 'ahead', total_commits: total, commits: [{ sha: NEW, commit: { message: 'Merge safely\n\nWhy.' } }], files: [{ filename: 'merge.ts', patch: '+merge();' }, { filename: 'clip.webp' }, ...Array.from({ length: more }, () => ({ filename: 'x' }))] };
+    return { ...answer(range), ok, status: ok ? 200 : 502 };
+  };
+  return { api, compared };
+};
+
+await test('the reader sees what changed behind a newer version of another repo of Casper, once per version', async () => {
+  const where = { repo: SITE_REPO, number: 1 };
+  const moves = { repo: 'CasHil/doubletake', from: OLD, to: NEW };
+  assert.deepEqual([movedPins(actionMoved), movedPins(checkoutMoved)], [[moves], [moves]]);
+  assert.deepEqual(movedPins(actionMoved.replaceAll(NEW, OLD)), [], 'the same commit');
+  const { api, compared } = pinned([actionMoved, checkoutMoved]);
+  const text = await behindPins(api, where);
+  assert.deepEqual(compared, [`CasHil/doubletake/compare/${OLD}...${NEW}`, `CasHil/doubletake/compare/HEAD...${NEW}`]);
+  assert.match(text, /is on its main branch, and ahead/);
+  assert.match(text, /^- bbbbbbb Merge safely\n--- merge\.ts\n\+merge\(\);\n--- clip\.webp\n\(GitHub shows no text/m);
+  assert.match(await behindPins(pinned([actionMoved], { status: 'diverged' }).api, where), /is NOT on its main branch/);
+  assert.match(await behindPins(pinned([actionMoved], { total: 300 }).api, where), /Only 1 of 300 commits/);
+  assert.match(await behindPins(pinned([actionMoved], { more: 298 }).api, where), /Only the first 300 files/);
+  assert.equal(await behindPins(pinned([actionMoved.replaceAll('CasHil/doubletake', 'CasHil/home')]).api, where), '', 'a private repo stays out');
+  await assert.rejects(behindPins(pinned([actionMoved], { ok: false }).api, where), /502/);
 });
 
 await test('a stop counts unless a second reader disproves it, and then a fresh read decides', () => {

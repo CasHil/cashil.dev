@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { github } from './lib/feed.ts';
 import { answerSchema, checkSchema, decide, describe, readAnswer, readCheck, tell } from './lib/judge.ts';
+import { behindPins } from './lib/pins.ts';
 
 interface Agent {
   model: string;
@@ -51,6 +52,8 @@ async function prepare(): Promise<void> {
   const { text, base, description, earlier, start } = await describe(github(token), target);
   writeFileSync('work/description.md', text);
   if (earlier) writeFileSync('work/earlier.md', earlier);
+  const behind = await behindPins(github(token), target);
+  if (behind) writeFileSync('work/behind-pins.diff', behind);
   writeFileSync('base.txt', base);
   writeFileSync('description.txt', description);
   writeFileSync('start.txt', start);
