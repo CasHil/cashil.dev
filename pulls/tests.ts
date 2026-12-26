@@ -21,7 +21,7 @@ import { ownedIn } from './lib/owners.ts';
 import { reasonToRun } from './lib/wait.ts';
 import { untilSettled } from './lib/settle.ts';
 import { lookAfter, watchedMerges, type Watched, type Watching } from './lib/undo.ts';
-import { mergeUnreviewed, remember, sorted, type Jobs } from './lib/unreviewed.ts';
+import { mergeUnreviewed, readAgainOnceUndone, remember, sorted, type Jobs } from './lib/unreviewed.ts';
 import { onlyVersionsMoved } from '../scripts/doors.ts';
 import { cleanBranches, CLOSED_FOR, finished, type Pulls } from './lib/branches.ts';
 import { digest, withoutFooter, type Card, type State } from './lib/card.ts';
@@ -1348,7 +1348,7 @@ const MIDDAY = Date.parse('2030-06-01T12:00:00Z');
 const guarded = (number: number, extra: Partial<Card> = {}): Card => ({ ...card({ repo: SITE_REPO, pr: pr({ number, title: `Change ${number}` }), files: ['pulls/run.ts'] }, held), audience: 'evening', ...extra });
 
 function eveningWorld(now: number, thumb: { login: string; body?: string } | null = null, store = memoryStore()) {
-  const { api, calls } = fakeApi([pr({ number: 1 }), pr({ number: 2 })]);
+  const { api, calls } = fakeApi([pr({ number: 1 }), pr({ number: 2 }), pr({ number: 5 })]);
   const issues: { title: string; body: string }[] = [];
   const agent: Api = async (repo, path, init = {}) => {
     if (init.method) calls.push(`${init.method} ${repo}${path}`);
@@ -1384,11 +1384,16 @@ await test('a stack is read and asked for as a whole, from the ground up, and on
   assert.equal(alone.issues.length, 0);
 });
 
-await test('one thumbs up merges a stack one by one, each when the one below it is merged and healthy', async () => {
+async function stackAskedFor(): Promise<{ store: ReturnType<typeof memoryStore>; low: Card; mid: Card }> {
   const store = memoryStore();
   const low = stackOf(guarded(1), 'feat/low', null);
   const mid = stackOf(guarded(2), 'feat/mid', 'feat/low');
   await evening(eveningWorld(MIDDAY, null, store).jobs, [low, mid], []);
+  return { store, low, mid };
+}
+
+await test('one thumbs up merges a stack one by one, each when the one below it is merged and healthy', async () => {
+  const { store, low, mid } = await stackAskedFor();
   const first = eveningWorld(MIDDAY + 1, { login: 'CasHil' }, store);
   const watching: Watched[] = [];
   await evening(first.jobs, [low, mid], watching);
@@ -1434,35 +1439,44 @@ await test('the reader notes where a stacked PR starts, and gives no verdict whe
 });
 
 await test('no second request opens while an approved stack is still merging', async () => {
-  const store = memoryStore();
-  const low = stackOf(guarded(1), 'feat/low', null);
-  const mid = stackOf(guarded(2), 'feat/mid', 'feat/low');
+  const { store, low, mid } = await stackAskedFor();
   const other = guarded(5);
-  await evening(eveningWorld(MIDDAY, null, store).jobs, [low, mid], []);
   const first = eveningWorld(MIDDAY + 1, { login: 'CasHil' }, store);
   await evening(first.jobs, [low, mid, other], [{ repo: low.repo, number: 1, sha: 'm1', at: MIDDAY, before: {}, struck: null, undo: null }]);
   assert.equal(first.issues.length, 0);
 });
 
-await test('an approved stack stops where the PR below was undone, and its verdict is read again', async () => {
+await test('what rested on an undone PR loses its thumbs up and is read again, the whole way up', async () => {
   const store = memoryStore();
-  const low = stackOf(guarded(1), 'feat/low', null);
-  const mid = stackOf(guarded(2), 'feat/mid', 'feat/low');
-  await evening(eveningWorld(MIDDAY, null, store).jobs, [low, mid], []);
-  const undone: Watched = { repo: low.repo, number: 1, sha: 'm1', at: MIDDAY, before: {}, struck: null, undo: 9 };
-  const after = eveningWorld(MIDDAY + 1, { login: 'CasHil' }, store);
-  await evening({ ...after.jobs, undone: [undone] }, [{ ...mid, onto: null }], []);
-  assert.deepEqual(mergesIn(after), []);
+  const [low, mid, top] = [stackOf(guarded(1), 'feat/low', null), stackOf(guarded(2), 'feat/mid', 'feat/low'), stackOf(guarded(3), 'feat/top', 'feat/mid')];
+  const other = guarded(5);
+  for (const c of [mid, top, other]) await remember(store, JSON.stringify({ repo: c.repo, number: c.number, sha: c.sha, description: c.description, pass: true }));
+  await evening(eveningWorld(MIDDAY, null, store).jobs, [low, mid, top, other], []);
+  const approved = eveningWorld(MIDDAY + 1, { login: 'CasHil' }, store);
+  const watching: Watched[] = [];
+  await evening({ ...approved.jobs, open: [low, mid, top, other] }, [low, mid, top, other], watching);
+  assert.deepEqual(watching.map(({ number, above }) => ({ number, above })), [{ number: 1, above: [2, 3] }]);
+
   const { api } = fakeApi([pr()]);
-  const read = await sorted({ api: startingAt(withJobs(api, GREEN), { main: 'top of low' }), store }, [{ ...mid, onto: null, base: 'main' }]);
-  assert.deepEqual(read.passed, []);
+  const lifted = [{ ...mid, onto: null }, top, other];
+  const sortedNow = (cards: Card[]) => sorted({ api: withJobs(api, GREEN), store }, cards);
+  assert.deepEqual((await sortedNow(lifted)).passed.map(({ number }) => number), [2, 5, 3], 'while it stands');
+  const standing = await readAgainOnceUndone(store, watching, lifted);
+  assert.deepEqual(standing.map(({ number }) => number), [5]);
+  assert.deepEqual((await sortedNow(lifted)).ask.map(({ number }) => number), [2, 3]);
+
+  const after = eveningWorld(MIDDAY + 2, null, store);
+  await evening({ ...after.jobs, undone: watching }, lifted, []);
+  assert.deepEqual(mergesIn(after), ['PUT site/pulls/5/merge']);
+  const later = eveningWorld(MIDDAY + 3, null, store);
+  await evening(later.jobs, lifted.slice(0, 2), []);
+  assert.deepEqual(mergesIn(later), []);
+  await remember(store, JSON.stringify({ repo: mid.repo, number: 2, sha: mid.sha, description: mid.description, pass: true }));
+  assert.deepEqual((await sortedNow(lifted)).passed.map(({ number }) => number), [2, 5], 'read again');
 });
 
 await test('no second request opens while an approved PR is open but its checks run again', async () => {
-  const store = memoryStore();
-  const low = stackOf(guarded(1), 'feat/low', null);
-  const mid = stackOf(guarded(2), 'feat/mid', 'feat/low');
-  await evening(eveningWorld(MIDDAY, null, store).jobs, [low, mid], []);
+  const { store, mid } = await stackAskedFor();
   const first = eveningWorld(MIDDAY + 1, { login: 'CasHil' }, store);
   await evening({ ...first.jobs, open: [mid] }, [guarded(5)], []);
   assert.equal(first.issues.length, 0);
@@ -1528,7 +1542,7 @@ await test('an unanswered request is replaced after an hour when something new i
   const agent: Api = (repo, path, init) => (path.includes('/reactions') && late.calls.includes('PATCH CasHil/home/issues/41') ? Promise.resolve(answer([{ content: '+1', user: { login: 'CasHil' } }])) : late.jobs.agent(repo, path, init));
   await evening({ ...late.jobs, agent }, [guarded(1), guarded(4)], []);
   assert.equal(late.issues.length, 0);
-  assert.match(late.store.data.get('evening') ?? '', /"items":\[\{"repo":"CasHil\/cashil.dev","number":1,"sha":"abcdef1234","rests":\[\]\}\],"approved":true/);
+  assert.match(late.store.data.get('evening') ?? '', /"items":\[\{"repo":"CasHil\/cashil.dev","number":1,"sha":"abcdef1234"\}\],"approved":true/);
 });
 
 await test('what nobody has to see but may not merge by itself goes along in a request', async () => {

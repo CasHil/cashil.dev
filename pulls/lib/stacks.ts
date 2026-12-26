@@ -11,13 +11,15 @@ export async function startOf(api: Api, repo: string, base: string, sha: string)
 
 const restsOn = (above: Card, below: Card): boolean => above.repo === below.repo && above.onto === below.branch;
 
-export function fromTheGround(cards: Card[]): Card[] {
-  const standing = cards.filter(({ onto }) => !onto);
-  for (const below of standing) standing.push(...cards.filter((c) => restsOn(c, below) && !standing.includes(c)));
-  return standing;
+function climb(from: Card[], cards: Card[]): Card[] {
+  const found = [...from];
+  for (const below of found) found.push(...cards.filter((c) => restsOn(c, below) && !found.includes(c)));
+  return found;
 }
 
-export function restsOnNumbers({ repo, onto }: Pick<Card, 'repo' | 'onto'>, cards: Card[]): number[] {
-  const below = cards.find((c) => c.repo === repo && onto !== null && c.branch === onto);
-  return below ? [below.number, ...restsOnNumbers(below, cards)] : [];
+export const fromTheGround = (cards: Card[]): Card[] => climb(cards.filter(({ onto }) => !onto), cards);
+
+export function restingOn({ repo, number }: Pick<Card, 'repo' | 'number'>, cards: Card[]): number[] {
+  const below = cards.filter((c) => c.repo === repo && c.number === number);
+  return climb(below, cards).slice(below.length).map((c) => c.number);
 }

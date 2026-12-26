@@ -1,7 +1,6 @@
 import { z } from 'zod';
 import type { Api, Target } from './feed.ts';
 import type { Fetcher, Store } from './kv.ts';
-import type { Undone } from './learn.ts';
 import { changedLive, livePages } from './live.ts';
 import { REPOS } from './repos.ts';
 
@@ -18,6 +17,7 @@ const watched = z.object({
   before: z.record(z.string(), z.string()),
   struck: z.number().nullable(),
   undo: z.number().nullable(),
+  above: z.array(z.number()).optional(),
 });
 export type Watched = z.infer<typeof watched>;
 
@@ -148,7 +148,7 @@ async function step(jobs: Watching, w: Watched): Promise<Stepped> {
 
 export interface Looked {
   watching: Watched[];
-  undone: Undone[];
+  undone: Watched[];
   said: string[];
 }
 

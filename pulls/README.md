@@ -62,7 +62,8 @@ where something looks different.
   minutes at most for PRs whose checks are still running. A PR stacked on another is listed when
   the one below it is listed too, so one 👍 covers a whole stack (`lib/stacks.ts`): each merges
   once the one below it is merged and healthy. What the reading agent said about it lasts as
-  long as it starts at the same commit: when the branch below it was rewritten or closed, it is read again. A PR that rested on one that was undone loses its 👍 and its verdict, and an approved PR that is open but being checked again still counts as merging. There is never more than one open, and
+  long as it starts at the same commit: when the branch below it was rewritten or closed, it is read again.
+  A PR that rested on one that was undone loses its 👍 and is read again. There is never more than one open, and
   no reminder. A PR nobody has to see but that can't merge by itself right now goes along in the
   request: `lib/switch.ts` is off for its repo or files, or one of its guards doesn't pass. It
   opens a request of its own only when the last one is a day old, so it never waits unseen.

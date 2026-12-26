@@ -5,7 +5,7 @@ import { merge, passedHere, type Api } from './feed.ts';
 import type { Fetcher, Store } from './kv.ts';
 import { lastRead, stillToLearn } from './learn.ts';
 import { REPOS } from './repos.ts';
-import { fromTheGround, startOf } from './stacks.ts';
+import { fromTheGround, restingOn, startOf } from './stacks.ts';
 import { busy, watch, type Watched } from './undo.ts';
 
 export interface Jobs {
@@ -32,7 +32,13 @@ const keyOf = ({ repo, number, sha, description }: Asked): string => `judged:${r
 
 const rereadKey = ({ repo, number }: Pick<Asked, 'repo' | 'number'>): string => `reread:${repo}#${number}`;
 
-export const forgetVerdict = async (store: Store, target: Pick<Asked, 'repo' | 'number'>): Promise<void> => store.put(rereadKey(target), 'true');
+export const restedOn = (undone: Watched[], { repo, number }: Pick<Asked, 'repo' | 'number'>): boolean =>
+  undone.some((w) => w.repo === repo && w.above?.includes(number));
+
+export async function readAgainOnceUndone(store: Store, undone: Watched[], cards: Card[]): Promise<Card[]> {
+  for (const { repo, above = [] } of undone) for (const number of above) await store.put(rereadKey({ repo, number }), 'true');
+  return cards.filter((c) => !restedOn(undone, c));
+}
 
 const stopsKey = ({ repo, number }: Pick<Asked, 'repo' | 'number'>): string => `stops:${repo}#${number}`;
 const stops = async (store: Store, target: Pick<Asked, 'repo' | 'number'>): Promise<number> => Number((await store.get(stopsKey(target))) ?? 0);
@@ -40,7 +46,7 @@ const stops = async (store: Store, target: Pick<Asked, 'repo' | 'number'>): Prom
 export async function remember(store: Store, text: string): Promise<void> {
   const found = verdict.parse(JSON.parse(text));
   await store.put(lastRead(found), String(found.pass));
-  await store.put(rereadKey(found), '');
+  if (await store.get(rereadKey(found))) await store.put(rereadKey(found), '');
   await store.put(keyOf(found), found.pass ? found.start ?? 'true' : 'false');
   if (!found.pass) await store.put(stopsKey(found), String((await stops(store, found)) + 1));
 }
@@ -54,7 +60,7 @@ const settled = (c: Card): boolean => c.state === 'ready' && c.audience !== 'cas
 
 async function judged({ api, store }: Pick<Jobs, 'api' | 'store'>, c: Card): Promise<'passed' | 'stopped' | 'unread' | 'unknown'> {
   const said = await store.get(keyOf(c));
-  if (said === null || (await store.get(rereadKey(c))) === 'true') return 'unread';
+  if (said === null || await store.get(rereadKey(c))) return 'unread';
   if (said === 'true') return 'passed';
   if (said === 'false') return 'stopped';
   const start = await startOf(api, c.repo, c.base ?? 'main', c.sha);
@@ -86,7 +92,7 @@ export async function mergeWatched(jobs: Jobs, target: Commit, watching: Watched
   const watched = await watch(jobs, target);
   if (!watched) return { merged: false, message: `${name} waits: its live site can't be read, so a break wouldn't show.` };
   const { ok, message, sha } = await merge(jobs.api, target, jobs.fetcher);
-  if (ok) watching.push({ ...watched, sha: sha ?? '' });
+  if (ok) watching.push({ ...watched, sha: sha ?? '', above: restingOn(target, jobs.open ?? []) });
   return { merged: ok, message };
 }
 
