@@ -107,7 +107,7 @@ describe("the marker", () => {
 
   test("no marker syntax leaks into the rendered site", async () => {
     const { default: App } = await import("./App");
-    for (const route of ["/", "/work-experience", "/projects", "/education", "/cv"]) {
+    for (const route of ["/", "/work-experience", "/projects", "/education", "/cv", "/privacy"]) {
       window.history.pushState({}, "", route);
       const { container, unmount } = render(<App />);
       expect(container.textContent).not.toContain("**");

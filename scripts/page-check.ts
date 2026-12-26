@@ -15,7 +15,7 @@ interface Variant {
 }
 
 const BUDGETS = z.object({ assets: z.record(z.string(), z.number()), page: z.number() }).parse(JSON.parse(readFileSync("budgets.json", "utf8")));
-const ROUTES = ["/", "/work-experience", "/projects", "/education", "/cv"];
+const ROUTES = ["/", "/work-experience", "/projects", "/education", "/cv", "/privacy"];
 const VARIANTS: Variant[] = [
   { lang: "en", dark: false, width: 1280 },
   { lang: "nl", dark: true, width: 1280 },
