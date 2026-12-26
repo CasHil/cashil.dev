@@ -30,6 +30,8 @@ export interface Card {
   description: string;
   sha: string;
   onto: string | null;
+  branch?: string;
+  base?: string | undefined;
   problems: string[];
   criteria: Criterion[];
   state: State;

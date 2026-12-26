@@ -15,12 +15,14 @@ import { reverter } from './lib/git.ts';
 import { decide, describe, readAnswer, readCheck, tell } from './lib/judge.ts';
 import { changedLive, livePages, visibleText } from './lib/live.ts';
 import { recorded } from './lib/doubletake.ts';
+import { fromTheGround } from './lib/stacks.ts';
 import { REPOS } from './lib/repos.ts';
 import { ownedIn } from './lib/owners.ts';
 import { reasonToRun } from './lib/wait.ts';
 import { untilSettled } from './lib/settle.ts';
 import { lookAfter, watchedMerges, type Watched, type Watching } from './lib/undo.ts';
 import { mergeUnreviewed, remember, sorted, type Jobs } from './lib/unreviewed.ts';
+import { lastUndos } from './lib/undone.ts';
 import { onlyVersionsMoved } from '../scripts/doors.ts';
 import { cleanBranches, CLOSED_FOR, finished, type Pulls } from './lib/branches.ts';
 import { digest, withoutFooter, type Card, type State } from './lib/card.ts';
@@ -41,7 +43,7 @@ interface Found {
 
 const SITE_REPO = 'CasHil/cashil.dev';
 const body = '## Summary\n\n<!-- hint -->\nThe copy button says Copied.\n\nMore detail.\n\n## Criteria\n\n1. x';
-const judged = (repo: string, number: number, sha: string): Record<string, string> => ({ [`judged:${repo}#${number}@${sha}:${digest(body)}`]: 'true' });
+const judged = (repo: string, number: number, sha: string): Record<string, string> => ({ [`judged:${repo}#${number}@${sha}:${digest(body)}`]: '1@' });
 const pr = (extra: Partial<Pull> = {}): Pull => ({
   number: 7,
   body,
@@ -81,7 +83,7 @@ const mergedAs = (path: string): Answer => answer({ sha: `m${path.split('/').at(
 function usualAnswer(repo: string, path: string): Answer | null {
   if (path === '/contents/.github/CODEOWNERS') return answer(text64(ownersOf(repo)));
   if (repo === 'CasHil/olaf-rs') return answer(pr({ number: 4, head: { sha: 'o', ref: 'fix', repo: { full_name: repo } } }));
-  return path.includes('/files?') ? answer([]) : null;
+  return /\/files\?|^\/pulls\?state=closed/.test(path) ? answer([]) : null;
 }
 
 function onBaseOf(path: string, all: Pull[]): Pull[] {
@@ -514,10 +516,10 @@ await test('a PR nobody has to see is read by an agent first, and merges only af
   const store = memoryStore();
   const first = await sorted({ api: files, store }, cards);
   assert.deepEqual(first, { ask: [{ repo: SITE_REPO, number: 1, sha: 'abcdef1234', description: digest(body) }], passed: [] });
-  await remember(store, JSON.stringify({ repo: SITE_REPO, number: 1, sha: 'abcdef1234', description: digest(body), pass: false }));
+  await remember(store, JSON.stringify({ repo: SITE_REPO, number: 1, sha: 'abcdef1234', description: digest(body), pass: false, at: 1, start: '' }));
   assert.deepEqual(await sorted({ api: files, store }, cards), { ask: [], passed: [] });
   assert.equal((await sorted({ api: files, store }, cards.map((c) => ({ ...c, description: 'rewritten' })))).ask.length, 1, 'a new description is read again');
-  await remember(store, JSON.stringify({ repo: SITE_REPO, number: 1, sha: 'abcdef1234', description: digest(body), pass: true }));
+  await remember(store, JSON.stringify({ repo: SITE_REPO, number: 1, sha: 'abcdef1234', description: digest(body), pass: true, at: 1, start: '' }));
   const { ask, passed } = await sorted({ api: files, store }, cards);
   assert.deepEqual([ask.length, passed.length], [0, 1]);
   const watching: Watched[] = [];
@@ -1024,7 +1026,7 @@ void test('a merge that was undone by hand in the last day is learned from only 
   const undoing = async (read: { sha: string; pass: boolean }[], merged = NOON): Promise<string[]> => {
     const all = [mergedPr(1, { shas: ['older', 'head', 'mergedsha'] }), mergedPr(2, { reverts: [`${SITE_REPO}#1`], merged })];
     const store = memoryStore({ metrics: JSON.stringify({ at: NOON, merged: all, open: {} }) });
-    for (const one of read) await remember(store, JSON.stringify({ repo: SITE_REPO, number: 1, description: 'd', ...one }));
+    for (const one of read) await remember(store, JSON.stringify({ repo: SITE_REPO, number: 1, description: 'd', at: 1, start: '', ...one }));
     return (await undoneLately(store, NOON)).map(({ number, sha }) => `${number} ${sha}`);
   };
   const passed = { sha: 'head', pass: true };
@@ -1347,7 +1349,7 @@ const MIDDAY = Date.parse('2030-06-01T12:00:00Z');
 const guarded = (number: number, extra: Partial<Card> = {}): Card => ({ ...card({ repo: SITE_REPO, pr: pr({ number, title: `Change ${number}` }), files: ['pulls/run.ts'] }, held), audience: 'evening', ...extra });
 
 function eveningWorld(now: number, thumb: { login: string; body?: string } | null = null, store = memoryStore()) {
-  const { api, calls } = fakeApi([pr({ number: 1 }), pr({ number: 2 })]);
+  const { api, calls } = fakeApi([pr({ number: 1 }), pr({ number: 2 })], [pr({ number: 2 })]);
   const issues: { title: string; body: string }[] = [];
   const agent: Api = async (repo, path, init = {}) => {
     if (init.method) calls.push(`${init.method} ${repo}${path}`);
@@ -1361,6 +1363,147 @@ function eveningWorld(now: number, thumb: { login: string; body?: string } | nul
   };
   return { jobs: jobsFor(api, { agent, store, now }), issues, calls, store };
 }
+
+const mergesIn = ({ calls }: { calls: string[] }): string[] => calls.filter((c) => /^PUT .*\/merge$/.test(c));
+const stackOf = (c: Card, branch: string, onto: string | null): Card => ({ ...c, branch, onto });
+
+await test('a stack is read and asked for as a whole, from the ground up, and only as far as each PR rests on one that may go', async () => {
+  const [low, mid, top] = [stackOf(guarded(1), 'feat/low', null), stackOf(guarded(2), 'feat/mid', 'feat/low'), stackOf(guarded(3), 'feat/top', 'feat/mid')];
+  const elsewhere = stackOf(guarded(4, { repo: 'CasHil/blog' }), 'feat/other', 'feat/low');
+  assert.deepEqual(fromTheGround([top, elsewhere, mid, low]).map(({ number }) => number), [1, 2, 3]);
+  assert.deepEqual(fromTheGround([top, low]).map(({ number }) => number), [1], 'the one in between is not ready');
+  const { api } = fakeApi([pr()]);
+  const { ask } = await sorted({ api: withJobs(api, GREEN), store: memoryStore() }, [top, mid, low]);
+  assert.deepEqual(ask.map(({ number }) => number), [1, 2, 3]);
+  const { ask: seenByCasper } = await sorted({ api: withJobs(api, GREEN), store: memoryStore() }, [mid, { ...low, audience: 'casper' }]);
+  assert.deepEqual(seenByCasper, [], 'the one below is his to look at first');
+  assert.deepEqual(await mergeUnreviewed(jobsFor(api), [{ ...mid, audience: 'auto' }], []), []);
+  const { jobs, issues } = eveningWorld(MIDDAY);
+  await evening(jobs, [top, mid, low], []);
+  assert.match(issues[0]?.title ?? '', /3 changes/);
+  const alone = eveningWorld(MIDDAY);
+  await evening(alone.jobs, [mid, top], []);
+  assert.equal(alone.issues.length, 0);
+});
+
+async function stackAskedFor(...others: Card[]): Promise<{ store: ReturnType<typeof memoryStore>; low: Card; mid: Card }> {
+  const store = memoryStore();
+  const low = stackOf(guarded(1), 'feat/low', null);
+  const mid = stackOf(guarded(2), 'feat/mid', 'feat/low');
+  await evening(eveningWorld(MIDDAY, null, store).jobs, [low, mid, ...others], []);
+  return { store, low, mid };
+}
+
+await test('one thumbs up merges a stack one by one, each when the one below it is merged and healthy', async () => {
+  const { store, low, mid } = await stackAskedFor();
+  const first = eveningWorld(MIDDAY + 1, { login: 'CasHil' }, store);
+  const watching: Watched[] = [];
+  await evening(first.jobs, [low, mid], watching);
+  assert.deepEqual(mergesIn(first), ['PUT site/pulls/1/merge']);
+  assert.equal(watching.length, 1);
+  const next = eveningWorld(MIDDAY + 2, null, store);
+  await evening(next.jobs, [{ ...mid, onto: null }], []);
+  assert.deepEqual(mergesIn(next), ['PUT site/pulls/2/merge']);
+  assert.equal(next.issues.length, 0, 'no second request');
+});
+
+const startingAt = (api: Api, starts: Record<string, string>): Api => async (repo, path, init) => {
+  const base = /^\/compare\/(.+)\.\.\./.exec(path)?.[1];
+  if (!base) return api(repo, path, init);
+  return answer({ merge_base_commit: { sha: starts[decodeURIComponent(base)] } });
+};
+
+await test('a verdict on a stacked PR lasts through the merge of the one below it, and not when that brings in commits nobody read', async () => {
+  const { api } = fakeApi([pr()]);
+  const store = memoryStore();
+  const mid: Card = { ...stackOf(guarded(2), 'feat/mid', 'feat/low'), base: 'feat/low' };
+  const low = stackOf(guarded(1), 'feat/low', null);
+  await remember(store, JSON.stringify({ repo: mid.repo, number: 2, sha: mid.sha, description: mid.description, pass: true, at: 1, start: 'top of low' }));
+  const read = async (cards: Card[], starts: Record<string, string>): Promise<{ ask: number[]; passed: number[] }> => {
+    const { ask, passed } = await sorted({ api: startingAt(withJobs(api, GREEN), starts), store }, cards);
+    return { ask: ask.map(({ number }) => number), passed: passed.map(({ number }) => number) };
+  };
+  const onMain: Card = { ...mid, onto: null, base: 'main' };
+  assert.deepEqual(await read([low, mid], { 'feat/low': 'top of low' }), { ask: [1], passed: [2] });
+  assert.deepEqual(await read([onMain], { main: 'top of low' }), { ask: [], passed: [2] }, 'the one below it was merged');
+  assert.deepEqual(await read([onMain], { main: 'before low' }), { ask: [2], passed: [] }, 'the one below it was closed');
+  assert.deepEqual(await read([low, mid], { 'feat/low': 'before low' }), { ask: [1, 2], passed: [] }, 'the branch below it was rewritten');
+  assert.deepEqual(await read([onMain], {}), { ask: [], passed: [] }, 'GitHub didn\'t answer');
+});
+
+const basedOn = (base: string): Api => async (_, path) => answer(path.endsWith('/comments?per_page=100') ? [] : { title: 'x', body: '', head: { sha: 's' }, base: { ref: base, repo: { default_branch: 'main' } } });
+
+await test('the reader notes where a stacked PR starts, and gives no verdict when GitHub doesn\'t say', async () => {
+  const target = { repo: 'CasHil/blog', number: 3, sha: 's' };
+  assert.equal((await describe(startingAt(basedOn('feat/low'), { 'feat/low': 'top of low' }), target)).start, 'top of low');
+  assert.equal((await describe(startingAt(basedOn('main'), {}), target)).start, '');
+  await assert.rejects(describe(startingAt(basedOn('feat/low'), {}), target), /where this branch starts/);
+});
+
+await test('no second request opens while an approved stack is still merging', async () => {
+  const { store, low, mid } = await stackAskedFor();
+  const other = guarded(5);
+  const first = eveningWorld(MIDDAY + 1, { login: 'CasHil' }, store);
+  await evening(first.jobs, [low, mid, other], [{ repo: low.repo, number: 1, sha: 'm1', at: MIDDAY, before: {}, struck: null, undo: null }]);
+  assert.equal(first.issues.length, 0);
+});
+
+const closedPrs = (api: Api, closed: object[]): Api => async (repo, path, init) => (path.startsWith('/pulls?state=closed') ? answer(repo === SITE_REPO ? closed : []) : api(repo, path, init));
+const closedAt = (at: number, title: string, text = '', merged = true): object => ({ title, body: text, merged_at: merged ? new Date(at).toISOString() : null, updated_at: new Date(at).toISOString() });
+
+await test('an undo is found by what a merged PR says it does, and what lies too far back counts as undone', async () => {
+  const last = async (closed: object[]): Promise<number> => lastUndos(closedPrs(fakeApi([]).api, closed))(SITE_REPO);
+  assert.equal(await last([closedAt(TODAY, 'Copy button')]), 0);
+  assert.equal(await last([closedAt(TODAY, 'Undo #3'), closedAt(TODAY - 1000, 'Revert "Copy button"')]), TODAY);
+  assert.equal(await last([closedAt(TODAY, 'Take the button out', 'Reverts CasHil/cashil.dev#3')]), TODAY);
+  assert.equal(await last([closedAt(TODAY, 'Take the button out', 'Why.\n\nThis reverts commit abcdef1.')]), TODAY);
+  assert.equal(await last([closedAt(TODAY, 'Undo #3', '', false)]), 0, 'closed without a merge');
+  assert.equal(await last(Array.from({ length: 100 }, (_, n) => closedAt(TODAY - n * 1000, 'Copy button'))), TODAY - 99_000);
+  assert.equal(await lastUndos(fakeApi([]).api, [{ repo: SITE_REPO }])(SITE_REPO), Infinity, 'undone in this very run');
+  await assert.rejects(lastUndos(async () => ({ ...answer({}), ok: false, status: 502 }))(SITE_REPO), /502/);
+});
+
+await test('an undo takes back every thumbs up and every pass from before it in that repo, also when the run that undid it failed', async () => {
+  const elsewhere = guarded(2, { repo: 'CasHil/home' });
+  const { store, low, mid } = await stackAskedFor(elsewhere);
+  const lifted: Card = { ...mid, onto: null, base: 'main' };
+  const passes = async (at: number): Promise<void> => remember(store, JSON.stringify({ repo: mid.repo, number: 2, sha: mid.sha, description: mid.description, pass: true, at, start: '' }));
+  await passes(MIDDAY);
+  const undoneAt = MIDDAY + 10;
+  const afterUndo = (api: Api): Api => closedPrs(withJobs(api, GREEN), [closedAt(undoneAt, 'Undo #1')]);
+  const first = eveningWorld(MIDDAY + 1, { login: 'CasHil' }, store);
+  await evening(first.jobs, [low], [{ repo: 'CasHil/home', number: 9, sha: 'm9', at: MIDDAY, before: {}, struck: null, undo: null }]);
+  assert.deepEqual(mergesIn(first), ['PUT site/pulls/1/merge']);
+
+  const { api } = fakeApi([pr()]);
+  assert.deepEqual((await sorted({ api: withJobs(api, GREEN), store }, [lifted])).passed.length, 1, 'while it stands');
+  assert.deepEqual((await sorted({ api: afterUndo(api), store }, [lifted])).ask.map(({ number }) => number), [2]);
+  await passes(undoneAt + 1);
+  const { passed } = await sorted({ api: afterUndo(api), store }, [lifted]);
+  assert.equal(passed.length, 1, 'read again after it');
+
+  assert.deepEqual((await sorted({ api: withJobs(api, GREEN), store, undone: [mid] }, [lifted])).passed, [], 'undone in this very run');
+  const after = eveningWorld(undoneAt + 2, null, store);
+  await evening({ ...after.jobs, api: afterUndo(after.jobs.api) }, [...passed, elsewhere], []);
+  assert.deepEqual(mergesIn(after), ['PUT home/pulls/2/merge'], 'only what was approved in another repo');
+
+  const { store: stacked } = await stackAskedFor();
+  const saved = z.record(z.string(), z.unknown()).parse(JSON.parse(stacked.data.get('evening') ?? ''));
+  const mergedLater = async (undone: { repo: string }[]): Promise<string[]> => {
+    const later = eveningWorld(undoneAt, null, memoryStore({ evening: JSON.stringify({ ...saved, items: [], carried: saved['items'] }) }));
+    await evening({ ...later.jobs, undone }, [lifted], []);
+    return mergesIn(later);
+  };
+  assert.deepEqual(await mergedLater([]), ['PUT site/pulls/2/merge'], 'approved in an earlier request');
+  assert.deepEqual(await mergedLater([mid]), []);
+});
+
+await test('no second request opens while an approved PR is open but its checks run again', async () => {
+  const { store, mid } = await stackAskedFor();
+  const first = eveningWorld(MIDDAY + 1, { login: 'CasHil' }, store);
+  await evening({ ...first.jobs, open: [mid] }, [guarded(5)], []);
+  assert.equal(first.issues.length, 0);
+});
 
 const unsure = (state = 'open'): Response => Response.json({ state, mergeable_state: 'unknown' });
 
@@ -1623,7 +1766,7 @@ await test('after three stops a PR is not read again, whatever changes in it', a
   const readsFor = async (description: string): Promise<number> => (await sorted({ api: files, store }, cards.map((c) => ({ ...c, description })))).ask.length;
   for (const description of ['one', 'two', 'three']) {
     assert.equal(await readsFor(description), 1, description);
-    await remember(store, JSON.stringify({ repo: SITE_REPO, number: 1, sha: 'abcdef1234', description, pass: false }));
+    await remember(store, JSON.stringify({ repo: SITE_REPO, number: 1, sha: 'abcdef1234', description, pass: false, at: 1, start: '' }));
   }
   assert.equal(await readsFor('four'), 0);
 });

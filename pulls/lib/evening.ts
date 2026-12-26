@@ -2,7 +2,9 @@ import { z } from 'zod';
 import type { Card } from './card.ts';
 import { OWNER, type Api } from './feed.ts';
 import type { Store } from './kv.ts';
+import { lastUndos } from './undone.ts';
 import { mergeWatched, whyHeldBack, type Jobs } from './unreviewed.ts';
+import { fromTheGround } from './stacks.ts';
 import type { Watched } from './undo.ts';
 
 const KEY = 'evening';
@@ -89,8 +91,8 @@ async function ask(jobs: Jobs, waiting: Card[], carried: Item[]): Promise<Reques
   return { issue: issue.parse(made.data).number, body, items, approved: false, approvedAt: 0, askedAt: jobs.now, carried };
 }
 
-function mayFollow({ items, approved, approvedAt, askedAt }: Request, passed: Card[], now: number): boolean {
-  return !items.some((i) => listed(passed, i)) || now - (approved ? approvedAt : askedAt) >= (approved ? MERGING_TAKES : REFRESH_AFTER);
+function mayFollow({ items, approved, approvedAt, askedAt }: Request, { now, open = [] }: Jobs, passed: Card[]): boolean {
+  return !items.some((i) => listed(approved ? [...passed, ...open] : passed, i)) || now - (approved ? approvedAt : askedAt) >= (approved ? MERGING_TAKES : REFRESH_AFTER);
 }
 
 async function waitsForOthers({ store, now, nearlyReady }: Jobs): Promise<boolean> {
@@ -124,9 +126,9 @@ function worthAsking(left: Request | null, waiting: Card[], along: Card[], now: 
 }
 
 async function askAgain(jobs: Jobs, passed: Card[], left: Request | null): Promise<Request | null> {
-  if (jobs.stillReading || (left && !mayFollow(left, passed, jobs.now))) return left;
+  if (jobs.stillReading || (left && !mayFollow(left, jobs, passed))) return left;
   const carried = left ? stillApproved(left) : [];
-  const open = passed.filter((c) => !listed(carried, c));
+  const open = fromTheGround(passed.filter((c) => !listed(carried, c)));
   const waiting = open.filter(({ audience }) => audience === 'evening');
   const along = await heldBack(jobs, open);
   if (!worthAsking(left, waiting, along, jobs.now)) {
@@ -140,9 +142,18 @@ async function askAgain(jobs: Jobs, passed: Card[], left: Request | null): Promi
   return ask(jobs, [...waiting, ...along], carried);
 }
 
+async function standing({ api, undone }: Jobs, saved: Request): Promise<Request> {
+  const lastUndo = lastUndos(api, undone);
+  const counts = async (items: Item[]): Promise<Item[]> => {
+    const undos = await Promise.all(items.map(({ repo }) => lastUndo(repo)));
+    return items.filter((_, i) => saved.askedAt >= (undos[i] ?? 0));
+  };
+  return { ...saved, carried: await counts(saved.carried), items: await counts(saved.items) };
+}
+
 export async function evening(jobs: Jobs, passed: Card[], watching: Watched[], said: string[] = []): Promise<string[]> {
   const before = await savedRequest(jobs.store);
-  const left = before ? await carryOut(jobs, before, { passed, watching, said }) : null;
+  const left = before ? await carryOut(jobs, await standing(jobs, before), { passed, watching, said }) : null;
   if (left) await jobs.store.put(KEY, JSON.stringify(left));
   const open = passed.filter(({ repo, number }) => !watching.some((w) => w.repo === repo && w.number === number));
   const next = await askAgain(jobs, open, left);

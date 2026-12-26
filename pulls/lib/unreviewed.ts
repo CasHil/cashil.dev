@@ -5,7 +5,9 @@ import { merge, passedHere, type Api } from './feed.ts';
 import type { Fetcher, Store } from './kv.ts';
 import { lastRead, stillToLearn } from './learn.ts';
 import { REPOS } from './repos.ts';
+import { fromTheGround, startOf } from './stacks.ts';
 import { busy, watch, type Watched } from './undo.ts';
+import { lastUndos, type LastUndo } from './undone.ts';
 
 export interface Jobs {
   api: Api;
@@ -16,11 +18,13 @@ export interface Jobs {
   widely: boolean;
   stillReading?: boolean;
   nearlyReady?: boolean;
+  open?: Card[];
+  undone?: { repo: string }[];
 }
 
-const verdict = z.object({ repo: z.string(), number: z.number(), sha: z.string(), description: z.string(), pass: z.boolean() });
+const verdict = z.object({ repo: z.string(), number: z.number(), sha: z.string(), description: z.string(), pass: z.boolean(), at: z.number(), start: z.string() });
 type Verdict = z.infer<typeof verdict>;
-export type Asked = Omit<Verdict, 'pass'>;
+export type Asked = Omit<Verdict, 'pass' | 'at' | 'start'>;
 
 const AT_ONCE = 5;
 export const MAX_STOPS = 3;
@@ -33,7 +37,7 @@ const stops = async (store: Store, target: Pick<Asked, 'repo' | 'number'>): Prom
 export async function remember(store: Store, text: string): Promise<void> {
   const found = verdict.parse(JSON.parse(text));
   await store.put(lastRead(found), String(found.pass));
-  await store.put(keyOf(found), String(found.pass));
+  await store.put(keyOf(found), found.pass ? `${found.at}@${found.start}` : 'false');
   if (!found.pass) await store.put(stopsKey(found), String((await stops(store, found)) + 1));
 }
 
@@ -42,15 +46,27 @@ export interface Sorted {
   passed: Card[];
 }
 
-const settled = (c: Card): boolean => c.state === 'ready' && !c.onto && c.audience !== 'casper';
+const settled = (c: Card): boolean => c.state === 'ready' && c.audience !== 'casper';
 
-export async function sorted({ api, store }: Pick<Jobs, 'api' | 'store'>, cards: Card[]): Promise<Sorted> {
+async function judged({ api, store }: Pick<Jobs, 'api' | 'store'>, c: Card, lastUndo: LastUndo): Promise<'passed' | 'stopped' | 'unread' | 'unknown'> {
+  const said = await store.get(keyOf(c));
+  if (said === 'false') return 'stopped';
+  const [, at, start] = /^(\d+)@(.*)$/.exec(said ?? '') ?? [];
+  if (Number(at ?? 0) <= await lastUndo(c.repo)) return 'unread';
+  if (!start) return 'passed';
+  const now = await startOf(api, c.repo, c.base ?? 'main', c.sha);
+  if (!now) return 'unknown';
+  return now === start ? 'passed' : 'unread';
+}
+
+export async function sorted({ api, store, undone }: Pick<Jobs, 'api' | 'store' | 'undone'>, cards: Card[]): Promise<Sorted> {
   const found: Sorted = { ask: [], passed: [] };
-  for (const c of cards.filter(settled)) {
+  const lastUndo = lastUndos(api, undone);
+  for (const c of fromTheGround(cards.filter(settled))) {
     if (!(await passedHere(api, c))) continue;
-    const said = await store.get(keyOf(c));
-    if (said === 'true') found.passed.push(c);
-    if (said === null && found.ask.length < AT_ONCE && (await stops(store, c)) < MAX_STOPS) found.ask.push({ repo: c.repo, number: c.number, sha: c.sha, description: c.description });
+    const said = await judged({ api, store }, c, lastUndo);
+    if (said === 'passed') found.passed.push(c);
+    if (said === 'unread' && found.ask.length < AT_ONCE && (await stops(store, c)) < MAX_STOPS) found.ask.push({ repo: c.repo, number: c.number, sha: c.sha, description: c.description });
   }
   return found;
 }
@@ -91,7 +107,7 @@ async function mergeAlone(jobs: Jobs, c: Card, watching: Watched[]): Promise<str
 }
 
 export async function mergeUnreviewed(jobs: Jobs, passed: Card[], watching: Watched[], said: string[] = []): Promise<string[]> {
-  for (const c of passed.filter(({ audience }) => audience === 'auto')) {
+  for (const c of passed.filter(({ audience, onto }) => audience === 'auto' && !onto)) {
     said.push(await mergeAlone(jobs, c, watching));
   }
   return said;
