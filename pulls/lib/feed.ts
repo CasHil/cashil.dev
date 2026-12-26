@@ -116,10 +116,10 @@ async function latestJobs(group: Run[], jobsOf: JobsOf): Promise<Map<string, str
   return latest;
 }
 
-async function stillFailing(group: Run[], jobsOf: JobsOf): Promise<boolean> {
+async function stillFailing(group: Run[], jobsOf: JobsOf, counts: (conclusion: string) => boolean): Promise<boolean> {
   if (runFailed(newestOf(group))) return true;
   if (!group.some(runFailed)) return false;
-  return [...(await latestJobs(group, jobsOf)).values()].some((conclusion) => FAILED.has(conclusion));
+  return [...(await latestJobs(group, jobsOf)).values()].some(counts);
 }
 
 async function mustHavePassed(names: string[], list: Run[] | undefined, jobsOf: JobsOf): Promise<boolean> {
@@ -132,8 +132,10 @@ async function mustHavePassed(names: string[], list: Run[] | undefined, jobsOf: 
 
 const stillRunning = (list: Run[] | undefined): boolean => byWorkflow(list).some((group) => newestOf(group)?.status !== 'completed');
 
-export async function checksFailed(list: Run[] | undefined, jobsOf: JobsOf): Promise<boolean> {
-  return (await Promise.all(byWorkflow(list).map((group) => stillFailing(group, jobsOf)))).some(Boolean);
+export async function checksFailed(list: Run[] | undefined, jobsOf: JobsOf, required: string[] = []): Promise<boolean> {
+  const passed = (list ?? []).some(({ conclusion }) => conclusion === 'cancelled') && await mustHavePassed(required, list, jobsOf);
+  const counts = (conclusion: string): boolean => FAILED.has(conclusion) && !(passed && conclusion === 'cancelled');
+  return (await Promise.all(byWorkflow(list).map((group) => stillFailing(group, jobsOf, counts)))).some(Boolean);
 }
 
 function holds(proof: Proof): boolean {
@@ -306,7 +308,7 @@ async function looked(api: Api, { repo, number }: Target, pr: Pull, fetcher: Fet
   const unseen = typeof proof?.none === 'string' && proof.allSame;
   return {
     ...card(compared, proof),
-    state: verdict(pr, proof, await checksFailed(workflowRuns, jobsOf), stillRunning(workflowRuns)),
+    state: verdict(pr, proof, await checksFailed(workflowRuns, jobsOf, REPOS[repo]?.checks(files ?? [])), stillRunning(workflowRuns)),
     audience: audience({ repo, files: pr.head.repo?.full_name === repo ? files : null, shown, unseen, tightened: lowered, bumped: versions, weakensTest: weakenedTests(changed ?? []).length > 0, announced: announces(pr.body), owned }),
   };
 }

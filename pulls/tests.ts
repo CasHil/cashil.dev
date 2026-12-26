@@ -168,6 +168,31 @@ await test('a failed job that a later run of the same workflow passed no longer 
   assert.equal(await checksFailed([ciRun(3, 'failure'), runOf(6, 'ci', null, 'in_progress')], rerun), false);
 });
 
+await test('a job cancelled for a newer run is not a failure once the required checks passed, also when it has no job with the same name there', async () => {
+  const jobs: Record<number, Job[]> = {
+    1: ['check', 'docker', 'wasm-next'].map((name) => ({ name, conclusion: 'cancelled' })),
+    2: [{ name: 'check', conclusion: 'success' }, { name: 'docker (arm64)', conclusion: 'success' }, { name: 'wasm-next', conclusion: 'skipped' }],
+    3: [{ name: 'check', conclusion: 'skipped' }],
+    4: [{ name: 'docker', conclusion: 'failure' }],
+  };
+  const jobsOf = async (id: number): Promise<Job[]> => jobs[id] ?? [];
+  assert.equal(await checksFailed([ciRun(1, 'cancelled'), ciRun(2, 'success')], jobsOf, ['check']), false);
+  assert.equal(await checksFailed([ciRun(1, 'cancelled'), ciRun(3, 'success')], jobsOf, ['check']), true, 'nothing checked it');
+  assert.equal(await checksFailed([ciRun(1, 'cancelled'), ciRun(4, 'failure'), ciRun(2, 'success')], jobsOf, ['check']), true, 'this one really failed');
+  assert.equal(await checksFailed([ciRun(1, 'cancelled'), ciRun(2, 'success')], jobsOf), true, 'nobody says which checks must pass');
+
+  const { api } = fakeApi([pr()]);
+  const cancelledFirst = (last: string): Api => async (repo, path, init) => {
+    if (path.startsWith('/actions/runs?')) return answer({ workflow_runs: [ciRun(1, 'cancelled'), ciRun(2, 'success')] });
+    if (path.startsWith('/actions/runs/1/')) return answer({ jobs: [{ name: 'docker', conclusion: 'cancelled' }] });
+    if (path.startsWith('/actions/runs/2/')) return answer({ jobs: [{ name: 'check', conclusion: 'success' }, { name: 'doubletake', conclusion: last }] });
+    return api(repo, path, init);
+  };
+  const stateOf = async (last: string) => (await cardFor(cancelledFirst(last), { repo: 'CasHil/cashil.dev', number: 7 }, clips(null)))?.state;
+  assert.notEqual(await stateOf('success'), 'failing');
+  assert.equal(await stateOf('skipped'), 'failing');
+});
+
 const sevenApi: Api = async (_repo, path) => answer(path === '/pulls/7' ? pr() : {});
 
 await test('a site PR waits for the results of its own commit', async () => {
@@ -807,6 +832,13 @@ function fixApi(isPrivate = false): { api: Api; calls: string[] } {
 }
 
 const logs: Fetcher = async () => new Response('2026-12-21T14:21:32.46Z setting up\n2026-12-21T14:21:33.00Z error[E0308]: mismatched types\n');
+
+await test('a workflow whose newest run was cancelled is rerun', async () => {
+  const { api, calls } = fixApi();
+  const cancelled: Api = async (repo, path, init) => (path.startsWith('/actions/runs?') ? answer({ workflow_runs: [{ id: 1, workflow_id: 9, conclusion: 'success' }, { id: 2, workflow_id: 9, conclusion: 'cancelled' }] }) : api(repo, path, init));
+  assert.deepEqual(await autofix({ api: cancelled, store: memoryStore(), token: 't', fetcher: logs, now: 0 }, [failingCard()]), ['CasHil/olaf-rs#7: reran 1 failed run(s).']);
+  assert.ok(calls.includes('POST CasHil/olaf-rs/actions/runs/2/rerun-failed-jobs'));
+});
 
 await test('a failing PR is rerun once, then after the grace period sent to the fixer with its failing log lines, and given up after the cap', async () => {
   const kept = memoryStore();
