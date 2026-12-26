@@ -10,7 +10,7 @@ import { autofix, GRACE_MS, logTail, nextStep } from './lib/autofix.ts';
 import { whyStopped } from './lib/alive.ts';
 import { audience, onlyLowered, type Change } from './lib/audience.ts';
 import { hasSomethingToCompare, type ChangedFile } from './lib/compare.ts';
-import { evening, requestBody } from './lib/evening.ts';
+import { evening, moreToCome, requestBody } from './lib/evening.ts';
 import { reverter } from './lib/git.ts';
 import { decide, describe, readAnswer, readCheck, tell } from './lib/judge.ts';
 import { changedLive, livePages, visibleText } from './lib/live.ts';
@@ -1640,6 +1640,14 @@ await test('what goes along opens a request itself only when the last one is a d
   assert.doesNotMatch(issues[1]?.body ?? '', /guardrails themselves/);
   await evening({ ...jobs, now: MIDDAY + 3 * DAY }, [other], []);
   assert.equal(issues.length, 2);
+});
+
+await test('a request has others to wait for while a PR is still to be read or a protected one is still in its checks', () => {
+  const [ready, inChecks] = [guarded(1), guarded(2, { state: 'waiting' })];
+  assert.equal(moreToCome([], [ready]), false);
+  assert.equal(moreToCome([ready], [ready]), true);
+  assert.equal(moreToCome([], [ready, inChecks]), true);
+  assert.equal(moreToCome([], [{ ...inChecks, audience: 'casper' }]), false, 'one he looks at himself');
 });
 
 await test('a request waits a quarter of an hour at most for others that are nearly ready', async () => {
