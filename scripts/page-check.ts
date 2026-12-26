@@ -6,6 +6,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import type { Browser, Locator, Page } from "playwright";
 import { preview } from "vite";
 import { z } from "zod";
+import { reaches } from "./page-check.size.ts";
 
 interface Variant {
   lang: "en" | "nl";
@@ -79,14 +80,14 @@ async function rowProblems(page: Page): Promise<string[]> {
   for (const row of await page.locator("#site-menu a, #site-menu button").filter({ visible: true }).all()) {
     const height = toHundredth((await row.boundingBox())?.height ?? 0);
     const size = await row.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-    if (height < 48 || size < 18) problems.push(`menu row "${await row.textContent()}" is ${height}px tall at ${size}px text, needs 48px and 18px`);
+    if (!reaches(height, 48) || size < 18) problems.push(`menu row "${await row.textContent()}" is ${height}px tall at ${size}px text, needs 48px and 18px`);
   }
   return problems;
 }
 
 async function closedProblems(page: Page, button: Locator): Promise<string[]> {
   const box = (await button.boundingBox()) ?? { width: 0, height: 0 };
-  const small = Math.min(box.width, box.height) < 48 ? [`phone menu button is ${box.width}x${box.height}, needs 48x48 or more`] : [];
+  const small = reaches(Math.min(box.width, box.height), 48) ? [] : [`phone menu button is ${box.width}x${box.height}, needs 48x48 or more`];
   const shown = (await page.locator("header nav a").first().isVisible()) ? ["the page links show on a phone before the menu is opened"] : [];
   return [...small, ...shown];
 }

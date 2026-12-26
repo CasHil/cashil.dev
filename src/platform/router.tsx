@@ -17,8 +17,15 @@ function serverPathWithoutUrl() {
   return "/";
 }
 
+export function savedScroll(): number {
+  const state: unknown = window.history.state;
+  const holdsScroll = typeof state === "object" && state !== null && "scroll" in state;
+  return holdsScroll && typeof state.scroll === "number" ? state.scroll : 0;
+}
+
 export function navigate(path: string) {
   if (path === browserPath()) return;
+  window.history.replaceState({ scroll: window.scrollY }, "");
   window.history.pushState(null, document.title, path);
   window.dispatchEvent(new PopStateEvent("popstate"));
 }

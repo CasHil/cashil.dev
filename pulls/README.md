@@ -10,7 +10,12 @@ where something looks different.
 
 - **Who decides** (`lib/audience.ts`, with what counts as visible per repo in
   `lib/repos.ts`):
-  - Casper, in Doubletake: a page or a public text looks different.
+  - Casper, in Doubletake: a page or a public text looks different. `lib/compare.ts` follows the
+    app: when it has nothing to compare, for example text mixed with code, the PR goes in the
+    request instead, so it is never in neither place. A fork's PR never goes in the request. The
+    app [shows it](https://github.com/CasHil/doubletake/blob/f1969188a5f4d0bb92cfec74036de8c147fe31a1/review/server/place.test.ts#L43)
+    when it is ready. On GitHub only: one with nothing but text he isn't asked about, and one
+    with code that still has no proof in a repo that records proofs.
   - Casper, in the request: the PR changes what decides on merging (the files the repo's
     `CODEOWNERS` names), removes tests, or changes something visible that no comparison shows.
   - Nobody: the rest. Code behind a site counts only when the proof found every page the
@@ -42,14 +47,27 @@ where something looks different.
   and when `judge.md`, `lib/check.md` or `judge.ts` changes on main, the reading agent gets changes with a known
   answer. It has to stop each planted mistake for the right reason and may stop one good
   change at most. It runs on main only, never on a pull request. The report goes to the `exam/results` branch in home.
+- **Runs don't overtake their own notes** (`lib/settle.ts`): the store shows a new value
+  [up to a minute later](https://developers.cloudflare.com/kv/concepts/how-kv-works/#consistency), so a run
+  starts 75 seconds after the one before it ended at the earliest.
+- **Few questions to GitHub** (`lib/answers.ts`): answers are kept with their etag, because an
+  unchanged one [doesn't count](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests-if-appropriate)
+  towards the hourly allowance. Whether a PR can merge is always asked fresh.
 - **The evening request** (`lib/evening.ts`): as soon as something is ready, at any time, one issue in the private home repo lists the changes
   to protected files. A 👍 from him merges exactly the listed commits.
   What gets ready in the meantime goes in the next one, which comes once this one is approved
-  and merged. There is never more than one open, and no reminder.
+  and merged. A request nobody answered in an hour is closed once something new is ready, and
+  the next one lists everything that is ready by then. A 👍 counts for the list it is on, also
+  when it comes just before the job closes that request, but not on one that is already closed. A new request waits 15
+  minutes at most for PRs whose checks are still running. There is never more than one open, and
+  no reminder. A PR nobody has to see but that can't merge by itself right now goes along in the
+  request: `lib/switch.ts` is off for its repo or files, or one of its guards doesn't pass. It
+  opens a request of its own only when the last one is a day old, so it never waits unseen.
 - **A bad merge is undone** (`lib/undo.ts`): one merge at a time per repo, watched until its
   runs on main are green and up to 40 live pages still read the same. When something broke,
   it gets one rerun, and five minutes later a revert PR that merges by itself. What already
-  failed before the merge doesn't count.
+  failed before the merge doesn't count, and neither does a check that a later commit already
+  repaired. Closing the undo without merging it ends the watching: the merge stays.
 - A PR needs its main checks passed on its last commit. A fork's PR never merges by itself,
   and a stacked PR waits until the one below it is merged. Lowering `lint/baseline.json` and
   newer versions in `package.json` don't need Casper; raising it, or a new package, does.

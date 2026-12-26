@@ -38,7 +38,13 @@ function measureComplexity(): Finding[] {
   const config = `${CACHE}/oxlintrc.json`;
   writeFileSync(config, JSON.stringify({ plugins: [], categories: {}, rules: { complexity: ["error", { max: 1 }] } }));
   const { diagnostics } = oxlintReport.parse(JSON.parse(sh("pnpm", ["exec", "oxlint", "-c", config, "-f", "json", "src", "functions"])));
-  return diagnostics.filter(({ filename }) => !/\.test\.tsx?$/.test(filename));
+  return diagnostics.filter(({ code, filename }) => code === "eslint(complexity)" && !/\.test\.tsx?$/.test(filename));
+}
+
+export function complexityIn(message: string): { name: string; complexity: number } {
+  const [, name, complexity] = message.match(/^[a-z ]+?(?: `(.*?)`)? has a complexity of (\d+)/) ?? [];
+  if (complexity === undefined) throw new Error(`Oxlint words its complexity finding in a new way: ${message}`);
+  return { name: name ?? "unnamed function", complexity: Number(complexity) };
 }
 
 function lineOf(source: string, offset: number): number {
@@ -60,17 +66,17 @@ function crapScore(complexity: number, coverage: number): number {
 export function crapFindings(): Finding[] {
   const coverage = measureCoverage();
   return measureComplexity().flatMap(({ filename, message, labels }) => {
-    const [, name, complexity] = message.match(/^(?:function|method) `?(.*?)`? has a complexity of (\d+)/) ?? [];
+    const { name, complexity } = complexityIn(message);
     const span = labels?.[0]?.span;
-    if (!complexity || !span) return [];
+    if (!span) return [];
     const source = readFileSync(filename, "utf8");
     const share = coveredShare(coverage[resolve(filename)], span.line, lineOf(source, (span.offset ?? 0) + (span.length ?? 0)));
-    const score = crapScore(Number(complexity), share);
+    const score = crapScore(complexity, share);
     if (score <= CRAP_LIMIT) return [];
     return [{
       filename,
       code: "crap(score)",
-      message: `${name ?? "?"}: CRAP ${score.toFixed(1)} (complexity ${complexity}, ${Math.round(share * 100)}% of its statements tested)`,
+      message: `${name}: CRAP ${score.toFixed(1)} (complexity ${complexity}, ${Math.round(share * 100)}% of its statements tested)`,
       help: HELP,
       labels: [{ span: { line: span.line } }],
     }];

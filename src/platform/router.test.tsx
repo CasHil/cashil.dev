@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
-import { Link, NavLink, Router, navigate, useLocation, useNavigate } from "./router";
+import { Link, NavLink, Router, navigate, savedScroll, useLocation, useNavigate } from "./router";
 
 function Where() {
   const { pathname } = useLocation();
@@ -21,6 +21,22 @@ test("navigating pushes the path and every reader sees it", () => {
   expect(screen.getByTestId("where")).toHaveTextContent("/cv");
   expect(window.location.pathname).toBe("/cv");
   expect(window.history.length).toBe(before + 1);
+});
+
+test("the page you leave remembers where it was scrolled, the new one starts at the top", async () => {
+  vi.stubGlobal("scrollY", 640);
+  navigate("/projects");
+  expect(savedScroll()).toBe(0);
+  const back = new Promise((resolve) => window.addEventListener("popstate", resolve, { once: true }));
+  window.history.back();
+  await back;
+  expect(savedScroll()).toBe(640);
+  vi.unstubAllGlobals();
+});
+
+test.each([[null], ["640"], [{}], [{ scroll: "640" }]])("history from elsewhere (%j) counts as the top", (state) => {
+  window.history.replaceState(state, "", "/");
+  expect(savedScroll()).toBe(0);
 });
 
 test("navigating to the current path adds no history entry", () => {
