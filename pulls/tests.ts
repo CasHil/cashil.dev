@@ -24,7 +24,7 @@ import { lookAfter, watchedMerges, type Watched, type Watching } from './lib/und
 import { mergeUnreviewed, remember, sorted, type Jobs } from './lib/unreviewed.ts';
 import { onlyVersionsMoved } from '../scripts/doors.ts';
 import { cleanBranches, CLOSED_FOR, finished, type Pulls } from './lib/branches.ts';
-import { digest, withoutFooter, type Card, type State } from './lib/card.ts';
+import { digest, readAgainst, withoutFooter, type Card, type State } from './lib/card.ts';
 import { card, cardFor, checksFailed, feed, github, longSummary, merge, refusal, verdict, type Answer, type Api } from './lib/feed.ts';
 import { cleanDescriptions } from './lib/footer.ts';
 import { kvStore, type Fetcher, type Store } from './lib/kv.ts';
@@ -1398,6 +1398,29 @@ await test('one thumbs up merges a stack one by one, each when the one below it 
   await evening(next.jobs, [{ ...mid, onto: null }], []);
   assert.deepEqual(mergesIn(next), ['PUT site/pulls/2/merge']);
   assert.equal(next.issues.length, 0, 'no second request');
+});
+
+await test('a verdict is tied to the base it was read against, so a retargeted PR with the same sha is read again', async () => {
+  const { api } = fakeApi([pr()]);
+  const store = memoryStore();
+  const low = stackOf(guarded(1), 'feat/low', null);
+  const mid = stackOf(guarded(2), 'feat/mid', 'feat/low');
+  await remember(store, JSON.stringify({ repo: mid.repo, number: 2, sha: mid.sha, description: readAgainst('feat/low', mid.description), pass: true }));
+  const stacked = await sorted({ api: withJobs(api, GREEN), store }, [low, mid]);
+  assert.deepEqual(stacked.passed.map(({ number }) => number), [2]);
+  const retargeted = await sorted({ api: withJobs(api, GREEN), store }, [{ ...mid, onto: null }]);
+  assert.deepEqual([retargeted.passed.length, retargeted.ask.map(({ number }) => number)], [0, [2]]);
+});
+
+await test('no second request opens while an approved stack is still merging', async () => {
+  const store = memoryStore();
+  const low = stackOf(guarded(1), 'feat/low', null);
+  const mid = stackOf(guarded(2), 'feat/mid', 'feat/low');
+  const other = guarded(5);
+  await evening(eveningWorld(MIDDAY, null, store).jobs, [low, mid], []);
+  const first = eveningWorld(MIDDAY + 1, { login: 'CasHil' }, store);
+  await evening(first.jobs, [low, mid, other], [{ repo: low.repo, number: 1, sha: 'm1', at: MIDDAY, before: {}, struck: null, undo: null }]);
+  assert.equal(first.issues.length, 0);
 });
 
 const unsure = (state = 'open'): Response => Response.json({ state, mergeable_state: 'unknown' });

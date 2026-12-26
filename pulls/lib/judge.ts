@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { sendToFixer } from './autofix.ts';
-import { digest } from './card.ts';
+import { digest, readAgainst } from './card.ts';
 import type { Api, Target } from './feed.ts';
 import { MAX_STOPS, type Asked } from './unreviewed.ts';
 
@@ -15,7 +15,7 @@ export const answerSchema = z.toJSONSchema(answer, { target: 'draft-7' });
 const check = z.object({ holds: z.boolean(), why: z.string() });
 type Checked = z.infer<typeof check>;
 export const checkSchema = z.toJSONSchema(check, { target: 'draft-7' });
-const pull = z.object({ title: z.string(), body: z.string().nullish(), head: z.object({ sha: z.string() }), base: z.object({ ref: z.string() }) });
+const pull = z.object({ title: z.string(), body: z.string().nullish(), head: z.object({ sha: z.string() }), base: z.object({ ref: z.string(), repo: z.object({ default_branch: z.string() }).nullish() }) });
 const comments = z.array(z.object({ body: z.string(), user: z.object({ login: z.string() }) }));
 
 function structured<T>(schema: z.ZodType<T>, stdout: string): T | null {
@@ -50,7 +50,7 @@ async function stopsSaid(api: Api, { repo, number }: Target): Promise<string[]> 
 export async function describe(api: Api, { repo, number, sha }: Pick<Asked, 'repo' | 'number' | 'sha'>): Promise<{ text: string; base: string; description: string; earlier: string }> {
   const { title, body, head, base } = pull.parse((await api(repo, `/pulls/${number}`)).data);
   if (head.sha !== sha) throw new Error('It got new commits. The next run asks again.');
-  return { text: `# ${title}\n\n${body ?? ''}`, base: base.ref, description: digest(body), earlier: (await stopsSaid(api, { repo, number })).join('\n\n') };
+  return { text: `# ${title}\n\n${body ?? ''}`, base: base.ref, description: readAgainst(base.repo && base.ref !== base.repo.default_branch ? base.ref : null, digest(body)), earlier: (await stopsSaid(api, { repo, number })).join('\n\n') };
 }
 
 const plain = (text: string): string => text.replace(/sk-ant-[\w-]+/g, '…').replaceAll('<', '&lt;').replaceAll('@', '@\u200B');

@@ -124,8 +124,8 @@ function worthAsking(left: Request | null, waiting: Card[], along: Card[], now: 
   return waiting.some(isNew) || (now - (left?.askedAt ?? 0) >= HELD_BACK_AT_MOST && along.some(isNew));
 }
 
-async function askAgain(jobs: Jobs, passed: Card[], left: Request | null): Promise<Request | null> {
-  if (jobs.stillReading || (left && !mayFollow(left, passed, jobs.now))) return left;
+async function askAgain(jobs: Jobs, passed: Card[], left: Request | null, standing: Card[]): Promise<Request | null> {
+  if (jobs.stillReading || (left && !mayFollow(left, standing, jobs.now))) return left;
   const carried = left ? stillApproved(left) : [];
   const open = passed.filter((c) => !listed(carried, c));
   const waiting = open.filter(({ audience }) => audience === 'evening');
@@ -145,8 +145,8 @@ export async function evening(jobs: Jobs, passed: Card[], watching: Watched[], s
   const before = await savedRequest(jobs.store);
   const left = before ? await carryOut(jobs, before, { passed, watching, said }) : null;
   if (left) await jobs.store.put(KEY, JSON.stringify(left));
-  const open = fromTheGround(passed.filter(({ repo, number }) => !watching.some((w) => w.repo === repo && w.number === number)));
-  const next = await askAgain(jobs, open, left);
+  const notMerging = passed.filter(({ repo, number }) => !watching.some((w) => w.repo === repo && w.number === number));
+  const next = await askAgain(jobs, fromTheGround(notMerging), left, notMerging);
   if (next) await jobs.store.put(KEY, JSON.stringify(next));
   return said;
 }

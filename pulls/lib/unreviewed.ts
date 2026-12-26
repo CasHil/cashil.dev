@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { whyStopped } from './alive.ts';
-import type { Card } from './card.ts';
+import { readAgainst, type Card } from './card.ts';
 import { merge, passedHere, type Api } from './feed.ts';
 import type { Fetcher, Store } from './kv.ts';
 import { lastRead, stillToLearn } from './learn.ts';
@@ -27,6 +27,7 @@ const AT_ONCE = 5;
 export const MAX_STOPS = 3;
 
 const keyOf = ({ repo, number, sha, description }: Asked): string => `judged:${repo}#${number}@${sha}:${description}`;
+const keyOfCard = (c: Card): string => keyOf({ ...c, description: readAgainst(c.onto, c.description) });
 
 const stopsKey = ({ repo, number }: Pick<Asked, 'repo' | 'number'>): string => `stops:${repo}#${number}`;
 const stops = async (store: Store, target: Pick<Asked, 'repo' | 'number'>): Promise<number> => Number((await store.get(stopsKey(target))) ?? 0);
@@ -49,7 +50,7 @@ export async function sorted({ api, store }: Pick<Jobs, 'api' | 'store'>, cards:
   const found: Sorted = { ask: [], passed: [] };
   for (const c of fromTheGround(cards.filter(settled))) {
     if (!(await passedHere(api, c))) continue;
-    const said = await store.get(keyOf(c));
+    const said = await store.get(keyOfCard(c));
     if (said === 'true') found.passed.push(c);
     if (said === null && found.ask.length < AT_ONCE && (await stops(store, c)) < MAX_STOPS) found.ask.push({ repo: c.repo, number: c.number, sha: c.sha, description: c.description });
   }
