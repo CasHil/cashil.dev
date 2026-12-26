@@ -28,8 +28,8 @@ where something looks different.
   only read. When it isn't sure, a second reader checks the reason (`lib/check.md`). Only
   when every point of it is disproved is the PR read afresh, once; in any other case it
   stays stopped. The reasons go on the PR and to the fixer, and the next read gets them too.
-  After three stops the PR isn't read again: it gets the label `needs-agent`, and the next
-  quality run starts over in a new PR.
+  After three stops the PR isn't read again: it gets the label `needs-agent`, and the
+  agent that opened it starts over in a new PR.
   When a PR moves to a newer commit of another public repo in the list, it also gets what
   changed there in between (`lib/pins.ts`).
 - **The guards are checked too** (`lib/alive.ts`): right before a PR merges by itself, the
@@ -85,12 +85,12 @@ where something looks different.
   newest run was only cancelled.
   If it still fails 30 minutes later, the failing log lines go to
   `.github/workflows/send-back.yml`, twice per PR at most.
-  When that doesn't help, it gets the label `needs-agent`. So does, at once, a PR that needs main
-  merged in, for a conflict or a workflow that main changed too: the fixer may not push such a
+  When that doesn't help, it gets the label `needs-agent`. So does, at once, a PR that needs the
+  branch it goes into merged in (main, or the PR below it), for a conflict or a workflow that branch changed too: the fixer may not push such a
   merge. A PR with others stacked on it never goes to the fixer, because a fix there has to be merged
-  up through the rest: it gets the label too. Nothing is remembered about the label: a PR that needs it and doesn't have it gets it. The
-  quality runs pick those PRs up and see for themselves what they need (`agents/credit-run.md`
-  here, `docs/daily-quality.md` in home). A private repo's PR goes to that
+  up through the rest: it gets the label too. Nothing is remembered about the label: a PR that needs it and doesn't have it gets it. With
+  the label comes a comment that says why (not on a PR from a fork, whose author can't act on it), so the agent that opened the PR notices and finishes it.
+  When nothing new happened on the PR for a day, a scheduled run may take it over: how is in `agents/credit-run.md`. A private repo's PR goes to that
   repo's own fixer (home's `fix-pr.yml`), so its code stays out of the public logs.
 - **Finished branches go away** (`lib/branches.ts`): once a day, in every repo, a branch is
   deleted when its last commit was merged or its PR was closed over a week ago. A closed PR
