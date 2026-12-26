@@ -10,6 +10,8 @@ on:
     types: [completed]
   schedule:
     - cron: '*/15 * * * *'
+  repository_dispatch:
+    types: [pull-jobs]
   workflow_dispatch:
 
 concurrency:

@@ -56,3 +56,8 @@ export async function reasonToRun(waiting: Waiting): Promise<string | null> {
   await waiting.sleep(SETTLING);
   return 'a merge had time to settle';
 }
+
+export async function startNextRun(api: Api): Promise<void> {
+  const { ok, status } = await api('CasHil/cashil.dev', '/dispatches', { method: 'POST', body: JSON.stringify({ event_type: 'pull-jobs' }) });
+  if (!ok) throw new Error(`GitHub answered ${status} to starting the pull jobs.`);
+}
