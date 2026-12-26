@@ -100,14 +100,19 @@ where something looks different.
   A PR counts as ready when its last check before the merge finished, and as reverted when a
   later merged PR says `Reverts #N` or holds a `This reverts commit` for it.
 
-The jobs keep their notes in the Workers KV namespace `cashil-pull-jobs`. The free plan saves [1,000
-values a day](https://developers.cloudflare.com/kv/platform/limits/) for the whole account, and
-Doubletake uses them too, so a run keeps its notes together in one value (`lib/pocket.ts`), saved
-only when one changed: before it merges anything, before an action that a note guards (a fixer sent,
-an issue opened), after it merged and at the end. When that fails, the run stops. Between two saves
-it waits, because Cloudflare takes one write per second for the same value. A note that didn't
-change for 60 days reads as gone. What GitHub answered is a second value, saved once per run. They
-use the secrets `CLOUDFLARE_REVIEW_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `REVIEW_GITHUB_TOKEN`.
+The jobs keep their notes in the D1 database `cashil-pull-jobs` (`lib/notes.ts`), which may write
+[100,000 rows a day](https://developers.cloudflare.com/d1/platform/pricing/) on the free plan. Until
+the token may use D1 they stay in the Workers KV namespace with the same name, which saves [1,000
+values a day](https://developers.cloudflare.com/kv/platform/limits/) for the whole account. The
+first run that may use D1 marks the move in KV. From then on D1 is the only place written to: a note
+it doesn't have yet is read from KV, and when D1 can't be used the run stops, because the notes in
+KV are old by then. A run keeps its notes together in one value (`lib/pocket.ts`), saved only when
+one changed: before it merges anything, before an action that a note guards (a fixer sent, an issue
+opened), after it merged and at the end. When that fails, the run stops. Between two saves it waits,
+because Cloudflare takes one write per second for the same value. A note that didn't change for 60
+days reads as gone. What GitHub answered is a second value, saved once per run. They use the secrets
+`CLOUDFLARE_REVIEW_TOKEN` (Account · D1 · Edit and Workers KV Storage · Edit),
+`CLOUDFLARE_ACCOUNT_ID` and `REVIEW_GITHUB_TOKEN`.
 
 ## GitHub keys
 

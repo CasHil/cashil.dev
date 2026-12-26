@@ -24,7 +24,7 @@ async function checked(response: Response, what: string): Promise<Response> {
   return response;
 }
 
-interface Account {
+export interface Account {
   account: string | undefined;
   token: string | undefined;
 }
