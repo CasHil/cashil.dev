@@ -8,6 +8,7 @@ export const GRACE_MS = 30 * 60_000;
 const LOG_LINES = 60;
 const LOG_CHARS = 6000;
 const FAILED = new Set(['failure', 'timed_out', 'startup_failure']);
+const RERUN = new Set([...FAILED, 'cancelled']);
 const SITE = 'CasHil/cashil.dev';
 
 const record = z.object({ sha: z.string(), since: z.number(), fixes: z.number(), gaveUp: z.boolean() });
@@ -46,7 +47,7 @@ async function failedRuns(api: Api, repo: string, sha: string): Promise<number[]
   const listed = runList.safeParse((await api(repo, `/actions/runs?head_sha=${sha}&per_page=100`)).data).data?.workflow_runs ?? [];
   const latest = new Map<number, (typeof listed)[number]>();
   for (const run of listed) if ((latest.get(run.workflow_id)?.id ?? -1) < run.id) latest.set(run.workflow_id, run);
-  return [...latest.values()].filter((run) => FAILED.has(run.conclusion ?? '')).map((run) => run.id);
+  return [...latest.values()].filter((run) => RERUN.has(run.conclusion ?? '')).map((run) => run.id);
 }
 
 const clean = (line: string): string => line.replace(/^\S+Z /, '').trimEnd();
