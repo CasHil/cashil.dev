@@ -1859,7 +1859,7 @@ await test('a run keeps its notes together and saves them at once, and what was 
   const muchLater = await pocketIn(counted, TODAY + 61 * DAY);
   await muchLater.put('new', 'x');
   await muchLater.save();
-  const left = latestFrom(remote);
+  const left = await pocketIn(remote, TODAY + 62 * DAY);
   assert.deepEqual([await left.get('stops:3'), await left.get('evening'), await left.get('new')], [null, 'asked', 'x']);
 });
 
@@ -1873,6 +1873,32 @@ await test('notes that can\'t be saved or read stop the run, and are tried again
   await pocket.save();
   assert.equal(await latestFrom(remote).get('watching'), '[1]');
   await assert.rejects(pocketIn(memoryStore({ pocket: '[' }), TODAY), SyntaxError);
+});
+
+await test('an old note that expired reads as absent, even when the old separate value is still there', async () => {
+  const remote = memoryStore({ 'stops:3': 'old' });
+  const first = await pocketIn(remote, TODAY);
+  await first.put('stops:3', '1');
+  await first.save();
+  const muchLater = await pocketIn(remote, TODAY + 61 * DAY);
+  assert.equal(await muchLater.get('stops:3'), null);
+  await muchLater.put('stops:3', '1');
+  await muchLater.save();
+  assert.equal(await (await pocketIn(remote, TODAY + 62 * DAY)).get('stops:3'), '1');
+});
+
+const unsavable = async (): Promise<Store> => pocketIn({ get: async () => null, put: async () => { throw new Error('429'); } }, TODAY);
+
+await test('when the notes can\'t be saved, nothing is dispatched, opened or asked', async () => {
+  const { api, calls } = fixApi();
+  await assert.rejects(autofix({ api, store: await unsavable(), token: 't', fetcher: logs, now: 0 }, [failingCard()]), /429/);
+  assert.deepEqual(calls.filter((k) => k.startsWith('POST')), []);
+  const { agent, made } = lessons();
+  await assert.rejects(learn({ agent, store: await unsavable(), now: TODAY }, [undoneMerge(1)]), /429/);
+  assert.deepEqual(made, []);
+  const { jobs, issues } = eveningWorld(MIDDAY);
+  await assert.rejects(evening({ ...jobs, store: await unsavable(), nearlyReady: true }, [guarded(1)], []), /429/);
+  assert.equal(issues.length, 0);
 });
 
 const firstHalf: Api = async (_repo, path) => answer(path.startsWith('/actions/runs/12/jobs') ? { jobs: [{ name: 'pulls', completed_at: '2026-01-01T00:00:40Z' }, { name: 'judge (CasHil/blog 1)', completed_at: '2026-01-01T00:00:55Z' }, { name: 'merge', completed_at: null }] } : { workflow_runs: [] });

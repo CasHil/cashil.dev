@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Api } from './feed.ts';
+import { flush } from './kv.ts';
 import type { Store } from './kv.ts';
 
 export const HOME = 'CasHil/home';
@@ -84,6 +85,7 @@ export async function learn(learning: Learning, found: Undone[]): Promise<Learne
   const all = await recordedIn(learning.store);
   for (const u of found) if (!all.some((known) => nameOf(known) === nameOf(u))) all.push({ ...undone.parse(u), at: learning.now, told: null });
   await learning.store.put(KEY, JSON.stringify(all));
+  await flush(learning.store);
   try {
     return { said: await askQuestions(learning, all), learned: true };
   } catch (error) {

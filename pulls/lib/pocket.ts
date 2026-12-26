@@ -13,16 +13,20 @@ export interface Pocket extends Store {
 export async function pocketIn(store: Store, now: number): Promise<Pocket> {
   const kept = new Map(Object.entries(notes.parse(JSON.parse((await store.get(KEY)) ?? '{}'))));
   let changed = false;
+  const live = (key: string): string | null => {
+    const note = kept.get(key);
+    return note && now - note.at < KEPT_FOR ? note.text : null;
+  };
   return {
-    get: async (key) => kept.get(key)?.text ?? store.get(key),
+    get: async (key) => (kept.has(key) ? live(key) : store.get(key)),
     put: async (key, text) => {
-      if (kept.get(key)?.text === text) return;
+      if (live(key) === text) return;
       kept.set(key, { text, at: now });
       changed = true;
     },
     save: async () => {
       if (!changed) return;
-      await store.put(KEY, JSON.stringify(Object.fromEntries([...kept].filter(([, { at }]) => now - at < KEPT_FOR))));
+      await store.put(KEY, JSON.stringify(Object.fromEntries(kept)));
       changed = false;
     },
   };

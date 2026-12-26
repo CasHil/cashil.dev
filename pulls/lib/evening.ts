@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Card } from './card.ts';
 import { OWNER, type Api } from './feed.ts';
+import { flush } from './kv.ts';
 import type { Store } from './kv.ts';
 import { lastUndos } from './undone.ts';
 import { mergeWatched, whyHeldBack, type Asked, type Jobs } from './unreviewed.ts';
@@ -101,6 +102,7 @@ export const moreToCome = (toRead: Asked[], cards: Card[]): boolean => toRead.le
 async function waitsForOthers({ store, now, nearlyReady }: Jobs): Promise<boolean> {
   const first = Number((await store.get(FIRST_READY)) ?? 0) || now;
   await store.put(FIRST_READY, String(first));
+  await flush(store);
   return nearlyReady === true && now - first < WAIT_FOR_OTHERS;
 }
 
