@@ -16,6 +16,8 @@ export type Step = 'rerun' | 'wait' | 'fix' | 'give-up';
 
 const runList = z.object({ workflow_runs: z.array(z.object({ id: z.number(), workflow_id: z.number(), conclusion: z.string().nullable() })) });
 const jobList = z.object({ jobs: z.array(z.object({ id: z.number(), name: z.string(), conclusion: z.string().nullable() })) });
+const branchOf = z.object({ head: z.object({ ref: z.string() }) });
+const stackedOn = z.array(z.object({ number: z.number() }));
 const repoInfo = z.object({ private: z.boolean() });
 
 export interface Fixer {
@@ -91,7 +93,14 @@ export async function leaveForAgent(api: Api, { repo, number }: Target): Promise
   return ok ? `left for the next quality run, as ${LEFT_FOR_AGENT}` : `not labelled ${LEFT_FOR_AGENT}: GitHub answered ${status}`;
 }
 
+async function holdsOthers(api: Api, { repo, number }: Target): Promise<boolean> {
+  const branch = branchOf.safeParse((await api(repo, `/pulls/${number}`)).data).data?.head.ref;
+  if (!branch) return false;
+  return Boolean(stackedOn.safeParse((await api(repo, `/pulls?state=open&per_page=1&base=${encodeURIComponent(branch)}`)).data).data?.length);
+}
+
 export async function sendToFixer(api: Api, c: Target, report: string): Promise<{ sent: boolean; note: string }> {
+  if (await holdsOthers(api, c)) return { sent: false, note: 'not sent to the fixer, because others are stacked on it' };
   const hidden = repoInfo.safeParse((await api(c.repo, '')).data).data?.private !== false;
   const { repo, body } = dispatchFor(c, hidden, report);
   const sent = await api(repo, '/dispatches', { method: 'POST', body });

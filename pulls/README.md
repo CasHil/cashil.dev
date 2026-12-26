@@ -84,7 +84,8 @@ where something looks different.
   `.github/workflows/send-back.yml`, twice per PR at most.
   When that doesn't help, it gets the label `needs-agent`. So does, at once, a PR that needs main
   merged in, for a conflict or a workflow that main changed too: the fixer may not push such a
-  merge. Nothing is remembered about the label: a PR that needs it and doesn't have it gets it. The
+  merge. A PR with others stacked on it never goes to the fixer, because a fix there has to be merged
+  up through the rest: it gets the label too. Nothing is remembered about the label: a PR that needs it and doesn't have it gets it. The
   quality runs pick those PRs up and see for themselves what they need (`agents/credit-run.md`
   here, `docs/daily-quality.md` in home). A private repo's PR goes to that
   repo's own fixer (home's `fix-pr.yml`), so its code stays out of the public logs.
