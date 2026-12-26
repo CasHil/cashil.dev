@@ -24,7 +24,7 @@ Beyond the procedure's list, in this order:
 
 0. **An open PR with the label `needs-agent` and nothing new on it for a day.** Until then the agent that opened it is on it, so leave it alone. See for yourself what it needs, in this order:
    - *Its last comment by the pull jobs says it was stopped three times.* It isn't read again, so don't patch it once more. Work out why the approach keeps failing, open a new PR that starts from a better one (often smaller), and close this one with a link to it.
-   - *Otherwise, first merge the branch it goes into*, also when GitHub shows no conflict: that branch may have changed the same file in `.github/workflows`, and then the PR can't be merged before you do. When GitHub refuses your push because of such a file, leave the PR and its label as they are: the agent that opened it, or home's monthly review (`docs/monthly-review.md` there), can push it.
+   - *Otherwise, first merge the branch it goes into*, also when GitHub shows no conflict: that branch may have changed the same file in `.github/workflows`, and then the PR can't be merged before you do. When GitHub refuses your push because of such a file, leave the PR and its label as they are: the agent that opened it can push it.
    - *Then fix what its checks still say, and solve the reason in the last comment by the pull jobs ("A fresh read of this change found a problem")*, in the change or its description. Its checks may be green while that comment still stands. Push to the same branch, and remove the label. Are other open PRs stacked on it? Then merge the fix up through each of them, in order.
 
    Close a PR whose change isn't worth it anymore, with one line that says why.
