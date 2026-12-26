@@ -171,15 +171,15 @@ await test('a failed job that a later run of the same workflow passed no longer 
 await test('a job cancelled for a newer run is not a failure once the required checks passed, also when it has no job with the same name there', async () => {
   const jobs: Record<number, Job[]> = {
     1: ['check', 'docker', 'wasm-next'].map((name) => ({ name, conclusion: 'cancelled' })),
-    2: [{ name: 'check', conclusion: 'success' }, { name: 'docker (arm64)', conclusion: 'success' }, { name: 'wasm-next', conclusion: 'skipped' }],
-    3: [{ name: 'check', conclusion: 'skipped' }],
-    4: [{ name: 'docker', conclusion: 'failure' }],
+    2: [{ name: 'docker', conclusion: 'failure' }],
+    3: [{ name: 'check', conclusion: 'success' }, { name: 'docker (arm64)', conclusion: 'success' }, { name: 'wasm-next', conclusion: 'skipped' }],
+    4: [{ name: 'check', conclusion: 'skipped' }],
   };
   const jobsOf = async (id: number): Promise<Job[]> => jobs[id] ?? [];
-  assert.equal(await checksFailed([ciRun(1, 'cancelled'), ciRun(2, 'success')], jobsOf, ['check']), false);
-  assert.equal(await checksFailed([ciRun(1, 'cancelled'), ciRun(3, 'success')], jobsOf, ['check']), true, 'nothing checked it');
-  assert.equal(await checksFailed([ciRun(1, 'cancelled'), ciRun(4, 'failure'), ciRun(2, 'success')], jobsOf, ['check']), true, 'this one really failed');
-  assert.equal(await checksFailed([ciRun(1, 'cancelled'), ciRun(2, 'success')], jobsOf), true, 'nobody says which checks must pass');
+  assert.equal(await checksFailed([ciRun(1, 'cancelled'), ciRun(3, 'success')], jobsOf, ['check']), false);
+  assert.equal(await checksFailed([ciRun(1, 'cancelled'), ciRun(4, 'success')], jobsOf, ['check']), true, 'nothing checked it');
+  assert.equal(await checksFailed([ciRun(1, 'cancelled'), ciRun(2, 'failure'), ciRun(3, 'success')], jobsOf, ['check']), true, 'this one really failed');
+  assert.equal(await checksFailed([ciRun(1, 'cancelled'), ciRun(3, 'success')], jobsOf), true, 'nobody says which checks must pass');
 
   const { api } = fakeApi([pr()]);
   const cancelledFirst = (last: string): Api => async (repo, path, init) => {
