@@ -4,7 +4,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { rememberedAnswers } from './lib/answers.ts';
 import { autofix } from './lib/autofix.ts';
 import { cleanBranches } from './lib/branches.ts';
-import { evening } from './lib/evening.ts';
+import { evening, moreToCome } from './lib/evening.ts';
 import { feed, github } from './lib/feed.ts';
 import { cleanDescriptions } from './lib/footer.ts';
 import { reverter } from './lib/git.ts';
@@ -40,7 +40,7 @@ await mergeUnreviewed(jobs, passed, watching, news).finally(async () => {
   say(news.splice(0));
   await saveWatched(store, watching);
 });
-const nearlyReady = cards.some((c) => c.audience === 'evening' && c.state === 'waiting');
+const nearlyReady = moreToCome(ask, cards);
 await evening({ ...jobs, nearlyReady, undone, stillReading: ask.length > 0 && !verdicts }, passed, watching, news).catch((error: unknown) => {
   process.exitCode = 1;
   news.push(`The request failed: ${String(error)}`);

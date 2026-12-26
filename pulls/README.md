@@ -59,7 +59,7 @@ where something looks different.
   and merged. A request nobody answered in an hour is closed once something new is ready, and
   the next one lists everything that is ready by then. A 👍 counts for the list it is on, also
   when it comes just before the job closes that request, but not on one that is already closed. A new request waits 15
-  minutes at most for PRs whose checks are still running. A PR stacked on another is listed when
+  minutes at most for PRs whose checks are still running or that the agent still has to read. A PR stacked on another is listed when
   the one below it is listed too, so one 👍 covers a whole stack (`lib/stacks.ts`): each merges
   once the one below it is merged and healthy. A pass from the reading agent lasts as long as the
   PR starts at the same commit: when the branch below it was rewritten or closed, it is read

@@ -3,7 +3,7 @@ import type { Card } from './card.ts';
 import { OWNER, type Api } from './feed.ts';
 import type { Store } from './kv.ts';
 import { lastUndos } from './undone.ts';
-import { mergeWatched, whyHeldBack, type Jobs } from './unreviewed.ts';
+import { mergeWatched, whyHeldBack, type Asked, type Jobs } from './unreviewed.ts';
 import { fromTheGround } from './stacks.ts';
 import type { Watched } from './undo.ts';
 import { onePerWorkflow } from './workflows.ts';
@@ -95,6 +95,8 @@ async function ask(jobs: Jobs, waiting: Card[], carried: Item[]): Promise<Reques
 function mayFollow({ items, approved, approvedAt, askedAt }: Request, { now, open = [] }: Jobs, passed: Card[]): boolean {
   return !items.some((i) => listed(approved ? [...passed, ...open] : passed, i)) || now - (approved ? approvedAt : askedAt) >= (approved ? MERGING_TAKES : REFRESH_AFTER);
 }
+
+export const moreToCome = (toRead: Asked[], cards: Card[]): boolean => toRead.length > 0 || cards.some(({ audience, state }) => audience === 'evening' && state === 'waiting');
 
 async function waitsForOthers({ store, now, nearlyReady }: Jobs): Promise<boolean> {
   const first = Number((await store.get(FIRST_READY)) ?? 0) || now;
