@@ -1,7 +1,8 @@
 import { z } from 'zod';
-import type { Api, Target } from './feed.ts';
+import { MAX_FILES } from './audience.ts';
+import { filesOf, type Api, type Target } from './feed.ts';
+import { REPOS } from './repos.ts';
 
-const PUBLIC = new Set(['CasHil/cashil.dev', 'CasHil/doubletake', 'CasHil/blog', 'CasHil/informatica', 'CasHil/olaf-rs']);
 const MOST_FILES = 300;
 
 const files = z.array(z.object({ filename: z.string(), patch: z.string().optional() }));
@@ -57,10 +58,11 @@ async function behind(api: Api, { repo, from, to }: Pin): Promise<string> {
 }
 
 export async function behindPins(api: Api, { repo, number }: Target): Promise<string> {
-  const changed = files.parse((await api(repo, `/pulls/${number}/files?per_page=100`)).data);
-  const pins = changed.flatMap(({ patch = '' }) => movedPins(patch)).filter((pin) => PUBLIC.has(pin.repo));
+  const changed = await filesOf(api, repo, number);
+  if (!changed) throw new Error(`GitHub didn't list the files of ${repo}#${number}. The next run asks again.`);
+  const pins = changed.flatMap(({ patch }) => movedPins(patch ?? '')).filter((pin) => REPOS[pin.repo]?.public);
   const once = new Map(pins.map((pin) => [`${pin.repo} ${pin.from} ${pin.to}`, pin]));
-  const texts: string[] = [];
+  const texts = changed.length >= MAX_FILES ? [`Only the first ${MAX_FILES} files of this pull request were searched for newer versions.`] : [];
   for (const pin of once.values()) texts.push(await behind(api, pin));
   return texts.join('\n\n');
 }

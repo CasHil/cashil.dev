@@ -1,4 +1,5 @@
 export interface Repo {
+  public: boolean;
   checks: (files: string[]) => string[];
   site?: string;
   filmed: (files: string[]) => boolean;
@@ -21,6 +22,7 @@ const OLAF_DEMO = /^(targets\/wasm|rust\/wasm(-next|-inspector)?)\//;
 
 export const REPOS: Partial<Record<string, Repo>> = {
   'CasHil/cashil.dev': {
+    public: true,
     checks: always('check', 'doubletake'),
     site: 'https://casperhildebrand.pages.dev',
     filmed: () => true,
@@ -30,6 +32,7 @@ export const REPOS: Partial<Record<string, Repo>> = {
     harmless: [/^(stryker\.config|knip)\.json$/, /^scripts\/(mutate-changed|screenshot)\./, /^LICENSE$/],
   },
   'CasHil/blog': {
+    public: true,
     checks: always('checks', 'proof / doubletake'),
     site: 'https://blog-dz9.pages.dev',
     filmed: () => true,
@@ -39,6 +42,7 @@ export const REPOS: Partial<Record<string, Repo>> = {
     harmless: [LINT_TESTS],
   },
   'CasHil/informatica': {
+    public: true,
     checks: always('checks', 'proof / doubletake'),
     site: 'https://informatica-3jf.pages.dev',
     filmed: () => true,
@@ -48,6 +52,7 @@ export const REPOS: Partial<Record<string, Repo>> = {
     harmless: [LINT_TESTS],
   },
   'CasHil/olaf-rs': {
+    public: true,
     checks: (files) => ['no-new-js', ...(on(OLAF_ENGINE)(files) ? ['check'] : [])],
     filmed: on(OLAF_DEMO),
     internal: [/^(?!README\.md$|rust\/(olaf|cli)\/README\.md$|targets\/wasm\/|rust\/wasm)/],
@@ -56,6 +61,7 @@ export const REPOS: Partial<Record<string, Repo>> = {
     harmless: [],
   },
   'CasHil/doubletake': {
+    public: true,
     checks: always('check', 'verify / verdict'),
     filmed: () => false,
     internal: [/^(?!README\.md$|docs\/|review\/app\/|action\/|demo\/)/, TESTS],
@@ -64,6 +70,7 @@ export const REPOS: Partial<Record<string, Repo>> = {
     harmless: [/^knip\.json$/, TESTS],
   },
   'CasHil/home': {
+    public: false,
     checks: always('checks'),
     filmed: () => false,
     internal: [/^(?!tooling\/projects\/)/, /^tooling\/projects\/xir-lineage\//, /^tooling\/projects\/(.*\/)?(AGENTS|README|DESIGN)\.md$/],

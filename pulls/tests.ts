@@ -1769,6 +1769,8 @@ await test('the reader sees what changed behind a newer version of another repo 
   assert.match(await behindPins(pinned([actionMoved], { more: 298 }).api, where), /Only the first 300 files/);
   assert.equal(await behindPins(pinned([actionMoved.replaceAll('CasHil/doubletake', 'CasHil/home')]).api, where), '', 'a private repo stays out');
   await assert.rejects(behindPins(pinned([actionMoved], { ok: false }).api, where), /502/);
+  assert.match(await behindPins(pinned(Array.from({ length: 100 }, () => '')).api, where), /^Only the first 100 files of this pull request/);
+  await assert.rejects(behindPins(async () => answer({}), where), /didn't list the files/);
 });
 
 await test('a stop counts unless a second reader disproves it, and then a fresh read decides', () => {
