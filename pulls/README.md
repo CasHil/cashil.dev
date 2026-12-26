@@ -59,21 +59,34 @@ where something looks different.
   and merged. A request nobody answered in an hour is closed once something new is ready, and
   the next one lists everything that is ready by then. A 👍 counts for the list it is on, also
   when it comes just before the job closes that request, but not on one that is already closed. A new request waits 15
-  minutes at most for PRs whose checks are still running. There is never more than one open, and
-  no reminder. A PR nobody has to see but that can't merge by itself right now goes along in the
+  minutes at most for PRs whose checks are still running. A PR stacked on another is listed when
+  the one below it is listed too, so one 👍 covers a whole stack (`lib/stacks.ts`): each merges
+  once the one below it is merged and healthy. A pass from the reading agent lasts as long as the
+  PR starts at the same commit: when the branch below it was rewritten or closed, it is read
+  again. There is never more than one open, and no reminder. A PR nobody has to see but that can't merge by itself right now goes along in the
   request: `lib/switch.ts` is off for its repo or files, or one of its guards doesn't pass. It
-  opens a request of its own only when the last one is a day old, so it never waits unseen.
+  opens a request of its own only when the last one is a day old, so it never waits unseen. A
+  request lists one PR per workflow file (`lib/workflows.ts`): the merging key may not make a new
+  version of a workflow, so after the first merge the second needs main merged in.
 - **A bad merge is undone** (`lib/undo.ts`): one merge at a time per repo, watched until its
   runs on main are green and up to 40 live pages still read the same. When something broke,
   it gets one rerun, and five minutes later a revert PR that merges by itself. What already
   failed before the merge doesn't count, and neither does a check that a later commit already
   repaired. Closing the undo without merging it ends the watching: the merge stays.
+  After an undo, by the jobs or by hand, no 👍 on a request from before it and no pass from before
+  it counts anymore in that repo: those PRs are read and asked for again (`lib/undone.ts`). An
+  undo is a merged PR that says so, the way GitHub's Revert button does.
 - A PR needs its main checks passed on its last commit. A fork's PR never merges by itself,
-  and a stacked PR waits until the one below it is merged. Lowering `lint/baseline.json` and
+  and a stacked PR merges only after the one below it. Lowering `lint/baseline.json` and
   newer versions in `package.json` don't need Casper; raising it, or a new package, does.
 - **Failing PRs fix themselves** (`lib/autofix.ts`): each new failing commit gets one rerun.
   If it still fails 30 minutes later, the failing log lines go to
-  `.github/workflows/send-back.yml`, twice per PR at most. A private repo's PR goes to that
+  `.github/workflows/send-back.yml`, twice per PR at most.
+  When that doesn't help, it gets the label `needs-agent`. So does, at once, a PR that needs main
+  merged in, for a conflict or a workflow that main changed too: the fixer may not push such a
+  merge. Nothing is remembered about the label: a PR that needs it and doesn't have it gets it. The
+  quality runs pick those PRs up and see for themselves what they need (`agents/credit-run.md`
+  here, `docs/daily-quality.md` in home). A private repo's PR goes to that
   repo's own fixer (home's `fix-pr.yml`), so its code stays out of the public logs.
 - **Finished branches go away** (`lib/branches.ts`): once a day, in every repo, a branch is
   deleted when its last commit was merged or its PR was closed over a week ago. A closed PR
@@ -87,7 +100,9 @@ where something looks different.
   A PR counts as ready when its last check before the merge finished, and as reverted when a
   later merged PR says `Reverts #N` or holds a `This reverts commit` for it.
 
-The jobs keep their notes in the Workers KV namespace `cashil-pull-jobs`. They use the
+The jobs keep their notes in the Workers KV namespace `cashil-pull-jobs`. The free plan saves
+[1,000 values a day](https://developers.cloudflare.com/kv/platform/limits/) for the whole account,
+and Doubletake uses them too, so `lib/kv.ts` only saves a value that changed. They use the
 secrets `CLOUDFLARE_REVIEW_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `REVIEW_GITHUB_TOKEN`.
 
 ## GitHub keys

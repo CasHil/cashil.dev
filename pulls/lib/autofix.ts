@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import type { Card } from './card.ts';
-import type { Api, Target } from './feed.ts';
+import { LEFT_FOR_AGENT, type Api, type Target } from './feed.ts';
 import type { Fetcher, Store } from './kv.ts';
 
-export const MAX_FIXES = 2;
+const MAX_FIXES = 2;
 export const GRACE_MS = 30 * 60_000;
 const LOG_LINES = 60;
 const LOG_CHARS = 6000;
@@ -12,7 +12,7 @@ const SITE = 'CasHil/cashil.dev';
 
 const record = z.object({ sha: z.string(), since: z.number(), fixes: z.number(), gaveUp: z.boolean() });
 export type FixRecord = z.infer<typeof record>;
-export type Step = 'rerun' | 'wait' | 'fix' | 'give-up' | 'done';
+export type Step = 'rerun' | 'wait' | 'fix' | 'give-up';
 
 const runList = z.object({ workflow_runs: z.array(z.object({ id: z.number(), workflow_id: z.number(), conclusion: z.string().nullable() })) });
 const jobList = z.object({ jobs: z.array(z.object({ id: z.number(), name: z.string(), conclusion: z.string().nullable() })) });
@@ -20,6 +20,7 @@ const repoInfo = z.object({ private: z.boolean() });
 
 export interface Fixer {
   api: Api;
+  agent?: Api;
   store: Store;
   token: string;
   fetcher?: Fetcher;
@@ -35,9 +36,9 @@ async function fixRecord(store: Pick<Store, 'get'>, target: Target): Promise<Fix
 
 export function nextStep(rec: FixRecord | null, sha: string, now: number): { step: Step; rec: FixRecord } {
   if (!rec || rec.sha !== sha) return { step: 'rerun', rec: { sha, since: now, fixes: rec?.fixes ?? 0, gaveUp: false } };
-  if (rec.gaveUp) return { step: 'done', rec };
+  if (rec.gaveUp) return { step: 'give-up', rec };
   if (now - rec.since < GRACE_MS) return { step: 'wait', rec };
-  if (rec.fixes >= MAX_FIXES) return { step: 'give-up', rec: { ...rec, gaveUp: true } };
+  if (rec.fixes >= MAX_FIXES) return { step: 'give-up', rec };
   return { step: 'fix', rec: { ...rec, since: now, fixes: rec.fixes + 1 } };
 }
 
@@ -85,6 +86,11 @@ function dispatchFor(c: Target, hidden: boolean, reason: string): { repo: string
   return { repo: SITE, body: JSON.stringify({ event_type: 'send-back', client_payload: { repo: c.repo, number: c.number, reason } }) };
 }
 
+export async function leaveForAgent(api: Api, { repo, number }: Target): Promise<string> {
+  const { ok, status } = await api(repo, `/issues/${number}/labels`, { method: 'POST', body: JSON.stringify({ labels: [LEFT_FOR_AGENT] }) });
+  return ok ? `left for the next quality run, as ${LEFT_FOR_AGENT}` : `not labelled ${LEFT_FOR_AGENT}: GitHub answered ${status}`;
+}
+
 export async function sendToFixer(api: Api, c: Target, report: string): Promise<{ sent: boolean; note: string }> {
   const hidden = repoInfo.safeParse((await api(c.repo, '')).data).data?.private !== false;
   const { repo, body } = dispatchFor(c, hidden, report);
@@ -99,19 +105,28 @@ async function fix(fixer: Fixer, c: Card, rec: FixRecord, runs: number[]): Promi
   return `${c.repo}#${c.number}: fix ${rec.fixes} of ${MAX_FIXES}, ${note}.`;
 }
 
-async function act(fixer: Fixer, c: Card, step: Step, rec: FixRecord): Promise<string> {
+async function act(fixer: Fixer, c: Card, step: 'rerun' | 'fix', rec: FixRecord): Promise<string> {
   const runs = await failedRuns(fixer.api, c.repo, c.sha);
   const label = `${c.repo}#${c.number}`;
   if (step === 'rerun') return `${label}: reran ${runs.length} failed run(s)${await rerun(fixer.api, c.repo, runs)}.`;
-  if (step === 'fix') return fix(fixer, c, rec, runs);
-  return `${label}: still failing after ${MAX_FIXES} fixes, left for Casper.`;
+  return fix(fixer, c, rec, runs);
+}
+
+async function handOver({ api, agent }: Fixer, c: Card): Promise<string[]> {
+  if (c.leftForAgent) return [];
+  const why = c.needsMain ? 'needs main merged in' : 'the fixer couldn\'t solve it';
+  return [`${c.repo}#${c.number}: ${why}, ${await leaveForAgent(agent ?? api, c)}.`];
 }
 
 export async function autofix(fixer: Fixer, cards: Card[]): Promise<string[]> {
   const done: string[] = [];
   for (const c of cards.filter((k) => k.state === 'failing')) {
     const { step, rec } = nextStep(await fixRecord(fixer.store, c), c.sha, fixer.now ?? Date.now());
-    if (step === 'wait' || step === 'done') continue;
+    if (c.needsMain || step === 'give-up') {
+      done.push(...await handOver(fixer, c));
+      continue;
+    }
+    if (step === 'wait') continue;
     await fixer.store.put(fixKey(c), JSON.stringify(rec));
     done.push(await act(fixer, c, step, rec));
   }

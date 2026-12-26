@@ -30,7 +30,11 @@ export interface Card {
   description: string;
   sha: string;
   onto: string | null;
+  branch?: string;
+  base?: string | undefined;
   problems: string[];
+  needsMain: boolean;
+  leftForAgent: boolean;
   criteria: Criterion[];
   state: State;
   audience: Audience;

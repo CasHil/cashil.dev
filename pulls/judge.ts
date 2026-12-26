@@ -42,16 +42,18 @@ async function report(): Promise<void> {
     console.log('No verdict. The next run asks again.');
     return;
   }
-  writeFileSync(`verdict/${repo.replace('/', '-')}-${number}.json`, JSON.stringify({ ...target, description: readFileSync('description.txt', 'utf8'), pass: answer.pass }));
+  writeFileSync(`verdict/${repo.replace('/', '-')}-${number}.json`, JSON.stringify({ ...target, description: readFileSync('description.txt', 'utf8'), pass: answer.pass, at: Number(readFileSync('at.txt', 'utf8')), start: readFileSync('start.txt', 'utf8') }));
   console.log(answer.pass ? 'Passed.' : `Not passed: ${await tell(github(token), target, answer.problem)}.`);
 }
 
 async function prepare(): Promise<void> {
-  const { text, base, description, earlier } = await describe(github(token), target);
+  writeFileSync('at.txt', String(Date.now()));
+  const { text, base, description, earlier, start } = await describe(github(token), target);
   writeFileSync('work/description.md', text);
   if (earlier) writeFileSync('work/earlier.md', earlier);
   writeFileSync('base.txt', base);
   writeFileSync('description.txt', description);
+  writeFileSync('start.txt', start);
 }
 
 const STEPS: Record<string, () => Promise<void> | void> = {
