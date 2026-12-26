@@ -62,6 +62,7 @@ export async function tell(api: Api, { repo, number }: Target, problem: string):
   const last = (await stopsSaid(api, { repo, number })).length + 1 >= MAX_STOPS;
   const reason = plain(problem);
   await api(repo, `/issues/${number}/comments`, { method: 'POST', body: JSON.stringify({ body: `${MARK}\nA fresh read of this change found a problem, so it doesn't merge yet:\n\n${reason}${last ? `\n\n${START_OVER}` : ''}` }) });
-  if (!last) return (await sendToFixer(api, { repo, number }, `A fresh read of this PR found a problem. Solve it at the cause, in the change or its description:\n\n${reason}`)).note;
-  return leaveForAgent(api, { repo, number });
+  if (last) return leaveForAgent(api, { repo, number });
+  const { sent, note } = await sendToFixer(api, { repo, number }, `A fresh read of this PR found a problem. Solve it at the cause, in the change or its description:\n\n${reason}`);
+  return sent ? note : `${note}, ${await leaveForAgent(api, { repo, number })}`;
 }

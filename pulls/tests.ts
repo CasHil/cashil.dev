@@ -871,6 +871,12 @@ await test('the fixer gets the failing job and its error lines; a private repo g
   assert.deepEqual(said, ['CasHil/olaf-rs#7: fix 1 of 2, sent to its own fixer.']);
   assert.ok(hidden.calls.includes('POST CasHil/olaf-rs/dispatches'));
   assert.ok(!hidden.calls.includes('POST CasHil/cashil.dev/dispatches'));
+  const below = fixApi();
+  const underOthers: Api = async (repo, path, init) => (path.startsWith('/pulls') ? answer(path.startsWith('/pulls?') ? [{ number: 8 }] : { head: { ref: 'fix' } }) : below.api(repo, path, init));
+  const atGrace = memoryStore({ 'fixing:CasHil/olaf-rs#7': JSON.stringify({ sha: 'sha7', since: 0, fixes: 0, gaveUp: false }) });
+  assert.match((await autofix({ api: underOthers, store: atGrace, token: 't', fetcher: logs, now: GRACE_MS }, [failingCard()]))[0] ?? '', /others are stacked on it/);
+  assert.match((await autofix({ api: underOthers, store: atGrace, token: 't', now: GRACE_MS + 1 }, [failingCard()]))[0] ?? '', /left for the next quality run/);
+  assert.ok(!below.calls.some((call) => call.endsWith('/dispatches')));
   const declined: Api = async (repo, path, init = {}) => (path === '/dispatches' ? { ok: false, status: 404, data: null, needs: null } : hidden.api(repo, path, init));
   const lost = memoryStore({ 'fixing:CasHil/olaf-rs#7': JSON.stringify({ sha: 'sha7', since: 0, fixes: 0, gaveUp: false }) });
   assert.match((await autofix({ api: declined, store: lost, token: 't', fetcher: logs, now: GRACE_MS }, [failingCard()]))[0] ?? '', /got 404, so it stays failing/);
@@ -1791,11 +1797,13 @@ await test('a description is read again before its footer goes, so a newer text 
   assert.deepEqual(changed, [['PATCH CasHil/doubletake/pulls/1', '{"body":"Newer."}']]);
 });
 
-const told = async (earlier: number): Promise<{ note: string; posts: [string, string][] }> => {
+const told = async (earlier: number, above: object[] = []): Promise<{ note: string; posts: [string, string][] }> => {
   const posts: [string, string][] = [];
   const api: Api = async (repo, path, init = {}) => {
     if (init.method) posts.push([repo + path, bodyOf(init)]);
     if (path === '') return answer({ private: false });
+    if (path === '/pulls/3') return answer({ head: { ref: 'feat/low' } });
+    if (path.startsWith('/pulls?')) return answer(path.endsWith('&base=feat%2Flow') ? above : []);
     return answer(path.includes('/comments?') ? [...VISITORS_STOPS, ...Array.from({ length: earlier }, () => stopBy('CasHil-agent'))] : {});
   };
   return { note: await tell(api, { repo: 'CasHil/blog', number: 3 }, 'Ask @me <b> sk-ant-abc-1'), posts };
@@ -1812,6 +1820,9 @@ await test('an agent that isn\'t sure sends the change back to an agent, twice, 
   assert.deepEqual(first.posts.map(([path]) => path), ['CasHil/blog/issues/3/comments', 'CasHil/cashil.dev/dispatches'], 'two comments by a visitor are no stops');
   assert.match(first.posts[0]?.[1] ?? '', /Ask @\u200Bme &lt;b> …/);
   assert.doesNotMatch(first.posts[0]?.[1] ?? '', /open a new pull request/);
+  const stacked = await told(0, [{ number: 4 }]);
+  assert.deepEqual(stacked.posts.map(([path]) => path), ['CasHil/blog/issues/3/comments', 'CasHil/blog/issues/3/labels'], 'the fixer never pushes below another PR');
+  assert.match(stacked.note, /^not sent to the fixer, because others are stacked on it, left for the next quality run/);
   const third = await told(2);
   assert.deepEqual(third.posts.map(([path]) => path), ['CasHil/blog/issues/3/comments', 'CasHil/blog/issues/3/labels']);
   assert.match(third.posts[0]?.[1] ?? '', /rethink the approach, or split it, and open a new pull request/);
