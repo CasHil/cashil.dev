@@ -53,9 +53,7 @@ function swipe(from: number, share: number, speed: number) {
   return navigate;
 }
 
-const scrolledTo = () => vi.mocked(window.scrollTo).mock.calls;
-
-describe("the pager", () => {
+function useFreshPager() {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.spyOn(window, "scrollTo").mockImplementation(() => {});
@@ -67,6 +65,12 @@ describe("the pager", () => {
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
+}
+
+const scrolledTo = () => vi.mocked(window.scrollTo).mock.calls;
+
+describe("the pager", () => {
+  useFreshPager();
 
   test("a path is the same page with a trailing slash or capitals", () => {
     expect(routeIndex("/")).toBe(0);
@@ -474,6 +478,49 @@ describe("the pager", () => {
       sync(index);
       expect(scrolledTo()).toEqual([]);
     });
+  });
+});
+
+describe("the pager without a page row", () => {
+  useFreshPager();
+  beforeEach(() => {
+    sync(0);
+    sync(1);
+  });
+
+  test("nothing can be grabbed, dragged or opened", () => {
+    document.body.innerHTML = "";
+    expect(grab()).toBe(false);
+    expect(startDrag()).toBeNull();
+    expect(() => {
+      sync(0);
+      drag(10, 100);
+      endDrag(1);
+    }).not.toThrow();
+  });
+
+  test("a page that was let go of stays put", () => {
+    expect(grab()).toBe(true);
+    document.body.innerHTML = "";
+    expect(() => letGo()).not.toThrow();
+  });
+});
+
+describe("the pager before a page is open", () => {
+  useFreshPager();
+
+  test("a drag or a release does nothing until a page is open", () => {
+    expect(startDrag()).toBeNull();
+    drag(10, 100);
+    const before = { transform: track()?.style.transform, transition: track()?.style.transition };
+    endDrag(1);
+    letGo();
+    expect({ transform: track()?.style.transform, transition: track()?.style.transition }).toEqual(
+      before,
+    );
+    expect(before.transform).not.toBe("");
+    vi.runAllTimers();
+    expect(slots()).toEqual([undefined, undefined, undefined, undefined]);
   });
 });
 
