@@ -1887,6 +1887,28 @@ await test('an old note that expired reads as absent, even when the old separate
   assert.equal(await (await pocketIn(remote, TODAY + 62 * DAY)).get('stops:3'), '1');
 });
 
+await test('saves leave over a second between writes, so the one saved value is never refused', async () => {
+  let clock = 0;
+  let last = -Infinity;
+  const remote = memoryStore();
+  const strict: Store = { get: remote.get, put: async (key, text) => { if (clock - last < 1000) throw new Error('429'); last = clock; await remote.put(key, text); } };
+  const pace = { clock: () => clock, sleep: async (ms: number) => { clock += ms; } };
+  const pocket = await pocketIn(strict, TODAY, pace);
+  for (const n of [1, 2, 3]) {
+    await pocket.put(`stops:${n}`, '1');
+    await pocket.save();
+  }
+  assert.equal(await latestFrom(remote).get('stops:3'), '1');
+  const { api, calls } = fixApi();
+  const fixing = await pocketIn(strict, TODAY, pace);
+  await autofix({ api, store: fixing, token: 't', fetcher: logs, now: 0 }, [failingCard(), failingCard()]);
+  assert.ok(calls.some((k) => k.startsWith('POST')));
+  const { agent, made } = lessons();
+  const exam = await pocketIn(strict, TODAY, pace);
+  await learn({ agent, store: exam, now: TODAY }, [undoneMerge(1), undoneMerge(2)]);
+  assert.ok(made.length > 0);
+});
+
 const unsavable = async (): Promise<Store> => pocketIn({ get: async () => null, put: async () => { throw new Error('429'); } }, TODAY);
 
 await test('when the notes can\'t be saved, nothing is dispatched, opened or asked', async () => {
