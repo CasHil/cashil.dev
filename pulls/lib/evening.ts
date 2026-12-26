@@ -108,6 +108,7 @@ async function waitsForOthers({ store, now, nearlyReady }: Jobs): Promise<boolea
 
 async function startOver(store: Store): Promise<void> {
   if (Number((await store.get(FIRST_READY)) ?? 0) > 0) await store.put(FIRST_READY, '0');
+  await flush(store);
 }
 
 async function replaced(jobs: Jobs, left: Request | null): Promise<Request | null> {

@@ -1901,6 +1901,20 @@ await test('when the notes can\'t be saved, nothing is dispatched, opened or ask
   assert.equal(issues.length, 0);
 });
 
+await test('a request whose wait is over, and each next exam question, only open when the note before them is saved', async () => {
+  const waited = JSON.stringify({ 'evening-first-ready': { text: String(MIDDAY - 60 * 60_000), at: MIDDAY } });
+  const full: Store = { get: async (key) => (key === 'pocket' ? waited : null), put: async () => { throw new Error('429'); } };
+  const { jobs, issues } = eveningWorld(MIDDAY);
+  await assert.rejects(evening({ ...jobs, store: await pocketIn(full, MIDDAY) }, [guarded(1)], []), /429/);
+  assert.equal(issues.length, 0);
+  let saves = 0;
+  const once: Store = { get: async () => null, put: async () => { saves += 1; if (saves > 1) throw new Error('429'); } };
+  const { agent, made } = lessons();
+  const { learned } = await learn({ agent, store: await pocketIn(once, TODAY), now: TODAY }, [undoneMerge(1), undoneMerge(2)]);
+  assert.equal(learned, false);
+  assert.equal(made.filter(({ title }) => title.startsWith('Exam question')).length, 1);
+});
+
 const firstHalf: Api = async (_repo, path) => answer(path.startsWith('/actions/runs/12/jobs') ? { jobs: [{ name: 'pulls', completed_at: '2026-01-01T00:00:40Z' }, { name: 'judge (CasHil/blog 1)', completed_at: '2026-01-01T00:00:55Z' }, { name: 'merge', completed_at: null }] } : { workflow_runs: [] });
 
 await test('a run waits until what the run before it wrote can be read', async () => {

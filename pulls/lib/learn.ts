@@ -77,6 +77,7 @@ async function askQuestions({ agent, store, now }: Learning, all: Recorded[]): P
     await openIssue(agent, `Exam question: ${nameOf(u)} was undone`, questionOf(u), QUESTION);
     u.told = now;
     await store.put(KEY, JSON.stringify(all));
+    await flush(store);
   }
   return untold.map((u) => `${nameOf(u)} was undone and waits to become an exam question.`);
 }

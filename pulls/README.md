@@ -104,8 +104,9 @@ The jobs keep their notes in the Workers KV namespace `cashil-pull-jobs`. The fr
 [1,000 values a day](https://developers.cloudflare.com/kv/platform/limits/) for the whole account,
 and Doubletake uses them too, so a run keeps
 its notes together in one value (`lib/pocket.ts`), saved only when one changed: before it merges
-anything, before an action that a note guards (a fixer sent, an issue opened), after it merged and at the end. When that fails, the run stops. A note that didn't
-change for 60 days reads as gone. What GitHub answered is a second value, saved once per run. They use the
+anything, before an action that a note guards (a fixer sent, an issue opened), after it merged
+and at the end. When that fails, the run stops. A note that didn't change for 60 days reads as gone.
+What GitHub answered is a second value, saved once per run. They use the
 secrets `CLOUDFLARE_REVIEW_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `REVIEW_GITHUB_TOKEN`.
 
 ## GitHub keys
