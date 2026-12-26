@@ -479,34 +479,61 @@ describe("the pager", () => {
 
 describe("the pager without a page row", () => {
   beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     reset();
-    document.body.innerHTML = "";
+    build();
+    sync(0);
+    sync(1);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   test("nothing can be grabbed, dragged or opened", () => {
+    document.body.innerHTML = "";
     expect(grab()).toBe(false);
     expect(startDrag()).toBeNull();
     expect(() => {
       sync(0);
       drag(10, 100);
       endDrag(1);
-      letGo();
     }).not.toThrow();
+  });
+
+  test("a page that was let go of stays put", () => {
+    expect(grab()).toBe(true);
+    document.body.innerHTML = "";
+    expect(() => letGo()).not.toThrow();
   });
 });
 
 describe("the pager before a page is open", () => {
   beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     reset();
     build();
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
   test("a drag or a release does nothing until a page is open", () => {
     expect(startDrag()).toBeNull();
-    expect(() => {
-      endDrag(1);
-      letGo();
-    }).not.toThrow();
+    drag(10, 100);
+    const before = { transform: track()?.style.transform, transition: track()?.style.transition };
+    endDrag(1);
+    letGo();
+    expect({ transform: track()?.style.transform, transition: track()?.style.transition }).toEqual(
+      before,
+    );
+    expect(before.transform).not.toBe("");
+    vi.runAllTimers();
     expect(slots()).toEqual([undefined, undefined, undefined, undefined]);
   });
 });
