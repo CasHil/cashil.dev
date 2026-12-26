@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { sendToFixer } from './autofix.ts';
-import { digest, readAgainst } from './card.ts';
+import { digest } from './card.ts';
 import type { Api, Target } from './feed.ts';
+import { startOf } from './stacks.ts';
 import { MAX_STOPS, type Asked } from './unreviewed.ts';
 
 const MARK = '<!-- pulls: judged -->';
@@ -47,10 +48,13 @@ async function stopsSaid(api: Api, { repo, number }: Target): Promise<string[]> 
   return said.filter(({ body, user }) => user.login === READER && body.includes(MARK)).map(({ body }) => body.replace(MARK, '').trim());
 }
 
-export async function describe(api: Api, { repo, number, sha }: Pick<Asked, 'repo' | 'number' | 'sha'>): Promise<{ text: string; base: string; description: string; earlier: string }> {
+export async function describe(api: Api, { repo, number, sha }: Pick<Asked, 'repo' | 'number' | 'sha'>): Promise<{ text: string; base: string; description: string; earlier: string; start: string }> {
   const { title, body, head, base } = pull.parse((await api(repo, `/pulls/${number}`)).data);
   if (head.sha !== sha) throw new Error('It got new commits. The next run asks again.');
-  return { text: `# ${title}\n\n${body ?? ''}`, base: base.ref, description: readAgainst(base.repo && base.ref !== base.repo.default_branch ? base.ref : null, digest(body)), earlier: (await stopsSaid(api, { repo, number })).join('\n\n') };
+  const stacked = base.repo && base.ref !== base.repo.default_branch;
+  const start = stacked ? await startOf(api, repo, base.ref, sha) : '';
+  if (start === undefined) throw new Error('GitHub didn\'t say where this branch starts. The next run asks again.');
+  return { text: `# ${title}\n\n${body ?? ''}`, base: base.ref, description: digest(body), earlier: (await stopsSaid(api, { repo, number })).join('\n\n'), start };
 }
 
 const plain = (text: string): string => text.replace(/sk-ant-[\w-]+/g, '…').replaceAll('<', '&lt;').replaceAll('@', '@\u200B');

@@ -24,7 +24,7 @@ import { lookAfter, watchedMerges, type Watched, type Watching } from './lib/und
 import { mergeUnreviewed, remember, sorted, type Jobs } from './lib/unreviewed.ts';
 import { onlyVersionsMoved } from '../scripts/doors.ts';
 import { cleanBranches, CLOSED_FOR, finished, type Pulls } from './lib/branches.ts';
-import { digest, readAgainst, withoutFooter, type Card, type State } from './lib/card.ts';
+import { digest, withoutFooter, type Card, type State } from './lib/card.ts';
 import { card, cardFor, checksFailed, feed, github, longSummary, merge, refusal, verdict, type Answer, type Api } from './lib/feed.ts';
 import { cleanDescriptions } from './lib/footer.ts';
 import { kvStore, type Fetcher, type Store } from './lib/kv.ts';
@@ -1400,16 +1400,37 @@ await test('one thumbs up merges a stack one by one, each when the one below it 
   assert.equal(next.issues.length, 0, 'no second request');
 });
 
-await test('a verdict is tied to the base it was read against, so a retargeted PR with the same sha is read again', async () => {
+const startingAt = (api: Api, starts: Record<string, string>): Api => async (repo, path, init) => {
+  const base = /^\/compare\/(.+)\.\.\./.exec(path)?.[1];
+  if (!base) return api(repo, path, init);
+  return answer({ merge_base_commit: { sha: starts[decodeURIComponent(base)] } });
+};
+
+await test('a verdict on a stacked PR lasts through the merge of the one below it, and not when that brings in commits nobody read', async () => {
   const { api } = fakeApi([pr()]);
   const store = memoryStore();
+  const mid: Card = { ...stackOf(guarded(2), 'feat/mid', 'feat/low'), base: 'feat/low' };
   const low = stackOf(guarded(1), 'feat/low', null);
-  const mid = stackOf(guarded(2), 'feat/mid', 'feat/low');
-  await remember(store, JSON.stringify({ repo: mid.repo, number: 2, sha: mid.sha, description: readAgainst('feat/low', mid.description), pass: true }));
-  const stacked = await sorted({ api: withJobs(api, GREEN), store }, [low, mid]);
-  assert.deepEqual(stacked.passed.map(({ number }) => number), [2]);
-  const retargeted = await sorted({ api: withJobs(api, GREEN), store }, [{ ...mid, onto: null }]);
-  assert.deepEqual([retargeted.passed.length, retargeted.ask.map(({ number }) => number)], [0, [2]]);
+  await remember(store, JSON.stringify({ repo: mid.repo, number: 2, sha: mid.sha, description: mid.description, pass: true, start: 'top of low' }));
+  const read = async (cards: Card[], starts: Record<string, string>): Promise<{ ask: number[]; passed: number[] }> => {
+    const { ask, passed } = await sorted({ api: startingAt(withJobs(api, GREEN), starts), store }, cards);
+    return { ask: ask.map(({ number }) => number), passed: passed.map(({ number }) => number) };
+  };
+  const onMain: Card = { ...mid, onto: null, base: 'main' };
+  assert.deepEqual(await read([low, mid], { 'feat/low': 'top of low' }), { ask: [1], passed: [2] });
+  assert.deepEqual(await read([onMain], { main: 'top of low' }), { ask: [], passed: [2] }, 'the one below it was merged');
+  assert.deepEqual(await read([onMain], { main: 'before low' }), { ask: [2], passed: [] }, 'the one below it was closed');
+  assert.deepEqual(await read([low, mid], { 'feat/low': 'before low' }), { ask: [1, 2], passed: [] }, 'the branch below it was rewritten');
+  assert.deepEqual(await read([onMain], {}), { ask: [], passed: [] }, 'GitHub didn\'t answer');
+});
+
+const basedOn = (base: string): Api => async (_, path) => answer(path.endsWith('/comments?per_page=100') ? [] : { title: 'x', body: '', head: { sha: 's' }, base: { ref: base, repo: { default_branch: 'main' } } });
+
+await test('the reader notes where a stacked PR starts, and gives no verdict when GitHub doesn\'t say', async () => {
+  const target = { repo: 'CasHil/blog', number: 3, sha: 's' };
+  assert.equal((await describe(startingAt(basedOn('feat/low'), { 'feat/low': 'top of low' }), target)).start, 'top of low');
+  assert.equal((await describe(startingAt(basedOn('main'), {}), target)).start, '');
+  await assert.rejects(describe(startingAt(basedOn('feat/low'), {}), target), /where this branch starts/);
 });
 
 await test('no second request opens while an approved stack is still merging', async () => {

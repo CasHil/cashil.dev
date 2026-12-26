@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { whyStopped } from './alive.ts';
-import { readAgainst, type Card } from './card.ts';
+import type { Card } from './card.ts';
 import { merge, passedHere, type Api } from './feed.ts';
 import type { Fetcher, Store } from './kv.ts';
 import { lastRead, stillToLearn } from './learn.ts';
 import { REPOS } from './repos.ts';
-import { fromTheGround } from './stacks.ts';
+import { fromTheGround, startOf } from './stacks.ts';
 import { busy, watch, type Watched } from './undo.ts';
 
 export interface Jobs {
@@ -19,15 +19,14 @@ export interface Jobs {
   nearlyReady?: boolean;
 }
 
-const verdict = z.object({ repo: z.string(), number: z.number(), sha: z.string(), description: z.string(), pass: z.boolean() });
+const verdict = z.object({ repo: z.string(), number: z.number(), sha: z.string(), description: z.string(), pass: z.boolean(), start: z.string().optional() });
 type Verdict = z.infer<typeof verdict>;
-export type Asked = Omit<Verdict, 'pass'>;
+export type Asked = Omit<Verdict, 'pass' | 'start'>;
 
 const AT_ONCE = 5;
 export const MAX_STOPS = 3;
 
 const keyOf = ({ repo, number, sha, description }: Asked): string => `judged:${repo}#${number}@${sha}:${description}`;
-const keyOfCard = (c: Card): string => keyOf({ ...c, description: readAgainst(c.onto, c.description) });
 
 const stopsKey = ({ repo, number }: Pick<Asked, 'repo' | 'number'>): string => `stops:${repo}#${number}`;
 const stops = async (store: Store, target: Pick<Asked, 'repo' | 'number'>): Promise<number> => Number((await store.get(stopsKey(target))) ?? 0);
@@ -35,7 +34,7 @@ const stops = async (store: Store, target: Pick<Asked, 'repo' | 'number'>): Prom
 export async function remember(store: Store, text: string): Promise<void> {
   const found = verdict.parse(JSON.parse(text));
   await store.put(lastRead(found), String(found.pass));
-  await store.put(keyOf(found), String(found.pass));
+  await store.put(keyOf(found), found.pass ? found.start ?? 'true' : 'false');
   if (!found.pass) await store.put(stopsKey(found), String((await stops(store, found)) + 1));
 }
 
@@ -46,13 +45,23 @@ export interface Sorted {
 
 const settled = (c: Card): boolean => c.state === 'ready' && c.audience !== 'casper';
 
+async function judged({ api, store }: Pick<Jobs, 'api' | 'store'>, c: Card): Promise<'passed' | 'stopped' | 'unread' | 'unknown'> {
+  const said = await store.get(keyOf(c));
+  if (said === null) return 'unread';
+  if (said === 'true') return 'passed';
+  if (said === 'false') return 'stopped';
+  const start = await startOf(api, c.repo, c.base ?? 'main', c.sha);
+  if (!start) return 'unknown';
+  return start === said ? 'passed' : 'unread';
+}
+
 export async function sorted({ api, store }: Pick<Jobs, 'api' | 'store'>, cards: Card[]): Promise<Sorted> {
   const found: Sorted = { ask: [], passed: [] };
   for (const c of fromTheGround(cards.filter(settled))) {
     if (!(await passedHere(api, c))) continue;
-    const said = await store.get(keyOfCard(c));
-    if (said === 'true') found.passed.push(c);
-    if (said === null && found.ask.length < AT_ONCE && (await stops(store, c)) < MAX_STOPS) found.ask.push({ repo: c.repo, number: c.number, sha: c.sha, description: c.description });
+    const said = await judged({ api, store }, c);
+    if (said === 'passed') found.passed.push(c);
+    if (said === 'unread' && found.ask.length < AT_ONCE && (await stops(store, c)) < MAX_STOPS) found.ask.push({ repo: c.repo, number: c.number, sha: c.sha, description: c.description });
   }
   return found;
 }

@@ -13,8 +13,6 @@ export function withoutFooter(text: string | null | undefined): string {
 
 export const digest = (text: string | null | undefined): string => createHash('sha256').update(withoutFooter(text).replaceAll('\r', '')).digest('hex').slice(0, 12);
 
-export const readAgainst = (onto: string | null, description: string): string => (onto ? `${onto}\n${description}` : description);
-
 export type State = 'draft' | 'ready' | 'waiting' | 'failing';
 
 export interface Criterion {
@@ -33,6 +31,7 @@ export interface Card {
   sha: string;
   onto: string | null;
   branch?: string;
+  base?: string | undefined;
   problems: string[];
   criteria: Criterion[];
   state: State;
