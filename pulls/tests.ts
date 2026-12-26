@@ -1700,7 +1700,7 @@ function versionsOf(versions: Record<string, string>): Api {
   return async (_, path) => {
     if (path.startsWith('/compare/')) return answer({ merge_base_commit: { sha: 'base' } });
     const ref = /ref=(\w+)/.exec(path)?.[1] ?? '';
-    return path.startsWith('/contents/.github/workflows/') ? answer({ sha: versions[ref] }) : answer({});
+    return path.startsWith('/contents/') ? answer({ sha: versions[ref] }) : answer({});
   };
 }
 
