@@ -34,6 +34,7 @@ import { kvStore, type Fetcher, type Store } from './lib/kv.ts';
 import { numbersOf, readNumbers, readyAt, revertsIn, track, undoneLately, type Merged } from './lib/metrics.ts';
 import { learn } from './lib/learn.ts';
 import { duration, rowsOf, type Numbers, type Week } from './lib/numbers.ts';
+import { latestFrom, pocketIn, type Clock } from './lib/pocket.ts';
 import { publish, reportOf } from './lib/report.ts';
 
 type Pull = Parameters<typeof verdict>[0];
@@ -1910,6 +1911,140 @@ await test('the agent that reads a change has no shell, and its step gets no Git
   assert.match(fs.readFileSync(new URL('./judge.ts', import.meta.url), 'utf8'), /'--restricted', '--strict-mcp-config', '--tools', 'Read,Glob,Grep'/);
 });
 
+await test('a run keeps its notes together and saves them at once, and what was saved apart before is still read', async () => {
+  const remote = memoryStore({ watching: '[]' });
+  const saved: string[] = [];
+  const counted: Store = { get: remote.get, put: async (key, text) => { saved.push(key); await remote.put(key, text); } };
+  const pocket = await pocketIn(counted, TODAY);
+  assert.equal(await pocket.get('watching'), '[]');
+  assert.equal(await pocket.get('evening'), null);
+  await pocket.save();
+  assert.deepEqual(saved, [], 'nothing new');
+  for (const n of [1, 2, 3]) await pocket.put(`stops:${n}`, '1');
+  await pocket.put('watching', '[1]');
+  assert.equal(await pocket.get('watching'), '[1]');
+  await pocket.save();
+  await pocket.put('watching', '[1]');
+  await pocket.save();
+  assert.equal(saved.length, 1);
+  assert.equal(await latestFrom(remote).get('watching'), '[1]');
+
+  const later = await pocketIn(counted, TODAY + 59 * DAY);
+  assert.equal(await later.get('stops:3'), '1');
+  await later.put('evening', 'asked');
+  await later.save();
+  const muchLater = await pocketIn(counted, TODAY + 61 * DAY);
+  await muchLater.put('new', 'x');
+  await muchLater.save();
+  const left = await pocketIn(remote, TODAY + 62 * DAY);
+  assert.deepEqual([await left.get('stops:3'), await left.get('evening'), await left.get('new')], [null, 'asked', 'x']);
+});
+
+await test('notes that can\'t be saved or read stop the run, and are tried again', async () => {
+  let full = true;
+  const remote = memoryStore();
+  const pocket = await pocketIn({ get: remote.get, put: async (key, text) => { if (full) throw new Error('429'); await remote.put(key, text); } }, TODAY);
+  await pocket.put('watching', '[1]');
+  await assert.rejects(pocket.save(), /429/);
+  full = false;
+  await pocket.save();
+  assert.equal(await latestFrom(remote).get('watching'), '[1]');
+  await assert.rejects(pocketIn(memoryStore({ pocket: '[' }), TODAY), SyntaxError);
+});
+
+await test('an old note that expired reads as absent, even when the old separate value is still there', async () => {
+  const remote = memoryStore({ 'stops:3': 'old' });
+  const first = await pocketIn(remote, TODAY);
+  await first.put('stops:3', '1');
+  await first.save();
+  const muchLater = await pocketIn(remote, TODAY + 61 * DAY);
+  assert.equal(await muchLater.get('stops:3'), null);
+  await muchLater.put('stops:3', '1');
+  await muchLater.save();
+  assert.equal(await (await pocketIn(remote, TODAY + 62 * DAY)).get('stops:3'), '1');
+});
+
+const unsavable = async (): Promise<Store> => pocketIn({ get: async () => null, put: async () => { throw new Error('429'); } }, TODAY);
+
+await test('when the notes can\'t be saved, nothing is dispatched, opened or asked', async () => {
+  const { api, calls } = fixApi();
+  await assert.rejects(autofix({ api, store: await unsavable(), token: 't', fetcher: logs, now: 0 }, [failingCard()]), /429/);
+  assert.deepEqual(calls.filter((k) => k.startsWith('POST')), []);
+  const { agent, made } = lessons();
+  await assert.rejects(learn({ agent, store: await unsavable(), now: TODAY }, [undoneMerge(1)]), /429/);
+  assert.deepEqual(made, []);
+  const { jobs, issues } = eveningWorld(MIDDAY);
+  await assert.rejects(evening({ ...jobs, store: await unsavable(), nearlyReady: true }, [guarded(1)], []), /429/);
+  assert.equal(issues.length, 0);
+});
+
+await test('a request whose wait is over, and each next exam question, only open when the note before them is saved', async () => {
+  const waited = JSON.stringify({ 'evening-first-ready': { text: String(MIDDAY - 60 * 60_000), at: MIDDAY } });
+  const full: Store = { get: async (key) => (key === 'pocket' ? waited : null), put: async () => { throw new Error('429'); } };
+  const { jobs, issues } = eveningWorld(MIDDAY);
+  await assert.rejects(evening({ ...jobs, store: await pocketIn(full, MIDDAY) }, [guarded(1)], []), /429/);
+  assert.equal(issues.length, 0);
+  let saves = 0;
+  const once: Store = { get: async () => null, put: async () => { saves += 1; if (saves > 1) throw new Error('429'); } };
+  const { agent, made } = lessons();
+  const { learned } = await learn({ agent, store: await pocketIn(once, TODAY), now: TODAY }, [undoneMerge(1), undoneMerge(2)]);
+  assert.equal(learned, false);
+  assert.equal(made.filter(({ title }) => title.startsWith('Exam question')).length, 1);
+});
+
+function oneWritePerSecond() {
+  const kept = memoryStore();
+  let clock = 0;
+  let last = -Infinity;
+  const put = async (key: string, text: string): Promise<void> => {
+    const tooSoon = clock - last < 1000;
+    last = clock;
+    if (tooSoon) throw new Error('429');
+    await kept.put(key, text);
+  };
+  const time: Clock = { time: () => clock, wait: async (ms) => { clock += ms; } };
+  return { time, store: { get: kept.get, put }, pass: (ms: number) => { clock += ms; } };
+}
+
+await test('notes saved right after each other are all kept, though Cloudflare takes one write per second for a value', async () => {
+  const { store, time, pass } = oneWritePerSecond();
+  const run = async (now: number) => pocketIn(store, now, time);
+
+  const asking = await run(MIDDAY);
+  await asking.put('evening-first-ready', String(MIDDAY - 60 * 60_000));
+  await asking.save();
+  const { jobs, issues } = eveningWorld(MIDDAY);
+  await evening({ ...jobs, store: asking }, [guarded(1)], []);
+  await asking.save();
+  assert.equal(issues.length, 1);
+  assert.notEqual(await latestFrom(store).get('evening'), null);
+
+  pass(60_000);
+  const fixing = await run(TODAY);
+  const { api } = fixApi();
+  const said = await autofix({ api, store: fixing, token: 't', fetcher: logs, now: 0 }, [failingCard(), { ...failingCard(), number: 8 }]);
+  assert.equal(said.length, 2);
+  assert.notEqual(await latestFrom(store).get('fixing:CasHil/olaf-rs#8'), null);
+
+  pass(60_000);
+  const { agent } = lessons();
+  const { learned } = await learn({ agent, store: await run(TODAY), now: TODAY }, [undoneMerge(1), undoneMerge(2)]);
+  assert.equal(learned, true);
+  assert.doesNotMatch(await latestFrom(store).get('undone') ?? '', /"told":null/);
+});
+
+await test('a save that failed also waits before it tries again', async () => {
+  const waits: number[] = [];
+  const pocket = await pocketIn({ get: async () => null, put: async () => { throw new Error('429'); } }, TODAY, { time: () => 0, wait: async (ms) => waits.push(ms) });
+  await pocket.put('watching', '[1]');
+  await assert.rejects(pocket.save(), /429/);
+  assert.deepEqual(waits, []);
+  await assert.rejects(pocket.save(), /429/);
+  assert.deepEqual(waits, [1500]);
+});
+
+const firstHalf: Api = async (_repo, path) => answer(path.startsWith('/actions/runs/12/jobs') ? { jobs: [{ name: 'pulls', completed_at: '2026-01-01T00:00:40Z' }, { name: 'judge (CasHil/blog 1)', completed_at: '2026-01-01T00:00:55Z' }, { name: 'merge', completed_at: null }] } : { workflow_runs: [] });
+
 await test('a run waits until what the run before it wrote can be read', async () => {
   const minute = Date.parse('2026-01-01T00:01:00Z');
   const waits = async (...runs: { conclusion: string; updated_at: string }[]): Promise<number> => untilSettled(async () => answer({ workflow_runs: runs }), minute);
@@ -1917,6 +2052,7 @@ await test('a run waits until what the run before it wrote can be read', async (
   assert.equal(await waits({ conclusion: 'cancelled', updated_at: '2026-01-01T00:00:59Z' }, { conclusion: 'failure', updated_at: '2026-01-01T00:00:30Z' }), 45_000);
   assert.equal(await waits({ conclusion: 'success', updated_at: '2025-12-31T23:59:00Z' }), 0);
   assert.equal(await waits(), 0);
+  assert.equal(await untilSettled(firstHalf, minute, '12'), 55_000, 'the first half of this run wrote too');
 });
 
 await test('an answer GitHub gave before is asked for with its etag, which costs nothing when it is unchanged; whether a PR can merge is always asked fresh', async () => {

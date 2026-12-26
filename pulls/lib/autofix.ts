@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Card } from './card.ts';
 import { LEFT_FOR_AGENT, type Api, type Target } from './feed.ts';
+import { flush } from './kv.ts';
 import type { Fetcher, Store } from './kv.ts';
 
 const MAX_FIXES = 2;
@@ -138,6 +139,7 @@ export async function autofix(fixer: Fixer, cards: Card[]): Promise<string[]> {
     }
     if (step === 'wait') continue;
     await fixer.store.put(fixKey(c), JSON.stringify(rec));
+    await flush(fixer.store);
     done.push(await act(fixer, c, step, rec));
   }
   return done;

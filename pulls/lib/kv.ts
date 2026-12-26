@@ -5,7 +5,10 @@ export type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
 export interface Store {
   get: (key: string) => Promise<string | null>;
   put: (key: string, body: string) => Promise<void>;
+  save?: () => Promise<void>;
 }
+
+export const flush = async (store: Store): Promise<void> => store.save?.();
 
 const API = 'https://api.cloudflare.com/client/v4/accounts';
 const STORE = 'cashil-pull-jobs';

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Card } from './card.ts';
 import { OWNER, type Api } from './feed.ts';
+import { flush } from './kv.ts';
 import type { Store } from './kv.ts';
 import { lastUndos } from './undone.ts';
 import { mergeWatched, whyHeldBack, type Asked, type Jobs } from './unreviewed.ts';
@@ -25,7 +26,7 @@ const reactions = z.array(z.object({ content: z.string(), user: z.object({ login
 
 const same = (a: Item, b: Item): boolean => a.repo === b.repo && a.number === b.number && a.sha === b.sha;
 
-export async function savedRequest(store: Store): Promise<Request | null> {
+export async function savedRequest(store: Pick<Store, 'get'>): Promise<Request | null> {
   const saved = await store.get(KEY);
   return saved ? request.parse(JSON.parse(saved)) : null;
 }
@@ -101,11 +102,13 @@ export const moreToCome = (toRead: Asked[], cards: Card[]): boolean => toRead.le
 async function waitsForOthers({ store, now, nearlyReady }: Jobs): Promise<boolean> {
   const first = Number((await store.get(FIRST_READY)) ?? 0) || now;
   await store.put(FIRST_READY, String(first));
+  await flush(store);
   return nearlyReady === true && now - first < WAIT_FOR_OTHERS;
 }
 
 async function startOver(store: Store): Promise<void> {
   if (Number((await store.get(FIRST_READY)) ?? 0) > 0) await store.put(FIRST_READY, '0');
+  await flush(store);
 }
 
 async function replaced(jobs: Jobs, left: Request | null): Promise<Request | null> {
