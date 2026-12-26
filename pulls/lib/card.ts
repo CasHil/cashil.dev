@@ -35,6 +35,7 @@ export interface Card {
   problems: string[];
   needsMain: boolean;
   leftForAgent: boolean;
+  ownBranch: boolean;
   criteria: Criterion[];
   state: State;
   audience: Audience;
