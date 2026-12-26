@@ -854,8 +854,8 @@ await test('a failing PR is rerun once, then after the grace period sent to the 
   const sent = calls.find((k) => k.startsWith('POST CasHil/cashil.dev/dispatches'));
   assert.ok(sent);
   assert.deepEqual(await at(2 * GRACE_MS), ['CasHil/olaf-rs#7: fix 2 of 2, sent to the fixer.']);
-  assert.deepEqual(await at(3 * GRACE_MS), ['CasHil/olaf-rs#7: the fixer couldn\'t solve it, left for the next quality run, as needs-agent.']);
-  assert.equal(calls.at(-1), 'POST CasHil/olaf-rs/issues/7/labels');
+  assert.deepEqual(await at(3 * GRACE_MS), ['CasHil/olaf-rs#7: the fixer couldn\'t solve it, left for the agent that opened it, as needs-agent.']);
+  assert.deepEqual(calls.slice(-2), ['POST CasHil/olaf-rs/issues/7/labels', 'POST CasHil/olaf-rs/issues/7/comments']);
   assert.deepEqual(await autofix({ api, store: kept, token: 't', now: 4 * GRACE_MS }, [{ ...c, leftForAgent: true }]), []);
 });
 
@@ -877,12 +877,12 @@ await test('the fixer gets the failing job and its error lines; a private repo g
   const underOthers: Api = async (repo, path, init) => (path.startsWith('/pulls') ? answer(path.startsWith('/pulls?') ? [{ number: 8 }] : { head: { ref: 'fix' } }) : below.api(repo, path, init));
   const atGrace = memoryStore({ 'fixing:CasHil/olaf-rs#7': JSON.stringify({ sha: 'sha7', since: 0, fixes: 0, gaveUp: false }) });
   assert.match((await autofix({ api: underOthers, store: atGrace, token: 't', fetcher: logs, now: GRACE_MS }, [failingCard()]))[0] ?? '', /others are stacked on it/);
-  assert.match((await autofix({ api: underOthers, store: atGrace, token: 't', now: GRACE_MS + 1 }, [failingCard()]))[0] ?? '', /left for the next quality run/);
+  assert.match((await autofix({ api: underOthers, store: atGrace, token: 't', now: GRACE_MS + 1 }, [failingCard()]))[0] ?? '', /left for the agent that opened it/);
   assert.ok(!below.calls.some((call) => call.endsWith('/dispatches')));
   const declined: Api = async (repo, path, init = {}) => (path === '/dispatches' ? { ok: false, status: 404, data: null, needs: null } : hidden.api(repo, path, init));
   const lost = memoryStore({ 'fixing:CasHil/olaf-rs#7': JSON.stringify({ sha: 'sha7', since: 0, fixes: 0, gaveUp: false }) });
   assert.match((await autofix({ api: declined, store: lost, token: 't', fetcher: logs, now: GRACE_MS }, [failingCard()]))[0] ?? '', /got 404, so it stays failing/);
-  assert.match((await autofix({ api: declined, store: lost, token: 't', now: GRACE_MS + 1 }, [failingCard()]))[0] ?? '', /left for the next quality run/);
+  assert.match((await autofix({ api: declined, store: lost, token: 't', now: GRACE_MS + 1 }, [failingCard()]))[0] ?? '', /left for the agent that opened it/);
 });
 
 await test('a new commit starts over with a rerun but keeps the fix count', () => {
@@ -1815,7 +1815,7 @@ const stopBy = (login: string): object => ({ body: '<!-- pulls: judged -->\nold 
 const VISITORS_STOPS = [stopBy('a-visitor'), stopBy('a-visitor')];
 const moved: Api = async () => answer({ title: 'T', head: { sha: 'newer' }, base: { ref: 'main' } });
 
-await test('an agent that isn\'t sure sends the change back to an agent, twice, and then leaves it for the next quality run', async () => {
+await test('an agent that isn\'t sure sends the change back to an agent, twice, and then leaves it for the agent that opened it', async () => {
   assert.equal(readAnswer('{"is_error":false,"structured_output":{"pass":true,"problem":""}}')?.pass, true);
   for (const text of ['', 'x', '{"is_error":true,"structured_output":{"pass":true,"problem":""}}', '{"is_error":false}']) assert.equal(readAnswer(text), null, text);
   const first = await told(0);
@@ -1824,7 +1824,7 @@ await test('an agent that isn\'t sure sends the change back to an agent, twice, 
   assert.doesNotMatch(first.posts[0]?.[1] ?? '', /open a new pull request/);
   const stacked = await told(0, [{ number: 4 }]);
   assert.deepEqual(stacked.posts.map(([path]) => path), ['CasHil/blog/issues/3/comments', 'CasHil/blog/issues/3/labels'], 'the fixer never pushes below another PR');
-  assert.match(stacked.note, /^not sent to the fixer, because others are stacked on it, left for the next quality run/);
+  assert.match(stacked.note, /^not sent to the fixer, because others are stacked on it, left for the agent that opened it/);
   const third = await told(2);
   assert.deepEqual(third.posts.map(([path]) => path), ['CasHil/blog/issues/3/comments', 'CasHil/blog/issues/3/labels']);
   assert.match(third.posts[0]?.[1] ?? '', /rethink the approach, or split it, and open a new pull request/);
@@ -2089,8 +2089,20 @@ await test('a PR that needs main goes to an agent at once, and its fixes go on w
   const at = (now: number, c: Card, over: Api = api): Promise<string[]> => autofix({ api, agent: over, store, token: 't', fetcher: logs, now }, [c]);
   assert.deepEqual(await at(0, stuck, refusingApi), ['CasHil/olaf-rs#7: needs main merged in, not labelled needs-agent: GitHub answered 403.']);
   await assert.rejects(at(1, stuck, () => Promise.reject(new Error('timeout'))));
-  assert.deepEqual(await at(2, stuck), ['CasHil/olaf-rs#7: needs main merged in, left for the next quality run, as needs-agent.']);
-  assert.deepEqual(calls, ['POST CasHil/olaf-rs/issues/7/labels'], 'no rerun, no fixer');
+  assert.deepEqual(await at(2, stuck), ['CasHil/olaf-rs#7: needs main merged in, left for the agent that opened it, as needs-agent.']);
+  assert.deepEqual(calls, ['POST CasHil/olaf-rs/issues/7/labels', 'POST CasHil/olaf-rs/issues/7/comments'], 'no rerun, no fixer');
+  const comments: string[] = [];
+  const mute: Api = async (repo, path, init = {}) => {
+    if (!path.endsWith('/comments')) return api(repo, path, init);
+    comments.push(typeof init.body === 'string' ? init.body : '');
+    return { ok: false, status: 502, data: null, needs: null };
+  };
+  assert.deepEqual(await at(2, stuck, mute), ['CasHil/olaf-rs#7: needs main merged in, left for the agent that opened it, as needs-agent, but the comment failed: GitHub answered 502.']);
+  assert.match(comments[0] ?? '', /stuck: needs main merged in\. The agent that opened it finishes it/);
+  const unlabelled: string[] = [];
+  const refused: Api = async (repo, path) => { unlabelled.push(path); return refusingApi(repo, path); };
+  await at(2, stuck, refused);
+  assert.deepEqual(unlabelled, ['/issues/7/labels'], 'no comment without a label, or every round would add one');
   const labelled = card({ repo: 'CasHil/olaf-rs', pr: { ...conflicted, labels: [{ name: 'needs-agent' }] }, files: [] }, null);
   assert.deepEqual(await at(3, labelled), [], 'it has the label already');
   assert.deepEqual(await at(4, failingCard()), ['CasHil/olaf-rs#7: reran 1 failed run(s).']);

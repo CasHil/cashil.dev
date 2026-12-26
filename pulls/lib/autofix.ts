@@ -90,9 +90,23 @@ function dispatchFor(c: Target, hidden: boolean, reason: string): { repo: string
   return { repo: SITE, body: JSON.stringify({ event_type: 'send-back', client_payload: { repo: c.repo, number: c.number, reason } }) };
 }
 
-export async function leaveForAgent(api: Api, { repo, number }: Target): Promise<string> {
-  const { ok, status } = await api(repo, `/issues/${number}/labels`, { method: 'POST', body: JSON.stringify({ labels: [LEFT_FOR_AGENT] }) });
-  return ok ? `left for the next quality run, as ${LEFT_FOR_AGENT}` : `not labelled ${LEFT_FOR_AGENT}: GitHub answered ${status}`;
+type Answer = Awaited<ReturnType<Api>>;
+
+async function labelForAgent(api: Api, { repo, number }: Target): Promise<Answer> {
+  return api(repo, `/issues/${number}/labels`, { method: 'POST', body: JSON.stringify({ labels: [LEFT_FOR_AGENT] }) });
+}
+
+function labelNote({ ok, status }: Answer): string {
+  return ok ? `left for the agent that opened it, as ${LEFT_FOR_AGENT}` : `not labelled ${LEFT_FOR_AGENT}: GitHub answered ${status}`;
+}
+
+export async function leaveForAgent(api: Api, target: Target): Promise<string> {
+  return labelNote(await labelForAgent(api, target));
+}
+
+async function tellOpener(api: Api, { repo, number }: Target, why: string): Promise<Answer> {
+  const body = `This pull request is stuck: ${why}. The agent that opened it finishes it, on this branch, and then removes the label \`${LEFT_FOR_AGENT}\`.`;
+  return api(repo, `/issues/${number}/comments`, { method: 'POST', body: JSON.stringify({ body }) });
 }
 
 async function holdsOthers(api: Api, { repo, number }: Target): Promise<boolean> {
@@ -126,7 +140,11 @@ async function act(fixer: Fixer, c: Card, step: 'rerun' | 'fix', rec: FixRecord)
 async function handOver({ api, agent }: Fixer, c: Card): Promise<string[]> {
   if (c.leftForAgent) return [];
   const why = c.needsMain ? 'needs main merged in' : 'the fixer couldn\'t solve it';
-  return [`${c.repo}#${c.number}: ${why}, ${await leaveForAgent(agent ?? api, c)}.`];
+  const as = agent ?? api;
+  const labelled = await labelForAgent(as, c);
+  const told = labelled.ok ? await tellOpener(as, c, why) : labelled;
+  const comment = labelled.ok && !told.ok ? `, but the comment failed: GitHub answered ${told.status}` : '';
+  return [`${c.repo}#${c.number}: ${why}, ${labelNote(labelled)}${comment}.`];
 }
 
 export async function autofix(fixer: Fixer, cards: Card[]): Promise<string[]> {
