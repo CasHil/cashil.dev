@@ -1799,7 +1799,13 @@ const waiting = async (thumb: { login: string; after?: number } | null, data: Re
   return { reason, minutes: (clock - MIDDAY) / 60_000 };
 };
 const asked = { evening: requested([guarded(1)]).data.get('evening') ?? '' };
-const jobLimit = Number(/timeout-minutes: (\d+)/.exec(fs.readFileSync(new URL('../.github/workflows/pull-jobs-wait.yml', import.meta.url), 'utf8'))?.[1]);
+const waitWorkflow = fs.readFileSync(new URL('../.github/workflows/pull-jobs-wait.yml', import.meta.url), 'utf8');
+const jobLimit = Number(/timeout-minutes: (\d+)/.exec(waitWorkflow)?.[1]);
+
+await test('the next run is started with our own key, because a run started with the built-in one sets off no other workflow', () => {
+  assert.doesNotMatch(waitWorkflow, /github\.token|secrets\.GITHUB_TOKEN/);
+});
+
 const watchedAt = (at: number): string => JSON.stringify([{ repo: SITE_REPO, number: 1, sha: 'x', at, before: {}, struck: null, undo: null }]);
 
 await test('the jobs start again soon after a thumbs up, after a merge and while someone works on a PR, without the schedule', async () => {

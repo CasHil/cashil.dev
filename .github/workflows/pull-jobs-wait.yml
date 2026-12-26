@@ -16,9 +16,6 @@ permissions:
 jobs:
   wait:
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: write
     environment:
       name: main-only
       deployment: false
@@ -41,6 +38,5 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           REVIEW_GITHUB_TOKEN: ${{ secrets.REVIEW_GITHUB_TOKEN }}
           AGENT_GITHUB_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
-          START_TOKEN: ${{ github.token }}
           LAST_RUN: ${{ github.event.workflow_run.conclusion }}
         run: node pulls/wait.ts
