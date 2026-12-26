@@ -3,7 +3,8 @@ import type { Card } from './card.ts';
 import { OWNER, type Api } from './feed.ts';
 import type { Store } from './kv.ts';
 import { mergeWatched, whyHeldBack, type Jobs } from './unreviewed.ts';
-import { fromTheGround } from './stacks.ts';
+import { fromTheGround, restsOnNumbers } from './stacks.ts';
+import { forgetVerdict } from './unreviewed.ts';
 import type { Watched } from './undo.ts';
 
 const KEY = 'evening';
@@ -14,7 +15,7 @@ const WAIT_FOR_OTHERS = 15 * 60_000;
 const REFRESH_AFTER = 60 * 60_000;
 const HELD_BACK_AT_MOST = 24 * 60 * 60_000;
 
-const item = z.object({ repo: z.string(), number: z.number(), sha: z.string() });
+const item = z.object({ repo: z.string(), number: z.number(), sha: z.string(), rests: z.array(z.number()).default([]) });
 type Item = z.infer<typeof item>;
 const request = z.object({ issue: z.number(), body: z.string(), items: z.array(item), approved: z.boolean(), approvedAt: z.number().default(0), askedAt: z.number().default(0), carried: z.array(item).default([]) });
 type Request = z.infer<typeof request>;
@@ -81,17 +82,17 @@ async function carryOut(jobs: Jobs, before: Request, round: Round): Promise<Requ
   return { ...open, carried, items: open.approved ? await mergeAll(jobs, open.items, round) : open.items };
 }
 
-async function ask(jobs: Jobs, waiting: Card[], carried: Item[]): Promise<Request> {
+async function ask(jobs: Jobs, waiting: Card[], carried: Item[], all: Card[]): Promise<Request> {
   const body = requestBody(waiting);
   const title = `Guardrails: ${waiting.length} ${waiting.length === 1 ? 'change' : 'changes'} to approve`;
   const made = await jobs.agent(REPO, '/issues', { method: 'POST', body: JSON.stringify({ title, body, assignees: [OWNER] }) });
   if (!made.ok) throw new Error(`GitHub answered ${made.status} to the request`);
-  const items = waiting.map(({ repo, number, sha }) => ({ repo, number, sha }));
+  const items = waiting.map((c) => ({ repo: c.repo, number: c.number, sha: c.sha, rests: restsOnNumbers(c, all) }));
   return { issue: issue.parse(made.data).number, body, items, approved: false, approvedAt: 0, askedAt: jobs.now, carried };
 }
 
-function mayFollow({ items, approved, approvedAt, askedAt }: Request, passed: Card[], now: number): boolean {
-  return !items.some((i) => listed(passed, i)) || now - (approved ? approvedAt : askedAt) >= (approved ? MERGING_TAKES : REFRESH_AFTER);
+function mayFollow({ items, approved, approvedAt, askedAt }: Request, passed: Card[], open: Card[], now: number): boolean {
+  return !items.some((i) => listed(passed, i) || (approved && listed(open, i))) || now - (approved ? approvedAt : askedAt) >= (approved ? MERGING_TAKES : REFRESH_AFTER);
 }
 
 async function waitsForOthers({ store, now, nearlyReady }: Jobs): Promise<boolean> {
@@ -125,7 +126,7 @@ function worthAsking(left: Request | null, waiting: Card[], along: Card[], now: 
 }
 
 async function askAgain(jobs: Jobs, passed: Card[], left: Request | null, standing: Card[]): Promise<Request | null> {
-  if (jobs.stillReading || (left && !mayFollow(left, standing, jobs.now))) return left;
+  if (jobs.stillReading || (left && !mayFollow(left, standing, jobs.open ?? [], jobs.now))) return left;
   const carried = left ? stillApproved(left) : [];
   const open = passed.filter((c) => !listed(carried, c));
   const waiting = open.filter(({ audience }) => audience === 'evening');
@@ -138,11 +139,22 @@ async function askAgain(jobs: Jobs, passed: Card[], left: Request | null, standi
   const approvedJustNow = await replaced(jobs, left);
   if (approvedJustNow) return approvedJustNow;
   await startOver(jobs.store);
-  return ask(jobs, [...waiting, ...along], carried);
+  return ask(jobs, [...waiting, ...along], carried, passed);
+}
+
+const restsOnUndone = (undone: Watched[]) => (i: Item): boolean => undone.some((w) => w.repo === i.repo && i.rests.includes(w.number));
+
+async function forgetUndone(jobs: Jobs, saved: Request | null): Promise<Request | null> {
+  const undone = jobs.undone ?? [];
+  if (!saved || undone.length === 0) return saved;
+  const dropped = [...saved.carried, ...saved.items].filter(restsOnUndone(undone));
+  for (const i of dropped) await forgetVerdict(jobs.store, i);
+  const kept = (items: Item[]): Item[] => items.filter((i) => !dropped.includes(i));
+  return { ...saved, carried: kept(saved.carried), items: kept(saved.items) };
 }
 
 export async function evening(jobs: Jobs, passed: Card[], watching: Watched[], said: string[] = []): Promise<string[]> {
-  const before = await savedRequest(jobs.store);
+  const before = await forgetUndone(jobs, await savedRequest(jobs.store));
   const left = before ? await carryOut(jobs, before, { passed, watching, said }) : null;
   if (left) await jobs.store.put(KEY, JSON.stringify(left));
   const notMerging = passed.filter(({ repo, number }) => !watching.some((w) => w.repo === repo && w.number === number));

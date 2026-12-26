@@ -17,6 +17,8 @@ export interface Jobs {
   widely: boolean;
   stillReading?: boolean;
   nearlyReady?: boolean;
+  open?: Card[];
+  undone?: Watched[];
 }
 
 const verdict = z.object({ repo: z.string(), number: z.number(), sha: z.string(), description: z.string(), pass: z.boolean(), start: z.string().optional() });
@@ -28,12 +30,17 @@ export const MAX_STOPS = 3;
 
 const keyOf = ({ repo, number, sha, description }: Asked): string => `judged:${repo}#${number}@${sha}:${description}`;
 
+const rereadKey = ({ repo, number }: Pick<Asked, 'repo' | 'number'>): string => `reread:${repo}#${number}`;
+
+export const forgetVerdict = async (store: Store, target: Pick<Asked, 'repo' | 'number'>): Promise<void> => store.put(rereadKey(target), 'true');
+
 const stopsKey = ({ repo, number }: Pick<Asked, 'repo' | 'number'>): string => `stops:${repo}#${number}`;
 const stops = async (store: Store, target: Pick<Asked, 'repo' | 'number'>): Promise<number> => Number((await store.get(stopsKey(target))) ?? 0);
 
 export async function remember(store: Store, text: string): Promise<void> {
   const found = verdict.parse(JSON.parse(text));
   await store.put(lastRead(found), String(found.pass));
+  await store.put(rereadKey(found), '');
   await store.put(keyOf(found), found.pass ? found.start ?? 'true' : 'false');
   if (!found.pass) await store.put(stopsKey(found), String((await stops(store, found)) + 1));
 }
@@ -47,7 +54,7 @@ const settled = (c: Card): boolean => c.state === 'ready' && c.audience !== 'cas
 
 async function judged({ api, store }: Pick<Jobs, 'api' | 'store'>, c: Card): Promise<'passed' | 'stopped' | 'unread' | 'unknown'> {
   const said = await store.get(keyOf(c));
-  if (said === null) return 'unread';
+  if (said === null || (await store.get(rereadKey(c))) === 'true') return 'unread';
   if (said === 'true') return 'passed';
   if (said === 'false') return 'stopped';
   const start = await startOf(api, c.repo, c.base ?? 'main', c.sha);

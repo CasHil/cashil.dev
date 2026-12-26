@@ -16,3 +16,8 @@ export function fromTheGround(cards: Card[]): Card[] {
   for (const below of standing) standing.push(...cards.filter((c) => restsOn(c, below) && !standing.includes(c)));
   return standing;
 }
+
+export function restsOnNumbers({ repo, onto }: Pick<Card, 'repo' | 'onto'>, cards: Card[]): number[] {
+  const below = cards.find((c) => c.repo === repo && onto !== null && c.branch === onto);
+  return below ? [below.number, ...restsOnNumbers(below, cards)] : [];
+}

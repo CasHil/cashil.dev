@@ -1444,6 +1444,30 @@ await test('no second request opens while an approved stack is still merging', a
   assert.equal(first.issues.length, 0);
 });
 
+await test('an approved stack stops where the PR below was undone, and its verdict is read again', async () => {
+  const store = memoryStore();
+  const low = stackOf(guarded(1), 'feat/low', null);
+  const mid = stackOf(guarded(2), 'feat/mid', 'feat/low');
+  await evening(eveningWorld(MIDDAY, null, store).jobs, [low, mid], []);
+  const undone: Watched = { repo: low.repo, number: 1, sha: 'm1', at: MIDDAY, before: {}, struck: null, undo: 9 };
+  const after = eveningWorld(MIDDAY + 1, { login: 'CasHil' }, store);
+  await evening({ ...after.jobs, undone: [undone] }, [{ ...mid, onto: null }], []);
+  assert.deepEqual(mergesIn(after), []);
+  const { api } = fakeApi([pr()]);
+  const read = await sorted({ api: startingAt(withJobs(api, GREEN), { main: 'top of low' }), store }, [{ ...mid, onto: null, base: 'main' }]);
+  assert.deepEqual(read.passed, []);
+});
+
+await test('no second request opens while an approved PR is open but its checks run again', async () => {
+  const store = memoryStore();
+  const low = stackOf(guarded(1), 'feat/low', null);
+  const mid = stackOf(guarded(2), 'feat/mid', 'feat/low');
+  await evening(eveningWorld(MIDDAY, null, store).jobs, [low, mid], []);
+  const first = eveningWorld(MIDDAY + 1, { login: 'CasHil' }, store);
+  await evening({ ...first.jobs, open: [mid] }, [guarded(5)], []);
+  assert.equal(first.issues.length, 0);
+});
+
 const unsure = (state = 'open'): Response => Response.json({ state, mergeable_state: 'unknown' });
 
 await test('GitHub is asked again while it has not worked out whether an open PR can merge, and believed after three times', async () => {
@@ -1504,7 +1528,7 @@ await test('an unanswered request is replaced after an hour when something new i
   const agent: Api = (repo, path, init) => (path.includes('/reactions') && late.calls.includes('PATCH CasHil/home/issues/41') ? Promise.resolve(answer([{ content: '+1', user: { login: 'CasHil' } }])) : late.jobs.agent(repo, path, init));
   await evening({ ...late.jobs, agent }, [guarded(1), guarded(4)], []);
   assert.equal(late.issues.length, 0);
-  assert.match(late.store.data.get('evening') ?? '', /"items":\[\{"repo":"CasHil\/cashil.dev","number":1,"sha":"abcdef1234"\}\],"approved":true/);
+  assert.match(late.store.data.get('evening') ?? '', /"items":\[\{"repo":"CasHil\/cashil.dev","number":1,"sha":"abcdef1234","rests":\[\]\}\],"approved":true/);
 });
 
 await test('what nobody has to see but may not merge by itself goes along in a request', async () => {
