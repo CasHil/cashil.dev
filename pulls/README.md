@@ -85,8 +85,8 @@ where something looks different.
   newest run was only cancelled.
   If it still fails 30 minutes later, the failing log lines go to
   `.github/workflows/send-back.yml`, twice per PR at most.
-  When that doesn't help, it gets the label `needs-agent`. So does, at once, a PR that needs the
-  branch it goes into merged in (main, or the PR below it), for a conflict or a workflow that branch changed too: the fixer may not push such a
+  When that doesn't help, it gets the label `needs-agent`. So does, at once, a PR that
+  conflicts with the branch it goes into (main, or the PR below it), or that goes into main and changes a workflow main changed too: the fixer may not push such a
   merge. A PR with others stacked on it never goes to the fixer, because a fix there has to be merged
   up through the rest: it gets the label too. Nothing is remembered about the label: a PR that needs it and doesn't have it gets it. With
   the label comes a comment that says why, so the agent that opened the PR notices and finishes it.

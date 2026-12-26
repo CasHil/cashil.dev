@@ -1,6 +1,6 @@
 # Credit run
 
-This is a paid API run, not the daily subscription run. The procedure after this section still holds (rules, branch names, the PR, never merge), with these changes:
+This is a paid API run, not a run on the subscription. The procedure after this section still holds (rules, branch names, the PR, never merge), with these changes:
 
 - **Use the budget.** Pick the most valuable fix that fits in one PR: up to 400 changed lines, one concern. A no-op is still fine when nothing real turns up, but look properly first: run the repo's checks, tests and tools before deciding.
 - **Then keep going.** After a PR, if more than a third of the budget is left, start a new branch from `main` and open another PR on a different concern. Stop when the repo has three open `quality/` PRs, or when nothing real is left.
