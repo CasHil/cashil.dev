@@ -33,7 +33,7 @@ import { kvStore, type Fetcher, type Store } from './lib/kv.ts';
 import { numbersOf, readNumbers, readyAt, revertsIn, track, undoneLately, type Merged } from './lib/metrics.ts';
 import { learn } from './lib/learn.ts';
 import { duration, rowsOf, type Numbers, type Week } from './lib/numbers.ts';
-import { latestFrom, pocketIn } from './lib/pocket.ts';
+import { latestFrom, pocketIn, type Clock } from './lib/pocket.ts';
 import { publish, reportOf } from './lib/report.ts';
 
 type Pull = Parameters<typeof verdict>[0];
@@ -1913,6 +1913,57 @@ await test('a request whose wait is over, and each next exam question, only open
   const { learned } = await learn({ agent, store: await pocketIn(once, TODAY), now: TODAY }, [undoneMerge(1), undoneMerge(2)]);
   assert.equal(learned, false);
   assert.equal(made.filter(({ title }) => title.startsWith('Exam question')).length, 1);
+});
+
+function oneWritePerSecond() {
+  const kept = memoryStore();
+  let clock = 0;
+  let last = -Infinity;
+  const put = async (key: string, text: string): Promise<void> => {
+    const tooSoon = clock - last < 1000;
+    last = clock;
+    if (tooSoon) throw new Error('429');
+    await kept.put(key, text);
+  };
+  const time: Clock = { time: () => clock, wait: async (ms) => { clock += ms; } };
+  return { time, store: { get: kept.get, put }, pass: (ms: number) => { clock += ms; } };
+}
+
+await test('notes saved right after each other are all kept, though Cloudflare takes one write per second for a value', async () => {
+  const { store, time, pass } = oneWritePerSecond();
+  const run = async (now: number) => pocketIn(store, now, time);
+
+  const asking = await run(MIDDAY);
+  await asking.put('evening-first-ready', String(MIDDAY - 60 * 60_000));
+  await asking.save();
+  const { jobs, issues } = eveningWorld(MIDDAY);
+  await evening({ ...jobs, store: asking }, [guarded(1)], []);
+  await asking.save();
+  assert.equal(issues.length, 1);
+  assert.notEqual(await latestFrom(store).get('evening'), null);
+
+  pass(60_000);
+  const fixing = await run(TODAY);
+  const { api } = fixApi();
+  const said = await autofix({ api, store: fixing, token: 't', fetcher: logs, now: 0 }, [failingCard(), { ...failingCard(), number: 8 }]);
+  assert.equal(said.length, 2);
+  assert.notEqual(await latestFrom(store).get('fixing:CasHil/olaf-rs#8'), null);
+
+  pass(60_000);
+  const { agent } = lessons();
+  const { learned } = await learn({ agent, store: await run(TODAY), now: TODAY }, [undoneMerge(1), undoneMerge(2)]);
+  assert.equal(learned, true);
+  assert.doesNotMatch(await latestFrom(store).get('undone') ?? '', /"told":null/);
+});
+
+await test('a save that failed also waits before it tries again', async () => {
+  const waits: number[] = [];
+  const pocket = await pocketIn({ get: async () => null, put: async () => { throw new Error('429'); } }, TODAY, { time: () => 0, wait: async (ms) => waits.push(ms) });
+  await pocket.put('watching', '[1]');
+  await assert.rejects(pocket.save(), /429/);
+  assert.deepEqual(waits, []);
+  await assert.rejects(pocket.save(), /429/);
+  assert.deepEqual(waits, [1500]);
 });
 
 const firstHalf: Api = async (_repo, path) => answer(path.startsWith('/actions/runs/12/jobs') ? { jobs: [{ name: 'pulls', completed_at: '2026-01-01T00:00:40Z' }, { name: 'judge (CasHil/blog 1)', completed_at: '2026-01-01T00:00:55Z' }, { name: 'merge', completed_at: null }] } : { workflow_runs: [] });
