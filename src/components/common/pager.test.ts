@@ -53,9 +53,7 @@ function swipe(from: number, share: number, speed: number) {
   return navigate;
 }
 
-const scrolledTo = () => vi.mocked(window.scrollTo).mock.calls;
-
-describe("the pager", () => {
+function useFreshPager() {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.spyOn(window, "scrollTo").mockImplementation(() => {});
@@ -67,6 +65,12 @@ describe("the pager", () => {
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
+}
+
+const scrolledTo = () => vi.mocked(window.scrollTo).mock.calls;
+
+describe("the pager", () => {
+  useFreshPager();
 
   test("a path is the same page with a trailing slash or capitals", () => {
     expect(routeIndex("/")).toBe(0);
@@ -478,18 +482,10 @@ describe("the pager", () => {
 });
 
 describe("the pager without a page row", () => {
+  useFreshPager();
   beforeEach(() => {
-    vi.useFakeTimers();
-    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-    reset();
-    build();
     sync(0);
     sync(1);
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.restoreAllMocks();
   });
 
   test("nothing can be grabbed, dragged or opened", () => {
@@ -511,17 +507,7 @@ describe("the pager without a page row", () => {
 });
 
 describe("the pager before a page is open", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-    reset();
-    build();
-  });
-
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.restoreAllMocks();
-  });
+  useFreshPager();
 
   test("a drag or a release does nothing until a page is open", () => {
     expect(startDrag()).toBeNull();
