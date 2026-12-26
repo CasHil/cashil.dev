@@ -33,6 +33,7 @@ import { kvStore, type Fetcher, type Store } from './lib/kv.ts';
 import { numbersOf, readNumbers, readyAt, revertsIn, track, undoneLately, type Merged } from './lib/metrics.ts';
 import { learn } from './lib/learn.ts';
 import { duration, rowsOf, type Numbers, type Week } from './lib/numbers.ts';
+import { latestFrom, pocketIn } from './lib/pocket.ts';
 import { publish, reportOf } from './lib/report.ts';
 
 type Pull = Parameters<typeof verdict>[0];
@@ -1833,6 +1834,49 @@ await test('the agent that reads a change has no shell, and its step gets no Git
   assert.match(fs.readFileSync(new URL('./judge.ts', import.meta.url), 'utf8'), /'--restricted', '--strict-mcp-config', '--tools', 'Read,Glob,Grep'/);
 });
 
+await test('a run keeps its notes together and saves them at once, and what was saved apart before is still read', async () => {
+  const remote = memoryStore({ watching: '[]' });
+  const saved: string[] = [];
+  const counted: Store = { get: remote.get, put: async (key, text) => { saved.push(key); await remote.put(key, text); } };
+  const pocket = await pocketIn(counted, TODAY);
+  assert.equal(await pocket.get('watching'), '[]');
+  assert.equal(await pocket.get('evening'), null);
+  await pocket.save();
+  assert.deepEqual(saved, [], 'nothing new');
+  for (const n of [1, 2, 3]) await pocket.put(`stops:${n}`, '1');
+  await pocket.put('watching', '[1]');
+  assert.equal(await pocket.get('watching'), '[1]');
+  await pocket.save();
+  await pocket.put('watching', '[1]');
+  await pocket.save();
+  assert.equal(saved.length, 1);
+  assert.equal(await latestFrom(remote).get('watching'), '[1]');
+
+  const later = await pocketIn(counted, TODAY + 59 * DAY);
+  assert.equal(await later.get('stops:3'), '1');
+  await later.put('evening', 'asked');
+  await later.save();
+  const muchLater = await pocketIn(counted, TODAY + 61 * DAY);
+  await muchLater.put('new', 'x');
+  await muchLater.save();
+  const left = latestFrom(remote);
+  assert.deepEqual([await left.get('stops:3'), await left.get('evening'), await left.get('new')], [null, 'asked', 'x']);
+});
+
+await test('notes that can\'t be saved or read stop the run, and are tried again', async () => {
+  let full = true;
+  const remote = memoryStore();
+  const pocket = await pocketIn({ get: remote.get, put: async (key, text) => { if (full) throw new Error('429'); await remote.put(key, text); } }, TODAY);
+  await pocket.put('watching', '[1]');
+  await assert.rejects(pocket.save(), /429/);
+  full = false;
+  await pocket.save();
+  assert.equal(await latestFrom(remote).get('watching'), '[1]');
+  await assert.rejects(pocketIn(memoryStore({ pocket: '[' }), TODAY), SyntaxError);
+});
+
+const firstHalf: Api = async (_repo, path) => answer(path.startsWith('/actions/runs/12/jobs') ? { jobs: [{ name: 'pulls', completed_at: '2026-01-01T00:00:40Z' }, { name: 'judge (CasHil/blog 1)', completed_at: '2026-01-01T00:00:55Z' }, { name: 'merge', completed_at: null }] } : { workflow_runs: [] });
+
 await test('a run waits until what the run before it wrote can be read', async () => {
   const minute = Date.parse('2026-01-01T00:01:00Z');
   const waits = async (...runs: { conclusion: string; updated_at: string }[]): Promise<number> => untilSettled(async () => answer({ workflow_runs: runs }), minute);
@@ -1840,6 +1884,7 @@ await test('a run waits until what the run before it wrote can be read', async (
   assert.equal(await waits({ conclusion: 'cancelled', updated_at: '2026-01-01T00:00:59Z' }, { conclusion: 'failure', updated_at: '2026-01-01T00:00:30Z' }), 45_000);
   assert.equal(await waits({ conclusion: 'success', updated_at: '2025-12-31T23:59:00Z' }), 0);
   assert.equal(await waits(), 0);
+  assert.equal(await untilSettled(firstHalf, minute, '12'), 55_000, 'the first half of this run wrote too');
 });
 
 await test('an answer GitHub gave before is asked for with its etag, which costs nothing when it is unchanged; whether a PR can merge is always asked fresh', async () => {

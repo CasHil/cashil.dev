@@ -25,7 +25,7 @@ const reactions = z.array(z.object({ content: z.string(), user: z.object({ login
 
 const same = (a: Item, b: Item): boolean => a.repo === b.repo && a.number === b.number && a.sha === b.sha;
 
-export async function savedRequest(store: Store): Promise<Request | null> {
+export async function savedRequest(store: Pick<Store, 'get'>): Promise<Request | null> {
   const saved = await store.get(KEY);
   return saved ? request.parse(JSON.parse(saved)) : null;
 }

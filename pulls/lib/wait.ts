@@ -7,7 +7,7 @@ import { watchedMerges } from './undo.ts';
 export interface Waiting {
   api: Api;
   agent: Api;
-  store: Store;
+  store: Pick<Store, 'get'>;
   now: () => number;
   sleep: (ms: number) => Promise<unknown>;
   lastRunFailed: boolean;

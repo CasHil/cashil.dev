@@ -38,7 +38,7 @@ export interface Watching {
 
 type Look = { state: 'wait' } | { state: 'good' } | { state: 'bad'; why: string; rerun: number[] };
 
-export async function watchedMerges(store: Store): Promise<Watched[]> {
+export async function watchedMerges(store: Pick<Store, 'get'>): Promise<Watched[]> {
   return z.array(watched).parse(JSON.parse((await store.get(KEY)) ?? '[]'));
 }
 
