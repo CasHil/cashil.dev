@@ -40,7 +40,7 @@ await mergeUnreviewed(jobs, passed, watching, news).finally(async () => {
   say(news.splice(0));
   await saveWatched(store, watching);
 });
-const nearlyReady = cards.some((c) => c.audience === 'evening' && c.state === 'waiting');
+const nearlyReady = ask.length > 0 || cards.some((c) => c.audience === 'evening' && c.state === 'waiting');
 await evening({ ...jobs, nearlyReady, undone, stillReading: ask.length > 0 && !verdicts }, passed, watching, news).catch((error: unknown) => {
   process.exitCode = 1;
   news.push(`The request failed: ${String(error)}`);
