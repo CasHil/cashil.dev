@@ -182,7 +182,7 @@ export function card({ repo, pr, files }: Compared, proof: Proof | null): Card {
     problems: [...(proof?.problems ?? []), ...[longSummary(pr.body)].filter((p) => p !== null)],
     needsMain: inConflict(pr),
     leftForAgent: (pr.labels ?? []).some(({ name }) => name === LEFT_FOR_AGENT),
-    fork: pr.head.repo ? pr.head.repo.full_name !== repo : false,
+    fork: pr.head.repo?.full_name !== repo,
     criteria: proof?.criteria ?? [],
     state: verdict(pr, proof),
     audience: 'casper',
