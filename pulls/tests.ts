@@ -180,11 +180,12 @@ await test('checks that GitHub holds after a push by its built-in token do not s
   const none = { state: 'pending', total_count: 0 };
   const home = 'CasHil/home';
   const pushed = pr({ mergeable_state: 'unstable', head: { sha: 'abcdef1234', ref: 'fix', repo: { full_name: home } } });
-  const looked = async ({ list = [passed, waits(2, 1), waits(3, 2)], checks = green, total = checks.length, status = none, job = 'success' }: { list?: object[]; checks?: object[]; total?: number; status?: object; job?: string } = {}): Promise<{ state: string | undefined; merged: boolean }> => {
+  const looked = async ({ list = [passed, waits(2, 1), waits(3, 2)], checks = green, total = checks.length, status = none, job = 'success', refused = false }: { list?: object[]; checks?: object[]; total?: number; status?: object; job?: string; refused?: boolean } = {}): Promise<{ state: string | undefined; merged: boolean }> => {
     const { api } = fakeApi([], [pushed]);
     const answers: Api = async (repo, path, init) => {
       if (path.startsWith('/actions/runs?')) return answer({ workflow_runs: list });
       if (path.startsWith('/actions/runs/')) return answer({ jobs: path.startsWith('/actions/runs/1/') ? [{ name: 'checks', conclusion: job }] : [] });
+      if (refused && (path.includes('/check-runs') || path.endsWith('/status'))) return { ok: false, status: 403, data: { message: 'Resource not accessible by personal access token' }, needs: null };
       if (path.includes('/check-runs')) return answer({ total_count: total, check_runs: checks });
       if (path.endsWith('/status')) return answer(status);
       return api(repo, path, init);
@@ -204,6 +205,7 @@ await test('checks that GitHub holds after a push by its built-in token do not s
   assert.deepEqual(await looked({ checks: [...green, { conclusion: null }] }), stopped, 'another app is still looking');
   assert.deepEqual(await looked({ total: 3 }), stopped, 'one check is not listed');
   assert.deepEqual(await looked({ status: { state: 'failure', total_count: 1 } }), stopped);
+  assert.deepEqual(await looked({ refused: true }), stopped, 'GitHub refuses to show the other checks');
 });
 
 await test('a job cancelled for a newer run is not a failure once the required checks passed, also when it has no job with the same name there', async () => {
