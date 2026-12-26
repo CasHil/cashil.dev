@@ -885,6 +885,33 @@ await test('the fixer gets the failing job and its error lines; a private repo g
   assert.match((await autofix({ api: declined, store: lost, token: 't', now: GRACE_MS + 1 }, [failingCard()]))[0] ?? '', /left for the next quality run/);
 });
 
+await test('only a PR on a branch of the repo itself is rerun, sent to the fixer or labelled', async () => {
+  const repo = 'CasHil/olaf-rs';
+  const failingFrom = async (from: string | null, state: string): Promise<{ card: Card; calls: string[]; said: string[] }> => {
+    const { api, calls } = fixApi();
+    const change = pr({ mergeable_state: state, head: { sha: 'sha7', ref: 'fix', repo: from === null ? null : { full_name: from } } });
+    const answers: Api = async (target, path, init) => (path === '/pulls/7' ? answer(change) : api(target, path, init));
+    const found = await cardFor(answers, { repo, number: 7 }, clips(null));
+    assert.ok(found);
+    const c: Card = { ...found, state: 'failing' };
+    const store = memoryStore();
+    const said: string[] = [];
+    for (const round of [0, 1, 2, 3]) said.push(...await autofix({ api, store, token: 't', fetcher: logs, now: round * GRACE_MS }, [c]));
+    return { card: c, calls: calls.filter((call) => call.startsWith('POST')), said };
+  };
+  const own = await failingFrom(repo, 'clean');
+  assert.equal(own.card.ownBranch, true);
+  assert.equal(own.calls.length, 4);
+  for (const from of ['someone/olaf-rs', null]) {
+    for (const state of ['clean', 'dirty']) {
+      const { card: c, calls, said } = await failingFrom(from, state);
+      assert.equal(c.ownBranch, false);
+      assert.equal(c.needsMain, state === 'dirty');
+      assert.deepEqual([calls, said], [[], []]);
+    }
+  }
+});
+
 await test('a new commit starts over with a rerun but keeps the fix count', () => {
   const old = { sha: 'old', since: 0, fixes: 2, gaveUp: true };
   assert.deepEqual(nextStep(old, 'new', 5), { step: 'rerun', rec: { sha: 'new', since: 5, fixes: 2, gaveUp: false } });
@@ -1121,7 +1148,7 @@ void test('the numbers are saved when a PR opens or merges, and otherwise once a
 
 void test('a PR GitHub fails on is tried again next time, with the audience from its open card', async () => {
   const kv = metricsStore();
-  const open: Card = { repo: SITE_REPO, number: 1, title: 'A PR', files: [], description: '', sha: 's', onto: null, problems: [], needsMain: false, leftForAgent: false, criteria: [], state: 'ready', audience: 'auto' };
+  const open: Card = { repo: SITE_REPO, number: 1, title: 'A PR', files: [], description: '', sha: 's', onto: null, problems: [], needsMain: false, leftForAgent: false, ownBranch: true, criteria: [], state: 'ready', audience: 'auto' };
   const prs = { 1: { file: 'src/a.ts' } };
   assert.equal(await track(fakeGithub(prs, [1]), kv, [open], NOON), 'Numbers updated: 0 of 1 newly merged PRs measured.');
   await track(fakeGithub(prs), kv, [], NOON);

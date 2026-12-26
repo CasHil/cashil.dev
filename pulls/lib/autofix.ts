@@ -131,7 +131,7 @@ async function handOver({ api, agent }: Fixer, c: Card): Promise<string[]> {
 
 export async function autofix(fixer: Fixer, cards: Card[]): Promise<string[]> {
   const done: string[] = [];
-  for (const c of cards.filter((k) => k.state === 'failing')) {
+  for (const c of cards.filter((k) => k.state === 'failing' && k.ownBranch)) {
     const { step, rec } = nextStep(await fixRecord(fixer.store, c), c.sha, fixer.now ?? Date.now());
     if (c.needsMain || step === 'give-up') {
       done.push(...await handOver(fixer, c));
