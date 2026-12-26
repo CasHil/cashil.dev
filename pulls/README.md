@@ -81,7 +81,7 @@ where something looks different.
 - A PR needs its main checks passed on its last commit. A fork's PR never merges by itself,
   and a stacked PR merges only after the one below it. Lowering `lint/baseline.json` and
   newer versions in `package.json` don't need Casper; raising it, or a new package, does.
-- **Failing PRs fix themselves** (`lib/autofix.ts`): each new failing commit gets one rerun, also when its
+- **Failing PRs fix themselves** (`lib/autofix.ts`), when their branch is in the repo itself, not in a fork: each new failing commit gets one rerun, also when its
   newest run was only cancelled.
   If it still fails 30 minutes later, the failing log lines go to
   `.github/workflows/send-back.yml`, twice per PR at most.
