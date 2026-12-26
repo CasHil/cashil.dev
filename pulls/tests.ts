@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, matchesGlob } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { z } from 'zod';
 import { rememberedAnswers } from './lib/answers.ts';
 import { autofix, GRACE_MS, logTail, nextStep } from './lib/autofix.ts';
@@ -12,6 +13,7 @@ import { audience, onlyLowered, type Change } from './lib/audience.ts';
 import { hasSomethingToCompare, type ChangedFile } from './lib/compare.ts';
 import { evening, moreToCome, requestBody } from './lib/evening.ts';
 import { reverter } from './lib/git.ts';
+import { openNotes } from './lib/notes.ts';
 import { decide, describe, readAnswer, readCheck, tell } from './lib/judge.ts';
 import { changedLive, livePages, visibleText } from './lib/live.ts';
 import { recorded } from './lib/doubletake.ts';
@@ -306,6 +308,87 @@ void test('a write the token may not do says which repo and which permission', (
   assert.match(refusal('CasHil/blog', { ok: false, status: 403, needs: null, data: null }).message, /^The review token may not write to CasHil\/blog\. Add/);
   assert.equal(refusal('CasHil/blog', { ok: false, status: 405, needs: null, data: { message: 'Pull Request is not mergeable' } }).message, 'Pull Request is not mergeable');
   assert.equal(refusal('CasHil/blog', { ok: false, status: 500, needs: null, data: null }).message, 'GitHub answered 500');
+});
+
+const bodyOf = (init: RequestInit): string => (typeof init.body === 'string' ? init.body : '');
+const batch = z.object({ batch: z.array(z.object({ sql: z.string(), params: z.array(z.string()) })) });
+
+function fakeCloudflare(old: Record<string, string> = {}) {
+  const kv = new Map(Object.entries(old));
+  const databases: { name: string; uuid: string }[] = [{ name: 'cashil-pull-jobs-old', uuid: 'other' }];
+  const db = new DatabaseSync(':memory:');
+  const may = { d1: false, make: true, write: true };
+  const kvWrites: string[] = [];
+  const kvAnswer = (path: string, init: RequestInit): Response => {
+    if (path.endsWith('?per_page=100')) return Response.json({ result: [{ title: 'cashil-pull-jobs', id: 'ns' }] });
+    const key = decodeURIComponent(path.split('/values/')[1] ?? '');
+    if (init.method !== 'PUT') return kv.has(key) ? new Response(kv.get(key)) : new Response('', { status: 404 });
+    kvWrites.push(key);
+    kv.set(key, bodyOf(init));
+    return new Response('');
+  };
+  const d1Answer = (path: string, init: RequestInit): Response => {
+    if (!may.d1) return Response.json({ success: false, errors: [{ message: 'Authentication error' }] }, { status: 403 });
+    if (init.method !== 'POST') return Response.json({ result: databases });
+    if (path.endsWith('/d1/database')) {
+      if (!may.make) return Response.json({ success: false, errors: [] }, { status: 403 });
+      databases.push({ name: z.object({ name: z.string() }).parse(JSON.parse(bodyOf(init))).name, uuid: 'new' });
+      return Response.json({ result: { uuid: 'new' } });
+    }
+    if (!may.write) return Response.json({ success: false, errors: [{ message: 'daily limit exceeded' }] }, { status: 400 });
+    assert.ok(path.endsWith('/new/query'));
+    const result = batch.parse(JSON.parse(bodyOf(init))).batch.map(({ sql, params }) => ({ success: true, results: db.prepare(sql).all(...params) }));
+    return Response.json({ success: true, result });
+  };
+  const fetcher: Fetcher = async (url, init = {}) => (url.includes('/d1/') ? d1Answer(url, init) : kvAnswer(url, init));
+  return { may, kvWrites, db, databases, open: async () => openNotes({ account: 'acc', token: 't' }, fetcher) };
+}
+
+await test('the notes stay in KV until the token may use D1, move by themselves, and never fall back to the old ones', async () => {
+  const { may, kvWrites, db, databases, open } = fakeCloudflare({ pocket: 'old', 'stops:1': '2' });
+  await (await open()).put('pocket', 'newer');
+  assert.deepEqual(kvWrites, ['pocket']);
+
+  Object.assign(may, { d1: true, make: false });
+  await (await open()).put('pocket', 'newer still');
+  assert.deepEqual(kvWrites, ['pocket', 'pocket'], 'reading D1 is not enough');
+
+  may.make = true;
+  const moved = await open();
+  assert.deepEqual([await moved.get('pocket'), await moved.get('stops:1'), await moved.get('never')], ['newer still', '2', null]);
+  await moved.put('pocket', 'newest');
+  const again = await open();
+  assert.equal(await again.get('pocket'), 'newest');
+  assert.deepEqual(kvWrites, ['pocket', 'pocket', 'moved-to-d1'], 'KV is written once more, to mark the move');
+  assert.equal(databases.length, 2, 'made once');
+  db.exec('DROP TABLE notes');
+  assert.equal(await (await open()).get('pocket'), 'newer still', 'a database without its table is repaired');
+
+  may.d1 = false;
+  await assert.rejects(open(), /needs Account · D1 · Edit/);
+});
+
+await test('a note longer than one row of D1 comes back whole, also after it got shorter, and is written only when it changed', async () => {
+  const { may, db, open } = fakeCloudflare();
+  may.d1 = true;
+  const store = await open();
+  const long = `${'x'.repeat(499_999)}😀${'é'.repeat(600_000)}`;
+  await store.put('answers', long);
+  assert.equal(await (await open()).get('answers'), long);
+  const lengths = (): unknown[] => db.prepare('SELECT length(text) AS n FROM notes ORDER BY part').all().map(({ n }) => n);
+  assert.deepEqual(lengths(), [499_999, 499_999, 100_002]);
+  await store.put('answers', 'short');
+  assert.equal(await (await open()).get('answers'), 'short');
+  assert.deepEqual(lengths(), [5]);
+  await store.put('empty', '');
+  assert.equal(await (await open()).get('empty'), '');
+
+  may.write = false;
+  await store.put('answers', 'short');
+  await assert.rejects(store.put('answers', 'other'), /D1 query: 400 daily limit exceeded/);
+  may.write = true;
+  await store.put('answers', 'other');
+  assert.equal(await (await open()).get('answers'), 'other', 'a refused note isn\'t taken for saved');
 });
 
 function memoryStore(entries: Record<string, string> = {}): Store & { data: Map<string, string> } {
@@ -1252,7 +1335,6 @@ await test('branches: deletes only finished ones, once a day, and skips archives
   assert.equal(await cleanBranches(branchApi(calls), store, NOW + 1000), 'Branches were cleaned less than a day ago.');
 });
 
-const bodyOf = (init: RequestInit): string => (typeof init.body === 'string' ? init.body : '');
 
 const mergeOf = (extra: Partial<Watched> = {}): Watched => ({ repo: SITE_REPO, number: 7, sha: 'merge', at: TODAY, before: {}, struck: null, undo: null, ...extra });
 type SiteRun = { id: number; name: string; conclusion: string | null };
