@@ -957,7 +957,7 @@ await test('only failing cards are touched, and only the newest run of a workflo
   assert.deepEqual(calls, ['/actions/runs/5/rerun-failed-jobs', '/actions/runs/6/rerun-failed-jobs']);
 });
 
-await test('the comment says the real reason: a fixer that failed, others stacked on the PR, a refused dispatch; none on a fork', async () => {
+await test('the comment says the real reason: a fixer that failed, others stacked on the PR, a refused dispatch', async () => {
   const said = async (c: Card, api: Api, now: number, store = memoryStore({ [FIXING]: inGrace() })): Promise<string> => {
     const bodies: string[] = [];
     const spy: Api = async (repo, path, init = {}) => { if (path.endsWith('/comments')) bodies.push(typeof init.body === 'string' ? init.body : ''); return api(repo, path, init); };
@@ -974,17 +974,6 @@ await test('the comment says the real reason: a fixer that failed, others stacke
   assert.doesNotMatch(stacked, /couldn't solve/);
   const declined: Api = async (repo, path, init) => (path === '/dispatches' ? { ok: false, status: 404, data: null, needs: null } : fixApi().api(repo, path, init));
   assert.match(await said(failingCard(), declined, CLOCK + GRACE_MS), /stuck: the fixer could not be reached: GitHub answered 404\./);
-  const labelled = async (repo: { full_name: string } | null): Promise<string[]> => {
-    const paths: string[] = [];
-    const { api } = fixApi();
-    const spy: Api = async (r, path, init) => { paths.push(path); return api(r, path, init); };
-    const fromPr = card({ repo: 'CasHil/olaf-rs', pr: pr({ head: { sha: 'sha7', ref: 'feat/x', repo } }), files: [] }, held);
-    await autofix({ api, agent: spy, store: memoryStore(), token: 't', now: 0 }, [{ ...fromPr, state: 'failing', needsMain: true }]);
-    return paths;
-  };
-  assert.deepEqual(await labelled({ full_name: 'someone/olaf-rs' }), ['/issues/7/labels'], 'a fork gets the label and no comment');
-  assert.deepEqual(await labelled(null), ['/issues/7/labels'], 'a deleted fork gets the label and no comment');
-  assert.deepEqual(await labelled({ full_name: 'CasHil/olaf-rs' }), ['/issues/7/labels', '/issues/7/comments'], 'an own-repo PR gets both');
 });
 
 await test('the wait counts from the rerun, and a fix that could not be sent doesn\'t count as one', async () => {

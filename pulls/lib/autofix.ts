@@ -142,7 +142,7 @@ async function handOver({ api, agent }: Fixer, c: Card, rec: FixRecord): Promise
   const why = c.needsMain ? `needs ${c.base ?? 'main'} merged in` : rec.why ?? 'the fixer couldn\'t solve it';
   const as = agent ?? api;
   const labelled = await labelForAgent(as, c);
-  const told = labelled.ok && !c.fork ? await tellOpener(as, c, why) : labelled;
+  const told = labelled.ok ? await tellOpener(as, c, why) : labelled;
   const comment = labelled.ok && !told.ok ? `, but the comment failed: GitHub answered ${told.status}` : '';
   return [`${c.repo}#${c.number}: ${why}, ${labelNote(labelled)}${comment}.`];
 }
