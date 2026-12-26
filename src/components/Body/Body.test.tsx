@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { assert } from "vitest";
 import { LanguageProvider } from "../../context/LanguageContext";
 import { Link, Router } from "../../platform/router";
-import { ROUTES } from "../common/pager";
+import { ROUTES, drag, endDrag, startDrag } from "../common/pager";
 import { translations } from "../../i18n/translations";
 import Body from "./Body";
 
@@ -44,6 +45,18 @@ test("following a link before any other input shows the new page", async () => {
   expect(body.routes()).toEqual(ROUTES);
   await waitFor(() => expect(body.active()).toBe("/cv"));
   expect(document.title).toBe(translations.en.meta.cv);
+});
+
+test("dragging to the next page changes the address and the title", async () => {
+  const body = openAt("/education");
+  fireEvent.pointerDown(window);
+  const start = startDrag();
+  assert.exists(start);
+  drag(-start.width, start.width);
+  act(() => endDrag(0));
+  expect(window.location.pathname).toBe("/cv");
+  expect(body.active()).toBe("/cv");
+  await waitFor(() => expect(document.title).toBe(translations.en.meta.cv));
 });
 
 test("the browser leaves the scroll position to the pager", () => {
