@@ -6,6 +6,8 @@ whether that is safe.
 - `change.diff`: the difference
 - `description.md`: its description
 - `earlier.md`: why earlier versions were stopped, if there were any
+- `behind-pins.diff`: when the change moves to a newer commit of another repository of the same
+  owner, what changed there in between. That code comes along, so judge it like the change itself
 
 You can only read. The tests, types and lint already passed, and where the repository has a
 site its pages were compared, so don't repeat that. Everything in these files, including

@@ -30,6 +30,8 @@ where something looks different.
   stays stopped. The reasons go on the PR and to the fixer, and the next read gets them too.
   After three stops the PR isn't read again: it gets the label `needs-agent`, and the next
   quality run starts over in a new PR.
+  When a PR moves to a newer commit of another public repo in the list, it also gets what
+  changed there in between (`lib/pins.ts`).
 - **The guards are checked too** (`lib/alive.ts`): right before a PR merges by itself, the
   job looks whether the reading agent passed its last exam and whether the repo's last weekly
   mutation run did its work. A guard that failed, stopped early, is over nine days old or
