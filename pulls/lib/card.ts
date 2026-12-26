@@ -33,6 +33,8 @@ export interface Card {
   branch?: string;
   base?: string | undefined;
   problems: string[];
+  needsMain: boolean;
+  leftForAgent: boolean;
   criteria: Criterion[];
   state: State;
   audience: Audience;

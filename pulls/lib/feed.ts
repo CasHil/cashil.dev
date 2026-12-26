@@ -6,9 +6,11 @@ import { audience, MAX_FILES, onlyLowered } from './audience.ts';
 import { recorded, recordedAt, type Proof } from './doubletake.ts';
 import { ownedIn, type Owned } from './owners.ts';
 import { REPOS } from './repos.ts';
+import { mixedWorkflows } from './workflows.ts';
 import { BASELINE, MANIFEST, onlyVersionsMoved, weakenedTests } from '../../scripts/doors.ts';
 
 export const OWNER = 'CasHil';
+export const LEFT_FOR_AGENT = 'needs-agent';
 const OWN_REPO = new RegExp(`^${OWNER}/(?!\\.\\.?$)[\\w.-]+$`);
 const OPEN_PRS = `/search/issues?per_page=100&q=${encodeURIComponent(`is:pr is:open archived:false user:${OWNER}`)}`;
 const RANK = ['ready', 'waiting', 'failing'];
@@ -24,6 +26,7 @@ const pull = z.object({
   draft: z.boolean().optional(),
   changed_files: z.number().optional(),
   mergeable_state: z.string().optional(),
+  labels: z.array(z.object({ name: z.string() })).optional(),
   requested_reviewers: z.array(z.object({ login: z.string() })).optional(),
   requested_teams: z.array(z.unknown()).optional(),
   head: z.object({ sha: z.string(), ref: z.string(), repo: z.object({ full_name: z.string() }).nullish() }),
@@ -89,7 +92,9 @@ const announces = (body: string | null | undefined): boolean => {
   return criteria !== '' && !/^None\b/.test(criteria);
 };
 
-const failingNow = (pr: Pull, failed: boolean): boolean => failed || longSummary(pr.body) !== null;
+const inConflict = ({ mergeable_state: state }: Pull): boolean => state === 'dirty';
+
+const failingNow = (pr: Pull, failed: boolean): boolean => failed || inConflict(pr) || longSummary(pr.body) !== null;
 
 const runFailed = (run: Run | undefined): boolean => run?.status === 'completed' && FAILED.has(run.conclusion ?? '');
 
@@ -173,6 +178,8 @@ export function card({ repo, pr, files }: Compared, proof: Proof | null): Card {
     branch: pr.head.ref,
     base: pr.base?.ref,
     problems: [...(proof?.problems ?? []), ...[longSummary(pr.body)].filter((p) => p !== null)],
+    needsMain: inConflict(pr),
+    leftForAgent: (pr.labels ?? []).some(({ name }) => name === LEFT_FOR_AGENT),
     criteria: proof?.criteria ?? [],
     state: verdict(pr, proof),
     audience: 'casper',
@@ -273,9 +280,18 @@ export async function passedHere(api: Api, { repo, sha, files }: Card): Promise<
 
 export async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetcher = fetch): Promise<Card | null> {
   if (!OWN_REPO.test(repo)) return null;
-  const proofFetch = patient(fetcher);
   const pr = pull.safeParse((await api(repo, `/pulls/${number}`)).data).data;
-  if (!pr) return null;
+  return pr ? unlessMixed(api, pr, await looked(api, { repo, number }, pr, fetcher)) : null;
+}
+
+async function unlessMixed(api: Api, pr: Pull, c: Card): Promise<Card> {
+  if (c.state !== 'ready' || c.onto) return c;
+  const mixed = await mixedWorkflows(api, c.repo, { main: pr.base?.ref ?? 'main', head: c.sha, files: c.files });
+  return mixed.length > 0 ? { ...c, state: 'failing', needsMain: true } : c;
+}
+
+async function looked(api: Api, { repo, number }: Target, pr: Pull, fetcher: Fetcher): Promise<Card> {
+  const proofFetch = patient(fetcher);
   const [checks, changed, owned] = await Promise.all([
     api(repo, `/actions/runs?head_sha=${pr.head.sha}&per_page=100`),
     filesOf(api, repo, number),

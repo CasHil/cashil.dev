@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { sendToFixer } from './autofix.ts';
+import { leaveForAgent, sendToFixer } from './autofix.ts';
 import { digest } from './card.ts';
 import type { Api, Target } from './feed.ts';
 import { startOf } from './stacks.ts';
@@ -8,7 +8,6 @@ import { MAX_STOPS, type Asked } from './unreviewed.ts';
 const MARK = '<!-- pulls: judged -->';
 const READER = 'CasHil-agent';
 const START_OVER = 'This is the third version that was stopped, so it isn\'t read again. Don\'t patch it once more: rethink the approach, or split it, and open a new pull request that starts from there.';
-const LEFT_FOR_AGENT = 'needs-agent';
 
 const answer = z.object({ pass: z.boolean(), problem: z.string() });
 export type Answered = z.infer<typeof answer>;
@@ -64,6 +63,5 @@ export async function tell(api: Api, { repo, number }: Target, problem: string):
   const reason = plain(problem);
   await api(repo, `/issues/${number}/comments`, { method: 'POST', body: JSON.stringify({ body: `${MARK}\nA fresh read of this change found a problem, so it doesn't merge yet:\n\n${reason}${last ? `\n\n${START_OVER}` : ''}` }) });
   if (!last) return (await sendToFixer(api, { repo, number }, `A fresh read of this PR found a problem. Solve it at the cause, in the change or its description:\n\n${reason}`)).note;
-  await api(repo, `/issues/${number}/labels`, { method: 'POST', body: JSON.stringify({ labels: [LEFT_FOR_AGENT] }) });
-  return `left for the next quality run, as ${LEFT_FOR_AGENT}`;
+  return leaveForAgent(api, { repo, number });
 }
