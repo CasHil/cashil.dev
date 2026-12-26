@@ -477,6 +477,40 @@ describe("the pager", () => {
   });
 });
 
+describe("the pager without a page row", () => {
+  beforeEach(() => {
+    reset();
+    document.body.innerHTML = "";
+  });
+
+  test("nothing can be grabbed, dragged or opened", () => {
+    expect(grab()).toBe(false);
+    expect(startDrag()).toBeNull();
+    expect(() => {
+      sync(0);
+      drag(10, 100);
+      endDrag(1);
+      letGo();
+    }).not.toThrow();
+  });
+});
+
+describe("the pager before a page is open", () => {
+  beforeEach(() => {
+    reset();
+    build();
+  });
+
+  test("a drag or a release does nothing until a page is open", () => {
+    expect(startDrag()).toBeNull();
+    expect(() => {
+      endDrag(1);
+      letGo();
+    }).not.toThrow();
+    expect(slots()).toEqual([undefined, undefined, undefined, undefined]);
+  });
+});
+
 test("the projects page is one of the site's pages, but not in the swipe row", async () => {
   vi.resetModules();
   const fresh = await import("./pager");
