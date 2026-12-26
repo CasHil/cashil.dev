@@ -20,7 +20,7 @@ import { recorded } from './lib/doubletake.ts';
 import { fromTheGround } from './lib/stacks.ts';
 import { REPOS } from './lib/repos.ts';
 import { ownedIn } from './lib/owners.ts';
-import { reasonToRun } from './lib/wait.ts';
+import { reasonToRun, startNextRun } from './lib/wait.ts';
 import { mixedWorkflows, onePerWorkflow } from './lib/workflows.ts';
 import { untilSettled } from './lib/settle.ts';
 import { lookAfter, watchedMerges, type Watched, type Watching } from './lib/undo.ts';
@@ -1885,10 +1885,22 @@ const waiting = async (thumb: { login: string; after?: number } | null, data: Re
 };
 const asked = { evening: requested([guarded(1)]).data.get('evening') ?? '' };
 const waitWorkflow = fs.readFileSync(new URL('../.github/workflows/pull-jobs-wait.yml', import.meta.url), 'utf8');
+const jobsWorkflow = fs.readFileSync(new URL('../.github/workflows/pull-jobs.yml', import.meta.url), 'utf8');
 const jobLimit = Number(/timeout-minutes: (\d+)/.exec(waitWorkflow)?.[1]);
 
 await test('the next run is started with our own key, because a run started with the built-in one sets off no other workflow', () => {
   assert.doesNotMatch(waitWorkflow, /github\.token|secrets\.GITHUB_TOKEN/);
+});
+
+await test('the next run is started with the event that the fixer uses too, and the jobs listen to it', async () => {
+  const sent: [string, string][] = [];
+  await startNextRun((repo, path, init = {}) => {
+    sent.push([`${init.method} ${repo}${path}`, bodyOf(init)]);
+    return Promise.resolve(answer(null));
+  });
+  assert.deepEqual(sent, [['POST CasHil/cashil.dev/dispatches', '{"event_type":"pull-jobs"}']]);
+  assert.match(jobsWorkflow, /\n {2}repository_dispatch:\n {4}types: \[pull-jobs\]\n/);
+  await assert.rejects(startNextRun(() => Promise.resolve({ ok: false, status: 403, data: null, needs: null })), /GitHub answered 403 to starting the pull jobs/);
 });
 
 const watchedAt = (at: number): string => JSON.stringify([{ repo: SITE_REPO, number: 1, sha: 'x', at, before: {}, struck: null, undo: null }]);

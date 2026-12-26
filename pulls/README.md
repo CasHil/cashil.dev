@@ -5,7 +5,7 @@ What happens to open PRs without Casper, in every CasHil repo the GitHub token c
 minutes, and GitHub often skips that schedule. So `pull-jobs-wait.yml` runs `wait.ts` after
 each run and starts the next one in time: three minutes after a merge, within a minute of a
 thumbs up in the first two hours, and every 15 minutes until no open PR was touched for two
-hours. It starts them with `REVIEW_GITHUB_TOKEN`: a run that the built-in `github.token` starts
+hours. It starts them with `REVIEW_GITHUB_TOKEN` and the event `pull-jobs`, a `repository_dispatch` like the one for the fixer: a run that the built-in `github.token` starts
 [sets off no other workflow](https://docs.github.com/en/actions/concepts/security/github_token), so
 nothing would start the one after it. In [doubletake.cashil.dev](https://doubletake.cashil.dev) he compares old and new
 where something looks different.
