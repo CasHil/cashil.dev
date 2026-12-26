@@ -901,7 +901,7 @@ await test('only a PR on a branch of the repo itself is rerun, sent to the fixer
   };
   const own = await failingFrom(repo, 'clean');
   assert.equal(own.card.ownBranch, true);
-  assert.equal(own.calls.length, 4);
+  assert.equal(own.calls.length, 5, 'a rerun, two fixes, the label and its comment');
   for (const from of ['someone/olaf-rs', null]) {
     for (const state of ['clean', 'dirty']) {
       const { card: c, calls, said } = await failingFrom(from, state);
