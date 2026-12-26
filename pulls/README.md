@@ -80,7 +80,9 @@ where something looks different.
   After an undo, by the jobs or by hand, no 👍 on a request from before it and no pass from before
   it counts anymore in that repo: those PRs are read and asked for again (`lib/undone.ts`). An
   undo is a merged PR that says so, the way GitHub's Revert button does.
-- A PR needs its main checks passed on its last commit. A fork's PR never merges by itself,
+- A PR needs its main checks passed on its last commit. GitHub
+  [holds the checks](https://github.blog/changelog/2026-06-11-bot-created-pull-requests-can-run-workflows-if-approved/)
+  of a push by its built-in token: those don't count against a PR when everything else is green. A fork's PR never merges by itself,
   and a stacked PR merges only after the one below it. Lowering `lint/baseline.json` and
   newer versions in `package.json` don't need Casper; raising it, or a new package, does.
 - **Failing PRs fix themselves** (`lib/autofix.ts`), when their branch is in the repo itself, not in a fork: each new failing commit gets one rerun, also when its

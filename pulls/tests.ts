@@ -172,6 +172,40 @@ await test('a failed job that a later run of the same workflow passed no longer 
   assert.equal(await checksFailed([ciRun(3, 'failure'), runOf(6, 'ci', null, 'in_progress')], rerun), false);
 });
 
+await test('checks that GitHub holds after a push by its built-in token do not stop a PR whose required checks passed', async () => {
+  const builtIn = { login: 'github-actions[bot]' };
+  const passed = { id: 1, workflow_id: 1, status: 'completed', conclusion: 'success', triggering_actor: builtIn };
+  const waits = (id: number, workflow_id: number, login = builtIn.login): object => ({ id, workflow_id, status: 'completed', conclusion: 'action_required', triggering_actor: { login } });
+  const green = [{ conclusion: 'success' }, { conclusion: 'neutral' }];
+  const none = { state: 'pending', total_count: 0 };
+  const home = 'CasHil/home';
+  const pushed = pr({ mergeable_state: 'unstable', head: { sha: 'abcdef1234', ref: 'fix', repo: { full_name: home } } });
+  const looked = async ({ list = [passed, waits(2, 1), waits(3, 2)], checks = green, total = checks.length, status = none, job = 'success' }: { list?: object[]; checks?: object[]; total?: number; status?: object; job?: string } = {}): Promise<{ state: string | undefined; merged: boolean }> => {
+    const { api } = fakeApi([], [pushed]);
+    const answers: Api = async (repo, path, init) => {
+      if (path.startsWith('/actions/runs?')) return answer({ workflow_runs: list });
+      if (path.startsWith('/actions/runs/')) return answer({ jobs: path.startsWith('/actions/runs/1/') ? [{ name: 'checks', conclusion: job }] : [] });
+      if (path.includes('/check-runs')) return answer({ total_count: total, check_runs: checks });
+      if (path.endsWith('/status')) return answer(status);
+      return api(repo, path, init);
+    };
+    const target = { repo: home, number: 7 };
+    return { state: (await cardFor(answers, target, clips(null)))?.state, merged: (await merge(answers, { ...target, sha: 'abcdef1234' }, clips(null))).ok };
+  };
+  const ready = { state: 'ready', merged: true };
+  const stopped = { state: 'failing', merged: false };
+  assert.deepEqual(await looked(), ready);
+  assert.deepEqual(await looked({ status: { state: 'success', total_count: 1 } }), ready);
+  assert.deepEqual(await looked({ list: [passed] }), stopped, 'nothing is held, so something else is wrong');
+  assert.deepEqual(await looked({ job: 'failure' }), stopped, 'the required check did not pass');
+  assert.deepEqual(await looked({ list: [waits(2, 1)] }), stopped, 'the required check never ran');
+  assert.deepEqual(await looked({ list: [passed, waits(3, 2, 'someone')] }), stopped, 'held for another reason');
+  assert.deepEqual(await looked({ checks: [...green, { conclusion: 'failure' }] }), stopped, 'another app says no');
+  assert.deepEqual(await looked({ checks: [...green, { conclusion: null }] }), stopped, 'another app is still looking');
+  assert.deepEqual(await looked({ total: 3 }), stopped, 'one check is not listed');
+  assert.deepEqual(await looked({ status: { state: 'failure', total_count: 1 } }), stopped);
+});
+
 await test('a job cancelled for a newer run is not a failure once the required checks passed, also when it has no job with the same name there', async () => {
   const jobs: Record<number, Job[]> = {
     1: ['check', 'docker', 'wasm-next'].map((name) => ({ name, conclusion: 'cancelled' })),

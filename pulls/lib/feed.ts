@@ -34,7 +34,9 @@ const pull = z.object({
 });
 type Pull = z.infer<typeof pull>;
 
-const runs = z.object({ workflow_runs: z.array(z.object({ id: z.number().optional(), workflow_id: z.number().optional(), status: z.string(), conclusion: z.string().nullable() })).optional() });
+const runs = z.object({ workflow_runs: z.array(z.object({ id: z.number().optional(), workflow_id: z.number().optional(), status: z.string(), conclusion: z.string().nullable(), triggering_actor: z.object({ login: z.string() }).nullish() })).optional() });
+const checkRuns = z.object({ total_count: z.number(), check_runs: z.array(z.object({ conclusion: z.string().nullable() })) });
+const statuses = z.object({ state: z.string(), total_count: z.number() });
 const jobList = z.object({ jobs: z.array(z.object({ name: z.string(), conclusion: z.string().nullable() })) });
 type Job = z.infer<typeof jobList>['jobs'][number];
 type Run = NonNullable<z.infer<typeof runs>['workflow_runs']>[number];
@@ -128,6 +130,32 @@ async function mustHavePassed(names: string[], list: Run[] | undefined, jobsOf: 
     const found = latest.flatMap((jobs) => jobs.get(name) ?? []);
     return found.length > 0 && found.every((conclusion) => conclusion === 'success');
   });
+}
+
+// https://github.blog/changelog/2026-06-11-bot-created-pull-requests-can-run-workflows-if-approved/
+const heldByGithub = ({ conclusion, triggering_actor: actor }: Run): boolean => conclusion === 'action_required' && actor?.login === 'github-actions[bot]';
+const GREEN = new Set(['success', 'neutral', 'skipped']);
+
+async function nothingElseRed(api: Api, repo: string, sha: string): Promise<boolean> {
+  const [checks, status] = await Promise.all([api(repo, `/commits/${sha}/check-runs?per_page=100`), api(repo, `/commits/${sha}/status`)]);
+  const listed = checkRuns.safeParse(checks.data).data;
+  const older = statuses.safeParse(status.data).data;
+  if (!listed || !older || listed.total_count > listed.check_runs.length) return false;
+  return listed.check_runs.every(({ conclusion }) => GREEN.has(conclusion ?? '')) && (older.total_count === 0 || older.state === 'success');
+}
+
+interface Checked {
+  pr: Pull;
+  list: Run[] | undefined;
+}
+
+const requiredFor = (repo: string, files: string[] | null): string[] => REPOS[repo]?.checks(files ?? []) ?? [];
+
+async function withoutHeld(api: Api, { repo, files }: { repo: string; files: string[] | null }, { pr, list }: Checked): Promise<Checked> {
+  if (pr.mergeable_state !== 'unstable' || !list?.some(heldByGithub)) return { pr, list };
+  const others = list.filter((run) => !heldByGithub(run));
+  const passed = await mustHavePassed(requiredFor(repo, files), others, jobsIn(api, repo)) && await nothingElseRed(api, repo, pr.head.sha);
+  return passed ? { pr: { ...pr, mergeable_state: 'clean' }, list: others } : { pr, list };
 }
 
 const stillRunning = (list: Run[] | undefined): boolean => byWorkflow(list).some((group) => newestOf(group)?.status !== 'completed');
@@ -274,11 +302,12 @@ function patient(fetcher: Fetcher): Fetcher {
   return (url) => fetcher(url, { signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS) }).catch(UNREACHABLE);
 }
 
+const runsOn = async (api: Api, repo: string, sha: string): Promise<Run[] | undefined> => runs.safeParse((await api(repo, `/actions/runs?head_sha=${sha}&per_page=100`)).data).data?.workflow_runs;
+
 const jobsIn = (api: Api, repo: string): JobsOf => async (id) => jobList.safeParse((await api(repo, `/actions/runs/${id}/jobs?filter=latest&per_page=100`)).data).data?.jobs ?? [];
 
 export async function passedHere(api: Api, { repo, sha, files }: Card): Promise<boolean> {
-  const listed = runs.safeParse((await api(repo, `/actions/runs?head_sha=${sha}&per_page=100`)).data).data?.workflow_runs;
-  return mustHavePassed(REPOS[repo]?.checks(files) ?? [], listed, jobsIn(api, repo));
+  return mustHavePassed(requiredFor(repo, files), await runsOn(api, repo, sha), jobsIn(api, repo));
 }
 
 export async function cardFor(api: Api, { repo, number }: Target, fetcher: Fetcher = fetch): Promise<Card | null> {
@@ -293,23 +322,23 @@ async function unlessMixed(api: Api, pr: Pull, c: Card): Promise<Card> {
   return mixed.length > 0 ? { ...c, state: 'failing', needsMain: true } : c;
 }
 
-async function looked(api: Api, { repo, number }: Target, pr: Pull, fetcher: Fetcher): Promise<Card> {
+async function looked(api: Api, { repo, number }: Target, seen: Pull, fetcher: Fetcher): Promise<Card> {
   const proofFetch = patient(fetcher);
   const [checks, changed, owned] = await Promise.all([
-    api(repo, `/actions/runs?head_sha=${pr.head.sha}&per_page=100`),
+    runsOn(api, repo, seen.head.sha),
     filesOf(api, repo, number),
     ownedOnMain(api, repo),
   ]);
   const jobsOf = jobsIn(api, repo);
   const files = namesOf(changed);
-  const workflowRuns = runs.safeParse(checks.data).data?.workflow_runs;
+  const { pr, list: workflowRuns } = await withoutHeld(api, { repo, files }, { pr: seen, list: checks });
   const compared = { repo, pr, files };
   const [proof, lowered, versions] = await Promise.all([proofOf(compared, proofFetch), tightened(compared, proofFetch), bumped(compared, proofFetch)]);
   const shown = hasSomethingToCompare({ repo, changed, total: pr.changed_files, proof });
   const unseen = typeof proof?.none === 'string' && proof.allSame;
   return {
     ...card(compared, proof),
-    state: verdict(pr, proof, await checksFailed(workflowRuns, jobsOf, REPOS[repo]?.checks(files ?? [])), stillRunning(workflowRuns)),
+    state: verdict(pr, proof, await checksFailed(workflowRuns, jobsOf, requiredFor(repo, files)), stillRunning(workflowRuns)),
     audience: audience({ repo, files: pr.head.repo?.full_name === repo ? files : null, shown, unseen, tightened: lowered, bumped: versions, weakensTest: weakenedTests(changed ?? []).length > 0, announced: announces(pr.body), owned }),
   };
 }
@@ -336,9 +365,10 @@ function unknownRepo(repo: string): Outcome | null {
 async function mergeable(api: Api, { repo, number, sha }: Target & { sha: string }, fetcher: Fetcher): Promise<{ pr: Pull; refused?: never } | { refused: Outcome; pr?: never }> {
   const refused = unknownRepo(repo);
   if (refused) return { refused };
-  const pr = pull.safeParse((await api(repo, `/pulls/${number}`)).data).data;
-  if (!pr || pr.head.sha !== sha) return { refused: { ok: false, message: `#${number} got new commits. The next run looks again.` } };
+  const seen = pull.safeParse((await api(repo, `/pulls/${number}`)).data).data;
+  if (!seen || seen.head.sha !== sha) return { refused: { ok: false, message: `#${number} got new commits. The next run looks again.` } };
   const files = namesOf(await filesOf(api, repo, number));
+  const { pr } = seen.mergeable_state === 'unstable' ? await withoutHeld(api, { repo, files }, { pr: seen, list: await runsOn(api, repo, sha) }) : { pr: seen };
   const state = verdict(pr, await proofOf({ repo, pr, files }, fetcher));
   return state === 'ready' ? { pr } : { refused: { ok: false, message: `Not ready to merge: ${state}.` } };
 }
