@@ -957,6 +957,30 @@ await test('only failing cards are touched, and only the newest run of a workflo
   assert.deepEqual(calls, ['/actions/runs/5/rerun-failed-jobs', '/actions/runs/6/rerun-failed-jobs']);
 });
 
+await test('the comment says the real reason: a fixer that failed, others stacked on the PR, a refused dispatch; none on a fork', async () => {
+  const said = async (c: Card, api: Api, now: number, store = memoryStore({ [FIXING]: inGrace() })): Promise<string> => {
+    const bodies: string[] = [];
+    const spy: Api = async (repo, path, init = {}) => { if (path.endsWith('/comments')) bodies.push(typeof init.body === 'string' ? init.body : ''); return api(repo, path, init); };
+    await autofix({ api, agent: spy, store, token: 't', fetcher: logs, now }, [c]);
+    await autofix({ api, agent: spy, store, token: 't', fetcher: logs, now: now + 1 }, [c]);
+    return bodies.join('|');
+  };
+  const failed = memoryStore({ [FIXING]: inGrace({ fixes: 2 }) });
+  assert.match(await said(failingCard(), fixApi().api, CLOCK + GRACE_MS, failed), /stuck: the fixer couldn't solve it\./);
+  const below = fixApi();
+  const underOthers: Api = async (repo, path, init) => (path.startsWith('/pulls') ? answer(path.startsWith('/pulls?') ? [{ number: 8 }] : { head: { ref: 'fix' } }) : below.api(repo, path, init));
+  const stacked = await said(failingCard(), underOthers, CLOCK + GRACE_MS);
+  assert.match(stacked, /stuck: others are stacked on it, so a fix has to be merged up through each of them/);
+  assert.doesNotMatch(stacked, /couldn't solve/);
+  const declined: Api = async (repo, path, init) => (path === '/dispatches' ? { ok: false, status: 404, data: null, needs: null } : fixApi().api(repo, path, init));
+  assert.match(await said(failingCard(), declined, CLOCK + GRACE_MS), /stuck: the fixer could not be reached: GitHub answered 404\./);
+  const labels: string[] = [];
+  const { api } = fixApi();
+  const spy: Api = async (repo, path, init) => { labels.push(path); return api(repo, path, init); };
+  await autofix({ api, agent: spy, store: memoryStore(), token: 't', now: 0 }, [{ ...failingCard(), needsMain: true, fork: true }]);
+  assert.deepEqual(labels, ['/issues/7/labels'], 'a fork gets the label and no comment');
+});
+
 await test('the wait counts from the rerun, and a fix that could not be sent doesn\'t count as one', async () => {
   const { api } = fixApi(true);
   const refusing: Api = async (repo, path, init) => (path === '/dispatches' ? { ok: false, status: 500, data: null, needs: null } : api(repo, path, init));
@@ -964,7 +988,7 @@ await test('the wait counts from the rerun, and a fix that could not be sent doe
   const at = (now: number): Promise<string[]> => autofix({ api: refusing, store: kept, token: 't', fetcher: logs, now }, [failingCard()]);
   assert.deepEqual(await at(CLOCK + GRACE_MS - 1), []);
   assert.equal((await at(CLOCK + GRACE_MS)).length, 1);
-  assert.deepEqual(JSON.parse(kept.data.get(FIXING) ?? ''), { sha: 'sha7', since: CLOCK + GRACE_MS, fixes: 1, gaveUp: true });
+  assert.deepEqual(JSON.parse(kept.data.get(FIXING) ?? ''), { sha: 'sha7', since: CLOCK + GRACE_MS, fixes: 1, gaveUp: true, why: 'its own fixer could not be reached: GitHub answered 500' });
   assert.equal(GRACE_MS, 1_800_000);
 });
 

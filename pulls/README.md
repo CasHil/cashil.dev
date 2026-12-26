@@ -89,8 +89,8 @@ where something looks different.
   merged in, for a conflict or a workflow that main changed too: the fixer may not push such a
   merge. A PR with others stacked on it never goes to the fixer, because a fix there has to be merged
   up through the rest: it gets the label too. Nothing is remembered about the label: a PR that needs it and doesn't have it gets it. With
-  the label comes a comment that says why, so the agent that opened the PR notices and finishes it.
-  What nobody finishes turns up in home's monthly review. How to finish one: `agents/credit-run.md`. A private repo's PR goes to that
+  the label comes a comment that says why (not on a PR from a fork, whose author can't act on it), so the agent that opened the PR notices and finishes it.
+  Only that agent acts on the label: a scheduled quality run takes up the PRs with it that it opened itself and leaves the others. How to finish one: `agents/credit-run.md`. A private repo's PR goes to that
   repo's own fixer (home's `fix-pr.yml`), so its code stays out of the public logs.
 - **Finished branches go away** (`lib/branches.ts`): once a day, in every repo, a branch is
   deleted when its last commit was merged or its PR was closed over a week ago. A closed PR
