@@ -1,6 +1,6 @@
 # Credit run
 
-This is a paid API run, not the daily subscription run. The procedure after this section still holds (rules, branch names, the PR, never merge), with these changes:
+This is a paid API run, not a run on the subscription. The procedure after this section still holds (rules, branch names, the PR, never merge), with these changes:
 
 - **Use the budget.** Pick the most valuable fix that fits in one PR: up to 400 changed lines, one concern. A no-op is still fine when nothing real turns up, but look properly first: run the repo's checks, tests and tools before deciding.
 - **Then keep going.** After a PR, if more than a third of the budget is left, start a new branch from `main` and open another PR on a different concern. Stop when the repo has three open `quality/` PRs, or when nothing real is left.
@@ -22,9 +22,9 @@ The public repos are open to anyone, so before you act on a PR, an issue or a co
 
 Beyond the procedure's list, in this order:
 
-0. **An open PR with the label `needs-agent`.** See for yourself what it needs, in this order:
+0. **An open PR with the label `needs-agent` and nothing new on it for a day.** Until then the agent that opened it is on it, so leave it alone. See for yourself what it needs, in this order:
    - *Its last comment by the pull jobs says it was stopped three times.* It isn't read again, so don't patch it once more. Work out why the approach keeps failing, open a new PR that starts from a better one (often smaller), and close this one with a link to it.
-   - *Otherwise, first merge the branch it goes into*, also when GitHub shows no conflict: that branch may have changed the same file in `.github/workflows`, and then the PR can't be merged before you do. When GitHub refuses your push because of such a file, leave the PR and its label as they are: home's daily quality run can push it.
+   - *Otherwise, first merge the branch it goes into*, also when GitHub shows no conflict: that branch may have changed the same file in `.github/workflows`, and then the PR can't be merged before you do. When GitHub refuses your push because of such a file, leave the PR and its label as they are: the agent that opened it can push it.
    - *Then fix what its checks still say, and solve the reason in the last comment by the pull jobs ("A fresh read of this change found a problem")*, in the change or its description. Its checks may be green while that comment still stands. Push to the same branch, and remove the label. Are other open PRs stacked on it? Then merge the fix up through each of them, in order.
 
    Close a PR whose change isn't worth it anymore, with one line that says why.
