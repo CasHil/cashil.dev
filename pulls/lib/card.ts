@@ -39,4 +39,5 @@ export interface Card {
   criteria: Criterion[];
   state: State;
   audience: Audience;
+  changesChecks?: boolean;
 }

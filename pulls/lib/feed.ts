@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { digest, type Card, type State } from './card.ts';
 import type { Fetcher } from './kv.ts';
 import { hasSomethingToCompare } from './compare.ts';
-import { audience, MAX_FILES, onlyLowered } from './audience.ts';
+import { audience, changesChecks, MAX_FILES, onlyLowered } from './audience.ts';
 import { recorded, recordedAt, type Proof } from './doubletake.ts';
 import { ownedIn, type Owned } from './owners.ts';
 import { REPOS } from './repos.ts';
@@ -307,10 +307,12 @@ async function looked(api: Api, { repo, number }: Target, pr: Pull, fetcher: Fet
   const [proof, lowered, versions] = await Promise.all([proofOf(compared, proofFetch), tightened(compared, proofFetch), bumped(compared, proofFetch)]);
   const shown = hasSomethingToCompare({ repo, changed, total: pr.changed_files, proof });
   const unseen = typeof proof?.none === 'string' && proof.allSame;
+  const change = { repo, files: pr.head.repo?.full_name === repo ? files : null, shown, unseen, tightened: lowered, bumped: versions, weakensTest: weakenedTests(changed ?? []).length > 0, announced: announces(pr.body), owned };
   return {
     ...card(compared, proof),
     state: verdict(pr, proof, await checksFailed(workflowRuns, jobsOf, REPOS[repo]?.checks(files ?? [])), stillRunning(workflowRuns)),
-    audience: audience({ repo, files: pr.head.repo?.full_name === repo ? files : null, shown, unseen, tightened: lowered, bumped: versions, weakensTest: weakenedTests(changed ?? []).length > 0, announced: announces(pr.body), owned }),
+    audience: audience(change),
+    changesChecks: changesChecks(change),
   };
 }
 

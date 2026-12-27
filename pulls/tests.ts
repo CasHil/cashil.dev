@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { rememberedAnswers } from './lib/answers.ts';
 import { autofix, GRACE_MS, logTail, nextStep } from './lib/autofix.ts';
 import { whyStopped } from './lib/alive.ts';
-import { audience, onlyLowered, type Change } from './lib/audience.ts';
+import { audience, changesChecks, onlyLowered, type Change } from './lib/audience.ts';
 import { hasSomethingToCompare, type ChangedFile } from './lib/compare.ts';
 import { evening, moreToCome, requestBody } from './lib/evening.ts';
 import { reverter } from './lib/git.ts';
@@ -837,6 +837,7 @@ await test('a PR that only lowers the lint baseline may skip review; one that ra
   const both = withFiles(api, { 7: files });
   const target = { repo: 'CasHil/cashil.dev', number: 7 };
   assert.equal((await cardFor(both, target, baselines({ a: 2 }, { a: 1 })))?.audience, 'auto');
+  assert.deepEqual([(await cardFor(both, target, baselines({ a: 2 }, { a: 1 })))?.changesChecks, (await cardFor(both, target, baselines({ a: 1 }, { a: 2 })))?.changesChecks], [false, true]);
   assert.equal((await cardFor(both, target, baselines({ a: 1 }, { a: 2 })))?.audience, 'evening');
   assert.equal((await cardFor(both, target, baselines('x', { a: 1 })))?.audience, 'evening');
   const { api: noBase } = fakeApi([pr()]);
@@ -1738,6 +1739,15 @@ await test('a busy GitHub is asked again, and a run never goes on with half an a
   assert.deepEqual([refused.asked(), written.asked()], [1, 1]);
 });
 
+await test('a request tells a change to the checks from ordinary work', () => {
+  const repo = 'CasHil/doubletake';
+  const checksIn = (files: string[], extra: Partial<Change> = {}) => changesChecks({ repo, files, shown: false, unseen: false, owned: ownedIn(ownersOf(repo)), ...extra });
+  assert.equal(checksIn(['action/page.ts', 'docs/pages/recorder.md']), false);
+  assert.equal(checksIn(['action/page.ts', '.github/workflows/check.yml']), true);
+  assert.equal(checksIn(['action/page.ts'], { weakensTest: true }), true);
+  assert.equal(checksIn(['action/page.ts'], { owned: null }), true, 'when nobody knows, it counts as a check');
+});
+
 const requested = (cards: Card[], more: { approved?: boolean; approvedAt?: number } = {}): ReturnType<typeof memoryStore> =>
   memoryStore({ evening: JSON.stringify({ issue: 41, body: requestBody(cards), items: cards.map(({ repo, number, sha }) => ({ repo, number, sha })), approved: false, ...more }) });
 
@@ -1747,7 +1757,7 @@ await test('protected changes are asked for as soon as they are ready, together 
   await evening({ ...jobs, stillReading: true }, [guarded(1)], []);
   assert.equal(issues.length, 0, 'what is being read now comes along');
   await evening(jobs, [guarded(1), guarded(2), guarded(3, { audience: 'casper' })], []);
-  assert.deepEqual(issues.map(({ title }) => title), ['Guardrails: 2 changes to approve']);
+  assert.deepEqual(issues.map(({ title }) => title), ['2 changes to approve']);
   assert.match(issues[0]?.body ?? '', /\[Change 1\]\(https:\/\/github\.com\/CasHil\/cashil\.dev\/pull\/1\) \(cashil\.dev\)\n- \[Change 2\]/);
   await evening({ ...jobs, now: MIDDAY + 59 * 60_000 }, [guarded(1), guarded(4)], []);
   await evening({ ...jobs, now: MIDDAY + 3 * DAY }, [guarded(1), guarded(2)], []);
@@ -1764,7 +1774,7 @@ await test('an unanswered request is replaced after an hour when something new i
   await evening(quiet.jobs, [guarded(1)], []);
   assert.equal(quiet.issues.length, 0);
   await evening(quiet.jobs, [guarded(1), guarded(4)], []);
-  assert.deepEqual([quiet.issues.map(({ title }) => title), quiet.calls.filter((c) => c.startsWith('PATCH'))], [['Guardrails: 2 changes to approve'], ['PATCH CasHil/home/issues/41']]);
+  assert.deepEqual([quiet.issues.map(({ title }) => title), quiet.calls.filter((c) => c.startsWith('PATCH'))], [['2 changes to approve'], ['PATCH CasHil/home/issues/41']]);
   const shrunk = world(null, [1, 2]);
   await evening(shrunk.jobs, [guarded(1), guarded(4)], []);
   assert.deepEqual(shrunk.issues.map((made) => [...made.body.matchAll(/Change (\d)/g)].map(([, n]) => n)), [['1', '4']], '2 is no longer ready');
@@ -1779,9 +1789,9 @@ await test('what nobody has to see but may not merge by itself goes along in a r
   const { jobs, issues, store } = eveningWorld(MIDDAY);
   const switchedOff = guarded(9, { repo: 'CasHil/blog', audience: 'auto', files: ['scripts/build.ts'] });
   const harmless = guarded(8, { audience: 'auto', files: ['knip.json'] });
-  await evening(jobs, [guarded(1), switchedOff, harmless], []);
-  assert.deepEqual(issues.map(({ title }) => title), ['Guardrails: 3 changes to approve']);
-  assert.match(issues[0]?.body ?? '', /guardrails themselves:[^]*Change 1[^]*nothing anyone sees[^]*Change 9[^]*Give this issue/);
+  await evening(jobs, [guarded(1, { changesChecks: true }), guarded(2, { changesChecks: false }), switchedOff, harmless], []);
+  assert.deepEqual(issues.map(({ title }) => title), ['4 changes to approve']);
+  assert.match(issues[0]?.body ?? '', /change the safety checks[^]*Change 1[^]*ordinary changes[^]*Change 2[^]*nothing anyone sees[^]*Change 9[^]*Give this issue/);
   assert.match(store.data.get('evening') ?? '', /"repo":"CasHil\/blog","number":9/);
 });
 
@@ -1805,7 +1815,7 @@ await test('what goes along opens a request itself only when the last one is a d
   assert.equal(issues.length, 1);
   await evening({ ...jobs, now: MIDDAY + DAY }, [other], []);
   assert.equal(issues.length, 2);
-  assert.doesNotMatch(issues[1]?.body ?? '', /guardrails themselves/);
+  assert.doesNotMatch(issues[1]?.body ?? '', /safety checks|ordinary/);
   await evening({ ...jobs, now: MIDDAY + 3 * DAY }, [other], []);
   assert.equal(issues.length, 2);
 });
@@ -1841,7 +1851,7 @@ await test('a change that drops out while the request waits does not cut the nex
 await test('a request doesn\'t list what merged in the same round', async () => {
   const { jobs, issues } = eveningWorld(MIDDAY, { login: 'CasHil' }, requested([guarded(1)]));
   await evening(jobs, [guarded(1), guarded(4)], []);
-  assert.deepEqual(issues.map(({ title }) => title), ['Guardrails: 1 change to approve']);
+  assert.deepEqual(issues.map(({ title }) => title), ['1 change to approve']);
 });
 
 await test('the next request waits for the approved merges, but one that never gets in does not hold it up or lose its approval', async () => {
@@ -1909,7 +1919,8 @@ await test('the jobs start again soon after a thumbs up, after a merge and while
   const touched = MIDDAY - 60 * 60_000;
   const approved = 'the request is approved';
   assert.deepEqual(await waiting({ login: 'CasHil', after: 7 * 60_000 }, asked), { reason: approved, minutes: 7 });
-  assert.deepEqual(await waiting({ login: 'CasHil-agent' }, asked), { reason: null, minutes: 120 });
+  assert.deepEqual(await waiting({ login: 'CasHil-agent' }, asked), { reason: 'a request is still open', minutes: 120 }, 'the job ends before its limit, and the next one goes on listening');
+  assert.deepEqual(await waiting({ login: 'CasHil', after: 119 * 60_000 }, asked), { reason: approved, minutes: 119 });
   assert.deepEqual(await waiting({ login: 'CasHil', after: 7 * 60_000 }, asked, { touched }), { reason: approved, minutes: 7 });
   assert.deepEqual(await waiting(null, asked, { touched }), { reason: 'a PR is on its way', minutes: 15 });
   assert.deepEqual(await waiting(null, {}, { touched }), { reason: 'a PR is on its way', minutes: 15 });
