@@ -1,4 +1,4 @@
-import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium, type Browser, type Page } from 'playwright';
 
 const FOLDER = 'public/images/highlights';
@@ -95,23 +95,16 @@ async function compare(page: Page, shot: Buffer, old: Buffer): Promise<Compared>
 
 export const looksDifferent = ({ share }: Pick<Compared, 'share'>): boolean => share > LARGEST_SAME_SHARE;
 
-async function refresh(doubletake: string): Promise<string[]> {
+async function refresh(doubletake: string): Promise<void> {
   const browser = await chromium.launch();
   const canvas = await browser.newPage();
-  const renewed: string[] = [];
   for (const picture of pictures(doubletake)) {
     const path = `${FOLDER}/${picture.file}.webp`;
     const compared = await compare(canvas, await take(browser, picture), readFileSync(path));
     console.log(`${picture.file}: ${(compared.share * 100).toFixed(2)}% differs`);
-    if (!looksDifferent(compared)) continue;
-    writeFileSync(path, Buffer.from(compared.webp, 'base64'));
-    renewed.push(picture.file);
+    if (looksDifferent(compared)) writeFileSync(path, Buffer.from(compared.webp, 'base64'));
   }
   await browser.close();
-  return renewed;
 }
 
-if (import.meta.main) {
-  const renewed = await refresh(process.argv[2] ?? 'http://localhost:4173');
-  if (process.env['GITHUB_OUTPUT']) appendFileSync(process.env['GITHUB_OUTPUT'], `renewed=${renewed.join(' ')}\n`);
-}
+if (import.meta.main) await refresh(process.argv[2] ?? 'http://localhost:4173');
