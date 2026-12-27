@@ -38,7 +38,7 @@
       "steps": [
         "When scroll to \"Things I work on\"",
         "And wait 4s",
-        "Then see picture \"doubletake-visual-dark\""
+        "Then see picture \"doubletake-visual-dark.webp\""
       ],
       "before": null,
       "after": {
