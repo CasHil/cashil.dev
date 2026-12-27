@@ -1738,8 +1738,8 @@ await test('a busy GitHub is asked again, and a run never goes on with half an a
   assert.deepEqual([refused.asked(), written.asked()], [1, 1]);
 });
 
-const requested = (cards: Card[]): ReturnType<typeof memoryStore> =>
-  memoryStore({ evening: JSON.stringify({ issue: 41, body: requestBody(cards), items: cards.map(({ repo, number, sha }) => ({ repo, number, sha })), approved: false }) });
+const requested = (cards: Card[], more: { approved?: boolean; approvedAt?: number } = {}): ReturnType<typeof memoryStore> =>
+  memoryStore({ evening: JSON.stringify({ issue: 41, body: requestBody(cards), items: cards.map(({ repo, number, sha }) => ({ repo, number, sha })), approved: false, ...more }) });
 
 await test('protected changes are asked for as soon as they are ready, together and one request at a time', async () => {
   const { jobs, issues, calls, store } = eveningWorld(MIDDAY);
@@ -1911,12 +1911,17 @@ await test('the jobs start again soon after a thumbs up, after a merge and while
   assert.deepEqual(await waiting({ login: 'CasHil', after: 7 * 60_000 }, asked), { reason: approved, minutes: 7 });
   assert.deepEqual(await waiting({ login: 'CasHil-agent' }, asked), { reason: null, minutes: 120 });
   assert.deepEqual(await waiting({ login: 'CasHil', after: 7 * 60_000 }, asked, { touched }), { reason: approved, minutes: 7 });
-  assert.deepEqual(await waiting(null, asked, { touched }), { reason: 'someone is working on a PR', minutes: 15 });
-  assert.deepEqual(await waiting(null, {}, { touched }), { reason: 'someone is working on a PR', minutes: 15 });
+  assert.deepEqual(await waiting(null, asked, { touched }), { reason: 'a PR is on its way', minutes: 15 });
+  assert.deepEqual(await waiting(null, {}, { touched }), { reason: 'a PR is on its way', minutes: 15 });
   assert.deepEqual(await waiting(null), { reason: null, minutes: 0 }, 'it stops when nobody works');
   assert.deepEqual(await waiting(null, { watching: watchedAt(MIDDAY) }), { reason: 'a merge had time to settle', minutes: 3 });
   assert.deepEqual(await waiting(null, { watching: watchedAt(MIDDAY - DAY) }), { reason: null, minutes: 0 }, 'a stuck merge does not keep it going');
   assert.deepEqual(await waiting({ login: 'CasHil' }, asked, { lastRunFailed: true }), { reason: approved, minutes: 15 }, 'a run that keeps failing is not started over and over');
+  const approvedAt = (minutesAgo: number, items = [guarded(1)]): Record<string, string> => ({ evening: requested(items, { approved: true, approvedAt: MIDDAY - minutesAgo * 60_000 }).data.get('evening') ?? '' });
+  assert.deepEqual(await waiting(null, approvedAt(5), { lastRunFailed: true }), { reason: 'a PR is on its way', minutes: 15 }, 'a failed run does not leave approved PRs waiting for the schedule');
+  assert.deepEqual(await waiting(null, approvedAt(5)), { reason: 'a PR is on its way', minutes: 15 });
+  assert.deepEqual(await waiting(null, approvedAt(121)), { reason: null, minutes: 0 }, 'an approved PR that cannot merge does not keep it going');
+  assert.deepEqual(await waiting(null, approvedAt(5, [])), { reason: null, minutes: 0 });
   assert.ok((await waiting(null, asked, { lastRunFailed: true })).minutes < jobLimit, 'the job is never cut off while it waits');
 });
 
