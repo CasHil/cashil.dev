@@ -928,13 +928,13 @@ await test('a workflow whose newest run was cancelled is rerun', async () => {
 
 type Runs = Record<string, string[]>;
 
-function withRuns(api: Api, runs: () => Runs, refuses: () => boolean): Api {
+function withRuns(api: Api, runs: () => Runs, refuses: (run: number) => boolean): Api {
   return async (repo, path, init) => {
     const found = Object.entries(runs());
     if (path.startsWith('/actions/runs?')) return answer({ workflow_runs: found.map(([conclusion], id) => ({ id, workflow_id: id, conclusion })) });
     const jobs = /^\/actions\/runs\/(\d+)\/jobs/.exec(path);
     if (jobs) return answer({ jobs: (found[Number(jobs[1])]?.[1] ?? []).map((conclusion, id) => ({ id, name: `job ${id}`, conclusion })) });
-    if (path.endsWith('/rerun-failed-jobs') && refuses()) return { ok: false, status: 403, data: null, needs: 'actions=write' };
+    if (path.endsWith('/rerun-failed-jobs') && refuses(Number(/runs\/(\d+)\//.exec(path)?.[1]))) return { ok: false, status: 403, data: null, needs: 'actions=write' };
     return api(repo, path, init);
   };
 }
@@ -948,6 +948,30 @@ await test('a rerun GitHub refuses is asked for again every round for half an ho
   assert.deepEqual([await at(0), await at(1)], [no, no]);
   refused = false;
   assert.deepEqual([await at(2), await at(3)], [['CasHil/olaf-rs#7: reran 1 failed run(s).'], []]);
+});
+
+await test('only the runs GitHub refused are asked for again; one that was rerun and failed again is not rerun twice', async () => {
+  let refusing = true;
+  const { api, calls } = fixApi();
+  const kept = memoryStore();
+  const wrapped = withRuns(api, () => ({ failure: ['failure'], timed_out: ['timed_out'] }), (run) => run === 1 && refusing);
+  const at = (now: number): Promise<string[]> => autofix({ api: wrapped, store: kept, token: 't', fetcher: logs, now }, [failingCard()]);
+  await at(0);
+  refusing = false;
+  await at(1);
+  await at(2);
+  assert.equal(calls.filter((call) => call.endsWith('/runs/0/rerun-failed-jobs')).length, 1);
+  assert.equal(calls.filter((call) => call.endsWith('/runs/1/rerun-failed-jobs')).length, 1);
+});
+
+await test('after two fixes, a new commit with only cancelled checks says they have to run again', async () => {
+  const { api, calls } = fixApi();
+  const kept = memoryStore();
+  await kept.put(FIXING, JSON.stringify({ sha: 'old', since: 0, fixes: 2, gaveUp: false }));
+  const at = (now: number): Promise<string[]> => autofix({ api: withRuns(api, () => ({ cancelled: ['cancelled'] }), () => false), store: kept, token: 't', fetcher: logs, now }, [failingCard()]);
+  await at(0);
+  assert.match((await at(GRACE_MS)).join(' '), /only have to run again, left for the agent that opened it/);
+  assert.ok(!calls.some((call) => call.endsWith('/dispatches')));
 });
 
 await test('checks that were only cancelled never go to the fixer: the agent that opened the PR hears they have to run again', async () => {
@@ -1150,7 +1174,7 @@ await test('the wait counts from the rerun, and a fix that could not be sent doe
   const at = (now: number): Promise<string[]> => autofix({ api: refusing, store: kept, token: 't', fetcher: logs, now }, [failingCard()]);
   assert.deepEqual(await at(CLOCK + GRACE_MS - 1), []);
   assert.equal((await at(CLOCK + GRACE_MS)).length, 1);
-  assert.deepEqual(JSON.parse(kept.data.get(FIXING) ?? ''), { sha: 'sha7', since: CLOCK + GRACE_MS, fixes: 1, refused: false, gaveUp: true, why: 'its own fixer could not be reached: GitHub answered 500' });
+  assert.deepEqual(JSON.parse(kept.data.get(FIXING) ?? ''), { sha: 'sha7', since: CLOCK + GRACE_MS, fixes: 1, refused: [], gaveUp: true, why: 'its own fixer could not be reached: GitHub answered 500' });
   assert.equal(GRACE_MS, 1_800_000);
 });
 
