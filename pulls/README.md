@@ -4,7 +4,7 @@ What happens to open PRs without Casper, in every CasHil repo the GitHub token c
 `.github/workflows/pull-jobs.yml` runs `run.ts` after every CI run here and every 15
 minutes, and GitHub often skips that schedule. So `pull-jobs-wait.yml` runs `wait.ts` after
 each run and starts the next one in time: three minutes after a merge, within a minute of a
-thumbs up in the first two hours, and every 15 minutes until no open PR was touched for two
+thumbs up for as long as a request is open, and every 15 minutes until no open PR was touched for two
 hours and no approved PR still has to merge (at most two hours after the thumbs up). It starts them with `REVIEW_GITHUB_TOKEN` and the event `pull-jobs`, a `repository_dispatch` like the one for the fixer: a run that the built-in `github.token` starts
 [sets off no other workflow](https://docs.github.com/en/actions/concepts/security/github_token), so
 nothing would start the one after it. In [doubletake.cashil.dev](https://doubletake.cashil.dev) he compares old and new
@@ -57,8 +57,9 @@ where something looks different.
 - **Few questions to GitHub** (`lib/answers.ts`): answers are kept with their etag, because an
   unchanged one [doesn't count](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests-if-appropriate)
   towards the hourly allowance. Whether a PR can merge is always asked fresh.
-- **The evening request** (`lib/evening.ts`): as soon as something is ready, at any time, one issue in the private home repo lists the changes
-  to protected files. A 👍 from him merges exactly the listed commits.
+- **The evening request** (`lib/evening.ts`): as soon as something is ready, at any time, one issue in the private home repo lists the changes,
+  split by why they are there: safety checks and removed tests, ordinary changes that no comparison shows, and
+  what only waits until it may merge by itself. A 👍 from him merges exactly the listed commits.
   What gets ready in the meantime goes in the next one, which comes once this one is approved
   and merged. A request nobody answered in an hour is closed once something new is ready, and
   the next one lists everything that is ready by then. A 👍 counts for the list it is on, also

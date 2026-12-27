@@ -40,6 +40,11 @@ function decided(change: Change, files: string[], rules: Repo): Audience {
   return (announced && !rules.filmed(files)) || needsOwner(files, rules.harmless, change) ? 'evening' : 'auto';
 }
 
+export function changesChecks(change: Change): boolean {
+  const rules = REPOS[change.repo];
+  return !rules || !change.files || change.files.length >= MAX_FILES || needsOwner(change.files, rules.harmless, change);
+}
+
 export function audience(change: Change): Audience {
   const { repo, files } = change;
   const rules = REPOS[repo];

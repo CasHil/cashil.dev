@@ -45,11 +45,12 @@ async function approvedAndUnmerged({ store, now }: Waiting): Promise<boolean> {
 async function thumbOrWork(waiting: Waiting, started: number): Promise<string | null> {
   const { now, sleep } = waiting;
   const busy = await approvedAndUnmerged(waiting) || await beingWorkedOn(waiting);
+  const [limit, reason] = busy ? [LOOK_AGAIN, 'a PR is on its way'] : [LISTENING, 'a request is still open'];
   for (;;) {
     const request = await openRequest(waiting);
     if (request === 'approved') return 'the request is approved';
-    if (busy && now() - started >= LOOK_AGAIN) return 'a PR is on its way';
-    if (!busy && (request === 'none' || now() - started >= LISTENING)) return null;
+    if (!busy && request === 'none') return null;
+    if (now() - started >= limit) return reason;
     await sleep(MINUTE);
   }
 }

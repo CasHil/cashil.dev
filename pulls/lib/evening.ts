@@ -33,15 +33,16 @@ export async function savedRequest(store: Pick<Store, 'get'>): Promise<Request |
 
 const lineOf = ({ repo, number, title }: Card): string => `- [${title.replaceAll(/[[\]<>]/g, '')}](https://github.com/${repo}/pull/${number}) (${repo.split('/')[1] ?? repo})`;
 
-const part = (intro: string, cards: Card[], audience: Card['audience']): string[] => {
-  const lines = cards.filter((c) => c.audience === audience).map(lineOf);
+const part = (intro: string, cards: Card[]): string[] => {
+  const lines = cards.map(lineOf);
   return lines.length > 0 ? [intro, lines.join('\n')] : [];
 };
 
 export const requestBody = (cards: Card[]): string => [
   'Each of these is green, and an agent that didn\'t write it read it.',
-  ...part('These change the guardrails themselves:', cards, 'evening'),
-  ...part('These change nothing anyone sees, but can\'t merge by themselves right now:', cards, 'auto'),
+  ...part('These change the safety checks, remove tests or change how agents work:', cards.filter((c) => c.audience === 'evening' && c.changesChecks !== false)),
+  ...part('These are ordinary changes that can affect what people see, and no comparison shows it:', cards.filter((c) => c.audience === 'evening' && c.changesChecks === false)),
+  ...part('These change nothing anyone sees, but can\'t merge by themselves right now:', cards.filter((c) => c.audience === 'auto')),
   'Give this issue a 👍 and they all merge. To stop one, leave out the 👍 and say so in the project chat.',
 ].join('\n\n');
 
@@ -86,7 +87,7 @@ async function carryOut(jobs: Jobs, before: Request, round: Round): Promise<Requ
 
 async function ask(jobs: Jobs, waiting: Card[], carried: Item[]): Promise<Request> {
   const body = requestBody(waiting);
-  const title = `Guardrails: ${waiting.length} ${waiting.length === 1 ? 'change' : 'changes'} to approve`;
+  const title = `${waiting.length} ${waiting.length === 1 ? 'change' : 'changes'} to approve`;
   const made = await jobs.agent(REPO, '/issues', { method: 'POST', body: JSON.stringify({ title, body, assignees: [OWNER] }) });
   if (!made.ok) throw new Error(`GitHub answered ${made.status} to the request`);
   const items = waiting.map(({ repo, number, sha }) => ({ repo, number, sha }));
