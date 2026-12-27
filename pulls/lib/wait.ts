@@ -37,22 +37,27 @@ async function beingWorkedOn({ api, now }: Waiting): Promise<boolean> {
   return last !== undefined && now() - Date.parse(last.updated_at) < LISTENING;
 }
 
-async function thumbOrWork(waiting: Waiting): Promise<string | null> {
+async function approvedAndUnmerged({ store, now }: Waiting): Promise<boolean> {
+  const request = await savedRequest(store);
+  return request !== null && request.items.length > 0 && now() - request.approvedAt < LISTENING;
+}
+
+async function thumbOrWork(waiting: Waiting, started: number): Promise<string | null> {
   const { now, sleep } = waiting;
-  const started = now();
-  const busy = await beingWorkedOn(waiting);
+  const busy = await approvedAndUnmerged(waiting) || await beingWorkedOn(waiting);
   for (;;) {
     const request = await openRequest(waiting);
     if (request === 'approved') return 'the request is approved';
-    if (busy && now() - started >= LOOK_AGAIN) return 'someone is working on a PR';
+    if (busy && now() - started >= LOOK_AGAIN) return 'a PR is on its way';
     if (!busy && (request === 'none' || now() - started >= LISTENING)) return null;
     await sleep(MINUTE);
   }
 }
 
 export async function reasonToRun(waiting: Waiting): Promise<string | null> {
+  const started = waiting.now();
   if (waiting.lastRunFailed) await waiting.sleep(LOOK_AGAIN);
-  if (!(await mergeSettling(waiting))) return thumbOrWork(waiting);
+  if (!(await mergeSettling(waiting))) return thumbOrWork(waiting, started);
   await waiting.sleep(SETTLING);
   return 'a merge had time to settle';
 }
