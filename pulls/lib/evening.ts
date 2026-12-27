@@ -41,7 +41,7 @@ const part = (intro: string, cards: Card[]): string[] => {
 export const requestBody = (cards: Card[]): string => [
   'Each of these is green, and an agent that didn\'t write it read it.',
   ...part('These change the safety checks, remove tests or change how agents work:', cards.filter((c) => c.audience === 'evening' && c.changesChecks !== false)),
-  ...part('These are ordinary changes that can affect what people see, and there is no page to compare:', cards.filter((c) => c.audience === 'evening' && c.changesChecks === false)),
+  ...part('These are ordinary changes that can affect what people see, and no comparison shows it:', cards.filter((c) => c.audience === 'evening' && c.changesChecks === false)),
   ...part('These change nothing anyone sees, but can\'t merge by themselves right now:', cards.filter((c) => c.audience === 'auto')),
   'Give this issue a 👍 and they all merge. To stop one, leave out the 👍 and say so in the project chat.',
 ].join('\n\n');

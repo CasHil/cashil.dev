@@ -42,7 +42,7 @@ function decided(change: Change, files: string[], rules: Repo): Audience {
 
 export function changesChecks(change: Change): boolean {
   const rules = REPOS[change.repo];
-  return !rules || !change.files || needsOwner(change.files, rules.harmless, change);
+  return !rules || !change.files || change.files.length >= MAX_FILES || needsOwner(change.files, rules.harmless, change);
 }
 
 export function audience(change: Change): Audience {

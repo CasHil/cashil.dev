@@ -1745,6 +1745,8 @@ await test('a request tells a change to the checks from ordinary work', () => {
   assert.equal(checksIn(['action/page.ts', 'docs/pages/recorder.md']), false);
   assert.equal(checksIn(['action/page.ts', '.github/workflows/check.yml']), true);
   assert.equal(checksIn(['action/page.ts'], { weakensTest: true }), true);
+  assert.equal(checksIn(Array.from({ length: 99 }, (_, i) => `action/x${i}.ts`)), false);
+  assert.equal(checksIn(Array.from({ length: 100 }, (_, i) => `action/x${i}.ts`)), true, 'the list of files may be cut off');
   assert.equal(checksIn(['action/page.ts'], { owned: null }), true, 'when nobody knows, it counts as a check');
 });
 
