@@ -926,6 +926,40 @@ await test('a workflow whose newest run was cancelled is rerun', async () => {
   assert.ok(calls.includes('POST CasHil/olaf-rs/actions/runs/2/rerun-failed-jobs'));
 });
 
+function withCancelledRun(api: Api, jobs: string[], refuses: () => boolean): Api {
+  return async (repo, path, init) => {
+    if (path.startsWith('/actions/runs?')) return answer({ workflow_runs: [{ id: 2, workflow_id: 9, conclusion: 'cancelled' }] });
+    if (path.startsWith('/actions/runs/2/jobs?')) return answer({ jobs: jobs.map((conclusion, id) => ({ id, name: `job ${id}`, conclusion })) });
+    if (path.endsWith('/rerun-failed-jobs') && refuses()) return { ok: false, status: 403, data: null, needs: 'actions=write' };
+    return api(repo, path, init);
+  };
+}
+
+await test('a rerun GitHub refuses is asked for again every round until it is allowed, and then the wait goes on', async () => {
+  let refused = true;
+  const api = withCancelledRun(fixApi().api, ['cancelled'], () => refused);
+  const kept = memoryStore();
+  const at = (now: number): Promise<string[]> => autofix({ api, store: kept, token: 't', fetcher: logs, now }, [failingCard()]);
+  const no = ['CasHil/olaf-rs#7: reran 0 failed run(s) (GitHub refused 1 rerun(s): 403, needs actions=write).'];
+  assert.deepEqual([await at(0), await at(1)], [no, no]);
+  refused = false;
+  assert.deepEqual([await at(2), await at(3)], [['CasHil/olaf-rs#7: reran 1 failed run(s).'], []]);
+});
+
+await test('checks that were only cancelled never go to the fixer: the agent that opened the PR hears they have to run again', async () => {
+  const rounds = async (jobs: string[], c = failingCard()): Promise<string> => {
+    const { api, calls } = fixApi();
+    const kept = memoryStore();
+    const said: string[] = [];
+    for (const round of [0, 1, 2]) said.push(...await autofix({ api: withCancelledRun(api, jobs, () => true), store: kept, token: 't', fetcher: logs, now: round * GRACE_MS }, [c]));
+    return `${said.join(' ')} ${calls.some((call) => call.endsWith('/dispatches')) ? 'SENT' : 'KEPT'}`;
+  };
+  assert.match(await rounds(['success', 'cancelled', 'skipped']), /only cancelled\. .*#7: its checks were cancelled and none failed, so they only have to run again, left for the agent that opened it.*KEPT$/);
+  assert.match(await rounds(['cancelled', 'failure']), /sent to the fixer.*SENT$/);
+  assert.match(await rounds(['success']), /sent to the fixer.*SENT$/);
+  assert.match(await rounds(['cancelled'], { ...failingCard(), criteria: [{ n: 1, title: 'Menu', ok: false, error: 'no menu' }] }), /sent to the fixer.*SENT$/);
+});
+
 await test('a failing PR is rerun once, then after the grace period sent to the fixer with its failing log lines, and given up after the cap', async () => {
   const kept = memoryStore();
   const { api, calls } = fixApi();
@@ -1064,7 +1098,7 @@ await test('only failing cards are touched, and only the newest run of a workflo
     return path.startsWith('/actions/runs?') ? answer({ workflow_runs: runs }) : { ok: path.includes('/5/'), status: 403, data: null, needs: null };
   };
   const cards = [{ ...failingCard(), number: 8, state: 'waiting' as const }, failingCard()];
-  assert.deepEqual(await autofix({ api, store: memoryStore(), token: 't', now: CLOCK }, cards), ['CasHil/olaf-rs#7: reran 2 failed run(s) (GitHub refused 1 rerun(s): 403).']);
+  assert.deepEqual(await autofix({ api, store: memoryStore(), token: 't', now: CLOCK }, cards), ['CasHil/olaf-rs#7: reran 1 failed run(s) (GitHub refused 1 rerun(s): 403).']);
   assert.deepEqual(calls, ['/actions/runs/5/rerun-failed-jobs', '/actions/runs/6/rerun-failed-jobs']);
 });
 
@@ -1094,7 +1128,7 @@ await test('the wait counts from the rerun, and a fix that could not be sent doe
   const at = (now: number): Promise<string[]> => autofix({ api: refusing, store: kept, token: 't', fetcher: logs, now }, [failingCard()]);
   assert.deepEqual(await at(CLOCK + GRACE_MS - 1), []);
   assert.equal((await at(CLOCK + GRACE_MS)).length, 1);
-  assert.deepEqual(JSON.parse(kept.data.get(FIXING) ?? ''), { sha: 'sha7', since: CLOCK + GRACE_MS, fixes: 1, gaveUp: true, why: 'its own fixer could not be reached: GitHub answered 500' });
+  assert.deepEqual(JSON.parse(kept.data.get(FIXING) ?? ''), { sha: 'sha7', since: CLOCK + GRACE_MS, fixes: 1, refused: false, gaveUp: true, why: 'its own fixer could not be reached: GitHub answered 500' });
   assert.equal(GRACE_MS, 1_800_000);
 });
 
