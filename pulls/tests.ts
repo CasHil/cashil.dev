@@ -926,18 +926,22 @@ await test('a workflow whose newest run was cancelled is rerun', async () => {
   assert.ok(calls.includes('POST CasHil/olaf-rs/actions/runs/2/rerun-failed-jobs'));
 });
 
-function withCancelledRun(api: Api, jobs: string[], refuses: () => boolean): Api {
+type Runs = Record<string, string[]>;
+
+function withRuns(api: Api, runs: () => Runs, refuses: () => boolean): Api {
   return async (repo, path, init) => {
-    if (path.startsWith('/actions/runs?')) return answer({ workflow_runs: [{ id: 2, workflow_id: 9, conclusion: 'cancelled' }] });
-    if (path.startsWith('/actions/runs/2/jobs?')) return answer({ jobs: jobs.map((conclusion, id) => ({ id, name: `job ${id}`, conclusion })) });
+    const found = Object.entries(runs());
+    if (path.startsWith('/actions/runs?')) return answer({ workflow_runs: found.map(([conclusion], id) => ({ id, workflow_id: id, conclusion })) });
+    const jobs = /^\/actions\/runs\/(\d+)\/jobs/.exec(path);
+    if (jobs) return answer({ jobs: (found[Number(jobs[1])]?.[1] ?? []).map((conclusion, id) => ({ id, name: `job ${id}`, conclusion })) });
     if (path.endsWith('/rerun-failed-jobs') && refuses()) return { ok: false, status: 403, data: null, needs: 'actions=write' };
     return api(repo, path, init);
   };
 }
 
-await test('a rerun GitHub refuses is asked for again every round until it is allowed, and then the wait goes on', async () => {
+await test('a rerun GitHub refuses is asked for again every round for half an hour, until it is allowed', async () => {
   let refused = true;
-  const api = withCancelledRun(fixApi().api, ['cancelled'], () => refused);
+  const api = withRuns(fixApi().api, () => ({ cancelled: ['cancelled'] }), () => refused);
   const kept = memoryStore();
   const at = (now: number): Promise<string[]> => autofix({ api, store: kept, token: 't', fetcher: logs, now }, [failingCard()]);
   const no = ['CasHil/olaf-rs#7: reran 0 failed run(s) (GitHub refused 1 rerun(s): 403, needs actions=write).'];
@@ -947,17 +951,35 @@ await test('a rerun GitHub refuses is asked for again every round until it is al
 });
 
 await test('checks that were only cancelled never go to the fixer: the agent that opened the PR hears they have to run again', async () => {
-  const rounds = async (jobs: string[], c = failingCard()): Promise<string> => {
+  const rounds = async (runs: Runs, c = failingCard()): Promise<string> => {
     const { api, calls } = fixApi();
     const kept = memoryStore();
     const said: string[] = [];
-    for (const round of [0, 1, 2]) said.push(...await autofix({ api: withCancelledRun(api, jobs, () => true), store: kept, token: 't', fetcher: logs, now: round * GRACE_MS }, [c]));
-    return `${said.join(' ')} ${calls.some((call) => call.endsWith('/dispatches')) ? 'SENT' : 'KEPT'}`;
+    for (const now of [0, GRACE_MS]) said.push(...await autofix({ api: withRuns(api, () => runs, () => true), store: kept, token: 't', fetcher: logs, now }, [c]));
+    return `${said.at(-1)} ${calls.some((call) => call.endsWith('/dispatches')) ? 'SENT' : 'KEPT'}`;
   };
-  assert.match(await rounds(['success', 'cancelled', 'skipped']), /only cancelled\. .*#7: its checks were cancelled and none failed, so they only have to run again, left for the agent that opened it.*KEPT$/);
-  assert.match(await rounds(['cancelled', 'failure']), /sent to the fixer.*SENT$/);
-  assert.match(await rounds(['success']), /sent to the fixer.*SENT$/);
-  assert.match(await rounds(['cancelled'], { ...failingCard(), criteria: [{ n: 1, title: 'Menu', ok: false, error: 'no menu' }] }), /sent to the fixer.*SENT$/);
+  const cancelled = { cancelled: ['success', 'cancelled', 'skipped'] };
+  assert.match(await rounds(cancelled), /#7: its checks were cancelled and none failed, so they only have to run again, left for the agent that opened it.*KEPT$/);
+  const reallyFailing: [Runs, Card?][] = [
+    [{ cancelled: ['cancelled', 'failure'] }],
+    [{ ...cancelled, startup_failure: [] }],
+    [{}],
+    [cancelled, { ...failingCard(), problems: ['The summary is too long.'] }],
+    [cancelled, { ...failingCard(), criteria: [{ n: 1, title: 'Menu', ok: false, error: 'no menu' }] }],
+  ];
+  for (const [runs, c] of reallyFailing) assert.match(await rounds(runs, c), /fix 1 of 2, sent to the fixer.*SENT$/);
+});
+
+await test('cancelled checks that ran again on the same commit and really failed still go to the fixer', async () => {
+  let runs: Runs = { cancelled: ['cancelled'] };
+  const { api } = fixApi();
+  const kept = memoryStore();
+  const at = (round: number, leftForAgent = false): Promise<string[]> => autofix({ api: withRuns(api, () => runs, () => false), store: kept, token: 't', fetcher: logs, now: round * GRACE_MS }, [{ ...failingCard(), leftForAgent }]);
+  await at(0);
+  assert.match((await at(1)).join(' '), /only have to run again/);
+  assert.deepEqual(await at(2, true), []);
+  runs = { failure: ['failure'] };
+  assert.deepEqual(await at(3), ['CasHil/olaf-rs#7: fix 1 of 2, sent to the fixer.']);
 });
 
 await test('a failing PR is rerun once, then after the grace period sent to the fixer with its failing log lines, and given up after the cap', async () => {
