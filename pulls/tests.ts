@@ -960,6 +960,43 @@ await test('checks that were only cancelled never go to the fixer: the agent tha
   assert.match(await rounds(['cancelled'], { ...failingCard(), criteria: [{ n: 1, title: 'Menu', ok: false, error: 'no menu' }] }), /sent to the fixer.*SENT$/);
 });
 
+await test('cancelled checks next to a problem or a broken workflow still go to the fixer', async () => {
+  const sent = async (c: Card, runs: { id: number; workflow_id: number; conclusion: string }[]): Promise<boolean> => {
+    const { api, calls } = fixApi();
+    const wrapped: Api = async (repo, path, init) => {
+      if (path.startsWith('/actions/runs?')) return answer({ workflow_runs: runs });
+      if (/\/actions\/runs\/\d+\/jobs\?/.test(path)) return answer({ jobs: path.includes('/runs/2/') ? [{ id: 2, name: 'check', conclusion: 'cancelled' }] : [] });
+      return api(repo, path, init);
+    };
+    const kept = memoryStore();
+    for (const now of [0, GRACE_MS]) await autofix({ api: wrapped, store: kept, token: 't', fetcher: logs, now }, [c]);
+    return calls.some((call) => call.endsWith('/dispatches'));
+  };
+  const cancelled = { id: 2, workflow_id: 9, conclusion: 'cancelled' };
+  assert.equal(await sent(failingCard(), [cancelled]), false);
+  assert.equal(await sent({ ...failingCard(), problems: ['summary too long'] }, [cancelled]), true);
+  assert.equal(await sent(failingCard(), [cancelled, { id: 3, workflow_id: 8, conclusion: 'startup_failure' }]), true);
+});
+
+await test('checks cancelled and handed over, then really failing on the same commit, go to the fixer', async () => {
+  const { api, calls } = fixApi();
+  let conclusion = 'cancelled';
+  const wrapped: Api = async (repo, path, init) => {
+    if (path.startsWith('/actions/runs?')) return answer({ workflow_runs: [{ id: 2, workflow_id: 9, conclusion }] });
+    if (path.startsWith('/actions/runs/2/jobs?')) return answer({ jobs: [{ id: 1, name: 'check', conclusion }] });
+    return api(repo, path, init);
+  };
+  const kept = memoryStore();
+  const at = (now: number, c = failingCard()): Promise<string[]> => autofix({ api: wrapped, store: kept, token: 't', fetcher: logs, now }, [c]);
+  await at(0);
+  await at(GRACE_MS);
+  assert.ok(!calls.some((call) => call.endsWith('/dispatches')));
+  conclusion = 'failure';
+  const said = await at(GRACE_MS + 1, { ...failingCard(), leftForAgent: false });
+  assert.match(said.join(' '), /sent to the fixer/);
+  assert.ok(calls.some((call) => call.endsWith('/dispatches')));
+});
+
 await test('a failing PR is rerun once, then after the grace period sent to the fixer with its failing log lines, and given up after the cap', async () => {
   const kept = memoryStore();
   const { api, calls } = fixApi();
