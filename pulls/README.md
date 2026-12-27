@@ -7,7 +7,7 @@ each run and starts the next one in time: three minutes after a merge, within a 
 thumbs up for as long as a request is open, and every 15 minutes until no open PR was touched for two
 hours and no approved PR still has to merge (at most two hours after the thumbs up). It starts them with `REVIEW_GITHUB_TOKEN` and the event `pull-jobs`, a `repository_dispatch` like the one for the fixer: a run that the built-in `github.token` starts
 [sets off no other workflow](https://docs.github.com/en/actions/concepts/security/github_token), so
-nothing would start the one after it. In [doubletake.cashil.dev](https://doubletake.cashil.dev) he compares old and new
+nothing would start the one after it. In [review.cashil.dev](https://review.cashil.dev) he compares old and new
 where something looks different.
 
 - **Who decides** (`lib/audience.ts`, with what counts as visible per repo in
