@@ -4,6 +4,7 @@ import { chromium, type Browser, type Locator, type Page } from 'playwright';
 const SIZE = { width: 800, height: 450 };
 const PROOF = 'Choosing Green leaves only green chairs';
 const SMALLEST_MARGIN = 4;
+const ROOM_AROUND_THE_PROOF = '#bar, .sheet, .merge-box { padding-inline: 32px !important; } .criterion { margin-block: 32px !important; }';
 const QUALITY = 0.82;
 const VISIBLE_STEP = 40;
 const LARGEST_SAME_SHARE = 0.02;
@@ -40,6 +41,7 @@ async function marginsAround(page: Page, proof: Locator): Promise<{ above: numbe
 }
 
 async function frameOneProof(page: Page): Promise<void> {
+  await page.addStyleTag({ content: ROOM_AROUND_THE_PROOF });
   const proof = page.locator('.criterion', { hasText: PROOF });
   await proof.scrollIntoViewIfNeeded();
   await proof.locator('img').first().waitFor({ timeout: 10_000 });
