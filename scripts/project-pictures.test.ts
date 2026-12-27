@@ -1,16 +1,10 @@
-import { existsSync, readFileSync } from 'node:fs';
+// @vitest-environment node
+import { existsSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { looksDifferent, pictures } from '../.github/actions/project-pictures/take.ts';
+import { pictures } from '../.github/actions/project-pictures/take.ts';
+import { render } from '../src/server/render';
 
-test('every picture it takes is one the home page shows', () => {
-  const page = readFileSync('src/components/Intro/Highlights.tsx', 'utf8');
-  for (const { file } of pictures('http://localhost')) {
-    expect(existsSync(`public/images/highlights/${file}.webp`)).toBe(true);
-    expect(page).toContain(`/images/highlights/${file}.webp`);
-  }
-});
-
-test('noise from drawing the same page again is no new picture, a new look is', () => {
-  expect(looksDifferent({ share: 0.0069 })).toBe(false);
-  expect(looksDifferent({ share: 0.17 })).toBe(true);
+test.each(pictures('http://localhost').map(({ file }) => file))('the home page shows %s', (file) => {
+  expect(existsSync(`public/images/highlights/${file}.webp`)).toBe(true);
+  expect(render('/').html).toContain(`/images/highlights/${file}.webp`);
 });

@@ -1,7 +1,6 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { chromium, type Browser, type Page } from 'playwright';
 
-const FOLDER = 'public/images/highlights';
 const SIZE = { width: 800, height: 450 };
 const CLIP_TOP = 185;
 const QUALITY = 0.82;
@@ -93,18 +92,16 @@ async function compare(page: Page, shot: Buffer, old: Buffer): Promise<Compared>
   }, { sources, size: SIZE, quality: QUALITY, step: VISIBLE_STEP });
 }
 
-export const looksDifferent = ({ share }: Pick<Compared, 'share'>): boolean => share > LARGEST_SAME_SHARE;
-
-async function refresh(doubletake: string): Promise<void> {
+export async function refresh(wanted: Picture[], folder: string): Promise<void> {
   const browser = await chromium.launch();
   const canvas = await browser.newPage();
-  for (const picture of pictures(doubletake)) {
-    const path = `${FOLDER}/${picture.file}.webp`;
+  for (const picture of wanted) {
+    const path = `${folder}/${picture.file}.webp`;
     const compared = await compare(canvas, await take(browser, picture), readFileSync(path));
     console.log(`${picture.file}: ${(compared.share * 100).toFixed(2)}% differs`);
-    if (looksDifferent(compared)) writeFileSync(path, Buffer.from(compared.webp, 'base64'));
+    if (compared.share > LARGEST_SAME_SHARE) writeFileSync(path, Buffer.from(compared.webp, 'base64'));
   }
   await browser.close();
 }
 
-if (import.meta.main) await refresh(process.argv[2] ?? 'http://localhost:4173');
+if (import.meta.main) await refresh(pictures(process.argv[2] ?? 'http://localhost:4173'), 'public/images/highlights');
