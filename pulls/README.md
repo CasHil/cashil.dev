@@ -85,8 +85,8 @@ where something looks different.
   and a stacked PR merges only after the one below it. Lowering `lint/baseline.json` and
   newer versions in `package.json` don't need Casper; raising it, or a new package, does.
 - **Failing PRs fix themselves** (`lib/autofix.ts`), when their branch is in the repo itself, not in a fork: each new failing commit gets one rerun, also when its
-  newest run was only cancelled. When GitHub refuses the rerun, the jobs ask again every
-  round for 30 minutes.
+  newest run was only cancelled. When GitHub refuses a rerun, the jobs ask again for
+  that one every round for 30 minutes.
   If it still fails then, the failing log lines go to
   `.github/workflows/send-back.yml`, twice per PR at most. Not when nothing is wrong but cancelled
   checks: then it gets the label `needs-agent`, with a comment that says they only have to run

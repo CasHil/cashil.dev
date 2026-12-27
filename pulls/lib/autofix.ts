@@ -12,7 +12,7 @@ const FAILED = new Set(['failure', 'timed_out', 'startup_failure']);
 const RERUN = new Set([...FAILED, 'cancelled']);
 const SITE = 'CasHil/cashil.dev';
 
-const record = z.object({ sha: z.string(), since: z.number(), fixes: z.number(), gaveUp: z.boolean(), why: z.string().optional(), refused: z.boolean().optional() });
+const record = z.object({ sha: z.string(), since: z.number(), fixes: z.number(), gaveUp: z.boolean(), why: z.string().optional(), refused: z.array(z.number()).optional() });
 export type FixRecord = z.infer<typeof record>;
 export type Step = 'rerun' | 'wait' | 'fix' | 'give-up';
 
@@ -41,9 +41,9 @@ async function fixRecord(store: Pick<Store, 'get'>, target: Target): Promise<Fix
 export function nextStep(rec: FixRecord | null, sha: string, now: number): { step: Step; rec: FixRecord } {
   if (!rec || rec.sha !== sha) return { step: 'rerun', rec: { sha, since: now, fixes: rec?.fixes ?? 0, gaveUp: false } };
   if (rec.gaveUp) return { step: 'give-up', rec };
-  if (now - rec.since < GRACE_MS) return { step: rec.refused ? 'rerun' : 'wait', rec };
+  if (now - rec.since < GRACE_MS) return { step: rec.refused?.length ? 'rerun' : 'wait', rec };
   if (rec.fixes >= MAX_FIXES) return { step: 'give-up', rec };
-  return { step: 'fix', rec: { ...rec, since: now, fixes: rec.fixes + 1, refused: false } };
+  return { step: 'fix', rec: { ...rec, since: now, fixes: rec.fixes + 1, refused: [] } };
 }
 
 type Run = z.infer<typeof runList>['workflow_runs'][number];
@@ -95,8 +95,10 @@ async function failureReport({ token, fetcher = fetch }: Fixer, c: Card, jobs: J
   ].join('\n\n');
 }
 
-async function rerun(api: Api, repo: string, runs: Run[]): Promise<Answer[]> {
-  const answers = await Promise.all(runs.map(({ id }) => api(repo, `/actions/runs/${id}/rerun-failed-jobs`, { method: 'POST' })));
+type Refused = Answer & { run: number };
+
+async function rerun(api: Api, repo: string, runs: Run[]): Promise<Refused[]> {
+  const answers = await Promise.all(runs.map(async ({ id }) => ({ ...await api(repo, `/actions/runs/${id}/rerun-failed-jobs`, { method: 'POST' }), run: id })));
   return answers.filter((a) => !a.ok);
 }
 
@@ -143,9 +145,10 @@ export async function sendToFixer(api: Api, c: Target, report: string): Promise<
 }
 
 async function again(fixer: Fixer, c: Card, rec: FixRecord): Promise<string> {
-  const runs = await failedRuns(fixer.api, c.repo, c.sha);
+  const failed = await failedRuns(fixer.api, c.repo, c.sha);
+  const runs = rec.refused ? failed.filter(({ id }) => rec.refused?.includes(id)) : failed;
   const refused = await rerun(fixer.api, c.repo, runs);
-  if (refused.length || rec.refused) await fixer.store.put(fixKey(c), JSON.stringify({ ...rec, refused: refused.length > 0 }));
+  await fixer.store.put(fixKey(c), JSON.stringify({ ...rec, refused: refused.map(({ run }) => run) }));
   return `${c.repo}#${c.number}: reran ${runs.length - refused.length} failed run(s)${refusalNote(refused)}.`;
 }
 
@@ -159,15 +162,27 @@ async function handOver({ api, agent }: Fixer, c: Card, rec: FixRecord): Promise
   return [`${c.repo}#${c.number}: ${why}, ${labelNote(labelled)}${comment}.`];
 }
 
-async function askToRunAgain(fixer: Fixer, c: Card, rec: FixRecord): Promise<string[]> {
-  await fixer.store.put(fixKey(c), JSON.stringify({ ...rec, fixes: rec.fixes - 1 }));
-  return handOver(fixer, c, { ...rec, why: 'its checks were cancelled and none failed, so they only have to run again' });
+const RUN_AGAIN = 'its checks were cancelled and none failed, so they only have to run again';
+
+async function lookAtRuns(fixer: Fixer, c: Card): Promise<{ jobs: Job[]; cancelled: boolean }> {
+  const runs = await failedRuns(fixer.api, c.repo, c.sha);
+  const jobs = await jobsOf(fixer.api, c.repo, runs);
+  return { jobs, cancelled: onlyCancelled(c, runs, jobs) };
+}
+
+async function stopTrying(fixer: Fixer, c: Card, rec: FixRecord): Promise<string[]> {
+  if (c.leftForAgent) return [];
+  const outOfTries = !c.needsMain && !rec.gaveUp;
+  const { cancelled } = outOfTries ? await lookAtRuns(fixer, c) : { cancelled: false };
+  return handOver(fixer, c, cancelled ? { ...rec, why: RUN_AGAIN } : rec);
 }
 
 async function fix(fixer: Fixer, c: Card, rec: FixRecord): Promise<string[]> {
-  const runs = await failedRuns(fixer.api, c.repo, c.sha);
-  const jobs = await jobsOf(fixer.api, c.repo, runs);
-  if (onlyCancelled(c, runs, jobs)) return askToRunAgain(fixer, c, rec);
+  const { jobs, cancelled } = await lookAtRuns(fixer, c);
+  if (cancelled) {
+    await fixer.store.put(fixKey(c), JSON.stringify({ ...rec, fixes: rec.fixes - 1 }));
+    return handOver(fixer, c, { ...rec, why: RUN_AGAIN });
+  }
   const { sent, note, why } = await sendToFixer(fixer.api, c, await failureReport(fixer, c, jobs));
   if (!sent) await fixer.store.put(fixKey(c), JSON.stringify({ ...rec, fixes: rec.fixes - 1, gaveUp: true, why }));
   return [`${c.repo}#${c.number}: fix ${rec.fixes} of ${MAX_FIXES}, ${note}.`];
@@ -178,7 +193,7 @@ export async function autofix(fixer: Fixer, cards: Card[]): Promise<string[]> {
   for (const c of cards.filter((k) => k.state === 'failing' && k.ownBranch)) {
     const { step, rec } = nextStep(await fixRecord(fixer.store, c), c.sha, fixer.now ?? Date.now());
     if (c.needsMain || step === 'give-up') {
-      done.push(...await handOver(fixer, c, rec));
+      done.push(...await stopTrying(fixer, c, rec));
       continue;
     }
     if (step === 'wait') continue;
