@@ -1463,33 +1463,55 @@ await test('branches: deletes only finished ones, once a day, and skips archives
   assert.equal(await cleanBranches(branchApi(calls), store, NOW), 'Deleted 3 finished branch(es); 1 repo(s) could not be checked.');
   assert.deepEqual(calls.filter((c) => c.startsWith('DELETE')), ['DELETE CasHil/site/git/refs/heads/feat/done', 'DELETE CasHil/site/git/refs/heads/feat/odd%231', 'DELETE CasHil/site/git/refs/heads/feat/moved']);
   assert.ok(calls.includes('POST CasHil/site/git/refs'), 'the old clips get a place outside the branches');
-  assert.ok(!calls.some((c) => /old|copy/.test(c)));
+  assert.ok(!calls.some((c) => /CasHil\/(?:old|copy)/.test(c)));
   assert.equal(await cleanBranches(branchApi(calls), store, NOW + 1000), 'Branches were cleaned less than a day ago.');
 });
 
-const refApi = (calls: string[], made: Partial<Answer> = {}): Api => async (repo, path, init = {}) => {
-  calls.push(`${init.method ?? 'GET'} ${repo}${path}${typeof init.body === 'string' ? ` ${init.body}` : ''}`);
-  return { ...answer(init.method === 'POST' ? { object: { sha: 'tip' } } : null), ...(init.method === 'POST' && made) };
-};
+const CLIPS = 'refs/heads/doubletake-clips';
+
+function refsApi(refs: Map<string, string>, refuse: (call: string) => boolean = () => false): Api {
+  const listed = (start: string): object[] => [...refs].filter(([ref]) => ref.startsWith(start)).map(([ref, sha]) => ({ ref, object: { sha } }));
+  const answers: Record<string, (path: string, sent: unknown) => unknown> = {
+    POST: (_, sent) => {
+      const { ref, sha } = z.object({ ref: z.string(), sha: z.string() }).parse(sent);
+      return refs.has(ref) ? null : refs.set(ref, sha);
+    },
+    DELETE: (path) => (refs.delete(path.replace('/git/', '')) ? {} : null),
+    GET: (path) => (path.startsWith('/git/matching-refs/') ? listed(path.replace('/git/matching-', '')) : listed(path.replace('/git/ref/', 'refs/'))[0] ?? null),
+  };
+  return async (_, path, init = {}) => {
+    const method = init.method ?? 'GET';
+    const data = refuse(`${method} ${path}`) ? null : answers[method]?.(path, typeof init.body === 'string' ? JSON.parse(init.body) : null);
+    return data ? answer(data) : { ...answer(null), ok: false, status: 422 };
+  };
+}
+
+const retire = async (refs: Map<string, string>, now = NOW, refuse?: (call: string) => boolean): Promise<boolean> => retireOldClips(refsApi(refs, refuse), 'CasHil/site', refs.get(CLIPS), now);
 
 await test('old clips move off their branch, which goes only once GitHub has them in the new place', async () => {
-  const moved: string[] = [];
-  assert.equal(await retireOldClips(refApi(moved), 'CasHil/site', 'tip', NOW), true);
-  assert.deepEqual(moved, ['POST CasHil/site/git/refs {"ref":"refs/doubletake/old","sha":"tip"}', 'DELETE CasHil/site/git/refs/heads/doubletake-clips']);
-  for (const made of [{ ok: false, status: 422 }, { data: null }, { data: { object: { sha: 'another' } } }]) {
-    const calls: string[] = [];
-    assert.equal(await retireOldClips(refApi(calls, made), 'CasHil/site', 'tip', NOW), false);
-    assert.ok(!calls.some((c) => c.startsWith('DELETE')));
-  }
-  const none: string[] = [];
-  assert.equal(await retireOldClips(refApi(none), 'CasHil/site', undefined, KEPT_UNTIL - 1), false);
-  assert.deepEqual(none, [], 'a repo without old clips is left alone');
+  const refs = new Map([[CLIPS, 'abcdef1234'], ['refs/doubletake/pr-7', 'new']]);
+  assert.equal(await retire(refs, NOW, (call) => call.startsWith('POST')), false);
+  assert.ok(refs.has(CLIPS), 'the new place was refused');
+  assert.equal(await retire(refs), true);
+  assert.deepEqual([...refs], [['refs/doubletake/pr-7', 'new'], ['refs/doubletake/old-abcdef1', 'abcdef1234']]);
+  assert.equal(await retire(refs), false, 'nothing is left to move');
 });
 
-await test('old clips are deleted ninety days later, and nothing else is', async () => {
-  const calls: string[] = [];
-  assert.equal(await retireOldClips(refApi(calls), 'CasHil/site', undefined, KEPT_UNTIL), true);
-  assert.deepEqual(calls, ['DELETE CasHil/site/git/refs/doubletake/old']);
+await test('a branch that could not be deleted, or that came back, goes the next time without losing clips', async () => {
+  const refs = new Map([[CLIPS, 'abcdef1234']]);
+  assert.equal(await retire(refs, NOW, (call) => call.startsWith('DELETE')), false);
+  assert.ok(refs.has(CLIPS));
+  assert.equal(await retire(refs), true);
+  refs.set(CLIPS, '9876543210');
+  assert.equal(await retire(refs), true);
+  assert.deepEqual([...refs], [['refs/doubletake/old-abcdef1', 'abcdef1234'], ['refs/doubletake/old-9876543', '9876543210']]);
+});
+
+await test('from the last day all old clips are deleted, also from a branch that is still there, and new ones stay', async () => {
+  const refs = new Map([[CLIPS, 'abcdef1234'], ['refs/doubletake/old-9876543', '9876543210'], ['refs/doubletake/pr-7', 'new'], ['refs/heads/main', 'main']]);
+  assert.equal(await retire(refs, KEPT_UNTIL), true);
+  assert.deepEqual([...refs.keys()], ['refs/doubletake/pr-7', 'refs/heads/main']);
+  assert.equal(await retire(refs, KEPT_UNTIL), false);
 });
 
 const mergeOf = (extra: Partial<Watched> = {}): Watched => ({ repo: SITE_REPO, number: 7, sha: 'merge', at: TODAY, before: {}, struck: null, undo: null, ...extra });
