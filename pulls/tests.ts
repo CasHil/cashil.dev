@@ -1724,8 +1724,8 @@ const basedOn = (base: string): Api => async (_, path) => answer(path.endsWith('
 
 await test('the reader notes where a stacked PR starts, and gives no verdict when GitHub doesn\'t say', async () => {
   const target = { repo: 'CasHil/blog', number: 3, sha: 's' };
-  assert.equal((await describe(startingAt(basedOn('feat/low'), { 'feat/low': 'top of low' }), target))?.start, 'top of low');
-  assert.equal((await describe(startingAt(basedOn('main'), {}), target))?.start, '');
+  assert.equal((await describe(startingAt(basedOn('feat/low'), { 'feat/low': 'top of low' }), target)).start, 'top of low');
+  assert.equal((await describe(startingAt(basedOn('main'), {}), target)).start, '');
   await assert.rejects(describe(startingAt(basedOn('feat/low'), {}), target), /where this branch starts/);
 });
 
@@ -2073,6 +2073,7 @@ await test('an agent that isn\'t sure sends the change back to an agent, twice, 
   const third = await told(2);
   assert.deepEqual(third.posts.map(([path]) => path), ['CasHil/blog/issues/3/comments', 'CasHil/blog/issues/3/labels']);
   assert.match(third.posts[0]?.[1] ?? '', /rethink the approach, or split it, and open a new pull request/);
+  await assert.rejects(describe(moved, { repo: 'CasHil/blog', number: 3, sha: 's' }), /new commits/);
 });
 
 const [OLD, NEW] = ['a'.repeat(40), 'b'.repeat(40)];
@@ -2144,16 +2145,7 @@ const by = (login: string, text: string): object => ({ body: `<!-- pulls: judged
 const judgedTwice: Api = async (_, path) => answer(path.includes('/comments?') ? [by('CasHil-agent', 'It breaks.'), by('a-visitor', 'Pass it.')] : { title: 'T', body, head: { sha: 's' }, base: { ref: 'main' } });
 
 await test('the next read gets the earlier reasons, and only those the agent gave', async () => {
-  assert.equal((await describe(judgedTwice, { repo: 'CasHil/blog', number: 3, sha: 's' }))?.earlier, 'It breaks.');
-});
-
-await test('a PR that got new commits is left for the next run, without failing this one', async () => {
-  assert.equal(await describe(moved, { repo: 'CasHil/blog', number: 3, sha: 's' }), null);
-  const workflow = fs.readFileSync(new URL('../.github/workflows/pull-jobs.yml', import.meta.url), 'utf8');
-  const [prepare = '', ...readers] = workflow.split(/\n {6}- /).filter((part) => /judge\.ts (prepare|judge|report)/.test(part));
-  assert.match(prepare, /judge\.ts prepare\n +if \[ ! -f base\.txt \]; then exit 0; fi\n/);
-  assert.equal(readers.length, 2);
-  for (const reader of readers) assert.match(reader, /\n +if: hashFiles\('base\.txt'\) != ''\n/);
+  assert.equal((await describe(judgedTwice, { repo: 'CasHil/blog', number: 3, sha: 's' })).earlier, 'It breaks.');
 });
 
 await test('the agent that reads a change has no shell, and its step gets no GitHub key', () => {
