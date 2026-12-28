@@ -1,12 +1,14 @@
 import { z } from 'zod';
 import type { Criterion } from './card.ts';
 
+const compared = z.object({ look: z.enum(['same', 'different', 'unchecked']) });
+
 const results = z.object({
   sha: z.string(),
   problems: z.array(z.string()),
   none: z.string().nullable(),
-  criteria: z.array(z.object({ n: z.number(), title: z.string(), verdict: z.enum(['pass', 'fail', 'unchecked']), reason: z.string().nullable(), options: z.object({ kept: z.boolean().optional() }).optional() })),
-  pages: z.array(z.object({ look: z.enum(['same', 'different', 'unchecked']) })),
+  criteria: z.array(z.object({ n: z.number(), title: z.string(), verdict: z.enum(['pass', 'fail', 'unchecked']), reason: z.string().nullable(), options: z.object({ kept: z.boolean().optional() }).optional(), end: compared.nullish() })),
+  pages: z.array(compared),
 });
 
 export interface Proof {
@@ -29,6 +31,6 @@ export function recorded(data: unknown, sha: string): Proof | null {
     none,
     criteria: criteria.map(({ n, title, verdict, reason }) => ({ n, title, ok: verdict === 'pass', error: reason })),
     allSame: pages.length > 0 && pages.every(({ look }) => look === 'same'),
-    showsNew: criteria.some(({ options }) => !options?.kept) || pages.some(({ look }) => look === 'different'),
+    showsNew: criteria.some(({ options, end }) => !options?.kept || end?.look === 'different') || pages.some(({ look }) => look === 'different'),
   };
 }

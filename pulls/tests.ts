@@ -556,6 +556,8 @@ await test('Doubletake or the evening request, never neither: only what Doubleta
   assert.deepEqual([held, unchanged, null].map((proof) => inApp('CasHil/cashil.dev', [doc], proof)), [true, false, null]);
   const kept = { sha: 's', problems: [], none: null, criteria: [{ n: 1, title: 'T', verdict: 'pass', reason: null, options: { kept: true } }], pages: [{ look: 'same' }] };
   assert.equal(recorded(kept, 's')?.showsNew, false);
+  const endsAs = (look: string) => recorded({ ...kept, criteria: kept.criteria.map((criterion) => ({ ...criterion, end: { look } })) }, 's')?.showsNew;
+  assert.deepEqual(['same', 'unchecked', 'different'].map(endsAs), [false, false, true], 'a kept criterion that ends with a different picture');
 });
 
 await test('the text Casper reads in Doubletake is the same here as in the app\'s settings', () => {
@@ -1199,8 +1201,9 @@ void test('the PR description check agents run before posting agrees with the pu
   assert.deepEqual([page, 'None: CI only.'].map(problems), [0, 0]);
   assert.deepEqual(['Some text.', '1. **Menu**\n   - When click "Menu"', '1. **Menu**\n   Given /\n   - When tap "Menu"', [page, page, page, page].join('\n')].map(problems), [1, 1, 1, 1]);
   const four = [page, page, page, page].join('\n');
-  const read = [given('Given / (dark, phone, kept)'), given('Page: /work (pt-BR)'), step('not see "Work"'), step('wait 500ms'), `${four}\n<!-- doubletake: allow-more -->`];
-  const unreadable = [given('Given / (tablet)'), given('Given work'), given('Given https://cashil.dev/'), given('Given //cashil.dev'), step('click Menu'), step('type "a"'), step('wait long')];
+  const read = [given('Given / (dark, phone, kept)'), given('Page: /work (pt-BR)'), step('not see "Work"'), step('wait 500ms'), step('choose "Large" from "Size"'), step('But not see "Work"'), given('Given `/wiki/Tea_(drink)` (phone)'), `${four}\n<!-- doubletake: allow-more -->`];
+  const unreadable = [given('Given / (tablet)'), given('Given work'), given('Given https://cashil.dev/'), given('Given //cashil.dev'), step('click Menu'), step('type "a"'), step('wait long'),
+    given('Given /pricing(phone)'), given('Given /\n   Given /work'), step('click "+" 3 times'), step('see no "Error"'), `${page}\n   Then see "Work"`, `${page}\n\nNone: CI only.`, `${page}\n\n## Criteria\n\nNone: CI only.`, 'None: <why nothing a visitor sees changes>'];
   assert.deepEqual(read.map(problems), read.map(() => 0), 'Doubletake reads these');
   assert.deepEqual(unreadable.map(problems), unreadable.map(() => 1), 'Doubletake refuses these');
 });
