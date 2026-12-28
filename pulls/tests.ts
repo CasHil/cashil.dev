@@ -29,6 +29,7 @@ import { behindPins, movedPins } from './lib/pins.ts';
 import { lastUndos } from './lib/undone.ts';
 import { onlyVersionsMoved } from '../scripts/doors.ts';
 import { cleanBranches, CLOSED_FOR, finished, type Pulls } from './lib/branches.ts';
+import { KEPT_UNTIL, retireOldClips } from './lib/old-clips.ts';
 import { digest, withoutFooter, type Card, type State } from './lib/card.ts';
 import { card, cardFor, checksFailed, feed, github, longSummary, merge, refusal, verdict, type Answer, type Api } from './lib/feed.ts';
 import { cleanDescriptions } from './lib/footer.ts';
@@ -1461,10 +1462,35 @@ await test('branches: deletes only finished ones, once a day, and skips archives
   const store: Store = { get: async (key) => kept.get(key) ?? null, put: async (key, value) => { kept.set(key, value); } };
   assert.equal(await cleanBranches(branchApi(calls), store, NOW), 'Deleted 3 finished branch(es); 1 repo(s) could not be checked.');
   assert.deepEqual(calls.filter((c) => c.startsWith('DELETE')), ['DELETE CasHil/site/git/refs/heads/feat/done', 'DELETE CasHil/site/git/refs/heads/feat/odd%231', 'DELETE CasHil/site/git/refs/heads/feat/moved']);
+  assert.ok(calls.includes('POST CasHil/site/git/refs'), 'the old clips get a place outside the branches');
   assert.ok(!calls.some((c) => /old|copy/.test(c)));
   assert.equal(await cleanBranches(branchApi(calls), store, NOW + 1000), 'Branches were cleaned less than a day ago.');
 });
 
+const refApi = (calls: string[], made: Partial<Answer> = {}): Api => async (repo, path, init = {}) => {
+  calls.push(`${init.method ?? 'GET'} ${repo}${path}${typeof init.body === 'string' ? ` ${init.body}` : ''}`);
+  return { ...answer(init.method === 'POST' ? { object: { sha: 'tip' } } : null), ...(init.method === 'POST' && made) };
+};
+
+await test('old clips move off their branch, which goes only once GitHub has them in the new place', async () => {
+  const moved: string[] = [];
+  assert.equal(await retireOldClips(refApi(moved), 'CasHil/site', 'tip', NOW), true);
+  assert.deepEqual(moved, ['POST CasHil/site/git/refs {"ref":"refs/doubletake/old","sha":"tip"}', 'DELETE CasHil/site/git/refs/heads/doubletake-clips']);
+  for (const made of [{ ok: false, status: 422 }, { data: null }, { data: { object: { sha: 'another' } } }]) {
+    const calls: string[] = [];
+    assert.equal(await retireOldClips(refApi(calls, made), 'CasHil/site', 'tip', NOW), false);
+    assert.ok(!calls.some((c) => c.startsWith('DELETE')));
+  }
+  const none: string[] = [];
+  assert.equal(await retireOldClips(refApi(none), 'CasHil/site', undefined, KEPT_UNTIL - 1), false);
+  assert.deepEqual(none, [], 'a repo without old clips is left alone');
+});
+
+await test('old clips are deleted ninety days later, and nothing else is', async () => {
+  const calls: string[] = [];
+  assert.equal(await retireOldClips(refApi(calls), 'CasHil/site', undefined, KEPT_UNTIL), true);
+  assert.deepEqual(calls, ['DELETE CasHil/site/git/refs/doubletake/old']);
+});
 
 const mergeOf = (extra: Partial<Watched> = {}): Watched => ({ repo: SITE_REPO, number: 7, sha: 'merge', at: TODAY, before: {}, struck: null, undo: null, ...extra });
 type SiteRun = { id: number; name: string; conclusion: string | null };

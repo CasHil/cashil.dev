@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Api } from './feed.ts';
 import type { Store } from './kv.ts';
+import { KEPT_UNTIL, oldClipsAt, retireOldClips } from './old-clips.ts';
 
 const KEY = 'branches';
 const DAY = 24 * 60 * 60 * 1000;
@@ -40,6 +41,7 @@ async function leftOver(api: Api, repo: Repo, { name, commit }: Branch, now: num
 
 async function cleanRepo(api: Api, repo: Repo, now: number): Promise<number> {
   const branches = await read(api, branchList, repo.full_name, '/branches?per_page=100');
+  if (await retireOldClips(api, repo.full_name, oldClipsAt(branches), now)) console.log(`Old clips of ${repo.full_name}: ${now < KEPT_UNTIL ? 'moved off the branch' : 'deleted'}.`);
   let deleted = 0;
   for (const branch of branches.filter((b) => !b.protected && b.name !== repo.default_branch)) {
     if (!(await leftOver(api, repo, branch, now))) continue;
