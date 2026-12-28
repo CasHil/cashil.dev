@@ -234,9 +234,11 @@ export function github(token: string | undefined, fetcher: Fetcher = fetch, slee
 
 async function proofOf({ repo, pr, files }: Compared, fetcher: Fetcher): Promise<Proof | null> {
   if (!REPOS[repo]?.filmed(files ?? [])) return NO_CLIPS;
-  const response = await fetcher(`${recordedAt(repo, pr.number, pr.head.sha)}/results.json`);
-  const data: unknown = response.ok ? await response.json().catch(() => null) : null;
-  return recorded(data, pr.head.sha);
+  for (const address of recordedAt(repo, pr.number, pr.head.sha)) {
+    const response = await fetcher(address);
+    if (response.ok) return recorded(await response.json().catch(() => null), pr.head.sha);
+  }
+  return null;
 }
 
 async function jsonAt(repo: string, sha: string | undefined, file: string, fetcher: Fetcher): Promise<unknown> {

@@ -19,8 +19,10 @@ export interface Proof {
   showsNew: boolean;
 }
 
-export const recordedAt = (repo: string, number: number, sha: string): string =>
-  `https://raw.githubusercontent.com/${repo}/doubletake-clips/pr-${number}/${sha.slice(0, 7)}`;
+const PLACES = [(number: number): string => `refs/doubletake/pr-${number}`, (): string => 'doubletake-clips'];
+
+export const recordedAt = (repo: string, number: number, sha: string): string[] =>
+  PLACES.map((place) => `https://raw.githubusercontent.com/${repo}/${place(number)}/pr-${number}/${sha.slice(0, 7)}/results.json`);
 
 export function recorded(data: unknown, sha: string): Proof | null {
   const read = results.safeParse(data).data;
