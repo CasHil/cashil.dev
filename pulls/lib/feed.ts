@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { digest, type Card, type State } from './card.ts';
 import type { Fetcher } from './kv.ts';
 import { hasSomethingToCompare } from './compare.ts';
-import { audience, changesChecks, MAX_FILES, onlyLowered } from './audience.ts';
+import { audience, changesChecks, touchesProtected, MAX_FILES, onlyLowered } from './audience.ts';
 import { recorded, recordedAt, type Proof } from './doubletake.ts';
 import { ownedIn, type Owned } from './owners.ts';
 import { REPOS } from './repos.ts';
@@ -313,7 +313,7 @@ async function looked(api: Api, { repo, number }: Target, pr: Pull, fetcher: Fet
     state: verdict(pr, proof, await checksFailed(workflowRuns, jobsOf, REPOS[repo]?.checks(files ?? [])), stillRunning(workflowRuns)),
     audience: audience(change),
     changesChecks: changesChecks(change),
-    touchesProtected: !owned || !files || files.some(owned),
+    touchesProtected: touchesProtected(change),
   };
 }
 

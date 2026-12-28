@@ -45,6 +45,10 @@ export function changesChecks(change: Change): boolean {
   return !rules || !change.files || change.files.length >= MAX_FILES || needsOwner(change.files, rules.harmless, change);
 }
 
+export function touchesProtected({ files, owned }: Change): boolean {
+  return !files || !owned || files.some(owned);
+}
+
 export function audience(change: Change): Audience {
   const { repo, files } = change;
   const rules = REPOS[repo];
