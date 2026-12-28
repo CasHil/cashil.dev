@@ -287,7 +287,7 @@ jobs:
         if: steps.preview.outputs.ready == 'true'
         with:
           node-version: 26
-      - uses: CasHil/doubletake/action@067a71795287fcdac7e5ee74132971c29c47d34b # 0.4.0 and later fixes, with the new design of the documentation, 28 December 2026
+      - uses: CasHil/doubletake/action@2012cd6fd9b46f3174411655196c831e551e30e8 # 0.4.0 and later fixes, with the documentation of 28 December 2026
         if: steps.preview.outputs.ready == 'true'
         with:
           base-url: https://casperhildebrand.pages.dev
