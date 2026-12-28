@@ -255,7 +255,7 @@ jobs:
       group: doubletake-${{ github.event.pull_request.number }}
       cancel-in-progress: true
     permissions:
-      # contents: the clips go on the doubletake-clips branch; pull-requests: the comment.
+      # contents: the clips go under refs/doubletake; pull-requests: the comment.
       contents: write
       pull-requests: write
     steps:
@@ -287,7 +287,7 @@ jobs:
         if: steps.preview.outputs.ready == 'true'
         with:
           node-version: 26
-      - uses: CasHil/doubletake/action@bbc62aa648f6c3bb3b9d21579ddfc7f76855acda # 0.4.0 and the documentation site, 28 December 2026
+      - uses: CasHil/doubletake/action@067a71795287fcdac7e5ee74132971c29c47d34b # 0.4.0 and later fixes, with the new design of the documentation, 28 December 2026
         if: steps.preview.outputs.ready == 'true'
         with:
           base-url: https://casperhildebrand.pages.dev
