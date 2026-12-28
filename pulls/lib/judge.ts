@@ -47,9 +47,17 @@ async function stopsSaid(api: Api, { repo, number }: Target): Promise<string[]> 
   return said.filter(({ body, user }) => user.login === READER && body.includes(MARK)).map(({ body }) => body.replace(MARK, '').trim());
 }
 
-export async function describe(api: Api, { repo, number, sha }: Pick<Asked, 'repo' | 'number' | 'sha'>): Promise<{ text: string; base: string; description: string; earlier: string; start: string }> {
+interface Described {
+  text: string;
+  base: string;
+  description: string;
+  earlier: string;
+  start: string;
+}
+
+export async function describe(api: Api, { repo, number, sha }: Pick<Asked, 'repo' | 'number' | 'sha'>): Promise<Described | null> {
   const { title, body, head, base } = pull.parse((await api(repo, `/pulls/${number}`)).data);
-  if (head.sha !== sha) throw new Error('It got new commits. The next run asks again.');
+  if (head.sha !== sha) return null;
   const stacked = base.repo && base.ref !== base.repo.default_branch;
   const start = stacked ? await startOf(api, repo, base.ref, sha) : '';
   if (start === undefined) throw new Error('GitHub didn\'t say where this branch starts. The next run asks again.');
