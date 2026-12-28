@@ -29,6 +29,7 @@ import { behindPins, movedPins } from './lib/pins.ts';
 import { lastUndos } from './lib/undone.ts';
 import { onlyVersionsMoved } from '../scripts/doors.ts';
 import { cleanBranches, CLOSED_FOR, finished, type Pulls } from './lib/branches.ts';
+import { moveOldClips } from './lib/old-clips.ts';
 import { digest, withoutFooter, type Card, type State } from './lib/card.ts';
 import { card, cardFor, checksFailed, feed, github, longSummary, merge, refusal, verdict, type Answer, type Api } from './lib/feed.ts';
 import { cleanDescriptions } from './lib/footer.ts';
@@ -206,19 +207,18 @@ await test('a site PR waits for the results of its own commit', async () => {
   assert.equal((await cardFor(sevenApi, target, clips(held, 'abcdef1999')))?.state, 'waiting');
 });
 
-const stateReadingFrom = async (...places: string[]): Promise<string | undefined> => {
+const stateReadingFrom = async (place: string): Promise<string | undefined> => {
   const only: Fetcher = async (url) => {
-    const there = places.some((name) => url === `https://raw.githubusercontent.com/CasHil/informatica/${name}/pr-7/abcdef1/results.json`);
+    const there = url === `https://raw.githubusercontent.com/CasHil/informatica/${place}/pr-7/abcdef1/results.json`;
     return there ? Response.json(recordedFrom(held, 'abcdef1234')) : new Response(null, { status: 404 });
   };
   return (await cardFor(sevenApi, { repo: 'CasHil/informatica', number: 7 }, only))?.state;
 };
 
-await test('results are read from the ref of the pull request, and else from the branch with all clips', async () => {
+await test('results are read only from the ref of the pull request, not from the old branch with all clips', async () => {
   assert.equal(await stateReadingFrom('refs/doubletake/pr-7'), 'ready');
-  assert.equal(await stateReadingFrom('doubletake-clips'), 'ready');
+  assert.equal(await stateReadingFrom('doubletake-clips'), 'waiting');
   assert.equal(await stateReadingFrom('refs/doubletake/pr-8'), 'waiting');
-  assert.equal(await stateReadingFrom(), 'waiting');
 });
 
 const broken: Fetcher = async (url) => (url.endsWith('/results.json') ? Response.json({ criteria: 'nope' }) : new Response(null, { status: 404 }));
@@ -1461,10 +1461,50 @@ await test('branches: deletes only finished ones, once a day, and skips archives
   const store: Store = { get: async (key) => kept.get(key) ?? null, put: async (key, value) => { kept.set(key, value); } };
   assert.equal(await cleanBranches(branchApi(calls), store, NOW), 'Deleted 3 finished branch(es); 1 repo(s) could not be checked.');
   assert.deepEqual(calls.filter((c) => c.startsWith('DELETE')), ['DELETE CasHil/site/git/refs/heads/feat/done', 'DELETE CasHil/site/git/refs/heads/feat/odd%231', 'DELETE CasHil/site/git/refs/heads/feat/moved']);
-  assert.ok(!calls.some((c) => /old|copy/.test(c)));
+  assert.ok(calls.includes('POST CasHil/site/git/refs'), 'the old clips get a place outside the branches');
+  assert.ok(!calls.some((c) => /CasHil\/(?:old|copy)/.test(c)));
   assert.equal(await cleanBranches(branchApi(calls), store, NOW + 1000), 'Branches were cleaned less than a day ago.');
 });
 
+const CLIPS = 'refs/heads/doubletake-clips';
+
+function refsApi(refs: Map<string, string>, refuse: (call: string) => boolean = () => false): Api {
+  const found = (ref: string): object | null => (refs.has(ref) ? { ref, object: { sha: refs.get(ref) } } : null);
+  const answers: Record<string, (path: string, sent: unknown) => unknown> = {
+    POST: (_, sent) => {
+      const { ref, sha } = z.object({ ref: z.string(), sha: z.string() }).parse(sent);
+      return refs.has(ref) ? null : refs.set(ref, sha);
+    },
+    DELETE: (path) => (refs.delete(path.replace('/git/', '')) ? {} : null),
+    GET: (path) => found(path.replace('/git/ref/', 'refs/')),
+  };
+  return async (_, path, init = {}) => {
+    const method = init.method ?? 'GET';
+    const data = refuse(`${method} ${path}`) ? null : answers[method]?.(path, typeof init.body === 'string' ? JSON.parse(init.body) : null);
+    return data ? answer(data) : { ...answer(null), ok: false, status: 422 };
+  };
+}
+
+const moveIn = async (refs: Map<string, string>, refuse?: (call: string) => boolean): Promise<boolean> => moveOldClips(refsApi(refs, refuse), 'CasHil/site', refs.get(CLIPS));
+
+await test('old clips move off their branch, which goes only once GitHub has them in the new place', async () => {
+  const refs = new Map([[CLIPS, 'abcdef1234'], ['refs/doubletake/pr-7', 'new']]);
+  assert.equal(await moveIn(refs, (call) => call.startsWith('POST')), false);
+  assert.ok(refs.has(CLIPS), 'the new place was refused');
+  assert.equal(await moveIn(refs), true);
+  assert.deepEqual([...refs], [['refs/doubletake/pr-7', 'new'], ['refs/doubletake/old-abcdef1', 'abcdef1234']]);
+  assert.equal(await moveIn(refs), false, 'nothing is left to move');
+});
+
+await test('a branch that could not be deleted, or that came back, goes the next time without losing clips', async () => {
+  const refs = new Map([[CLIPS, 'abcdef1234']]);
+  assert.equal(await moveIn(refs, (call) => call.startsWith('DELETE')), false);
+  assert.ok(refs.has(CLIPS));
+  assert.equal(await moveIn(refs), true);
+  refs.set(CLIPS, '9876543210');
+  assert.equal(await moveIn(refs), true);
+  assert.deepEqual([...refs], [['refs/doubletake/old-abcdef1', 'abcdef1234'], ['refs/doubletake/old-9876543', '9876543210']]);
+});
 
 const mergeOf = (extra: Partial<Watched> = {}): Watched => ({ repo: SITE_REPO, number: 7, sha: 'merge', at: TODAY, before: {}, struck: null, undo: null, ...extra });
 type SiteRun = { id: number; name: string; conclusion: string | null };
