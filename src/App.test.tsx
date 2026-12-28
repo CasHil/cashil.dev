@@ -383,6 +383,20 @@ test("the projects page stands apart from the page bar, with its own title", () 
   window.history.pushState({}, "", "/");
 });
 
+test.each([
+  ["en", "Cloudflare’s data processing terms", "https://www.cloudflare.com/cloudflare-customer-dpa/", "https://www.autoriteitpersoonsgegevens.nl/en"],
+  ["nl", "Verwerkersvoorwaarden van Cloudflare", "https://www.cloudflare.com/nl-nl/cloudflare-customer-dpa/", "https://www.autoriteitpersoonsgegevens.nl"],
+])("the privacy page in %s links to Cloudflare's terms and the privacy authority in that language", (language, terms, termsUrl, authorityUrl) => {
+  localStorage.setItem("lang", language);
+  window.history.pushState({}, "", "/privacy");
+  const { unmount } = render(<App />);
+  expect(screen.getByRole("link", { name: terms })).toHaveAttribute("href", termsUrl);
+  expect(screen.getByRole("link", { name: "Autoriteit Persoonsgegevens" })).toHaveAttribute("href", authorityUrl);
+  unmount();
+  localStorage.setItem("lang", "en");
+  window.history.pushState({}, "", "/");
+});
+
 test("the footer leads to a privacy page that names the counter and the cookie, in both languages", () => {
   for (const language of ["en", "nl"] as const) {
     localStorage.setItem("lang", language);
