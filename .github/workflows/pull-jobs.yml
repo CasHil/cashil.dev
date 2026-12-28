@@ -91,19 +91,16 @@ jobs:
         run: |
           npm install --global @anthropic-ai/claude-code@2.1.357
           node pulls/judge.ts prepare
-          if [ ! -f base.txt ]; then exit 0; fi
           cd work/head
           base=$(git merge-base "origin/$(cat ../../base.txt)" HEAD)
           git diff "$base" HEAD > ../change.diff
           git worktree add --quiet --detach ../base "$base"
           find .. -type l -delete
       - name: Read it
-        if: hashFiles('base.txt') != ''
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: node pulls/judge.ts judge
       - name: Say what has to change
-        if: hashFiles('base.txt') != ''
         env:
           AGENT_GITHUB_TOKEN: ${{ secrets.AGENT_GITHUB_TOKEN }}
         run: node pulls/judge.ts report

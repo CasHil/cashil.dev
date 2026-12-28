@@ -49,12 +49,7 @@ async function report(): Promise<void> {
 
 async function prepare(): Promise<void> {
   writeFileSync('at.txt', String(Date.now()));
-  const described = await describe(github(token), target);
-  if (!described) {
-    console.log('It got new commits. The next run asks again.');
-    return;
-  }
-  const { text, base, description, earlier, start } = described;
+  const { text, base, description, earlier, start } = await describe(github(token), target);
   writeFileSync('work/description.md', text);
   if (earlier) writeFileSync('work/earlier.md', earlier);
   const behind = await behindPins(github(token), target);
