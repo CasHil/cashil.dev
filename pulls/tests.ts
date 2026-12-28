@@ -556,6 +556,8 @@ await test('Doubletake or the evening request, never neither: only what Doubleta
   assert.deepEqual([held, unchanged, null].map((proof) => inApp('CasHil/cashil.dev', [doc], proof)), [true, false, null]);
   const kept = { sha: 's', problems: [], none: null, criteria: [{ n: 1, title: 'T', verdict: 'pass', reason: null, options: { kept: true } }], pages: [{ look: 'same' }] };
   assert.equal(recorded(kept, 's')?.showsNew, false);
+  const endsAs = (look: string) => recorded({ ...kept, criteria: kept.criteria.map((criterion) => ({ ...criterion, end: { look } })) }, 's')?.showsNew;
+  assert.deepEqual(['same', 'unchecked', 'different'].map(endsAs), [false, false, true], 'a kept criterion that ends with a different picture');
 });
 
 await test('the text Casper reads in Doubletake is the same here as in the app\'s settings', () => {
