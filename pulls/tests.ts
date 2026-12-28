@@ -205,7 +205,7 @@ await test('a site PR waits for the results of its own commit', async () => {
   assert.equal((await cardFor(sevenApi, target, clips(held, 'abcdef1999')))?.state, 'waiting');
 });
 
-const stateWith = async (...places: string[]): Promise<string | undefined> => {
+const stateReadingFrom = async (...places: string[]): Promise<string | undefined> => {
   const only: Fetcher = async (url) => {
     const there = places.some((name) => url === `https://raw.githubusercontent.com/CasHil/informatica/${name}/pr-7/abcdef1/results.json`);
     return there ? Response.json(recordedFrom(held, 'abcdef1234')) : new Response(null, { status: 404 });
@@ -214,10 +214,10 @@ const stateWith = async (...places: string[]): Promise<string | undefined> => {
 };
 
 await test('results are read from the ref of the pull request, and else from the branch with all clips', async () => {
-  assert.equal(await stateWith('refs/doubletake/pr-7'), 'ready');
-  assert.equal(await stateWith('doubletake-clips'), 'ready');
-  assert.equal(await stateWith('refs/doubletake/pr-8'), 'waiting');
-  assert.equal(await stateWith(), 'waiting');
+  assert.equal(await stateReadingFrom('refs/doubletake/pr-7'), 'ready');
+  assert.equal(await stateReadingFrom('doubletake-clips'), 'ready');
+  assert.equal(await stateReadingFrom('refs/doubletake/pr-8'), 'waiting');
+  assert.equal(await stateReadingFrom(), 'waiting');
 });
 
 const broken: Fetcher = async (url) => (url.endsWith('/results.json') ? Response.json({ criteria: 'nope' }) : new Response(null, { status: 404 }));
