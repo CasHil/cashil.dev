@@ -14,7 +14,7 @@ import { openNotes } from './lib/notes.ts';
 import { pocketIn } from './lib/pocket.ts';
 import { publish } from './lib/report.ts';
 import { untilSettled } from './lib/settle.ts';
-import { MERGES_WIDELY } from './lib/switch.ts';
+import { mergesWidely } from './lib/switch.ts';
 import { lookAfter, saveWatched } from './lib/undo.ts';
 import { mergeUnreviewed, remember, sorted } from './lib/unreviewed.ts';
 
@@ -33,7 +33,8 @@ async function rememberVerdicts(folder: string): Promise<void> {
 
 async function round(): Promise<void> {
   const cards = await feed(api);
-  const jobs = { api, agent: github(agentToken), store, fetcher: fetch, now: Date.now(), widely: MERGES_WIDELY, open: cards };
+  const now = Date.now();
+  const jobs = { api, agent: github(agentToken), store, fetcher: fetch, now, widely: mergesWidely(now), open: cards };
   const { watching, undone, said } = await lookAfter({ ...jobs, revert: reverter(githubToken) });
   await saveWatched(store, watching);
   say(said);

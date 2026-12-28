@@ -22,9 +22,11 @@ where something looks different.
     `CODEOWNERS` names), removes tests, or changes something visible that no comparison shows.
   - Nobody: the rest. Code behind a site counts only when the proof found every page the
     same and the criteria say `None`.
-- **The switch** (`lib/switch.ts`): while it is off, only cashil.dev and home merge by
-  themselves, and only without a protected file. Everywhere else the log says what would have
-  merged. The agent, the request and the undo work either way.
+- **The switch** (`lib/switch.ts`): until the date in it, every repo merges by itself. After
+  that it is off: only cashil.dev and home do, and everywhere else the log says what would have
+  merged. In the other repos a PR
+  with a file their `CODEOWNERS` names always waits for the request. The agent, the request and
+  the undo work either way.
 - **An agent reads it first** (`judge.md`, `judge.ts`): before a PR merges by itself or
   reaches the evening request, an agent that didn't write it compares both versions. It can
   only read. When it isn't sure, a second reader checks the reason (`lib/check.md`). Only

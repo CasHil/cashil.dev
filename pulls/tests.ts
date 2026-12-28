@@ -38,6 +38,7 @@ import { learn } from './lib/learn.ts';
 import { duration, rowsOf, type Numbers, type Week } from './lib/numbers.ts';
 import { latestFrom, pocketIn, type Clock } from './lib/pocket.ts';
 import { publish, reportOf } from './lib/report.ts';
+import { mergesWidely, WIDELY_UNTIL } from './lib/switch.ts';
 
 type Pull = Parameters<typeof verdict>[0];
 type Proof = NonNullable<Parameters<typeof verdict>[1]>;
@@ -687,8 +688,8 @@ await test('a merge that fails halfway makes the run fail, and what was said abo
   assert.deepEqual(watching.map(({ number }) => number), [1]);
 });
 
-const say = async (repo: string, files: string[], widely: boolean): Promise<string> => {
-  const c: Card = { ...card({ repo, pr: pr(), files }, held), audience: 'auto' };
+const say = async (repo: string, files: string[], widely: boolean, touchesProtected = false): Promise<string> => {
+  const c: Card = { ...card({ repo, pr: pr(), files }, held), audience: 'auto', touchesProtected };
   return (await mergeUnreviewed(jobsFor(fakeApi([pr()]).api, { widely, fetcher: async () => new Response(null, { status: 404 }) }), [c], [])).join('');
 };
 
@@ -697,6 +698,17 @@ await test('while the switch is off, nothing new merges by itself: only cashil.d
   assert.match(await say(SITE_REPO, ['knip.json'], false), /switched off/);
   assert.doesNotMatch(await say(SITE_REPO, ['docs/a.md'], false), /switched off/);
   assert.doesNotMatch(await say('CasHil/blog', ['test/a.test.ts'], true), /switched off/);
+});
+
+await test('while the switch is on, a protected file in another repo still waits for the request', async () => {
+  assert.match(await say('CasHil/blog', ['lint/README.md'], true, true), /switched off/);
+  assert.match(await say(SITE_REPO, ['knip.json'], true), /switched off/);
+});
+
+await test('the switch goes off by itself at its end date', () => {
+  const end = Date.parse(WIDELY_UNTIL);
+  assert.equal(mergesWidely(end - 1), true);
+  assert.equal(mergesWidely(end), false);
 });
 
 const issueWith = (text: string, ...labels: string[]): object => ({ title: '', body: text, labels: labels.map((name) => ({ name })) });
@@ -841,6 +853,8 @@ await test('a PR that only lowers the lint baseline may skip review; one that ra
   assert.equal((await cardFor(both, target, baselines({ a: 2 }, { a: 1 })))?.audience, 'auto');
   assert.deepEqual([(await cardFor(both, target, baselines({ a: 2 }, { a: 1 })))?.changesChecks, (await cardFor(both, target, baselines({ a: 1 }, { a: 2 })))?.changesChecks], [false, true]);
   assert.equal((await cardFor(both, target, baselines({ a: 1 }, { a: 2 })))?.audience, 'evening');
+  const touches = async (file: string): Promise<boolean | undefined> => (await cardFor(withFiles(api, { 7: [file] }), target, baselines({}, {})))?.touchesProtected;
+  assert.deepEqual([await touches('knip.json'), await touches('pulls/tests.ts')], [true, false]);
   assert.equal((await cardFor(both, target, baselines('x', { a: 1 })))?.audience, 'evening');
   const { api: noBase } = fakeApi([pr()]);
   assert.equal((await cardFor(withFiles(noBase, { 7: files }), target, baselines({ a: 2 }, { a: 1 })))?.audience, 'evening');

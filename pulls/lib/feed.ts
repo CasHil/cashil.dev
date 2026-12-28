@@ -313,6 +313,7 @@ async function looked(api: Api, { repo, number }: Target, pr: Pull, fetcher: Fet
     state: verdict(pr, proof, await checksFailed(workflowRuns, jobsOf, REPOS[repo]?.checks(files ?? [])), stillRunning(workflowRuns)),
     audience: audience(change),
     changesChecks: changesChecks(change),
+    touchesProtected: !owned || !files || files.some(owned),
   };
 }
 
