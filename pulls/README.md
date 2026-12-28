@@ -104,7 +104,8 @@ where something looks different.
   deleted when its last commit was merged or its PR was closed over a week ago. A closed PR
   keeps its commits and a button to restore the branch. A branch without a PR, with
   newer commits or with a PR stacked on it stays. The old branch `doubletake-clips` moves to
-  `refs/doubletake/old-<commit>`, so clones skip it, and is deleted from 29 March 2027 (`lib/old-clips.ts`).
+  `refs/doubletake/old-<commit>`, so clones skip it and pictures in old comments keep
+  working (`lib/old-clips.ts`).
 - **Descriptions stay about the change** (`lib/footer.ts`): each run removes the footer that
   a tool adds under a description. An agent that already read the PR doesn't read it again.
 - **Review numbers** (`lib/metrics.ts`, `lib/report.ts`): how long PRs waited for Casper and
