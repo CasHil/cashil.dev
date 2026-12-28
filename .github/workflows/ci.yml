@@ -241,7 +241,7 @@ jobs:
 
   # Proof: each criterion in the description, played on main and on this PR, and the
   # pages below, compared on both. One comment has the clips and the pages that look
-  # different; doubletake.cashil.dev reads the same results.
+  # different; review.cashil.dev reads the same results.
   doubletake:
     needs: preview
     if: >-
@@ -287,7 +287,7 @@ jobs:
         if: steps.preview.outputs.ready == 'true'
         with:
           node-version: 26
-      - uses: CasHil/doubletake/action@d62229c34ca5e28448d14607ac6c0231b96d37ed # 0.4.0, 28 December 2026
+      - uses: CasHil/doubletake/action@bbc62aa648f6c3bb3b9d21579ddfc7f76855acda # 0.4.0 and the documentation site, 28 December 2026
         if: steps.preview.outputs.ready == 'true'
         with:
           base-url: https://casperhildebrand.pages.dev

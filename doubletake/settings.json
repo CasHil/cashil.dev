@@ -3,7 +3,7 @@
   "show": {
     "repos": ["CasHil/cashil.dev", "CasHil/doubletake", "CasHil/blog", "CasHil/informatica", "CasHil/olaf-rs", "CasHil/home"]
   },
-  "hostname": "doubletake.cashil.dev",
+  "hostname": "review.cashil.dev",
   "cloudflareProject": "cashil-doubletake",
   "accessTeam": "steep-block-e89f",
   "summaryWordLimit": 50,

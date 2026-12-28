@@ -3,7 +3,7 @@ name: Proof
 # Doubletake (CasHil/doubletake) for any other *.cashil.dev site. It builds the base branch
 # and the PR and puts both on their own preview address, then films each criterion of the PR
 # description on both and compares the routes. One comment has the clips and the pages that
-# look different; doubletake.cashil.dev reads the same results.
+# look different; review.cashil.dev reads the same results.
 #
 # A site repo calls it from its own workflow:
 #
@@ -308,7 +308,7 @@ jobs:
         with:
           node-version: 26
       # The same commit as in ci.yml and doubletake.yml: they move together.
-      - uses: CasHil/doubletake/action@d62229c34ca5e28448d14607ac6c0231b96d37ed # 0.4.0, 28 December 2026
+      - uses: CasHil/doubletake/action@bbc62aa648f6c3bb3b9d21579ddfc7f76855acda # 0.4.0 and the documentation site, 28 December 2026
         if: steps.at.outputs.ready == 'true'
         with:
           base-url: ${{ steps.at.outputs.before }}
