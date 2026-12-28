@@ -40,4 +40,5 @@ export interface Card {
   state: State;
   audience: Audience;
   changesChecks?: boolean;
+  touchesProtected?: boolean;
 }

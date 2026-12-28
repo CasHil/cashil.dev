@@ -90,8 +90,9 @@ export async function mergeWatched(jobs: Jobs, target: Commit, watching: Watched
 
 const FROM_THE_START = new Set(['CasHil/cashil.dev', 'CasHil/home']);
 
-function switchedOn({ repo, files }: Card, widely: boolean): boolean {
-  return widely || (FROM_THE_START.has(repo) && !files.some((file) => REPOS[repo]?.harmless.some((pattern) => pattern.test(file))));
+function switchedOn({ repo, files, touchesProtected }: Card, widely: boolean): boolean {
+  if (!FROM_THE_START.has(repo)) return widely && touchesProtected === false;
+  return !files.some((file) => REPOS[repo]?.harmless.some((pattern) => pattern.test(file)));
 }
 
 export async function whyHeldBack({ store, agent, now, widely }: Jobs, c: Card): Promise<string | null> {
