@@ -1280,7 +1280,7 @@ void test('a fix after a send back keeps its new description, although nobody co
 
 void test('a fix after a send back takes the old look out of the description, also when the new description is refused', () => {
   const workflow = fs.readFileSync(new URL('../.github/workflows/send-back.yml', import.meta.url), 'utf8');
-  const [describe = ''] = /old_look=""\n[\s\S]*?\n {10}\}\n/.exec(workflow) ?? [];
+  const [script = ''] = /old_look=""\n[\s\S]*?\n {10}\}\n/.exec(workflow) ?? [];
   const [forget = ''] = /old_look='.*'/.exec(workflow) ?? [];
   const look = '- **Fresh eyes:** ready. Opened the menu on a phone, nothing found.\n';
   const after = (written: string, pushed: boolean, accepted: boolean): string => {
@@ -1289,7 +1289,7 @@ void test('a fix after a send back takes the old look out of the description, al
     fs.writeFileSync(join(dir, 'description-before.md'), `Old.\n${look}`);
     fs.writeFileSync(join(dir, 'pr/description.md'), written);
     const stubs = `curl() { :; }; node() { ${String(accepted)}; }; quotes() { false; }; edit() { cat "$1"; }`;
-    return spawnSync('bash', ['-c', `${stubs}\n${describe}\n${pushed ? forget : ''}\ndescribe`], { encoding: 'utf8', env: { ...process.env, RUNNER_TEMP: dir } }).stdout;
+    return spawnSync('bash', ['-c', `${stubs}\n${script}\n${pushed ? forget : ''}\ndescribe`], { encoding: 'utf8', env: { ...process.env, RUNNER_TEMP: dir } }).stdout;
   };
   assert.equal(after(`New.\n${look}`, true, true), 'New.\n');
   assert.equal(after(`Old.\n${look}`, true, true), 'Old.\n');
