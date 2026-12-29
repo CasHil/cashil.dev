@@ -577,12 +577,13 @@ await test('Doubletake or the evening request, never neither: only what Doubleta
 });
 
 await test('a change to the documentation of Doubletake is compared in Doubletake, from its own clips', () => {
-  for (const file of ['docs/site.css', 'docs/images/clip.webp']) {
+  for (const file of ['docs/site.css', 'docs/pages/start.md', 'docs/images/clip.webp']) {
     assert.deepEqual([held, unchanged, null].map((proof) => inApp('CasHil/doubletake', [{ filename: file }], proof)), [true, false, null], file);
     assert.equal(audienceIn('CasHil/doubletake', [file], false), 'casper', file);
     assert.equal(audienceIn('CasHil/doubletake', [file], true), 'evening', `${file}, with every page the same`);
   }
-  for (const proof of [held, unchanged, null]) assert.equal(inApp('CasHil/doubletake', [{ filename: 'docs/pages/start.md', patch: '@@ -1 +1 @@\n-[a](/old)\n+[a](/new)', changes: 2 }], proof), false, 'Markdown stays text to read');
+  const readable: ChangedFile = { filename: 'docs/pages/start.md', changes: 2, patch: '@@ -1 +1 @@\n-[a](/old)\n+[a](/new)' };
+  assert.deepEqual([held, unchanged, null].map((proof) => inApp('CasHil/doubletake', [readable], proof)), [true, false, null], 'clips go before text, as in the app');
   assert.equal(inApp('CasHil/doubletake', [{ filename: 'docs/site.css' }, { filename: 'action/record.test.ts' }, { filename: 'AGENTS.md' }], held), true);
   for (const file of ['docs/deploy.ts', 'docs/site.test.ts', 'action/record.ts']) assert.equal(inApp('CasHil/doubletake', [{ filename: file }], held), false, file);
   for (const file of ['README.md', 'action/record.ts', 'review/app/list.ts', 'demo/app/page.ts', 'docs/deploy.ts']) assert.equal(inApp('CasHil/doubletake', [{ filename: 'docs/site.css' }, { filename: file }], held), false, `${file}, which the clips of the documentation don't show`);
