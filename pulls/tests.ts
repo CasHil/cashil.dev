@@ -1278,10 +1278,29 @@ void test('a fix after a send back keeps its new description, although nobody co
   assert.deepEqual([check(), check(...flags)], [1, 0]);
 });
 
+void test('a pull request can open before anyone has looked, and its own check still asks who did', () => {
+  const root = new URL('..', import.meta.url).pathname;
+  const script = join(root, '.github/scripts/pr-body.ts');
+  const dir = fs.mkdtempSync(join(tmpdir(), 'pr-body-'));
+  const [body, event] = [join(dir, 'body.md'), join(dir, 'event.json')];
+  const description = `## Summary\n\nMenu.\n\n## Criteria\n\n${step('see "Work"')}\n\n## Evidence\n\nThe clip.\n\n## Merge Danger\n\nNone.\n`;
+  fs.writeFileSync(event, JSON.stringify({ pull_request: { body: description } }));
+  const open = (written: string): number | null => {
+    fs.writeFileSync(body, written);
+    const input = JSON.stringify({ tool_name: 'Bash', tool_input: { command: `gh pr create --body-file ${body}` }, cwd: root });
+    return spawnSync(process.execPath, [script, '--hook'], { input }).status;
+  };
+  assert.deepEqual([open(description), open(description.replace('see "Work"', 'look at "Work"'))], [0, 2]);
+  const inCi = spawnSync(process.execPath, [script, '--event'], { cwd: root, encoding: 'utf8', env: { ...process.env, GITHUB_EVENT_PATH: event } });
+  assert.equal(inCi.status, 1);
+  assert.match(inCi.stderr, /called it ready yet/);
+});
+
 void test('a fix after a send back takes the old look out of the description, also when the new description is refused', () => {
   const workflow = fs.readFileSync(new URL('../.github/workflows/send-back.yml', import.meta.url), 'utf8');
-  const [script = ''] = /old_look=""\n[\s\S]*?\n {10}\}\n/.exec(workflow) ?? [];
-  const [forget = ''] = /old_look='.*'/.exec(workflow) ?? [];
+  const [script = ''] = /a_look=[\s\S]*?\n {10}describe\(\) \{[\s\S]*?\n {10}\}\n/.exec(workflow) ?? [];
+  const [forget = ''] = /old_look="\/.*"/.exec(workflow) ?? [];
+  const [onlyWords = ''] = /if look_changed.*/.exec(workflow) ?? [];
   const look = '- **Fresh eyes:** ready. Opened the menu on a phone, nothing found.\n';
   const after = (written: string, pushed: boolean, accepted: boolean): string => {
     const dir = fs.mkdtempSync(join(tmpdir(), 'send-back-'));
@@ -1289,12 +1308,14 @@ void test('a fix after a send back takes the old look out of the description, al
     fs.writeFileSync(join(dir, 'description-before.md'), `Old.\n${look}`);
     fs.writeFileSync(join(dir, 'pr/description.md'), written);
     const stubs = `curl() { :; }; node() { ${String(accepted)}; }; quotes() { false; }; edit() { cat "$1"; }`;
-    return spawnSync('bash', ['-c', `${stubs}\n${script}\n${pushed ? forget : ''}\ndescribe`], { encoding: 'utf8', env: { ...process.env, RUNNER_TEMP: dir } }).stdout;
+    return spawnSync('bash', ['-c', `${stubs}\n${script}\n${pushed ? forget : onlyWords}\ndescribe`], { encoding: 'utf8', env: { ...process.env, RUNNER_TEMP: dir } }).stdout;
   };
   assert.equal(after(`New.\n${look}`, true, true), 'New.\n');
   assert.equal(after(`Old.\n${look}`, true, true), 'Old.\n');
   assert.match(after(`New.\n${look}`, true, false), /^::warning::.*\nOld\.\n$/);
   assert.equal(after(`Old.\n${look}`, false, true), '');
+  assert.equal(after(`New.\n${look}`, false, true), `New.\n${look}`);
+  assert.equal(after('New.\n**Fresh eyes:** ready. Everything is fine on a phone now.\n', false, true), 'New.\n');
 });
 
 void test('the merge gate counts only the newest run of each check, so a description fixed by an edit unblocks it', async () => {

@@ -113,7 +113,10 @@ jobs:
               END { exit !found }' < <(words .git/send-back-feedback.md)
           }
           edit() { GH_TOKEN="$PUSH_TOKEN" gh api -X PATCH "repos/$REPO/pulls/$NUMBER" -F body=@"$1" --silent; }
+          a_look='^[[:space:]]*([-*][[:space:]]+)?\*\*Fresh eyes:\*\*'
           old_look=""
+          look_of() { grep -iE "$a_look" "$1" || true; }
+          look_changed() { [ "$(look_of "$RUNNER_TEMP/pr/description.md")" != "$(look_of "$RUNNER_TEMP/description-before.md")" ]; }
           describe() {
             local new="$RUNNER_TEMP/pr/description.md" before="$RUNNER_TEMP/description-before.md"
             sed -i -E "$old_look" "$new"
@@ -130,13 +133,18 @@ jobs:
             if cmp -s "$new" "$before"; then return; fi
             if edit "$new"; then described=true; else echo "::warning::The description couldn't be updated."; fi
           }
-          if [ "$(git rev-parse HEAD)" = "$BEFORE" ]; then echo "No commit to push."; describe; exit 0; fi
+          if [ "$(git rev-parse HEAD)" = "$BEFORE" ]; then
+            echo "No commit to push."
+            if look_changed; then old_look="/$a_look/Id"; fi
+            describe
+            exit 0
+          fi
           git merge-base --is-ancestor "$BEFORE" HEAD || { echo "::error::The fix isn't on top of the PR."; exit 1; }
           mapfile -d '' -t changed < <(git diff --name-only --no-renames -z "$BEFORE" HEAD)
           curl -fsSL --retry 5 https://raw.githubusercontent.com/CasHil/cashil.dev/main/scripts/doors.ts -o "$RUNNER_TEMP/doors.ts"
           doors=$(node "$RUNNER_TEMP/doors.ts" --any-repo "${changed[@]}")
           if [ -n "$doors" ]; then echo "::error::The fix changed checks, so it was not pushed: $doors"; exit 1; fi
-          old_look='/^[[:space:]]*([-*][[:space:]]+)?\*\*Fresh eyes:\*\*/Id'
+          old_look="/$a_look/Id"
           describe
           remote="https://x-access-token:${PUSH_TOKEN}@github.com/${REPO}.git"
           push() { git push "$remote" "HEAD:refs/heads/${REF}"; }
