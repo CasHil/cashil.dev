@@ -24,7 +24,7 @@ const OLAF_DEMO = /^(targets\/wasm|rust\/wasm(-next|-inspector)?)\//;
 
 function onlyDocs(files: string[]): boolean {
   const visible = files.filter((file) => !DOUBLETAKE_INTERNAL.some((pattern) => pattern.test(file)));
-  return visible.length > 0 && visible.every((file) => DOUBLETAKE_DOCS.test(file));
+  return visible.some((file) => !/\.md$/.test(file)) && visible.every((file) => DOUBLETAKE_DOCS.test(file));
 }
 
 export const REPOS: Partial<Record<string, Repo>> = {
