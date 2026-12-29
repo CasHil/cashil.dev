@@ -1260,6 +1260,15 @@ void test('the PR description check agents run before posting agrees with the pu
   assert.deepEqual(unreadable.map(problems), unreadable.map(() => 1), 'Doubletake refuses these');
 });
 
+void test('the PR description check wants to know who looked at a change visitors see', async () => {
+  const { freshEyesProblems } = await import('../.github/scripts/pr-body.ts');
+  const saying = (evidence: string, criteria = step('see "Work"')): number => freshEyesProblems(`## Criteria\n\n${criteria}\n\n## Evidence\n\n${evidence}\n`).length;
+  const looked = '**Fresh eyes:** opened the menu on a phone, nothing found.';
+  const unread = ['CI comments the views.', '**Fresh eyes:** looks good', '**Fresh eyes:** <what was looked at, what it found, what changed>', `<!-- ${looked} -->`];
+  assert.deepEqual(unread.map((evidence) => saying(evidence)), [1, 1, 1, 1]);
+  assert.deepEqual([saying(looked), saying(`- ${looked}`), saying('Tests pass.', 'None: CI only.')], [0, 0, 0]);
+});
+
 void test('the merge gate counts only the newest run of each check, so a description fixed by an edit unblocks it', async () => {
   const { latestRuns } = await import('../scripts/check-runs.ts');
   const runs = [
