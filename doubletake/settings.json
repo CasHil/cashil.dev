@@ -13,7 +13,7 @@
   "textProof": {
     "CasHil/home": [],
     "CasHil/olaf-rs": ["README.md", "rust/olaf/README.md", "rust/cli/README.md"],
-    "CasHil/doubletake": ["README.md", "docs/**/*.md"]
+    "CasHil/doubletake": ["README.md"]
   },
   "mergeWithoutProof": true,
   "nothingToCompare": "hide",
