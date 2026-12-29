@@ -1273,7 +1273,7 @@ void test('a fix after a send back keeps its new description, although nobody co
   const workflow = fs.readFileSync(new URL('../.github/workflows/send-back.yml', import.meta.url), 'utf8');
   const flags = /! node "\$RUNNER_TEMP\/pr-body\.ts"((?: --\S+)*) /.exec(workflow)?.[1]?.trim().split(' ') ?? [];
   const description = `## Summary\n\nMenu.\n\n## Criteria\n\n${step('see "Work"')}\n\n## Evidence\n\nThe clip.\n\n## Merge Danger\n\nNone.\n`;
-  const script = new URL('../.github/scripts/pr-description.ts', import.meta.url).pathname;
+  const script = new URL('../.github/scripts/pr-body.ts', import.meta.url).pathname;
   const check = (...options: string[]): number | null => spawnSync(process.execPath, [script, '--criteria', ...options, '-'], { input: description }).status;
   assert.deepEqual([check(), check(...flags)], [1, 0]);
 });
