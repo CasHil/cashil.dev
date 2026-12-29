@@ -576,6 +576,17 @@ await test('Doubletake or the evening request, never neither: only what Doubleta
   assert.deepEqual(['same', 'unchecked', 'different'].map(endsAs), [false, false, true], 'a kept criterion that ends with a different picture');
 });
 
+await test('a change to the documentation of Doubletake is compared in Doubletake, from its own clips', () => {
+  for (const file of ['docs/site.css', 'docs/pages/start.md', 'docs/images/clip.webp']) {
+    assert.deepEqual([held, unchanged, null].map((proof) => inApp('CasHil/doubletake', [{ filename: file }], proof)), [true, false, null], file);
+    assert.equal(audienceIn('CasHil/doubletake', [file], false), 'casper', file);
+    assert.equal(audienceIn('CasHil/doubletake', [file], true), 'evening', `${file}, with every page the same`);
+  }
+  assert.equal(inApp('CasHil/doubletake', [{ filename: 'docs/site.css' }, { filename: 'action/record.test.ts' }, { filename: 'AGENTS.md' }], held), true);
+  for (const file of ['docs/deploy.ts', 'docs/site.test.ts', 'action/record.ts']) assert.equal(inApp('CasHil/doubletake', [{ filename: file }], held), false, file);
+  for (const file of ['README.md', 'action/record.ts', 'review/app/list.ts', 'demo/app/page.ts', 'docs/deploy.ts']) assert.equal(inApp('CasHil/doubletake', [{ filename: 'docs/site.css' }, { filename: file }], held), false, `${file}, which the clips of the documentation don't show`);
+});
+
 await test('the text Casper reads in Doubletake is the same here as in the app\'s settings', () => {
   const { show, textProof } = z.object({ show: z.object({ repos: z.array(z.string()) }), textProof: z.record(z.string(), z.array(z.string())) }).parse(JSON.parse(fs.readFileSync(new URL('../doubletake/settings.json', import.meta.url), 'utf8')));
   assert.deepEqual(show.repos.filter((repo) => !REPOS[repo]), [], 'the app shows a repo that no job looks after');

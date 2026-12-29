@@ -17,8 +17,15 @@ const HIDDEN = /^\./;
 const TESTS = /(^|\/)(tests?|lint)\/|\.test\.\w+$/;
 const LINT_TESTS = /^lint\/(test\/|README\.md$)/;
 const PACKAGES = /^(package\.json|package-lock\.json|pnpm-lock\.yaml)$/;
+const DOUBLETAKE_VISIBLE = /^(README\.md$|docs\/|review\/app\/|action\/|demo\/)/;
+const DOUBLETAKE_DOCS = /^docs\/(?!deploy\.ts$)/;
 const OLAF_ENGINE = /^(rust\/(?![^/]+\.md$)|src\/|targets\/wasm\/)/;
 const OLAF_DEMO = /^(targets\/wasm|rust\/wasm(-next|-inspector)?)\//;
+
+function onlyDocs(files: string[]): boolean {
+  const visible = files.filter((file) => DOUBLETAKE_VISIBLE.test(file) && !TESTS.test(file));
+  return visible.length > 0 && visible.every((file) => DOUBLETAKE_DOCS.test(file));
+}
 
 export const REPOS: Partial<Record<string, Repo>> = {
   'CasHil/cashil.dev': {
@@ -63,7 +70,7 @@ export const REPOS: Partial<Record<string, Repo>> = {
   'CasHil/doubletake': {
     public: true,
     checks: always('check', 'verify / verdict'),
-    filmed: () => false,
+    filmed: onlyDocs,
     internal: [/^(?!README\.md$|docs\/|review\/app\/|action\/|demo\/)/, TESTS],
     compared: [],
     text: [/^README\.md$/, /^docs\/.*\.md$/],
