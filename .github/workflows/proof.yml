@@ -308,7 +308,7 @@ jobs:
         with:
           node-version: 26
       # The same commit as in ci.yml and doubletake.yml: they move together.
-      - uses: CasHil/doubletake/action@aa1f701e3ac097a3049c26c41c4688c63f33df97 # 0.4.0 and later fixes, with clips in step and the polished documentation of 29 December 2026
+      - uses: CasHil/doubletake/action@142214b9c9eb125c4a5d42e512a9aa027038d5c9 # 0.4.0 and later fixes, with larger bars in clips and the documentation of 29 December 2026
         if: steps.at.outputs.ready == 'true'
         with:
           base-url: ${{ steps.at.outputs.before }}
