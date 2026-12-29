@@ -1299,7 +1299,8 @@ void test('a pull request can open before anyone has looked, and its own check s
 void test('a fix after a send back takes the old look out of the description, also when the new description is refused', () => {
   const workflow = fs.readFileSync(new URL('../.github/workflows/send-back.yml', import.meta.url), 'utf8');
   const [script = ''] = /a_look=[\s\S]*?\n {10}describe\(\) \{[\s\S]*?\n {10}\}\n/.exec(workflow) ?? [];
-  const [forget = ''] = /old_look="\/.*"/.exec(workflow) ?? [];
+  const forget = /^ {10}(old_look="\/.*")\n {10}describe$/m.exec(workflow)?.[1] ?? '';
+  assert.ok(forget, 'the push path sets old_look right before describe');
   const [onlyWords = ''] = /if look_changed.*/.exec(workflow) ?? [];
   const look = '- **Fresh eyes:** ready. Opened the menu on a phone, nothing found.\n';
   const after = (written: string, pushed: boolean, accepted: boolean): string => {
