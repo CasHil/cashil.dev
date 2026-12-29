@@ -1260,6 +1260,65 @@ void test('the PR description check agents run before posting agrees with the pu
   assert.deepEqual(unreadable.map(problems), unreadable.map(() => 1), 'Doubletake refuses these');
 });
 
+void test('the PR description check wants to know who looked at a change visitors see', async () => {
+  const { freshEyesProblems } = await import('../.github/scripts/pr-body.ts');
+  const saying = (evidence: string, criteria = step('see "Work"')): number => freshEyesProblems(`## Criteria\n\n${criteria}\n\n## Evidence\n\n${evidence}\n`).length;
+  const looked = '**Fresh eyes:** ready. Opened the menu on a phone, nothing found.';
+  const unread = ['CI comments the views.', '**Fresh eyes:** looks good', '**Fresh eyes:** ready. Looks good.', '**Fresh eyes:** not yet: the menu opens late on a phone.', '**Fresh eyes:** ready. <what was looked at, what it found, what changed>', `<!-- ${looked} -->`];
+  assert.deepEqual(unread.map((evidence) => saying(evidence)), unread.map(() => 1));
+  assert.deepEqual([saying(looked), saying(`- ${looked}`), saying('Tests pass.', 'None: CI only.')], [0, 0, 0]);
+});
+
+void test('a fix after a send back keeps its new description, although nobody could look at the page yet', () => {
+  const workflow = fs.readFileSync(new URL('../.github/workflows/send-back.yml', import.meta.url), 'utf8');
+  const flags = /! node "\$RUNNER_TEMP\/pr-body\.ts"((?: --\S+)*) /.exec(workflow)?.[1]?.trim().split(' ') ?? [];
+  const description = `## Summary\n\nMenu.\n\n## Criteria\n\n${step('see "Work"')}\n\n## Evidence\n\nThe clip.\n\n## Merge Danger\n\nNone.\n`;
+  const script = new URL('../.github/scripts/pr-body.ts', import.meta.url).pathname;
+  const check = (...options: string[]): number | null => spawnSync(process.execPath, [script, '--criteria', ...options, '-'], { input: description }).status;
+  assert.deepEqual([check(), check(...flags)], [1, 0]);
+});
+
+void test('a pull request can open before anyone has looked, and its own check still asks who did', () => {
+  const root = new URL('..', import.meta.url).pathname;
+  const script = join(root, '.github/scripts/pr-body.ts');
+  const dir = fs.mkdtempSync(join(tmpdir(), 'pr-body-'));
+  const [file, event] = [join(dir, 'body.md'), join(dir, 'event.json')];
+  const description = `## Summary\n\nMenu.\n\n## Criteria\n\n${step('see "Work"')}\n\n## Evidence\n\nThe clip.\n\n## Merge Danger\n\nNone.\n`;
+  fs.writeFileSync(event, JSON.stringify({ pull_request: { body: description } }));
+  const open = (written: string): number | null => {
+    fs.writeFileSync(file, written);
+    const input = JSON.stringify({ tool_name: 'Bash', tool_input: { command: `gh pr create --body-file ${file}` }, cwd: root });
+    return spawnSync(process.execPath, [script, '--hook'], { input }).status;
+  };
+  assert.deepEqual([open(description), open(description.replace('see "Work"', 'look at "Work"'))], [0, 2]);
+  const inCi = spawnSync(process.execPath, [script, '--event'], { cwd: root, encoding: 'utf8', env: { ...process.env, GITHUB_EVENT_PATH: event } });
+  assert.equal(inCi.status, 1);
+  assert.match(inCi.stderr, /called it ready yet/);
+});
+
+void test('a fix after a send back takes the old look out of the description, also when the new description is refused', () => {
+  const workflow = fs.readFileSync(new URL('../.github/workflows/send-back.yml', import.meta.url), 'utf8');
+  const [script = ''] = /a_look=[\s\S]*?\n {10}describe\(\) \{[\s\S]*?\n {10}\}\n/.exec(workflow) ?? [];
+  const forget = /^ {10}(old_look="\/.*")\n {10}describe$/m.exec(workflow)?.[1] ?? '';
+  assert.ok(forget, 'the push path sets old_look right before describe');
+  const [onlyWords = ''] = /if look_changed.*/.exec(workflow) ?? [];
+  const look = '- **Fresh eyes:** ready. Opened the menu on a phone, nothing found.\n';
+  const after = (written: string, pushed: boolean, accepted: boolean): string => {
+    const dir = fs.mkdtempSync(join(tmpdir(), 'send-back-'));
+    fs.mkdirSync(join(dir, 'pr'));
+    fs.writeFileSync(join(dir, 'description-before.md'), `Old.\n${look}`);
+    fs.writeFileSync(join(dir, 'pr/description.md'), written);
+    const stubs = `curl() { :; }; node() { ${String(accepted)}; }; quotes() { false; }; edit() { cat "$1"; }`;
+    return spawnSync('bash', ['-c', `${stubs}\n${script}\n${pushed ? forget : onlyWords}\ndescribe`], { encoding: 'utf8', env: { ...process.env, RUNNER_TEMP: dir } }).stdout;
+  };
+  assert.equal(after(`New.\n${look}`, true, true), 'New.\n');
+  assert.equal(after(`Old.\n${look}`, true, true), 'Old.\n');
+  assert.match(after(`New.\n${look}`, true, false), /^::warning::.*\nOld\.\n$/);
+  assert.equal(after(`Old.\n${look}`, false, true), '');
+  assert.equal(after(`New.\n${look}`, false, true), `New.\n${look}`);
+  assert.equal(after('New.\n**Fresh eyes:** ready. Everything is fine on a phone now.\n', false, true), 'New.\n');
+});
+
 void test('the merge gate counts only the newest run of each check, so a description fixed by an edit unblocks it', async () => {
   const { latestRuns } = await import('../scripts/check-runs.ts');
   const runs = [
