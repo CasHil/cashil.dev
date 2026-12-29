@@ -78,7 +78,7 @@ jobs:
           prompt: |
             Casper sent PR #${{ steps.pr.outputs.number }} of ${{ steps.pr.outputs.repo }} back from his phone review. His feedback is in .git/send-back-feedback.md: read it first.
             Change the PR so the feedback is met, following the repo's AGENTS.md.
-            The PR's description is in ${{ runner.temp }}/pr/description.md. If the feedback changes what the PR does, edit that file so its Summary, Criteria and Evidence are true again: the criteria are played on the fixed PR, so each one must match what the page now shows. Keep its headings, and at most 50 words in the Summary. The description is public: never quote or paraphrase the feedback in it.
+            The PR's description is in ${{ runner.temp }}/pr/description.md. If the feedback changes what the PR does, edit that file so its Summary, Criteria and Evidence are true again: the criteria are played on the fixed PR, so each one must match what the page now shows. Keep its headings, and at most 50 words in the Summary. Leave its "Fresh eyes" line as it is and never write one: you can't open the page. The description is public: never quote or paraphrase the feedback in it.
             Commit on the current branch. Do not push. Commit messages describe the change only: never quote or paraphrase the feedback, no Co-Authored-By, no Claude-Session, no 'Generated with' line, no links.
             Never touch .github, lint baselines or the checks themselves; such a commit is not pushed.
           claude_args: |
@@ -116,7 +116,7 @@ jobs:
           describe() {
             if cmp -s "$RUNNER_TEMP/pr/description.md" "$RUNNER_TEMP/description-before.md"; then return; fi
             if ! curl -fsSL --retry 5 https://raw.githubusercontent.com/CasHil/cashil.dev/main/.github/scripts/pr-body.ts -o "$RUNNER_TEMP/pr-body.ts" \
-              || ! node "$RUNNER_TEMP/pr-body.ts" "$RUNNER_TEMP/pr/description.md"; then
+              || ! node "$RUNNER_TEMP/pr-body.ts" --no-fresh-eyes "$RUNNER_TEMP/pr/description.md"; then
               echo "::warning::The new description fails its check, or the check didn't load, so the PR keeps the old one."
               return
             fi
