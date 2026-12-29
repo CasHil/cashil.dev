@@ -1264,7 +1264,7 @@ void test('the PR description check wants to know who looked at a change visitor
   const { freshEyesProblems } = await import('../.github/scripts/pr-body.ts');
   const saying = (evidence: string, criteria = step('see "Work"')): number => freshEyesProblems(`## Criteria\n\n${criteria}\n\n## Evidence\n\n${evidence}\n`).length;
   const looked = '**Fresh eyes:** ready. Opened the menu on a phone, nothing found.';
-  const unread = ['CI comments the views.', '**Fresh eyes:** looks good', '**Fresh eyes:** not yet: the menu opens late on a phone.', '**Fresh eyes:** ready. <what was looked at, what it found, what changed>', `<!-- ${looked} -->`];
+  const unread = ['CI comments the views.', '**Fresh eyes:** looks good', '**Fresh eyes:** ready. Looks good.', '**Fresh eyes:** not yet: the menu opens late on a phone.', '**Fresh eyes:** ready. <what was looked at, what it found, what changed>', `<!-- ${looked} -->`];
   assert.deepEqual(unread.map((evidence) => saying(evidence)), unread.map(() => 1));
   assert.deepEqual([saying(looked), saying(`- ${looked}`), saying('Tests pass.', 'None: CI only.')], [0, 0, 0]);
 });
@@ -1276,6 +1276,25 @@ void test('a fix after a send back keeps its new description, although nobody co
   const script = new URL('../.github/scripts/pr-body.ts', import.meta.url).pathname;
   const check = (...options: string[]): number | null => spawnSync(process.execPath, [script, '--criteria', ...options, '-'], { input: description }).status;
   assert.deepEqual([check(), check(...flags)], [1, 0]);
+});
+
+void test('a fix after a send back takes the old look out of the description, also when the new description is refused', () => {
+  const workflow = fs.readFileSync(new URL('../.github/workflows/send-back.yml', import.meta.url), 'utf8');
+  const [describe = ''] = /old_look=""\n[\s\S]*?\n {10}\}\n/.exec(workflow) ?? [];
+  const [forget = ''] = /old_look='.*'/.exec(workflow) ?? [];
+  const look = '- **Fresh eyes:** ready. Opened the menu on a phone, nothing found.\n';
+  const after = (written: string, pushed: boolean, accepted: boolean): string => {
+    const dir = fs.mkdtempSync(join(tmpdir(), 'send-back-'));
+    fs.mkdirSync(join(dir, 'pr'));
+    fs.writeFileSync(join(dir, 'description-before.md'), `Old.\n${look}`);
+    fs.writeFileSync(join(dir, 'pr/description.md'), written);
+    const stubs = `curl() { :; }; node() { ${String(accepted)}; }; quotes() { false; }; edit() { cat "$1"; }`;
+    return spawnSync('bash', ['-c', `${stubs}\n${describe}\n${pushed ? forget : ''}\ndescribe`], { encoding: 'utf8', env: { ...process.env, RUNNER_TEMP: dir } }).stdout;
+  };
+  assert.equal(after(`New.\n${look}`, true, true), 'New.\n');
+  assert.equal(after(`Old.\n${look}`, true, true), 'Old.\n');
+  assert.match(after(`New.\n${look}`, true, false), /^::warning::.*\nOld\.\n$/);
+  assert.equal(after(`Old.\n${look}`, false, true), '');
 });
 
 void test('the merge gate counts only the newest run of each check, so a description fixed by an edit unblocks it', async () => {
