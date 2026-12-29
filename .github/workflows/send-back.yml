@@ -130,7 +130,13 @@ jobs:
           doors=$(node "$RUNNER_TEMP/doors.ts" --any-repo "${changed[@]}")
           if [ -n "$doors" ]; then echo "::error::The fix changed checks, so it was not pushed: $doors"; exit 1; fi
           describe
-          if ! git push "https://x-access-token:${PUSH_TOKEN}@github.com/${REPO}.git" "HEAD:refs/heads/${REF}"; then
+          remote="https://x-access-token:${PUSH_TOKEN}@github.com/${REPO}.git"
+          push() { git push "$remote" "HEAD:refs/heads/${REF}"; }
+          take_new_commits_along() {
+            git fetch --quiet "$remote" "refs/heads/${REF}" && git merge-base --is-ancestor "$BEFORE" FETCH_HEAD \
+              && git -c user.name="Casper Hildebrand" -c user.email=42659828+CasHil@users.noreply.github.com merge --quiet -m "Merge the new commits on ${REF}" FETCH_HEAD
+          }
+          if ! push && ! { take_new_commits_along && push; }; then
             if [ "${described:-}" = true ]; then edit "$RUNNER_TEMP/description-before.md"; fi
             echo "::error::The fix could not be pushed."
             exit 1

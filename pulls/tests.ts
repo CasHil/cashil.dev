@@ -1,5 +1,5 @@
 import { test } from 'node:test';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -2511,4 +2511,67 @@ await test('a send back is queued per PR, and no newer one pushes it out', async
   assert.equal(group, 'send-back-CasHil/olaf-rs-7');
   assert.match(settings, /^ +queue: max$/m);
   assert.match(settings, /^ +cancel-in-progress: false$/m);
+});
+
+interface Moved {
+  fixed: string;
+  pushed: string;
+  rewritten?: boolean;
+}
+
+const git = (cwd: string, ...args: string[]): string => execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.com', ...args], { cwd, encoding: 'utf8', stdio: 'pipe' }).trim();
+
+const commit = (cwd: string, file: string, ...options: string[]): void => {
+  fs.writeFileSync(join(cwd, file), crypto.randomUUID());
+  git(cwd, 'add', '.');
+  git(cwd, 'commit', '-qm', `Change ${file}`, ...options);
+};
+
+function pushFix({ fixed, pushed, rewritten = false }: Moved): { ok: boolean; files: string[]; subjects: string[] } {
+  const workflow = fs.readFileSync(new URL('../.github/workflows/send-back.yml', import.meta.url), 'utf8');
+  const script = workflow.split('- name: Push the fix and its description')[1]?.split('run: |\n')[1] ?? '';
+  const dir = fs.mkdtempSync(join(tmpdir(), 'send-back-'));
+  const [server, fixer, other, bin] = [join(dir, 'CasHil/olaf-rs.git'), join(dir, 'fixer'), join(dir, 'other'), join(dir, 'bin')];
+  try {
+    git(dir, 'init', '-q', '--bare', server);
+    git(dir, 'init', '-qb', 'feat/copy', other);
+    commit(other, 'start.txt');
+    commit(other, 'draft.txt');
+    git(other, 'push', '-q', server, 'feat/copy');
+    git(dir, 'clone', '-qb', 'feat/copy', server, fixer);
+    const before = git(fixer, 'rev-parse', 'HEAD');
+    commit(fixer, fixed);
+    commit(other, pushed, ...(rewritten ? ['--amend'] : []));
+    git(other, 'push', '-qf', server, 'feat/copy');
+    fs.mkdirSync(bin);
+    fs.writeFileSync(join(bin, 'curl'), '#!/bin/sh\nfor last; do :; done\n: > "$last"\n', { mode: 0o755 });
+    fs.mkdirSync(join(dir, 'pr'));
+    for (const file of ['pr/description.md', 'description-before.md']) fs.writeFileSync(join(dir, file), 'Same');
+    const env = {
+      ...process.env, PATH: `${bin}:${process.env['PATH'] ?? ''}`, RUNNER_TEMP: dir, BEFORE: before, REF: 'feat/copy', REPO: 'CasHil/olaf-rs', NUMBER: '7', PUSH_TOKEN: 'key',
+      GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: `url.${dir}/.insteadOf`, GIT_CONFIG_VALUE_0: 'https://x-access-token:key@github.com/',
+    };
+    const { status } = spawnSync('bash', ['-e', '-c', script.replaceAll(/^ {10}/gm, '')], { cwd: fixer, env });
+    return {
+      ok: status === 0,
+      files: git(server, 'ls-tree', '--name-only', 'feat/copy').split('\n'),
+      subjects: git(server, 'log', '--format=%s', 'feat/copy').split('\n'),
+    };
+  } finally {
+    fs.rmSync(dir, { recursive: true });
+  }
+}
+
+await test('a finished fix also lands when the PR got new commits meanwhile', () => {
+  const { ok, files, subjects } = pushFix({ fixed: 'fix.txt', pushed: 'new.txt' });
+  assert.equal(ok, true);
+  assert.deepEqual(files, ['draft.txt', 'fix.txt', 'new.txt', 'start.txt']);
+  assert.equal(subjects[0], 'Merge the new commits on feat/copy', 'the address with the key stays out of the message');
+});
+
+await test('a fix that conflicts with the new commits, or whose branch was rewritten, is not pushed', () => {
+  const conflict = pushFix({ fixed: 'start.txt', pushed: 'start.txt' });
+  assert.deepEqual([conflict.ok, conflict.subjects.length], [false, 3]);
+  const rewritten = pushFix({ fixed: 'fix.txt', pushed: 'new.txt', rewritten: true });
+  assert.deepEqual([rewritten.ok, rewritten.files.includes('fix.txt')], [false, false]);
 });
