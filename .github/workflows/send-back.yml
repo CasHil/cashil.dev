@@ -78,7 +78,7 @@ jobs:
           prompt: |
             Casper sent PR #${{ steps.pr.outputs.number }} of ${{ steps.pr.outputs.repo }} back from his phone review. His feedback is in .git/send-back-feedback.md: read it first.
             Change the PR so the feedback is met, following the repo's AGENTS.md.
-            The PR's description is in ${{ runner.temp }}/pr/description.md. If the feedback changes what the PR does, edit that file so its Summary, Criteria and Evidence are true again: the criteria are played on the fixed PR, so each one must match what the page now shows. Keep its headings, and at most 50 words in the Summary. The description is public: never quote or paraphrase the feedback in it.
+            The PR's description is in ${{ runner.temp }}/pr/description.md. If the feedback changes what the PR does, edit that file so its Summary, Criteria and Evidence are true again: the criteria are played on the fixed PR, so each one must match what the page now shows. Keep its headings, and at most 50 words in the Summary. Never write a "Fresh eyes" line: you can't open the page. The description is public: never quote or paraphrase the feedback in it.
             Commit on the current branch. Do not push. Commit messages describe the change only: never quote or paraphrase the feedback, no Co-Authored-By, no Claude-Session, no 'Generated with' line, no links.
             Never touch .github, lint baselines or the checks themselves; such a commit is not pushed.
           claude_args: |
@@ -113,22 +113,38 @@ jobs:
               END { exit !found }' < <(words .git/send-back-feedback.md)
           }
           edit() { GH_TOKEN="$PUSH_TOKEN" gh api -X PATCH "repos/$REPO/pulls/$NUMBER" -F body=@"$1" --silent; }
+          a_look='^[[:space:]]*([-*][[:space:]]+)?\*\*Fresh eyes:\*\*'
+          old_look=""
+          look_of() { grep -iE "$a_look" "$1" || true; }
+          look_changed() { [ "$(look_of "$RUNNER_TEMP/pr/description.md")" != "$(look_of "$RUNNER_TEMP/description-before.md")" ]; }
           describe() {
-            if cmp -s "$RUNNER_TEMP/pr/description.md" "$RUNNER_TEMP/description-before.md"; then return; fi
-            if ! curl -fsSL --retry 5 https://raw.githubusercontent.com/CasHil/cashil.dev/main/.github/scripts/pr-body.ts -o "$RUNNER_TEMP/pr-body.ts" \
-              || ! node "$RUNNER_TEMP/pr-body.ts" "$RUNNER_TEMP/pr/description.md"; then
+            local new="$RUNNER_TEMP/pr/description.md" before="$RUNNER_TEMP/description-before.md"
+            sed -i -E "$old_look" "$new"
+            sed -E "$old_look" "$before" > "$RUNNER_TEMP/description-kept.md"
+            if cmp -s "$new" "$RUNNER_TEMP/description-kept.md"; then :
+            elif ! curl -fsSL --retry 5 https://raw.githubusercontent.com/CasHil/cashil.dev/main/.github/scripts/pr-body.ts -o "$RUNNER_TEMP/pr-body.ts" \
+              || ! node "$RUNNER_TEMP/pr-body.ts" --no-fresh-eyes "$new"; then
               echo "::warning::The new description fails its check, or the check didn't load, so the PR keeps the old one."
-              return
+              cp "$RUNNER_TEMP/description-kept.md" "$new"
+            elif quotes; then
+              echo "::warning::The new description quotes the feedback, so the PR keeps the old one."
+              cp "$RUNNER_TEMP/description-kept.md" "$new"
             fi
-            if quotes; then echo "::warning::The new description quotes the feedback, so the PR keeps the old one."; return; fi
-            if edit "$RUNNER_TEMP/pr/description.md"; then described=true; else echo "::warning::The description couldn't be updated."; fi
+            if cmp -s "$new" "$before"; then return; fi
+            if edit "$new"; then described=true; else echo "::warning::The description couldn't be updated."; fi
           }
-          if [ "$(git rev-parse HEAD)" = "$BEFORE" ]; then echo "No commit to push."; describe; exit 0; fi
+          if [ "$(git rev-parse HEAD)" = "$BEFORE" ]; then
+            echo "No commit to push."
+            if look_changed; then old_look="/$a_look/Id"; fi
+            describe
+            exit 0
+          fi
           git merge-base --is-ancestor "$BEFORE" HEAD || { echo "::error::The fix isn't on top of the PR."; exit 1; }
           mapfile -d '' -t changed < <(git diff --name-only --no-renames -z "$BEFORE" HEAD)
           curl -fsSL --retry 5 https://raw.githubusercontent.com/CasHil/cashil.dev/main/scripts/doors.ts -o "$RUNNER_TEMP/doors.ts"
           doors=$(node "$RUNNER_TEMP/doors.ts" --any-repo "${changed[@]}")
           if [ -n "$doors" ]; then echo "::error::The fix changed checks, so it was not pushed: $doors"; exit 1; fi
+          old_look="/$a_look/Id"
           describe
           remote="https://x-access-token:${PUSH_TOKEN}@github.com/${REPO}.git"
           push() { git push "$remote" "HEAD:refs/heads/${REF}"; }
