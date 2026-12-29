@@ -1282,12 +1282,12 @@ void test('a pull request can open before anyone has looked, and its own check s
   const root = new URL('..', import.meta.url).pathname;
   const script = join(root, '.github/scripts/pr-body.ts');
   const dir = fs.mkdtempSync(join(tmpdir(), 'pr-body-'));
-  const [body, event] = [join(dir, 'body.md'), join(dir, 'event.json')];
+  const [file, event] = [join(dir, 'body.md'), join(dir, 'event.json')];
   const description = `## Summary\n\nMenu.\n\n## Criteria\n\n${step('see "Work"')}\n\n## Evidence\n\nThe clip.\n\n## Merge Danger\n\nNone.\n`;
   fs.writeFileSync(event, JSON.stringify({ pull_request: { body: description } }));
   const open = (written: string): number | null => {
-    fs.writeFileSync(body, written);
-    const input = JSON.stringify({ tool_name: 'Bash', tool_input: { command: `gh pr create --body-file ${body}` }, cwd: root });
+    fs.writeFileSync(file, written);
+    const input = JSON.stringify({ tool_name: 'Bash', tool_input: { command: `gh pr create --body-file ${file}` }, cwd: root });
     return spawnSync(process.execPath, [script, '--hook'], { input }).status;
   };
   assert.deepEqual([open(description), open(description.replace('see "Work"', 'look at "Work"'))], [0, 2]);
