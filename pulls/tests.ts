@@ -1263,9 +1263,9 @@ void test('the PR description check agents run before posting agrees with the pu
 void test('the PR description check wants to know who looked at a change visitors see', async () => {
   const { freshEyesProblems } = await import('../.github/scripts/pr-body.ts');
   const saying = (evidence: string, criteria = step('see "Work"')): number => freshEyesProblems(`## Criteria\n\n${criteria}\n\n## Evidence\n\n${evidence}\n`).length;
-  const looked = '**Fresh eyes:** opened the menu on a phone, nothing found.';
-  const unread = ['CI comments the views.', '**Fresh eyes:** looks good', '**Fresh eyes:** <what was looked at, what it found, what changed>', `<!-- ${looked} -->`];
-  assert.deepEqual(unread.map((evidence) => saying(evidence)), [1, 1, 1, 1]);
+  const looked = '**Fresh eyes:** ready. Opened the menu on a phone, nothing found.';
+  const unread = ['CI comments the views.', '**Fresh eyes:** looks good', '**Fresh eyes:** not yet: the menu opens late on a phone.', '**Fresh eyes:** ready. <what was looked at, what it found, what changed>', `<!-- ${looked} -->`];
+  assert.deepEqual(unread.map((evidence) => saying(evidence)), unread.map(() => 1));
   assert.deepEqual([saying(looked), saying(`- ${looked}`), saying('Tests pass.', 'None: CI only.')], [0, 0, 0]);
 });
 

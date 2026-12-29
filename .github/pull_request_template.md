@@ -32,9 +32,9 @@ shows that isn't in the Summary, or one it misses, means the PR isn't done.
 
 <!-- Add test or check output here when the change isn't visible. -->
 
-**Fresh eyes:** <what was looked at, what it found, what changed>
+**Fresh eyes:** ready. <what was looked at, what it found, what changed>
 
-<!-- The line above only for a change visitors see: someone who didn't make it looks at it first, on a phone and at normal speed (the `fresh-eyes` skill). With "None:" under Criteria, delete it. -->
+<!-- The line above only for a change visitors see: someone who didn't make it judges it first, on a phone and at normal speed, and calls it ready. With "None:" under Criteria, delete it. -->
 
 <!-- Over 400 changed lines (lockfiles, lint/baseline.json and images don't count)?
 Split it. If it really can't be split, add a "## Why this can't be split" section
