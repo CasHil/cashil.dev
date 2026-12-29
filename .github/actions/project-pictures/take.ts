@@ -1,5 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { chromium, type Browser, type Locator, type Page } from 'playwright';
+import { pins, TAKEN_AT, withDemo } from './doubletake.ts';
 
 const SIZE = { width: 800, height: 450 };
 const PROOF = 'Choosing Green leaves only green chairs';
@@ -41,6 +43,7 @@ async function marginsAround(page: Page, proof: Locator): Promise<{ above: numbe
 }
 
 async function frameOneProof(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Not now' }).click();
   await page.addStyleTag({ content: ROOM_AROUND_THE_PROOF });
   const proof = page.locator('.criterion', { hasText: PROOF });
   await proof.scrollIntoViewIfNeeded();
@@ -63,8 +66,8 @@ async function fillFromTheLeft(page: Page): Promise<void> {
 
 export function pictures(doubletake: string): Picture[] {
   return [
-    { file: 'doubletake-visual', url: doubletake, width: 840, scale: 2, prepare: frameOneProof },
-    { file: 'doubletake-visual-dark', url: doubletake, width: 840, scale: 2, dark: true, prepare: frameOneProof },
+    { file: 'doubletake-visual', url: doubletake, width: 1000, scale: 2, prepare: frameOneProof },
+    { file: 'doubletake-visual-dark', url: doubletake, width: 1000, scale: 2, dark: true, prepare: frameOneProof },
     { file: 'olaf-slide', url: 'https://olaf.cashil.dev/', width: 1280 },
     { file: 'olaf-visual', url: 'https://olaf.cashil.dev/inspector-example.webp', width: 800, prepare: fillFromTheLeft },
     { file: 'fractals-visual', url: 'https://fractals.cashil.dev/', width: 1280 },
@@ -123,4 +126,15 @@ export async function refresh(wanted: Picture[], folder: string): Promise<void> 
   await browser.close();
 }
 
-if (import.meta.main) await refresh(pictures(process.argv[2] ?? 'http://localhost:4173'), 'public/images/highlights');
+async function takeDoubletake(folder: string): Promise<void> {
+  const [commit, ...others] = pins();
+  if (!commit || others.length > 0) throw new Error('The workflows use more than one version of Doubletake. Give them the same commit first.');
+  await withDemo(commit, (demo) => refresh(pictures(demo).filter(({ url }) => url === demo), folder));
+  writeFileSync(TAKEN_AT, `${commit}\n`);
+}
+
+if (import.meta.main) {
+  const folder = join(import.meta.dirname, '../../../public/images/highlights');
+  await takeDoubletake(folder);
+  if (process.argv[2] !== 'doubletake') await refresh(pictures('').filter(({ url }) => url !== ''), folder);
+}
