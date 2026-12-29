@@ -576,6 +576,29 @@ await test('Doubletake or the evening request, never neither: only what Doubleta
   assert.deepEqual(['same', 'unchecked', 'different'].map(endsAs), [false, false, true], 'a kept criterion that ends with a different picture');
 });
 
+const inDoubletake = (...changed: ChangedFile[]) => [held, unchanged, null].map((proof) => inApp('CasHil/doubletake', changed, proof));
+const readable = (filename: string): ChangedFile => ({ filename, changes: 2, patch: '@@ -1 +1 @@\n-[a](/old)\n+[a](/new)' });
+
+await test('a pull request with nothing but documentation of Doubletake goes by its clips', () => {
+  const style = readable('docs/site.css');
+  const page = readable('docs/pages/start.md');
+  for (const changed of [[style], [page], [style, page, readable('docs/site.test.ts')]]) assert.deepEqual(inDoubletake(...changed), [true, false, null], JSON.stringify(changed));
+  assert.equal(audienceIn('CasHil/doubletake', ['docs/site.css'], false, { shown: true }), 'casper');
+  assert.equal(audienceIn('CasHil/doubletake', ['docs/site.css'], true), 'evening', 'every page the same');
+  for (const alone of ['docs/deploy.ts', 'docs/site.test.ts']) assert.deepEqual(inDoubletake(readable(alone)), [false, false, false], alone);
+});
+
+await test('documentation of Doubletake with anything else goes in the request, except with the README, which is never filmed and read as text', () => {
+  for (const other of ['docs/deploy.ts', 'AGENTS.md', 'CHANGELOG.md', 'verify/prompt.md', 'package.json', '.github/workflows/docs.yml', 'action/record.ts', 'action/record.test.ts', 'demo/app/page.ts', 'review/app/list.ts', 'review/server/proof.ts']) {
+    for (const docs of ['docs/site.css', 'docs/pages/start.md']) {
+      assert.deepEqual(inDoubletake(readable(docs), readable(other)), [false, false, false], `${docs} and ${other}`);
+      assert.equal(audienceIn('CasHil/doubletake', [docs, other], false), 'evening', `${docs} and ${other}`);
+    }
+  }
+  assert.deepEqual(inDoubletake(readable('docs/pages/start.md'), readable('README.md')), [true, true, true]);
+  assert.deepEqual(inDoubletake(readable('docs/site.css'), readable('README.md')), [false, false, false]);
+});
+
 await test('the text Casper reads in Doubletake is the same here as in the app\'s settings', () => {
   const { show, textProof } = z.object({ show: z.object({ repos: z.array(z.string()) }), textProof: z.record(z.string(), z.array(z.string())) }).parse(JSON.parse(fs.readFileSync(new URL('../doubletake/settings.json', import.meta.url), 'utf8')));
   assert.deepEqual(show.repos.filter((repo) => !REPOS[repo]), [], 'the app shows a repo that no job looks after');
