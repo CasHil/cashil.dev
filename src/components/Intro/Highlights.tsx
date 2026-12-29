@@ -9,16 +9,43 @@ interface HighlightItem {
   button: string;
   href: string;
   hrefLang: string;
+  show: SwappingPictures | MovingDemo;
+}
+
+interface SwappingPictures {
   slide: string;
   visual: string;
   turn: string;
-  lead?: boolean;
+}
+
+interface MovingDemo {
+  clip: string;
+  still: string;
+}
+
+function Demo({ clip, still }: MovingDemo) {
+  return (
+    <picture>
+      <source media="(prefers-reduced-motion: reduce)" srcSet={still} />
+      <img src={clip} alt="" loading="lazy" width={1024} height={508} className="block w-full h-auto" />
+    </picture>
+  );
+}
+
+function Pictures({ slide, visual, turn }: SwappingPictures) {
+  return (
+    <div className="relative w-full aspect-video">
+      <img src={slide} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+      <div className={`swap-picture ${turn} ${visual} absolute inset-0 bg-cover bg-center`} />
+    </div>
+  );
 }
 
 function Highlight({ item }: { item: HighlightItem }) {
   const { t } = useLanguage();
+  const lead = "clip" in item.show;
   return (
-    <div className={item.lead ? "grid gap-5 sm:col-span-2 sm:grid-cols-2 sm:gap-8 sm:items-center" : "flex flex-col gap-5"}>
+    <div className={lead ? "grid gap-5 sm:col-span-2 sm:grid-cols-2 sm:gap-8 sm:items-center" : "flex flex-col gap-5"}>
       <a
         href={item.href}
         hrefLang={item.hrefLang}
@@ -26,11 +53,10 @@ function Highlight({ item }: { item: HighlightItem }) {
         aria-hidden="true"
         className="group"
       >
-        <div className="relative w-full aspect-video overflow-hidden rounded-3xl bg-track border border-border-subtle group-hover:border-text-primary/40 transition-colors">
-          <img src={item.slide} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-          <div
-            className={`swap-picture ${item.turn} ${item.visual} absolute inset-0 bg-cover bg-center`}
-          />
+        <div
+          className={`overflow-hidden bg-track border border-border-subtle group-hover:border-text-primary/40 transition-colors ${lead ? "rounded-2xl sm:rounded-3xl" : "rounded-3xl"}`}
+        >
+          {"clip" in item.show ? <Demo {...item.show} /> : <Pictures {...item.show} />}
         </div>
       </a>
       <div className="flex flex-col">
@@ -60,43 +86,48 @@ function highlightItems(t: TranslationDictionary): HighlightItem[] {
     {
       ...t.intro.highlights.doubletake,
       href: DOUBLETAKE_URL,
-      slide: "/images/highlights/doubletake-slide.webp",
-      visual: "bg-[url(/images/highlights/doubletake-visual.webp)] dark:bg-[url(/images/highlights/doubletake-visual-dark.webp)]",
-      turn: "swap-picture-lead",
       hrefLang: "en",
-      lead: true,
+      show: { clip: "/images/highlights/doubletake-clip.webp", still: "/images/highlights/doubletake-still.webp" },
     },
     {
       ...t.intro.highlights.blog,
       href: BLOG_URL,
-      slide: "/images/highlights/blog-slide.webp",
-      visual: "bg-[url(/images/highlights/blog-visual.webp)] dark:bg-[url(/images/highlights/blog-visual-dark.webp)]",
-      turn: "",
       hrefLang: "en",
+      show: {
+        slide: "/images/highlights/blog-slide.webp",
+        visual: "bg-[url(/images/highlights/blog-visual.webp)] dark:bg-[url(/images/highlights/blog-visual-dark.webp)]",
+        turn: "",
+      },
     },
     {
       ...t.intro.highlights.lessons,
       href: LESSONS_URL,
-      slide: "/images/highlights/lessons-slide.webp",
-      visual: "bg-[url(/images/highlights/lessons-visual.webp)] dark:bg-[url(/images/highlights/lessons-visual-dark.webp)]",
-      turn: "swap-picture-late",
       hrefLang: "nl",
+      show: {
+        slide: "/images/highlights/lessons-slide.webp",
+        visual: "bg-[url(/images/highlights/lessons-visual.webp)] dark:bg-[url(/images/highlights/lessons-visual-dark.webp)]",
+        turn: "swap-picture-late",
+      },
     },
     {
       ...t.intro.highlights.olafRs,
       href: OLAF_URL,
-      slide: "/images/highlights/olaf-slide.webp",
-      visual: "bg-[url(/images/highlights/olaf-visual.webp)]",
-      turn: "swap-picture-later",
       hrefLang: "en",
+      show: {
+        slide: "/images/highlights/olaf-slide.webp",
+        visual: "bg-[url(/images/highlights/olaf-visual.webp)]",
+        turn: "swap-picture-later",
+      },
     },
     {
       ...t.intro.highlights.fractals,
       href: "https://fractals.cashil.dev",
-      slide: "/images/highlights/fractals-slide.webp",
-      visual: "bg-[url(/images/highlights/fractals-visual.webp)]",
-      turn: "swap-picture-latest",
       hrefLang: "en",
+      show: {
+        slide: "/images/highlights/fractals-slide.webp",
+        visual: "bg-[url(/images/highlights/fractals-visual.webp)]",
+        turn: "swap-picture-latest",
+      },
     },
   ];
 }

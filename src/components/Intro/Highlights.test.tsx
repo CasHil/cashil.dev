@@ -16,14 +16,7 @@ function figureClasses() {
 }
 
 test("each highlight figure has a cream picture for light and a navy one for dark", () => {
-  const [doubletake, blog, lessons, olaf, fractals] = figureClasses();
-  expect(doubletake).toEqual(
-    expect.arrayContaining([
-      "swap-picture-lead",
-      "bg-[url(/images/highlights/doubletake-visual.webp)]",
-      "dark:bg-[url(/images/highlights/doubletake-visual-dark.webp)]",
-    ]),
-  );
+  const [blog, lessons, olaf, fractals] = figureClasses();
   expect(blog).toEqual([
     "swap-picture",
     "bg-[url(/images/highlights/blog-visual.webp)]",
@@ -102,7 +95,7 @@ test("the Fractal Drawer highlight leaves for fractals.cashil.dev, in English", 
   expect(link).toHaveAttribute("hreflang", "en");
   expect(screen.getByRole("heading", { name: "Fractal Drawer" })).toBeInTheDocument();
   expect([...document.querySelectorAll("img")].map((img) => img.getAttribute("src"))).toEqual([
-    "/images/highlights/doubletake-slide.webp",
+    "/images/highlights/doubletake-clip.webp",
     "/images/highlights/blog-slide.webp",
     "/images/highlights/lessons-slide.webp",
     "/images/highlights/olaf-slide.webp",
@@ -111,11 +104,24 @@ test("the Fractal Drawer highlight leaves for fractals.cashil.dev, in English", 
   localStorage.removeItem("lang");
 });
 
+test("the demo of Doubletake moves, except for visitors who ask for less motion", () => {
+  const { container } = render(
+    <LanguageProvider>
+      <Highlights />
+    </LanguageProvider>,
+  );
+  const demo = container.querySelector("picture");
+  expect(demo?.querySelector("img")).toHaveAttribute("src", "/images/highlights/doubletake-clip.webp");
+  const still = demo?.querySelector("source");
+  expect(still).toHaveAttribute("media", "(prefers-reduced-motion: reduce)");
+  expect(still).toHaveAttribute("srcset", "/images/highlights/doubletake-still.webp");
+});
+
 test("every highlight picture exists in public/", () => {
   const urls = figureClasses()
     .flat()
     .flatMap((name) => /url\((.+)\)/.exec(name)?.slice(1) ?? []);
-  expect(urls).toHaveLength(8);
+  expect(urls).toHaveLength(6);
   for (const url of urls) {
     expect(existsSync(`public${url}`)).toBe(true);
   }
