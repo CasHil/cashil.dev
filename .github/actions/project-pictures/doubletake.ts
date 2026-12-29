@@ -15,7 +15,7 @@ export function pins(): string[] {
   return [...new Set(workflows.flatMap((text) => [...text.matchAll(PIN)].map(([, commit = '']) => commit)))];
 }
 
-export async function withDemo(commit: string, use: (url: string) => Promise<void>): Promise<void> {
+export async function withDemo(commit: string, take: (url: string) => Promise<void>): Promise<void> {
   const cwd = mkdtempSync(join(tmpdir(), 'doubletake-'));
   const run = (command: string, args: string[]): Buffer => execFileSync(command, args, { cwd, stdio: 'inherit' });
   try {
@@ -27,7 +27,7 @@ export async function withDemo(commit: string, use: (url: string) => Promise<voi
     const stopped = once(demo, 'exit');
     try {
       await Promise.race([once(demo.stdout, 'data'), stopped.then(() => { throw new Error('The demo of Doubletake stopped before it was ready.'); })]);
-      await use(`http://localhost:${PORT}`);
+      await take(`http://localhost:${PORT}`);
     } finally {
       demo.kill();
     }
