@@ -1,0 +1,21 @@
+name: Pull request description
+description: >-
+  Checks the description and the commits of a pull request: they credit no tool, and the
+  description has the sections of the repository's own template. Takes the footer that
+  cloud sessions add out of the description first, which needs pull-requests: write.
+  Check out the repository before this, .github is enough.
+
+runs:
+  using: composite
+  steps:
+    - name: No tool attribution in the commits and the description
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: python3 -I "$GITHUB_ACTION_PATH/../../../scripts/check_attribution.py"
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: 26
+    - name: The description passes the checks
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/../../scripts/pr-body.ts" --event
