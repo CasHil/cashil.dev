@@ -115,7 +115,7 @@ test("the contact block opens with an invitation, not with what he isn't looking
   localStorage.setItem("lang", "en");
   window.history.pushState({}, "", "/");
   render(<App />);
-  expect(screen.getByText(/love to hear how AI is changing your work/i)).toBeInTheDocument();
+  expect(screen.getByText(/tell me how AI is changing your work/i)).toBeInTheDocument();
   expect(screen.queryByText(/not looking for/i)).toBeNull();
 });
 
