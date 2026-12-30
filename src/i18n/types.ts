@@ -19,10 +19,6 @@ export interface NavTranslations {
   settings: string;
   dark: string;
   light: string;
-  language: string;
-  theme: string;
-  lightShort: string;
-  darkShort: string;
 }
 
 export interface SidebarTranslations {
