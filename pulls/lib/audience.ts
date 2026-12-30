@@ -37,13 +37,12 @@ const notOnlineYet = (file: string, { onlineLater = [] }: Repo): boolean => matc
 const checksComeFirst = (change: Change, files: string[], rules: Repo): boolean =>
   rules.onlineLater !== undefined && change.owned !== null && needsOwner(files, rules.harmless, change);
 
-function announcesUnseen(files: string[], visible: string[], { announced }: Change, rules: Repo): boolean {
-  return announced === true && !rules.filmed(files) && !visible.some((file) => notOnlineYet(file, rules));
-}
+const announcesUnseen = (files: string[], { announced }: Change, rules: Repo): boolean =>
+  announced === true && !rules.filmed(files) && !files.every((file) => notOnlineYet(file, rules));
 
 function mergesUnseen(change: Change, files: string[], visible: string[], rules: Repo): boolean {
   const nobodySees = (file: string): boolean => notOnlineYet(file, rules) || (change.unseen && matches(rules.compared, file));
-  return files.length < MAX_FILES && visible.every(nobodySees) && !announcesUnseen(files, visible, change, rules) && !needsOwner(files, rules.harmless, change);
+  return files.length < MAX_FILES && visible.every(nobodySees) && !announcesUnseen(files, change, rules) && !needsOwner(files, rules.harmless, change);
 }
 
 function decided(change: Change, files: string[], rules: Repo): Audience {

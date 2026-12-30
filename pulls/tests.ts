@@ -596,7 +596,7 @@ await test('what Doubletake only puts online with its next version merges by its
       assert.equal(audienceIn('CasHil/doubletake', [...files, 'README.md'], false, { shown: false }), 'evening', 'the README is on GitHub at once');
     }
   }
-  assert.equal(audienceIn('CasHil/doubletake', ['keep/write.ts'], false, { shown: false, announced: true }), 'evening');
+  for (const files of [['keep/write.ts'], ['action/record.ts', 'keep/write.ts']]) assert.equal(audienceIn('CasHil/doubletake', files, false, { shown: false, announced: true }), 'evening', files.join());
   assert.equal(audienceIn('CasHil/doubletake', Array.from({ length: 100 }, (_, i) => `action/x${i}.ts`), false, { shown: false }), 'evening', 'too many to tell');
   assert.equal(audienceIn('CasHil/doubletake', ['action/record.ts'], false, { shown: null }), 'casper', 'the list of files is missing');
 });
