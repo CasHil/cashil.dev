@@ -244,7 +244,7 @@ function open(el: HTMLElement, index: number) {
   state.opened = true;
   state.moving = false;
   state.active = state.heading = index;
-  state.left = neighbour(index < 0 ? -1 : index - 1);
+  state.left = neighbour(index - 1);
   state.right = index < 0 ? -1 : neighbour(index + 1);
   state.scroll.clear();
   place(el);

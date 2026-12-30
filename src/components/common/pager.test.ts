@@ -21,8 +21,8 @@ function build(pages = ROUTES) {
       .join("")}</div></main>`;
 }
 
-const slot = (index: number) =>
-  document.querySelector<HTMLElement>(`[data-page="${ROUTES[index]}"]`)?.dataset["slot"];
+const pageAt = (index: number) => document.querySelector<HTMLElement>(`[data-page="${ROUTES[index]}"]`);
+const slot = (index: number) => pageAt(index)?.dataset["slot"];
 const slots = () => ROUTES.map((_, index) => slot(index));
 const pillAt = () =>
   Number(document.querySelector<HTMLElement>("[data-nav-pill]")?.style.getPropertyValue("--pos"));
@@ -473,6 +473,37 @@ describe("the pager", () => {
       expect(slotWhenScrolled).toHaveBeenCalledWith("active");
     });
 
+    test("opens in the middle of a move without the row coming back when that move would have ended", () => {
+      sync(0);
+      sync(1);
+      sync(-1);
+      expect(track()?.style.transform).toBe("");
+      vi.runAllTimers();
+      expect(slots()).toEqual(["off", "off", "off", "off"]);
+    });
+
+    test("takes the pill out of the menu, and the next page puts it back", () => {
+      sync(1);
+      sync(-1);
+      expect(pillPosition()).toBe("");
+      sync(2);
+      expect(pillPosition()).toBe("2.0000");
+    });
+
+    test("leaves the pages beside the next one at their top, level with where that one is scrolled to", () => {
+      const scrollY = vi.spyOn(window, "scrollY", "get").mockReturnValue(300);
+      vi.mocked(window.scrollTo).mockImplementation(() => scrollY.mockReturnValue(1800));
+      sync(0);
+      sync(1);
+      drawnAt(-0.6);
+      startDrag();
+      endDrag(0);
+      sync(-1);
+      scrollY.mockReturnValue(0);
+      sync(1);
+      expect(pageAt(0)?.style.transform).toBe("translate(0, 1800px)");
+    });
+
     test.each([-1, 0])("leaves the scroll alone on a first visit, and when the other pages load (%s)", (index) => {
       sync(index);
       sync(index);
@@ -530,4 +561,15 @@ test("the projects page is one of the site's pages, but not in the swipe row", a
   expect(fresh.PAGES).toEqual(["/", "/work-experience", "/education", "/cv", "/projects", "/privacy"]);
   expect(fresh.pageIndex("/Projects//")).toBe(4);
   expect(fresh.routeIndex("/projects")).toBe(-1);
+});
+
+test("the first page of a visit keeps the scroll position the browser gave it", async () => {
+  vi.resetModules();
+  const fresh = await import("./pager");
+  const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  build();
+  fresh.sync(0);
+  expect(slot(0)).toBe("active");
+  expect(scrollTo).not.toHaveBeenCalled();
+  scrollTo.mockRestore();
 });
