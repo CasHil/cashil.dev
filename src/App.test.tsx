@@ -1,5 +1,5 @@
 import { assert } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, within } from "@testing-library/react";
 import App from "./App";
 import { translations } from "./i18n/translations";
 
@@ -111,12 +111,13 @@ test("the title of every page is the same size", () => {
   window.history.pushState({}, "", "/");
 });
 
-test("the contact block opens with an invitation, not with what he isn't looking for", () => {
+test("the contact block goes from its heading straight to the email address", () => {
   localStorage.setItem("lang", "en");
   window.history.pushState({}, "", "/");
   render(<App />);
-  expect(screen.getByText(/tell me how AI is changing your work/i)).toBeInTheDocument();
-  expect(screen.queryByText(/not looking for/i)).toBeNull();
+  const contact = screen.getByRole("region", { name: "Get in touch" });
+  expect(within(contact).getByRole("link", { name: "Email me" })).toBeInTheDocument();
+  expect(contact.querySelector("h2 ~ p")).toBeNull();
 });
 
 test("the education page leads with the degree, like the CV", () => {
