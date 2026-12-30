@@ -40,6 +40,7 @@ import { duration, rowsOf, type Numbers, type Week } from './lib/numbers.ts';
 import { latestFrom, pocketIn, type Clock } from './lib/pocket.ts';
 import { publish, reportOf } from './lib/report.ts';
 import { mergesWidely, WIDELY_UNTIL } from './lib/switch.ts';
+import { versionsAt, type Version, type Versions } from './lib/versions.ts';
 
 type Pull = Parameters<typeof verdict>[0];
 type Proof = NonNullable<Parameters<typeof verdict>[1]>;
@@ -680,7 +681,24 @@ function guards({ brake = [], questions = [], exam = [lastRun('success')], weekl
   };
 }
 
-const jobsFor = (api: Api, extra: Partial<Jobs> = {}): Jobs => ({ api, agent: guards(), store: memoryStore(), fetcher: siteFetcher({ '/': 'Home' }), now: TODAY, widely: false, ...extra });
+const BEFORE_MERGE: Version = { id: 'old-site', commit: 'before' };
+const MERGED: Version = { id: 'new-site', commit: 'merge' };
+
+function pagesShowing(first: Version, { refuses = false } = {}): Versions & { shown: string[] } {
+  let live = first;
+  const shown: string[] = [];
+  return {
+    shown,
+    live: async () => live,
+    show: async (pagesProject, id) => {
+      if (refuses) throw new Error('Cloudflare Pages answered 403');
+      shown.push(`${pagesProject} ${id}`);
+      live = [BEFORE_MERGE, MERGED].find((version) => version.id === id) ?? live;
+    },
+  };
+}
+
+const jobsFor = (api: Api, extra: Partial<Jobs> = {}): Jobs => ({ api, agent: guards(), store: memoryStore(), fetcher: siteFetcher({ '/': 'Home' }), versions: pagesShowing(BEFORE_MERGE), now: TODAY, widely: false, ...extra });
 
 await test('a PR nobody has to see is read by an agent first, and merges only after it passed', async () => {
   const { api, calls } = fakeApi([pr({ number: 1 }), pr({ number: 2 }), pr({ number: 3, mergeable_state: 'unknown' })]);
@@ -699,7 +717,7 @@ await test('a PR nobody has to see is read by an agent first, and merges only af
   const watching: Watched[] = [];
   assert.deepEqual(await mergeUnreviewed(jobsFor(files, { store }), passed, watching), ['Merged CasHil/cashil.dev#1.']);
   assert.deepEqual(calls.filter((c) => c.startsWith('PUT')), ['PUT site/pulls/1/merge']);
-  assert.deepEqual(watching.map(({ number, sha, before }) => [number, sha, Object.keys(before)]), [[1, 'm1', [`${LIVE}/`]]]);
+  assert.deepEqual(watching.map(({ number, sha, before, liveBefore }) => [number, sha, Object.keys(before), liveBefore]), [[1, 'm1', [`${LIVE}/`], 'old-site']]);
   await assert.rejects(remember(store, '{"pass":true}'));
 });
 
@@ -707,9 +725,11 @@ await test('one merge at a time per repo, and none while its live site can not b
   const { api, calls } = fakeApi([pr()]);
   const [c] = await feed(withFiles(withJobs(api, GREEN), { 7: ['docs/a.md'] }), clips(unchanged));
   assert.ok(c);
-  const busy: Watched = { repo: SITE_REPO, number: 1, sha: 'x', at: TODAY, before: {}, struck: null, undo: null };
+  const busy: Watched = { repo: SITE_REPO, number: 1, sha: 'x', at: TODAY, before: {}, struck: null, undo: null, liveBefore: null, rolledBack: null };
   assert.match((await mergeUnreviewed(jobsFor(api), [c], [busy])).join(), /isn't proven healthy yet/);
   assert.match((await mergeUnreviewed(jobsFor(api, { fetcher: siteFetcher({}) }), [c], [])).join(), /can't be read/);
+  const silent: Versions = { ...pagesShowing(BEFORE_MERGE), live: async () => Promise.reject(new Error('503')) };
+  assert.match((await mergeUnreviewed(jobsFor(api, { versions: silent }), [c], [])).join(), /can't be read/);
   assert.ok(!calls.some((call) => call.startsWith('PUT')));
 });
 
@@ -1588,7 +1608,7 @@ await test('a branch that could not be deleted, or that came back, goes the next
   assert.deepEqual([...refs], [['refs/doubletake/old-abcdef1', 'abcdef1234'], ['refs/doubletake/old-9876543', '9876543210']]);
 });
 
-const mergeOf = (extra: Partial<Watched> = {}): Watched => ({ repo: SITE_REPO, number: 7, sha: 'merge', at: TODAY, before: {}, struck: null, undo: null, ...extra });
+const mergeOf = (extra: Partial<Watched> = {}): Watched => ({ repo: SITE_REPO, number: 7, sha: 'merge', at: TODAY, before: {}, struck: null, undo: null, liveBefore: null, rolledBack: null, ...extra });
 type SiteRun = { id: number; name: string; conclusion: string | null };
 
 interface World {
@@ -1622,7 +1642,7 @@ async function lookedAt(world: World, merged: Watched, extra: Partial<Watching> 
   const { api, calls } = mainOf(world);
   const reverted: string[] = [];
   const store = memoryStore({ watching: JSON.stringify([merged]) });
-  const looked = await lookAfter({ api, store, fetcher: siteFetcher({}), now: TODAY, revert: ({ sha, branch }) => { reverted.push(`${sha} on ${branch}`); }, ...extra });
+  const looked = await lookAfter({ api, store, fetcher: siteFetcher({}), versions: pagesShowing(MERGED), now: TODAY, revert: ({ sha, branch }) => { reverted.push(`${sha} on ${branch}`); }, ...extra });
   return { ...looked, calls, reverted };
 }
 
@@ -1649,6 +1669,90 @@ await test('a merge that breaks main gets one rerun, and is undone when it still
   assert.deepEqual(second.calls, ['POST CasHil/cashil.dev/pulls', 'POST CasHil/cashil.dev/issues/7/comments', 'PUT CasHil/cashil.dev/pulls/99/merge']);
   assert.deepEqual(second.watching, []);
   assert.deepEqual([second.said, second.undone.map(({ number }) => number)], [['CasHil/cashil.dev#7 is undone.'], [7]]);
+});
+
+const RED: World = { runs: { merge: [deploy('failure')], before: [deploy('success')] } };
+const badMerge = (extra: Partial<Watched> = {}): Watched => mergeOf({ struck: TODAY, liveBefore: BEFORE_MERGE.id, ...extra });
+
+await test('a site goes back to its version from before a bad merge at once, and only then comes the revert', async () => {
+  const versions = pagesShowing(MERGED);
+  const order: string[] = [];
+  const { said, undone } = await lookedAt(RED, badMerge(), { now: LATER, versions, revert: () => { order.push(...versions.shown, 'revert'); } });
+  assert.deepEqual(order, ['casperhildebrand old-site', 'revert']);
+  assert.deepEqual(said, ['CasHil/cashil.dev#7: the site shows the version from before it again.', 'CasHil/cashil.dev#7 is undone.']);
+  assert.equal(undone.length, 1);
+});
+
+const shownFor = async (merged: Watched, live: Version, now = LATER): Promise<string[]> => {
+  const versions = pagesShowing(live);
+  await lookedAt(RED, merged, { now, versions });
+  return versions.shown;
+};
+
+await test('nothing is rolled back in the first five minutes, while a later merge is live, or without a known version', async () => {
+  assert.deepEqual(await shownFor(badMerge(), MERGED, TODAY + MIN), []);
+  assert.deepEqual(await shownFor(badMerge(), { id: 'later-site', commit: 'later' }), []);
+  assert.deepEqual(await shownFor(badMerge({ liveBefore: null }), MERGED), []);
+  assert.deepEqual(await shownFor(badMerge({ repo: 'CasHil/home' }), MERGED), []);
+});
+
+await test('a rollback that Cloudflare refuses is said, and the revert still goes on', async () => {
+  const { said, reverted } = await lookedAt(RED, badMerge(), { now: LATER, versions: pagesShowing(MERGED, { refuses: true }) });
+  assert.match(said[0] ?? '', /may not show the version from before it.*403/);
+  assert.deepEqual(reverted, ['merge on undo/7-merge']);
+});
+
+const conflicts = (): never => { throw new Error('git revert failed'); };
+
+await test('a site that was rolled back never makes its bad merge look healthy while the revert has not worked', async () => {
+  const versions = pagesShowing(MERGED);
+  const [left] = (await lookedAt(RED, badMerge(), { now: LATER, versions, revert: conflicts })).watching;
+  assert.deepEqual(left?.rolledBack, { from: 'new-site', to: 'old-site' });
+  assert.ok(left);
+  const green: World = { runs: { merge: [deploy('success')] } };
+  assert.deepEqual((await lookedAt(green, left, { now: LATER, versions })).reverted, ['merge on undo/7-merge']);
+  assert.deepEqual((await lookedAt(green, left, { now: LATER, versions: pagesShowing({ id: 'later-site', commit: 'later' }) })).said, ['CasHil/cashil.dev#7 is live and healthy.']);
+});
+
+await test('the rollback is noted before it happens, so a run that dies halfway still knows', async () => {
+  const store = memoryStore({ watching: JSON.stringify([badMerge()]) });
+  const notes: string[] = [];
+  const versions = { ...pagesShowing(MERGED), show: async () => { notes.push(JSON.stringify((await watchedMerges(store))[0]?.rolledBack)); } };
+  await lookedAt(RED, badMerge(), { now: LATER, versions, store });
+  assert.deepEqual(notes, ['{"from":"new-site","to":"old-site"}']);
+});
+
+const shownAfterClosing = async (live: Version): Promise<string[]> => {
+  const versions = pagesShowing(live);
+  await lookedAt({ undoState: 'closed', undoMerges: false }, badMerge({ undo: 99, rolledBack: { from: 'new-site', to: 'old-site' } }), { versions });
+  return versions.shown;
+};
+
+await test('closing the undo shows the merge again, unless a later version is live', async () => {
+  assert.deepEqual(await shownAfterClosing(BEFORE_MERGE), ['casperhildebrand new-site']);
+  assert.deepEqual(await shownAfterClosing({ id: 'later-site', commit: 'later' }), []);
+});
+
+await test('a merge noted before rollbacks existed can still be read', async () => {
+  const old = { repo: SITE_REPO, number: 7, sha: 'merge', at: TODAY, before: {}, struck: null, undo: null };
+  assert.deepEqual(await watchedMerges(memoryStore({ watching: JSON.stringify([old]) })), [mergeOf()]);
+});
+
+await test('Cloudflare is asked for the live version and to show an older one, and a refusal says which right is missing', async () => {
+  const asked: string[] = [];
+  const fetcher = (status: number): Fetcher => async (url, init) => {
+    asked.push(`${init?.method} ${url.split('/pages/projects/')[1]}`);
+    return Response.json({ result: { canonical_deployment: { id: 'd1', deployment_trigger: { metadata: { commit_hash: 'c1' } } } } }, { status });
+  };
+  const versions = versionsAt({ account: 'a', token: 't' }, fetcher(200));
+  assert.deepEqual(await versions.live('blog'), { id: 'd1', commit: 'c1' });
+  await versions.show('blog', 'd0');
+  assert.deepEqual(asked, ['GET blog', 'POST blog/deployments/d0/rollback']);
+  await assert.rejects(versionsAt({ account: 'a', token: 't' }, fetcher(403)).live('blog'), /403.*Cloudflare Pages · Edit/);
+});
+
+await test('every site the jobs watch can also be rolled back', () => {
+  assert.deepEqual(Object.entries(REPOS).filter(([, repo]) => Boolean(repo?.site) !== Boolean(repo?.pagesProject)), []);
 });
 
 interface Made { title: string; body: string; labels: string[] }
@@ -1884,7 +1988,7 @@ await test('no second request opens while an approved stack is still merging', a
   const { store, low, mid } = await stackAskedFor();
   const other = guarded(5);
   const first = eveningWorld(MIDDAY + 1, { login: 'CasHil' }, store);
-  await evening(first.jobs, [low, mid, other], [{ repo: low.repo, number: 1, sha: 'm1', at: MIDDAY, before: {}, struck: null, undo: null }]);
+  await evening(first.jobs, [low, mid, other], [{ repo: low.repo, number: 1, sha: 'm1', at: MIDDAY, before: {}, struck: null, undo: null, liveBefore: null, rolledBack: null }]);
   assert.equal(first.issues.length, 0);
 });
 
@@ -1912,7 +2016,7 @@ await test('an undo takes back every thumbs up and every pass from before it in 
   const undoneAt = MIDDAY + 10;
   const afterUndo = (api: Api): Api => closedPrs(withJobs(api, GREEN), [closedAt(undoneAt, 'Undo #1')]);
   const first = eveningWorld(MIDDAY + 1, { login: 'CasHil' }, store);
-  await evening(first.jobs, [low], [{ repo: 'CasHil/home', number: 9, sha: 'm9', at: MIDDAY, before: {}, struck: null, undo: null }]);
+  await evening(first.jobs, [low], [{ repo: 'CasHil/home', number: 9, sha: 'm9', at: MIDDAY, before: {}, struck: null, undo: null, liveBefore: null, rolledBack: null }]);
   assert.deepEqual(mergesIn(first), ['PUT site/pulls/1/merge']);
 
   const { api } = fakeApi([pr()]);
@@ -2093,7 +2197,7 @@ await test('the next request waits for the approved merges, but one that never g
   const all = [guarded(1), guarded(2), guarded(4)];
   await evening(jobs, all, []);
   assert.equal(issues.length, 0);
-  const busy: Watched = { repo: SITE_REPO, number: 1, sha: 'x', at: MIDDAY, before: {}, struck: null, undo: null };
+  const busy: Watched = { repo: SITE_REPO, number: 1, sha: 'x', at: MIDDAY, before: {}, struck: null, undo: null, liveBefore: null, rolledBack: null };
   await evening({ ...jobs, now: MIDDAY + 3 * 60 * 60_000 }, all.slice(1), [busy]);
   assert.match(issues[0]?.body ?? '', /Change 4/);
   assert.doesNotMatch(issues[0]?.body ?? '', /Change 2/);
@@ -2147,7 +2251,7 @@ await test('the next run is started with the event that the fixer uses too, and 
   await assert.rejects(startNextRun(() => Promise.resolve({ ok: false, status: 403, data: null, needs: null })), /GitHub answered 403 to starting the pull jobs/);
 });
 
-const watchedAt = (at: number): string => JSON.stringify([{ repo: SITE_REPO, number: 1, sha: 'x', at, before: {}, struck: null, undo: null }]);
+const watchedAt = (at: number): string => JSON.stringify([{ repo: SITE_REPO, number: 1, sha: 'x', at, before: {}, struck: null, undo: null, liveBefore: null, rolledBack: null }]);
 
 await test('the jobs start again soon after a thumbs up, after a merge and while someone works on a PR, without the schedule', async () => {
   const touched = MIDDAY - 60 * 60_000;

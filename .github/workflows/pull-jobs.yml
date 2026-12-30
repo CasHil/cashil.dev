@@ -55,6 +55,8 @@ jobs:
       - name: Merge, fix and measure
         id: run
         if: env.CLOUDFLARE_API_TOKEN != '' && env.REVIEW_GITHUB_TOKEN != ''
+        env:
+          CLOUDFLARE_PAGES_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: node pulls/run.ts
 
   # The agent only reads: it has no shell, and its step has no GitHub key. Neither the log
@@ -132,5 +134,6 @@ jobs:
           path: verdicts
       - name: Merge what passed
         env:
+          CLOUDFLARE_PAGES_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           VERDICTS: verdicts
         run: mkdir -p verdicts && node pulls/run.ts

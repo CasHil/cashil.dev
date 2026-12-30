@@ -17,8 +17,9 @@ import { untilSettled } from './lib/settle.ts';
 import { mergesWidely } from './lib/switch.ts';
 import { lookAfter, saveWatched } from './lib/undo.ts';
 import { mergeUnreviewed, remember, sorted } from './lib/unreviewed.ts';
+import { versionsAt } from './lib/versions.ts';
 
-const { CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account, REVIEW_GITHUB_TOKEN: githubToken = '', AGENT_GITHUB_TOKEN: agentToken, GITHUB_OUTPUT: output, VERDICTS: verdicts, GITHUB_RUN_ID: thisRun } = process.env;
+const { CLOUDFLARE_API_TOKEN: token, CLOUDFLARE_ACCOUNT_ID: account, CLOUDFLARE_PAGES_TOKEN: pagesToken, REVIEW_GITHUB_TOKEN: githubToken = '', AGENT_GITHUB_TOKEN: agentToken, GITHUB_OUTPUT: output, VERDICTS: verdicts, GITHUB_RUN_ID: thisRun } = process.env;
 await sleep(await untilSettled(github(agentToken), Date.now(), thisRun));
 const remote = await openNotes({ account, token });
 const store = await pocketIn(remote, Date.now());
@@ -34,7 +35,7 @@ async function rememberVerdicts(folder: string): Promise<void> {
 async function round(): Promise<void> {
   const cards = await feed(api);
   const now = Date.now();
-  const jobs = { api, agent: github(agentToken), store, fetcher: fetch, now, widely: mergesWidely(now), open: cards };
+  const jobs = { api, agent: github(agentToken), store, fetcher: fetch, versions: versionsAt({ account, token: pagesToken }), now, widely: mergesWidely(now), open: cards };
   const { watching, undone, said } = await lookAfter({ ...jobs, revert: reverter(githubToken) });
   await saveWatched(store, watching);
   say(said);

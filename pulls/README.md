@@ -77,9 +77,13 @@ where something looks different.
   version of a workflow, so after the first merge the second needs main merged in.
 - **A bad merge is undone** (`lib/undo.ts`): one merge at a time per repo, watched until its
   runs on main are green and up to 40 live pages still read the same. When something broke,
-  it gets one rerun, and five minutes later a revert PR that merges by itself. What already
+  it gets one rerun. Five minutes later the site goes back to the version from before the merge
+  (`lib/versions.ts`, with Cloudflare's [rollback](https://developers.cloudflare.com/pages/configuration/rollbacks/),
+  so nothing is built), and a revert PR follows that merges by itself. No rollback when a later
+  merge is live already: the revert PR does it then. What already
   failed before the merge doesn't count, and neither does a check that a later commit already
-  repaired. Closing the undo without merging it ends the watching: the merge stays.
+  repaired. Closing the undo without merging it ends the watching: the merge stays, and
+  the site shows it again.
   After an undo, by the jobs or by hand, no 👍 on a request from before it and no pass from before
   it counts anymore in that repo: those PRs are read and asked for again (`lib/undone.ts`). An
   undo is a merged PR that says so, the way GitHub's Revert button does.
@@ -126,7 +130,9 @@ opened), after it merged and at the end. When that fails, the run stops. Between
 because Cloudflare takes one write per second for the same value. A note that didn't change for 60
 days reads as gone. What GitHub answered is a second value, saved once per run. They use the secrets
 `CLOUDFLARE_REVIEW_TOKEN` (Account · D1 · Edit and Workers KV Storage · Edit),
-`CLOUDFLARE_ACCOUNT_ID` and `REVIEW_GITHUB_TOKEN`.
+`CLOUDFLARE_ACCOUNT_ID` and `REVIEW_GITHUB_TOKEN`. To roll a site back they use the key that deploys
+the sites, `CLOUDFLARE_API_TOKEN` (Account · Cloudflare Pages · Edit), only in the two steps that
+run `pulls/run.ts`.
 
 ## GitHub keys
 
