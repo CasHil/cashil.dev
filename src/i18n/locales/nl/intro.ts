@@ -6,17 +6,17 @@ export const nlIntro: IntroTranslations = {
   heroTitle: "Ik gaf **500 leerlingen** les, bouw nu aan Tikkie Zakelijk en train collega's in AI.",
   heroFacts: "Software engineer in Amsterdam. TypeScript, React en AWS. Nederlands en Engels.",
   story: [
-    "Ik ben software engineer en leg dingen net zo graag uit als ik ze bouw, dus werd ik in Delft **eerstegraads bevoegd docent** en gaf mijn eerste 250 leerlingen les.",
+    "Ik ben software engineer en leg dingen net zo graag uit als ik ze bouw, dus werd ik in Delft **eerstegraads bevoegd docent** en gaf ik mijn eerste 250 leerlingen les.",
     "De dag na mijn afstuderen vroeg een middelbare school me voor nog eens 250 leerlingen, die **al maanden geen informaticadocent** hadden. Ik zei ja, werkte met de examenklassen de achterstand weg, en iedereen haalde een voldoende voor informatica.",
-    "Toch miste ik het programmeren, dus na een tijd reizen begon ik bij **Tikkie Zakelijk** van ABN AMRO, waarmee bedrijven betaalverzoeken sturen.",
-    "Coding agents veranderen hoe software wordt gebouwd, dus gebruik ik ze dagelijks en **leer collega's werken met AI**.",
+    "Toch miste ik het programmeren, dus begon ik na een tijd reizen bij **Tikkie Zakelijk** van ABN AMRO, waarmee bedrijven betaalverzoeken sturen.",
+    "Coding agents veranderen ons vak, dus gebruik ik ze dagelijks en **leer ik collega's werken met AI**.",
     "Naast mijn werk speel ik basgitaar, schaak ik en leer ik Koreaans.",
   ],
   highlightsHeading: "Waar ik aan werk",
   highlights: {
     doubletake: {
       title: "Doubletake",
-      text: "Mijn opensourcetool die een webapp filmt voor en na elke wijziging, zodat je zelf ziet of die goed is.",
+      text: "Mijn opensourcetool filmt een webapp voor en na elke wijziging, zodat je zelf ziet of die goed is.",
       button: "Bekijk op GitHub",
     },
     blog: {
@@ -31,7 +31,7 @@ export const nlIntro: IntroTranslations = {
     },
     fractals: {
       title: "Fractal Drawer",
-      text: "Vijf beroemde fractals om te bouwen, in te zoomen en mee te spelen, elk met het recept, de wiskunde en de geschiedenis.",
+      text: "Bouw zelf vijf beroemde fractals, zoom in en speel ermee. Je leest ook hoe ze werken en waar ze vandaan komen.",
       button: "Ontdek de fractals",
     },
     olafRs: {

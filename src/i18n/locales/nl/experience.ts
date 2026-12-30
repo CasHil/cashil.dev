@@ -12,18 +12,18 @@ export const nlExperience: WorkExperienceTranslations = {
       tikkie: {
         title: "Tikkie Zakelijk (ABN AMRO)",
         subtitle: "Software engineer, via het talentprogramma van Harvest",
-        text: "Ik bouw aan Tikkie Zakelijk, het portaal waarin bedrijven hun betaalverzoeken beheren, van vernieuwde pagina's tot de backend erachter.\nIk denk mee over de roadmap en verbeter steeds hoe ons team werkt.\nIk train collega's in het **werken met AI**.",
+        text: "Ik bouw aan Tikkie Zakelijk, het portaal waarin bedrijven hun betaalverzoeken beheren, van vernieuwde pagina's tot de backend erachter.\nIk denk mee over de roadmap en verbeter steeds de manier waarop ons team werkt.\nIk train collega's in het **werken met AI**.",
       },
       lageWaard: {
         title: "CSG De Lage Waard",
         subtitle: "Docent informatica, parttime",
-        text: "Ik gaf 10 klassen, samen **250 leerlingen**, les in alles van algoritmen tot webontwikkeling.\nIk schreef het nieuwe programma van toetsing en afsluiting (PTA) met alle toetsen en begeleidde twee profielwerkstukken.\nAlle leerlingen haalden een voldoende voor informatica.",
+        text: "Ik gaf informatica aan 10 klassen, samen **250 leerlingen**, van algoritmen tot webontwikkeling.\nIk schreef het nieuwe programma van toetsing en afsluiting (PTA) met alle toetsen en begeleidde twee profielwerkstukken.\nAlle leerlingen haalden een voldoende voor informatica.",
         linkLabel: "Mijn informaticalessen, gratis online",
       },
       bitsized: {
         title: "Bitsized",
         subtitle: "Medeoprichter",
-        text: "Ik richtte een webplatform mee op waarop middelbare scholieren **code schreven en draaiden in de browser**.\nIk bouwde de frontend in Vue.js op Meteor en bedacht met docenten hoe je foutmeldingen uitlegt aan beginners.",
+        text: "Ik zette met anderen een webplatform op waarop middelbare scholieren **code schreven en draaiden in de browser**.\nIk bouwde de frontend in Vue.js op Meteor en bedacht met docenten hoe je foutmeldingen uitlegt aan beginners.",
       },
       netcompany: {
         title: "Netcompany",
@@ -33,7 +33,7 @@ export const nlExperience: WorkExperienceTranslations = {
       bexter: {
         title: "Bexter",
         subtitle: "Softwareontwikkelaar, parttime",
-        text: "Ik werkte aan de backend van TrackOnline, waarmee bedrijven assets als containers en dollies volgen, in C# en .NET.\nIk bouwde en onderhield de drie websites van Bexter in Nuxt.js, en bouwde met het marketingteam nieuwe campagnes.",
+        text: "Ik werkte aan de backend van TrackOnline, waarmee bedrijven assets als containers en dollies volgen, in C# en .NET.\nIk bouwde en onderhield de drie websites van Bexter in Nuxt.js, en maakte met het marketingteam nieuwe campagnes.",
       },
     },
     nlDates,

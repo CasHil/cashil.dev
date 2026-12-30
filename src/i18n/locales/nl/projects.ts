@@ -2,13 +2,13 @@ import type { ProjectsTranslations } from "../../types";
 
 export const nlProjects: ProjectsTranslations = {
   title: "Projecten",
-  intro: "Wat ik zelf heb gebouwd, elk met een link om het te proberen of de code te lezen.",
+  intro: "Dit heb ik zelf gebouwd. Bij elk project kun je het resultaat of de code bekijken.",
   site: "Naar de site",
   code: "Bekijk de code",
   items: {
     chords: {
       name: "Gitaarakkoorden",
-      text: "Vind elke manier om een akkoord te spelen, hoeveel snaren je gitaar ook heeft en hoe hij ook gestemd is.",
+      text: "Alle manieren om een akkoord te spelen, hoeveel snaren je gitaar ook heeft en hoe hij ook gestemd is.",
     },
     cashilDev: {
       name: "cashil.dev",
@@ -16,7 +16,7 @@ export const nlProjects: ProjectsTranslations = {
     },
     slidevBrand: {
       name: "Slidev-huisstijl",
-      text: "Mijn ontwerpsysteem voor slides: een Slidev-thema met woordlimieten per slide, en instructies die coding agents leren het te gebruiken.",
+      text: "Mijn ontwerpsysteem voor slides: een Slidev-thema met woordlimieten per slide, en instructies waarmee coding agents het leren gebruiken.",
     },
     escapeRoom: {
       name: "Binaire escaperoom",
