@@ -17,7 +17,7 @@ export const nlExperience: WorkExperienceTranslations = {
       lageWaard: {
         title: "CSG De Lage Waard",
         subtitle: "Docent informatica, parttime",
-        text: "Ik gaf informatica aan 10 klassen, samen **250 leerlingen**, van algoritmen tot webontwikkeling.\nIk schreef het nieuwe programma van toetsing en afsluiting (PTA) met alle toetsen en begeleidde twee profielwerkstukken.\nAlle leerlingen haalden een voldoende voor informatica.",
+        text: "Ik gaf 10 klassen, samen **250 leerlingen**, informatica: van algoritmen tot webontwikkeling.\nIk schreef het nieuwe programma van toetsing en afsluiting (PTA) met alle toetsen en begeleidde twee profielwerkstukken.\nAlle leerlingen haalden een voldoende voor informatica.",
         linkLabel: "Mijn informaticalessen, gratis online",
       },
       bitsized: {
