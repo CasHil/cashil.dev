@@ -19,9 +19,14 @@ where something looks different.
     when it is ready. On GitHub only: one with nothing but text he isn't asked about, and one
     with code that still has no proof in a repo that records proofs.
   - Casper, in the request: the PR changes what decides on merging (the files the repo's
-    `CODEOWNERS` names), removes tests, or changes something visible that no comparison shows.
+    `CODEOWNERS` names), removes tests, or changes something people see at once that no
+    comparison shows, such as a README in one PR with code. Put that text in a PR of its own: then
+    Doubletake shows it.
   - Nobody: the rest. Code behind a site counts only when the proof found every page the
-    same and the criteria say `None`.
+    same and the criteria say `None`. Doubletake's own recorder, demo and review app merge
+    with their documentation too (`onlineLater`): merging puts nothing online or in use, except for
+    the two clips its README takes from main. The rest follows when `.github/workflows/` here moves to a newer commit, and he approves that in the request.
+    Documentation without those parts goes by its clips.
 - **The switch** (`lib/switch.ts`): until the date in it, every repo merges by itself. After
   that it is off: only cashil.dev and home do, and everywhere else the log says what would have
   merged. In the other repos a PR

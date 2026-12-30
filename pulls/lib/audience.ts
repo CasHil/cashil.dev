@@ -32,12 +32,24 @@ function needsOwner(files: string[], harmless: RegExp[], { owned, tightened, bum
   return files.some((file) => owned(file) && !matches(harmless, file) && !(tightened && file === BASELINE) && !(bumped && file === MANIFEST));
 }
 
+const notOnlineYet = (file: string, { onlineLater = [] }: Repo): boolean => matches(onlineLater, file);
+
+const checksComeFirst = (change: Change, files: string[], rules: Repo): boolean =>
+  rules.onlineLater !== undefined && change.owned !== null && needsOwner(files, rules.harmless, change);
+
+const announcesUnseen = (files: string[], { announced }: Change, rules: Repo): boolean =>
+  announced === true && !rules.filmed(files) && !files.every((file) => notOnlineYet(file, rules));
+
+function mergesUnseen(change: Change, files: string[], visible: string[], rules: Repo): boolean {
+  const nobodySees = (file: string): boolean => notOnlineYet(file, rules) || (change.unseen && matches(rules.compared, file));
+  return files.length < MAX_FILES && visible.every(nobodySees) && !announcesUnseen(files, change, rules) && !needsOwner(files, rules.harmless, change);
+}
+
 function decided(change: Change, files: string[], rules: Repo): Audience {
-  const { shown, unseen, announced } = change;
   const visible = files.filter((file) => !matches(rules.internal, file));
-  if (shown ?? visible.length > 0) return 'casper';
-  if (files.length >= MAX_FILES || !visible.every((file) => unseen && matches(rules.compared, file))) return 'evening';
-  return (announced && !rules.filmed(files)) || needsOwner(files, rules.harmless, change) ? 'evening' : 'auto';
+  if (checksComeFirst(change, files, rules)) return 'evening';
+  if (change.shown ?? visible.length > 0) return 'casper';
+  return mergesUnseen(change, files, visible, rules) ? 'auto' : 'evening';
 }
 
 export function changesChecks(change: Change): boolean {

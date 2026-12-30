@@ -80,7 +80,8 @@ await test('verdict: ready only when clean and every criterion holds', () => {
 const SITE_OWNERS = fs.readFileSync('.github/CODEOWNERS', 'utf8');
 const HOME_OWNERS = '/.github/ @CasHil\n/.claude/ @CasHil\nAGENTS.md @CasHil\nCLAUDE.md @CasHil\n/tooling/ @CasHil\n/tooling/evals/\n/tooling/projects/\n/tooling/global-rules/*.test.ts\n';
 const BLOG_OWNERS = '/.github/ @CasHil\n/lint/ @CasHil\n/AGENTS.md @CasHil\n/package.json @CasHil\n';
-const ownersOf = (repo: string): string => ({ 'CasHil/cashil.dev': SITE_OWNERS, 'CasHil/home': HOME_OWNERS })[repo] ?? BLOG_OWNERS;
+const DOUBLETAKE_OWNERS = ['.github/', 'lint/', 'verify/', 'package.json', 'AGENTS.md'].map((path) => `/${path} @CasHil`).join('\n');
+const ownersOf = (repo: string): string => ({ 'CasHil/doubletake': DOUBLETAKE_OWNERS, 'CasHil/cashil.dev': SITE_OWNERS, 'CasHil/home': HOME_OWNERS })[repo] ?? BLOG_OWNERS;
 const text64 = (text: string): { content: string } => ({ content: Buffer.from(text).toString('base64') });
 
 const answer = (data: unknown): Answer => ({ ok: true, status: 200, data, needs: null });
@@ -504,7 +505,7 @@ await test('what no visitor sees needs no review: tests, tooling that decides no
   assert.equal(home(['money/banks.md', 'INDEX.md', 'me/voice.md']), 'auto');
   assert.equal(home(['tooling/projects/life-map/README.md', 'tooling/projects/xir-lineage/run.py']), 'auto');
   assert.equal(blog(['test/posts.test.ts', 'README.md'], true), 'auto');
-  assert.equal(audienceIn('CasHil/informatica', ['scripts/status.py', 'briefs/B.md'], true), 'auto');
+  assert.equal(audienceIn('CasHil/informatica', ['scripts/status.py', 'scripts/vis-test-regels.ts', 'briefs/B.md'], true), 'auto');
   assert.equal(audienceIn('CasHil/olaf-rs', ['rust/olaf/src/reader.rs', 'rust/EXPERIMENTS.md'], false), 'auto');
 });
 
@@ -536,7 +537,7 @@ await test('code behind a site merges by itself only when the comparison found e
   assert.equal(site(files, true, { bumped: true }), 'auto');
   assert.equal(site(files, true), 'evening');
   assert.equal(site(files, false, { bumped: true }), 'casper');
-  assert.equal(blog(['scripts/hero.ts', 'posts/a/visuals.ts'], true), 'auto');
+  assert.equal(blog(['scripts/hero.ts', 'posts/a/visuals.ts', 'posts/a/proof/README.md', 'posts/a/proof/results.json'], true), 'auto');
   assert.equal(blog(['scripts/hero.ts', 'posts/a/visuals.ts']), 'casper');
 });
 
@@ -545,8 +546,6 @@ await test('what the comparison can miss is never left out of sight: it waits fo
   assert.equal(site(['src/i18n/career.ts', 'public/robots.txt'], true), 'evening');
   assert.equal(audienceIn('CasHil/informatica', ['lessen/B/dia.md', 'scripts/vis-data.mjs'], true), 'evening');
   assert.equal(home(['tooling/projects/life-map/x.html']), 'evening');
-  assert.equal(audienceIn('CasHil/doubletake', ['review/app/cards.ts'], false), 'evening');
-  assert.equal(audienceIn('CasHil/doubletake', ['docs/pages/start.md', 'action/record.ts'], false), 'evening');
   assert.equal(audienceIn('CasHil/olaf-rs', ['rust/cli/src/main.rs'], false, { announced: true }), 'evening');
 });
 
@@ -579,22 +578,37 @@ await test('Doubletake or the evening request, never neither: only what Doubleta
 const inDoubletake = (...changed: ChangedFile[]) => [held, unchanged, null].map((proof) => inApp('CasHil/doubletake', changed, proof));
 const readable = (filename: string): ChangedFile => ({ filename, changes: 2, patch: '@@ -1 +1 @@\n-[a](/old)\n+[a](/new)' });
 
-await test('a pull request with nothing but documentation of Doubletake goes by its clips', () => {
+await test('documentation of Doubletake goes by its clips, also next to code that they leave alone', () => {
   const style = readable('docs/site.css');
   const page = readable('docs/pages/start.md');
-  for (const changed of [[style], [page], [style, page, readable('docs/site.test.ts')]]) assert.deepEqual(inDoubletake(...changed), [true, false, null], JSON.stringify(changed));
-  assert.equal(audienceIn('CasHil/doubletake', ['docs/site.css'], false, { shown: true }), 'casper');
-  assert.equal(audienceIn('CasHil/doubletake', ['docs/site.css'], true), 'evening', 'every page the same');
+  for (const changed of [[style], [page], [style, page, readable('docs/site.test.ts')], ...['keep/write.ts', 'CHANGELOG.md', 'review/server/proof.ts', 'action/record.test.ts'].map((other) => [page, readable(other)])]) assert.deepEqual(inDoubletake(...changed), [true, false, null], JSON.stringify(changed));
+  assert.equal(audienceIn('CasHil/doubletake', ['docs/site.css', 'keep/write.ts'], false, { shown: true, announced: true }), 'casper');
+  assert.equal(audienceIn('CasHil/doubletake', ['docs/site.css'], true), 'auto', 'every page the same');
   for (const alone of ['docs/deploy.ts', 'docs/site.test.ts']) assert.deepEqual(inDoubletake(readable(alone)), [false, false, false], alone);
 });
 
-await test('documentation of Doubletake with anything else goes in the request, except with the README, which is never filmed and read as text', () => {
-  for (const other of ['docs/deploy.ts', 'AGENTS.md', 'CHANGELOG.md', 'verify/prompt.md', 'package.json', '.github/workflows/docs.yml', 'action/record.ts', 'action/record.test.ts', 'demo/app/page.ts', 'review/app/list.ts', 'review/server/proof.ts']) {
-    for (const docs of ['docs/site.css', 'docs/pages/start.md']) {
-      assert.deepEqual(inDoubletake(readable(docs), readable(other)), [false, false, false], `${docs} and ${other}`);
-      assert.equal(audienceIn('CasHil/doubletake', [docs, other], false), 'evening', `${docs} and ${other}`);
+await test('what Doubletake only puts online with its next version merges by itself, with its documentation', () => {
+  for (const file of ['action/record.ts', 'demo/app/page.ts', 'review/app/list.ts', 'docs/deploy.ts']) {
+    assert.deepEqual(inDoubletake(readable('docs/pages/start.md'), readable(file)), [false, false, false], file);
+    for (const files of [[file], [file, 'docs/pages/start.md', 'docs/images/split.webp']]) {
+      assert.equal(audienceIn('CasHil/doubletake', files, false, { shown: false }), 'auto', files.join());
+      assert.equal(audienceIn('CasHil/doubletake', files, false, { shown: false, announced: true }), 'auto', files.join());
+      assert.equal(audienceIn('CasHil/doubletake', [...files, 'README.md'], false, { shown: false }), 'evening', 'the README is on GitHub at once');
     }
   }
+  for (const files of [['keep/write.ts'], ['action/record.ts', 'keep/write.ts']]) assert.equal(audienceIn('CasHil/doubletake', files, false, { shown: false, announced: true }), 'evening', files.join());
+  assert.equal(audienceIn('CasHil/doubletake', Array.from({ length: 100 }, (_, i) => `action/x${i}.ts`), false, { shown: false }), 'evening', 'too many to tell');
+  assert.equal(audienceIn('CasHil/doubletake', ['action/record.ts'], false, { shown: null }), 'casper', 'the list of files is missing');
+});
+
+await test('a change to the checks of Doubletake or a removed test is always asked for, also when its documentation looks different', () => {
+  for (const shown of [true, false, null]) {
+    for (const file of ['AGENTS.md', 'verify/prompt.md', 'package.json', '.github/workflows/docs.yml', 'lint/no-comments.ts']) assert.equal(audienceIn('CasHil/doubletake', ['docs/pages/start.md', 'action/record.ts', file], false, { shown }), 'evening', `${file} ${shown}`);
+    assert.equal(audienceIn('CasHil/doubletake', ['docs/pages/start.md', 'action/record.ts'], false, { shown, weakensTest: true }), 'evening');
+  }
+});
+
+await test('the README of Doubletake is never filmed and read as text', () => {
   assert.deepEqual(inDoubletake(readable('docs/pages/start.md'), readable('README.md')), [true, true, true]);
   assert.deepEqual(inDoubletake(readable('docs/site.css'), readable('README.md')), [false, false, false]);
 });
