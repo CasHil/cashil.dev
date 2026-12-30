@@ -7,6 +7,7 @@ export interface Repo {
   compared: RegExp[];
   text: RegExp[];
   harmless: RegExp[];
+  onlineLater?: RegExp[];
 }
 
 const always = (...names: string[]) => (): string[] => names;
@@ -18,11 +19,15 @@ const TESTS = /(^|\/)(tests?|lint)\/|\.test\.\w+$/;
 const LINT_TESTS = /^lint\/(test\/|README\.md$)/;
 const PACKAGES = /^(package\.json|package-lock\.json|pnpm-lock\.yaml)$/;
 const DOUBLETAKE_DOCS = /^docs\/(?!deploy\.ts$)/;
+const DOUBLETAKE_NOT_FILMED = /^(README\.md$|action\/|demo\/|review\/app\/|docs\/deploy\.ts$)/;
+const DOUBLETAKE_ONLINE_LATER = /^(action|demo|docs|review\/app)\//;
 const OLAF_ENGINE = /^(rust\/(?![^/]+\.md$)|src\/|targets\/wasm\/)/;
 const OLAF_DEMO = /^(targets\/wasm|rust\/wasm(-next|-inspector)?)\//;
 
-const onlyDocs = (files: string[]): boolean =>
-  files.every((file) => DOUBLETAKE_DOCS.test(file)) && files.some((file) => !TESTS.test(file));
+function filmsItsDocs(files: string[]): boolean {
+  const shipped = files.filter((file) => !TESTS.test(file));
+  return shipped.some((file) => DOUBLETAKE_DOCS.test(file)) && !shipped.some((file) => DOUBLETAKE_NOT_FILMED.test(file));
+}
 
 export const REPOS: Partial<Record<string, Repo>> = {
   'CasHil/cashil.dev': {
@@ -41,7 +46,7 @@ export const REPOS: Partial<Record<string, Repo>> = {
     site: 'https://blog-dz9.pages.dev',
     filmed: () => true,
     internal: [NOTES, HIDDEN, TESTS],
-    compared: [/^scripts\/[^.]+\.ts$/, /^posts\/.*\.ts$/, /^tsconfig\.json$/, PACKAGES],
+    compared: [/^scripts\/[^.]+\.ts$/, /^posts\/.*\.ts$/, /^posts\/[^/]+\/proof\/(README\.md|results\.json)$/, /^tsconfig\.json$/, PACKAGES],
     text: [],
     harmless: [LINT_TESTS],
   },
@@ -50,7 +55,7 @@ export const REPOS: Partial<Record<string, Repo>> = {
     checks: always('checks', 'proof / doubletake'),
     site: 'https://informatica-3jf.pages.dev',
     filmed: () => true,
-    internal: [NOTES, HIDDEN, TESTS, /^(briefs|feitencheck|helderheid)\//, /^scripts\/(.+\.py|vis-test\.\w+)$/],
+    internal: [NOTES, HIDDEN, TESTS, /^(briefs|feitencheck|helderheid)\//, /^scripts\/(.+\.py|vis-test(-regels)?\.\w+)$/],
     compared: [/^scripts\/(?!vis)[^/]+\.(mjs|ts)$/, PACKAGES],
     text: [],
     harmless: [LINT_TESTS],
@@ -67,11 +72,12 @@ export const REPOS: Partial<Record<string, Repo>> = {
   'CasHil/doubletake': {
     public: true,
     checks: always('check', 'verify / verdict'),
-    filmed: onlyDocs,
+    filmed: filmsItsDocs,
     internal: [/^(?!README\.md$|docs\/|review\/app\/|action\/|demo\/)/, TESTS],
     compared: [],
+    onlineLater: [DOUBLETAKE_ONLINE_LATER],
     text: [/^README\.md$/],
-    harmless: [/^knip\.json$/, TESTS],
+    harmless: [/^knip\.json$/, /\.test\.\w+$/],
   },
   'CasHil/home': {
     public: false,
