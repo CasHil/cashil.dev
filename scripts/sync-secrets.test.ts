@@ -99,7 +99,10 @@ describe('GitHub keys', () => {
 
   it('uses the key of the live sites only in jobs that GitHub limits to main', () => {
     const users = readdirSync(WORKFLOWS).filter((file) => usedSecrets(readFileSync(`${WORKFLOWS}/${file}`, 'utf8')).includes('CLOUDFLARE_API_TOKEN'));
-    expect(users).toEqual(['ci.yml']);
+    expect(users).toEqual(['ci.yml', 'pull-jobs.yml']);
+    const [, pulls = '', judge = '', merge = ''] = readFileSync(`${WORKFLOWS}/pull-jobs.yml`, 'utf8').split(/\n {2}(?:pulls|judge|merge):\n/);
+    expect([pulls, judge, merge].map((job) => job.includes('CLOUDFLARE_API_TOKEN'))).toEqual([true, false, true]);
+    for (const job of [pulls, merge]) expect(job).toMatch(/environment:\n +name: main-only\n/);
     expect(SHARED).not.toContain('CLOUDFLARE_API_TOKEN');
     const [check = '', preview = ''] = readFileSync(`${WORKFLOWS}/ci.yml`, 'utf8').split('\n  preview:\n');
     expect(check).toMatch(/environment:\n +name: \$\{\{ github\.event_name != 'pull_request' && 'main-only' \|\| '' \}\}\n/);

@@ -2,6 +2,7 @@ export interface Repo {
   public: boolean;
   checks: (files: string[]) => string[];
   site?: string;
+  pagesProject?: string;
   filmed: (files: string[]) => boolean;
   internal: RegExp[];
   compared: RegExp[];
@@ -34,6 +35,7 @@ export const REPOS: Partial<Record<string, Repo>> = {
     public: true,
     checks: always('check', 'doubletake'),
     site: 'https://casperhildebrand.pages.dev',
+    pagesProject: 'casperhildebrand',
     filmed: () => true,
     internal: [/^(?!src\/|public\/|functions\/|index\.html$|wrangler\.json$|(vite|tailwind|postcss)\.config\.ts$|package\.json$|pnpm-lock\.yaml$|scripts\/(build-cv|generate-cv-tex|load-translations|prerender|site-data)\.ts$)/, /^src\/.*\.test\.tsx?$/],
     compared: [/^src\/(?!components\/layout\/|index\.css$)/, /^scripts\//, PACKAGES],
@@ -44,6 +46,7 @@ export const REPOS: Partial<Record<string, Repo>> = {
     public: true,
     checks: always('checks', 'proof / doubletake'),
     site: 'https://blog-dz9.pages.dev',
+    pagesProject: 'blog',
     filmed: () => true,
     internal: [NOTES, HIDDEN, TESTS],
     compared: [/^scripts\/[^.]+\.ts$/, /^posts\/.*\.ts$/, /^posts\/[^/]+\/proof\/(README\.md|results\.json)$/, /^tsconfig\.json$/, PACKAGES],
@@ -54,6 +57,7 @@ export const REPOS: Partial<Record<string, Repo>> = {
     public: true,
     checks: always('checks', 'proof / doubletake'),
     site: 'https://informatica-3jf.pages.dev',
+    pagesProject: 'informatica',
     filmed: () => true,
     internal: [NOTES, HIDDEN, TESTS, /^(briefs|feitencheck|helderheid)\//, /^scripts\/(.+\.py|vis-test(-regels)?\.\w+)$/],
     compared: [/^scripts\/(?!vis)[^/]+\.(mjs|ts)$/, PACKAGES],

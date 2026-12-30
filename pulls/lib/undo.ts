@@ -1,9 +1,10 @@
 import { z } from 'zod';
 import type { Api, Target } from './feed.ts';
-import type { Fetcher, Store } from './kv.ts';
+import { flush, type Fetcher, type Store } from './kv.ts';
 import type { Undone } from './learn.ts';
 import { changedLive, livePages } from './live.ts';
 import { REPOS } from './repos.ts';
+import type { Versions } from './versions.ts';
 
 const KEY = 'watching';
 const NO_RUNS_MS = 30 * 60_000;
@@ -18,6 +19,8 @@ const watched = z.object({
   before: z.record(z.string(), z.string()),
   struck: z.number().nullable(),
   undo: z.number().nullable(),
+  liveBefore: z.string().nullable().default(null),
+  rolledBack: z.object({ from: z.string(), to: z.string() }).nullable().default(null),
 });
 export type Watched = z.infer<typeof watched>;
 
@@ -32,6 +35,7 @@ export interface Watching {
   api: Api;
   store: Store;
   fetcher: Fetcher;
+  versions: Versions;
   now: number;
   revert: Revert;
 }
@@ -46,11 +50,13 @@ export const saveWatched = async (store: Store, all: Watched[]): Promise<void> =
 
 export const busy = (all: Watched[], repo: string): boolean => all.some((w) => w.repo === repo);
 
-export async function watch({ fetcher, now }: Pick<Watching, 'fetcher' | 'now'>, { repo, number }: Target): Promise<Watched | null> {
-  const site = REPOS[repo]?.site;
+export async function watch({ fetcher, versions, now }: Pick<Watching, 'fetcher' | 'versions' | 'now'>, { repo, number }: Target): Promise<Watched | null> {
+  const { site, pagesProject } = REPOS[repo] ?? {};
   const before = site ? await livePages(site, fetcher) : {};
   if (site && Object.keys(before).length === 0) return null;
-  return { repo, number, sha: '', at: now, before, struck: null, undo: null };
+  const live = pagesProject ? await versions.live(pagesProject).catch(() => null) : undefined;
+  if (live === null) return null;
+  return { repo, number, sha: '', at: now, before, struck: null, undo: null, liveBefore: live?.id ?? null, rolledBack: null };
 }
 
 async function read<T>(api: Api, schema: z.ZodType<T>, repo: string, path: string): Promise<T> {
@@ -118,22 +124,60 @@ async function startUndo({ api, revert }: Watching, w: Watched, onto: string, wh
   return number;
 }
 
+type Save = (w: Watched) => Promise<void>;
+
+async function rollBack({ versions }: Watching, w: Watched, save: Save, said: string[]): Promise<Watched> {
+  const pagesProject = REPOS[w.repo]?.pagesProject;
+  if (!pagesProject || !w.liveBefore) return w;
+  let noted = w;
+  try {
+    const live = await versions.live(pagesProject);
+    if (live.commit !== w.sha) return w;
+    noted = { ...w, rolledBack: { from: live.id, to: w.liveBefore } };
+    await save(noted);
+    await versions.show(pagesProject, w.liveBefore);
+    said.push(`${w.repo}#${w.number}: the site shows the version from before it again.`);
+  } catch (error) {
+    said.push(`${w.repo}#${w.number}: the site may not show the version from before it. ${String(error)}`);
+  }
+  return noted;
+}
+
+async function showsOldVersion({ versions }: Watching, w: Watched): Promise<boolean> {
+  const pagesProject = REPOS[w.repo]?.pagesProject;
+  return pagesProject !== undefined && w.rolledBack !== null && (await versions.live(pagesProject)).id === w.rolledBack.to;
+}
+
+async function showMergeAgain(jobs: Watching, w: Watched): Promise<void> {
+  const pagesProject = REPOS[w.repo]?.pagesProject;
+  if (pagesProject && w.rolledBack && await showsOldVersion(jobs, w)) await jobs.versions.show(pagesProject, w.rolledBack.from);
+}
+
 type Stepped = { left: Watched | null; undone: boolean; kept?: boolean };
 const gone: Stepped = { left: null, undone: true };
 const stays = (left: Watched | null): Stepped => ({ left, undone: false });
 
-async function finishUndo(api: Api, w: Watched, undo: number): Promise<Stepped> {
+async function finishUndo(jobs: Watching, w: Watched, undo: number): Promise<Stepped> {
+  const { api } = jobs;
   const pr = await read(api, opened, w.repo, `/pulls/${undo}`);
   if (pr.merged) return gone;
-  if (pr.state === 'closed') return { left: null, undone: false, kept: true };
+  if (pr.state === 'closed') {
+    await showMergeAgain(jobs, w);
+    return { left: null, undone: false, kept: true };
+  }
   const done = await api(w.repo, `/pulls/${undo}/merge`, { method: 'PUT', body: JSON.stringify({ sha: pr.head.sha, merge_method: 'merge' }) });
   return done.ok ? gone : stays({ ...w, undo });
 }
 
-async function step(jobs: Watching, w: Watched): Promise<Stepped> {
+async function undoNow(jobs: Watching, w: Watched, main: string, why: string): Promise<Stepped> {
+  return finishUndo(jobs, w, await startUndo(jobs, w, main, why));
+}
+
+async function step(jobs: Watching, w: Watched, save: Save, said: string[]): Promise<Stepped> {
   const { api, now } = jobs;
-  if (w.undo !== null) return finishUndo(api, w, w.undo);
+  if (w.undo !== null) return finishUndo(jobs, w, w.undo);
   const { default_branch: main } = await read(api, repository, w.repo, '');
+  if (await showsOldVersion(jobs, w)) return undoNow(jobs, w, main, 'it broke main or the live site');
   const { sha: tip } = await read(api, commit, w.repo, `/commits/${main}`);
   const seen = await look(jobs, w, tip);
   if (seen.state === 'good') return stays(null);
@@ -143,7 +187,11 @@ async function step(jobs: Watching, w: Watched): Promise<Stepped> {
     return stays({ ...w, struck: now });
   }
   if (now - w.struck < SECOND_LOOK_MS) return stays(w);
-  return finishUndo(api, w, await startUndo(jobs, w, main, seen.why));
+  const rolled = await rollBack(jobs, w, save, said);
+  return undoNow(jobs, rolled, main, seen.why).catch((error: unknown) => {
+    said.push(`${w.repo}#${w.number}: ${String(error)}`);
+    return stays(rolled);
+  });
 }
 
 export interface Looked {
@@ -162,7 +210,11 @@ export async function lookAfter(jobs: Watching): Promise<Looked> {
   const looked: Looked = { watching: [], undone: [], said: [] };
   for (const w of all) {
     const name = `${w.repo}#${w.number}`;
-    const stepped = await step(jobs, w).catch((error: unknown) => {
+    const save: Save = async (changed) => {
+      await saveWatched(jobs.store, all.map((other) => (other === w ? changed : other)));
+      await flush(jobs.store);
+    };
+    const stepped = await step(jobs, w, save, looked.said).catch((error: unknown) => {
       looked.said.push(`${name}: ${String(error)}`);
       return stays(w);
     });
