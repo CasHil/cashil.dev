@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: CasHil/doubletake
-          ref: 48ca78552c406a5180ecb2c984fced68cbad336b # 0.4.0 and later fixes, with larger bars in every clip and the documentation of 29 December 2026
+          ref: ffa489c3072862158fdde2a7d47a26ca5ddf21cf # 0.4.0 and later fixes, with larger bars in every clip and the documentation of 30 December 2026
           path: app
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
