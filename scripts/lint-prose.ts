@@ -32,12 +32,15 @@ for (const [language, dictionary] of Object.entries(translations)) {
 }
 
 const result = spawnSync("vale", ["--config", ".vale.ini", ...files], {
-  stdio: "inherit",
+  stdio: ["inherit", "pipe", "inherit"],
   cwd: root,
+  encoding: "utf-8",
 });
 
 if (result.error) {
   console.error("Vale is not installed or not on PATH. See https://vale.sh/docs/install");
   process.exit(2);
 }
-process.exit(result.status ?? 1);
+console.log(result.stdout);
+const hasWarnings = /\b[1-9]\d* warnings?\b/.test(result.stdout);
+process.exit(hasWarnings ? 1 : (result.status ?? 1));

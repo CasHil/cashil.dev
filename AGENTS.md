@@ -32,7 +32,7 @@ Assume you see only the files you open, copy the nearest example and take the sh
 | The CV fits on one page, in both languages | `scripts/build-cv.ts` (part of `pnpm run build`) |
 | The PDF says what the site says | `scripts/generate-cv-tex.ts` uses the site's lines, dates and links (`scripts/site-data.ts`) unchanged |
 | Word limits per text, one `**marker**` per paragraph | `src/design-language.test.tsx`, limits in `DESIGN.md` |
-| No AI buzzwords or tropes in the copy | `scripts/lint-copy.ts`, Vale (`Tropes` for English, `CasperNL` for Dutch); warnings fail |
+| No AI buzzwords, tropes or hedging in the copy | `scripts/lint-copy.ts`, Vale (`Tropes` and `CasperEN` for English, `CasperNL` for Dutch); warnings fail |
 | No dashes in copy, as bullets or punctuation | Rule 26 in `src/unslop-design-rules.test.tsx` |
 | No card except the CV sheet; the CV sheet keeps its border and `shadow-sm` | Rules 22 and "Card elevation" in `src/unslop-design-rules.test.tsx` |
 | No eyebrow above the hero heading | Rule 23 |

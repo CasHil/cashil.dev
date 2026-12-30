@@ -1,0 +1,15 @@
+extends: existence
+message: "'%s' hedges. Say it plainly or cut it."
+level: warning
+ignorecase: true
+tokens:
+  - probably
+  - maybe
+  - perhaps
+  - hopefully
+  - somewhat
+  - a (?:little )?bit
+  - (?:sort|kind) of
+  - I (?:think|guess|feel like|hope)
+  - I(?:'d| would) (?:love|like) to
+  - in my opinion

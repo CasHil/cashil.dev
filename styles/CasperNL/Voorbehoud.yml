@@ -1,7 +1,7 @@
-# Hedging: a claim that hides behind a maybe. On a slide, say it or cut it.
+# Hedging: a claim that hides behind a maybe. Say it or cut it.
 extends: existence
 message: "'%s' is een voorbehoud. Durf je de zin zonder te zeggen?"
-level: suggestion
+level: warning
 ignorecase: true
 tokens:
   - misschien
