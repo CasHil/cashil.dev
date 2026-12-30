@@ -24,8 +24,8 @@ where something looks different.
     Doubletake shows it.
   - Nobody: the rest. Code behind a site counts only when the proof found every page the
     same and the criteria say `None`. Doubletake's own recorder, demo and review app merge
-    with their documentation too (`onlineLater`): merging puts nothing online or in use. That happens
-    when `.github/workflows/` here moves to a newer commit, and he approves that in the request.
+    with their documentation too (`onlineLater`): merging puts nothing online or in use, except for
+    the two clips its README takes from main. The rest follows when `.github/workflows/` here moves to a newer commit, and he approves that in the request.
     Documentation without those parts goes by its clips.
 - **The switch** (`lib/switch.ts`): until the date in it, every repo merges by itself. After
   that it is off: only cashil.dev and home do, and everywhere else the log says what would have
