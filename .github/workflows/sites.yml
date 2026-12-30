@@ -31,9 +31,9 @@ jobs:
         run: |
           jq -c '.[]' .github/sites.json | while read -r site; do
             name=$(jq -r .name <<< "$site")
-            commit=$(git ls-remote "https://github.com/$(jq -r .repository <<< "$site")" refs/heads/main | cut -f1)
+            commit=$(git ls-remote "https://github.com/$(jq -r .repository <<< "$site")" refs/heads/main | cut -f1) || commit=
             online=$(curl -fsS "https://$name.cashil.dev/commit.txt" || true)
-            if [ -z "$commit" ] || [ "$online" != "$commit" ]; then jq -c --arg commit "$commit" '. + {commit: $commit}' <<< "$site"; fi
+            if [ -z "$commit" ] || [ "$online" != "$commit" ]; then jq -c --arg commit "${commit:-refs/heads/main}" '. + {commit: $commit}' <<< "$site"; fi
           done | jq -cs . | sed 's/^/new=/' | tee -a "$GITHUB_OUTPUT"
 
   build:
