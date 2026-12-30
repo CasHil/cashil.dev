@@ -113,7 +113,6 @@ export interface EducationTranslations {
 
 export interface ContactTranslations {
   heading: string;
-  availability: string;
   emailBtn: string;
   cvBtn: string;
   copyHint: string;

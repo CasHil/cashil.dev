@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { useLanguage } from "../../context/LanguageContext";
 import CopyEmail from "./CopyEmail";
-import { EMAIL, actionRow, cvPdf, pageLead, pageTitle, primaryButton, secondaryButton } from "./links";
+import { EMAIL, actionRow, cvPdf, pageTitle, primaryButton, secondaryButton } from "./links";
 
 export default function ContactCta() {
   const { t, language } = useLanguage();
@@ -11,17 +11,11 @@ export default function ContactCta() {
   return (
     <section
       aria-labelledby={headingId}
-      className="border-t border-border-subtle pt-10 sm:pt-12 [[data-hairline-list]+&]:border-t-0 [[data-hairline-list]+&]:pt-0 grid gap-6 lg:grid-cols-2 lg:gap-12 lg:items-end"
+      className="border-t border-border-subtle pt-10 sm:pt-12 [[data-hairline-list]+&]:border-t-0 [[data-hairline-list]+&]:pt-0 grid gap-6 lg:grid-cols-2 lg:gap-12 lg:items-start"
     >
-      <div className="space-y-4">
-        <h2
-          id={headingId}
-          className={pageTitle}
-        >
-          {t.contact.heading}
-        </h2>
-        <p className={`${pageLead} max-w-[44ch]`}>{t.contact.availability}</p>
-      </div>
+      <h2 id={headingId} className={pageTitle}>
+        {t.contact.heading}
+      </h2>
 
       <div className="space-y-5 lg:justify-self-end">
         <CopyEmail />
