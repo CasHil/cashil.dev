@@ -65,22 +65,43 @@ jobs:
         with:
           name: gym
           path: dist
+      - name: Make the project and the address when they are missing
+        env:
+          API: https://api.cloudflare.com/client/v4
+          HOST: gym.cashil.dev
+          PROJECT: gym
+        run: |
+          set -o pipefail
+          api() {
+            local answer
+            answer=$(curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' "$@")
+            if ! jq -e '.success == true' <<< "$answer" > /dev/null; then
+              echo "::error::Cloudflare refused: $(jq -c .errors <<< "$answer")" >&2
+              return 1
+            fi
+            echo "$answer"
+          }
+          projects="$API/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$projects/$PROJECT")
+          if [ "$status" = 404 ]; then
+            api "$projects" -d "$(jq -n --arg name "$PROJECT" '{name: $name, production_branch: "main"}')" > /dev/null
+          fi
+          project=$(api "$projects/$PROJECT")
+          target=$(jq -er .result.subdomain <<< "$project")
+          domains=$(api "$projects/$PROJECT/domains")
+          if ! jq -e --arg host "$HOST" 'any(.result[]; .name == $host)' <<< "$domains" > /dev/null; then
+            api "$projects/$PROJECT/domains" -d "$(jq -n --arg name "$HOST" '{name: $name}')" > /dev/null
+          fi
+          zones=$(api "$API/zones?name=cashil.dev")
+          zone=$(jq -er '.result[0].id' <<< "$zones")
+          records=$(api "$API/zones/$zone/dns_records?name=$HOST")
+          if jq -e '.result | length == 0' <<< "$records" > /dev/null; then
+            record=$(jq -n --arg name "$HOST" --arg target "$target" '{type: "CNAME", name: $name, content: $target, proxied: true}')
+            api "$API/zones/$zone/dns_records" -d "$record" > /dev/null
+          fi
       - name: Put the site online
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
           apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist --project-name=gym --branch=main
-      - name: Point gym.cashil.dev to it
-        env:
-          API: https://api.cloudflare.com/client/v4
-          HOST: gym.cashil.dev
-        run: |
-          api() { curl -sS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H 'Content-Type: application/json' "$@"; }
-          zone=$(api "$API/zones?name=cashil.dev" | jq -er '.result[0].id')
-          found=$(api "$API/zones/$zone/dns_records?name=$HOST" | jq -e '.result | length')
-          if [ "$found" = 0 ]; then
-            target=$(api "$API/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/gym" | jq -er .result.subdomain)
-            record=$(jq -n --arg name "$HOST" --arg target "$target" '{type: "CNAME", name: $name, content: $target, proxied: true}')
-            api "$API/zones/$zone/dns_records" -d "$record" | jq -e .success
-          fi
