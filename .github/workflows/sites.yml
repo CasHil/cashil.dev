@@ -29,6 +29,7 @@ jobs:
       - name: Which sites aren't online in their newest version?
         id: compare
         run: |
+          set -o pipefail
           jq -c '.[]' .github/sites.json | while read -r site; do
             name=$(jq -r .name <<< "$site")
             commit=$(git ls-remote "https://github.com/$(jq -r .repository <<< "$site")" refs/heads/main | cut -f1) || commit=
