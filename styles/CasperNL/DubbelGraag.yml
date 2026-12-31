@@ -1,0 +1,7 @@
+extends: occurrence
+message: "Twee keer 'graag' in één alinea. Zeg minstens één keer gewoon wat je doet."
+level: warning
+ignorecase: true
+scope: paragraph
+max: 1
+token: '\bgraag\b'

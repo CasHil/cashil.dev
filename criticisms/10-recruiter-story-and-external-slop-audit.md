@@ -104,7 +104,7 @@ The calm version was correct and forgettable. Casper's words: he hated the font,
 
 ## Linting
 
-Site copy lives in TypeScript, which Vale reads as code. `pnpm run lint:prose` extracts every string to Markdown and runs Vale on it: the `Tropes` style on English and the `CasperNL` style on Dutch. Both styles come from the home repo. Warnings fail the run. Suggestions print for the author to weigh, because a list of four school subjects is a list and not a rhetorical triad.
+Site copy lives in TypeScript, which Vale reads as code. `pnpm run lint:prose` extracts every string to Markdown and runs Vale on it: the `Tropes` and `CasperEN` styles on English and the `CasperNL` style on Dutch. `Tropes` and `CasperNL` come from the home repo. `CasperEN`, with the hedging words, is kept here. Warnings fail the run. Suggestions print for the author to weigh, because a list of four school subjects is a list and not a rhetorical triad.
 
 ## Sources
 

@@ -7,7 +7,7 @@ const ONE_WAY_DOORS: RegExp[] = [
   /^\.claude\/settings\.json$/,
   /^\.vale\.ini$/,
   /^styles\//,
-  /^scripts\/(lint-copy|lint-prose|merge-gate|doors|screenshot)\./,
+  /^scripts\/(lint-copy|lint-prose|vale-alerts|merge-gate|doors|screenshot)\./,
   /^doubletake\//,
   /^src\/(design-language|unslop-design-rules)\.test\.tsx$/,
   /^\.(oxlintrc\.json|jscpd\.json|dependency-cruiser\.ts)$/,

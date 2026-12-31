@@ -398,7 +398,7 @@ Added for cashil.dev. The upstream skill lives in the home repo under `tooling/s
 
 **Where the prose is.** Site copy is in `src/i18n/locales/en/*.ts` and `src/i18n/locales/nl/*.ts`. Use file mode on those: change string values only, never keys, and change both languages in the same edit. The PDF CVs are generated from that copy (`pnpm run build:cv`), so never edit `cv/*.tex`.
 
-**Check with Vale, not by eye.** After every copy change run `pnpm run lint:prose`. It extracts the strings and runs the `Tropes` style on English and the `CasperNL` style on Dutch. Warnings fail the run. A suggestion needs a decision: a list of four school subjects is a list, a third adjective added for rhythm is a triad.
+**Check with Vale, not by eye.** After every copy change run `pnpm run lint:prose`. It extracts the strings and runs the `Tropes` and `CasperEN` styles on English and the `CasperNL` style on Dutch. Warnings fail the run. A suggestion needs a decision: a list of four school subjects is a list, a third adjective added for rhythm is a triad.
 
 **Word limits and the marker.** `DESIGN.md` sets a word limit for every text and allows one `**marker**` per paragraph or bullet, on a fact. `src/design-language.test.tsx` enforces both. When a rewrite runs long, cut it. Do not use bold or italics for emphasis.
 
