@@ -11,7 +11,7 @@ interface PageHeaderProps {
 export default function PageHeader({ title, intro, actions, screenOnly = false }: PageHeaderProps) {
   return (
     <div
-      className={`grid gap-5 lg:grid-cols-2 lg:gap-12 lg:items-end pt-2 sm:pt-6 ${screenOnly ? "print:hidden" : ""}`}
+      className={`page-opening on-field grid gap-5 lg:grid-cols-2 lg:gap-12 lg:items-end pt-2 sm:pt-6 ${screenOnly ? "print:hidden" : ""}`}
     >
       <h1 className={pageTitle}>{title}</h1>
       {(intro || actions) && (

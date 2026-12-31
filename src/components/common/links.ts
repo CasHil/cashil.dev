@@ -32,7 +32,7 @@ export const actionRow = "flex flex-wrap items-center gap-2 sm:gap-3 print:hidde
 const button =
   "inline-flex items-center justify-center px-4 sm:px-6 min-h-[48px] rounded-full font-semibold text-[15px] sm:text-base whitespace-nowrap border active:opacity-75 transition-[opacity,background-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-brand focus-visible:ring-offset-canvas";
 
-export const primaryButton = `${button} border-accent bg-accent text-ink-fixed hover:opacity-90`;
+export const primaryButton = `${button} border-accent bg-accent text-on-accent hover:opacity-90`;
 
 export const secondaryButton = `${button} border-text-primary/60 text-text-primary hover:bg-text-primary/5`;
 

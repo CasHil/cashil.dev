@@ -81,7 +81,7 @@ function Highlight({ item }: { item: HighlightItem }) {
   );
 }
 
-function highlightItems(t: TranslationDictionary): HighlightItem[] {
+export function highlightItems(t: TranslationDictionary): HighlightItem[] {
   return [
     {
       ...t.intro.highlights.doubletake,
