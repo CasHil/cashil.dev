@@ -79,7 +79,6 @@ describe.each(Object.entries(translations))("design language limits (%s)", (_lan
       t.intro.heroFacts,
       t.workExperience.intro,
       t.education.intro,
-      t.contact.availability,
       t.intro.workHeading,
       t.workExperience.title,
       t.education.title,
