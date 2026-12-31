@@ -84,7 +84,7 @@ export async function mergeWatched(jobs: Jobs, target: Commit, watching: Watched
   const name = `${target.repo}#${target.number}`;
   if (busy(watching, target.repo)) return { merged: false, message: `${name} waits: the merge before it isn't proven healthy yet.` };
   const watched = await watch(jobs, target);
-  if (!watched) return { merged: false, message: `${name} waits: its live site can't be read, so a break wouldn't show or couldn't be rolled back.` };
+  if (typeof watched === 'string') return { merged: false, message: `${name} waits: ${watched}.` };
   const { ok, message, sha } = await merge(jobs.api, target, jobs.fetcher);
   if (ok) watching.push({ ...watched, sha: sha ?? '' });
   return { merged: ok, message };
