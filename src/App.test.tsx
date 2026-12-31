@@ -120,6 +120,16 @@ test("the contact block goes from its heading straight to the email address", ()
   expect(contact.querySelector("h2 ~ p")).toBeNull();
 });
 
+test("his photo closes the contact block and is nowhere else on the page", () => {
+  localStorage.setItem("lang", "en");
+  window.history.pushState({}, "", "/");
+  render(<App />);
+  const photo = screen.getByRole("img", { name: "Casper Hildebrand" });
+  const contact = screen.getByRole("region", { name: "Get in touch" });
+  expect(contact).toContainElement(photo);
+  expect(photo).toBe(photo.parentElement?.lastElementChild);
+});
+
 test("the education page leads with the degree, like the CV", () => {
   localStorage.setItem("lang", "en");
   window.history.pushState({}, "", "/education");

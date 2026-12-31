@@ -14,6 +14,12 @@ export function pageIndex(pathname: string) {
   return PAGES.indexOf(normal(pathname));
 }
 
+const CONTACT_PAGES = ["/", "/work-experience", "/education", "/projects"];
+
+export function endsWithContact(address: string | undefined) {
+  return address !== undefined && CONTACT_PAGES.includes(address);
+}
+
 const MOVE_MS = 560;
 const MIN_MS = 220;
 const MOVE_CURVE = "cubic-bezier(0.32, 0.72, 0, 1)";

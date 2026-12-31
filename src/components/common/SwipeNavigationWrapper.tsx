@@ -9,7 +9,7 @@ export default function SwipeNavigationWrapper({ children }: SwipeNavigationWrap
   const wrapper = useSwipeNavigation();
 
   return (
-    <div ref={wrapper} className="w-full">
+    <div ref={wrapper} className="relative z-10 w-full">
       {children}
     </div>
   );

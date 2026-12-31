@@ -1,48 +1,22 @@
 import { useLanguage } from "../../context/LanguageContext";
 import Marked from "../common/Marked";
-import {
-  EMAIL,
-  actionRow,
-  cvPdf,
-  pageLead,
-  pageStack,
-  pageTitle,
-  primaryButton,
-  secondaryButton,
-} from "../common/links";
+import ContactButtons from "../common/ContactButtons";
+import { pageLead, pageStack, pageTitle } from "../common/links";
 
 export default function HeroSection() {
-  const { t, language } = useLanguage();
-  const pdf = cvPdf(language);
+  const { t } = useLanguage();
 
   return (
     <section aria-labelledby="hero-title" className={pageStack}>
-      <div className="grid gap-6 lg:gap-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start pt-2 sm:pt-6">
-        <div>
-          <h1 id="hero-title" className={`${pageTitle} max-w-[17ch]`}>
-            <Marked text={t.intro.heroTitle} />
-          </h1>
+      <div className="pt-2 sm:pt-6">
+        <h1 id="hero-title" className={`${pageTitle} max-w-[17ch] lg:max-w-[22ch]`}>
+          <Marked text={t.intro.heroTitle} />
+        </h1>
 
-          <p className={`mt-5 ${pageLead} max-w-[36ch]`}>{t.intro.heroFacts}</p>
+        <p className={`mt-5 ${pageLead} max-w-[36ch]`}>{t.intro.heroFacts}</p>
 
-          <div className={`mt-6 ${actionRow}`}>
-            <a href={`mailto:${EMAIL}`} className={primaryButton}>
-              {t.contact.emailBtn}
-            </a>
-            <a href={pdf.url} download={pdf.fileName} className={secondaryButton}>
-              {t.contact.cvBtn}
-            </a>
-          </div>
-        </div>
-
-        <div className="order-first lg:order-none h-24 w-24 sm:h-32 sm:w-32 lg:h-56 lg:w-56 lg:mt-3 rounded-full overflow-hidden">
-          <img
-            src="/images/profile.jpg"
-            alt="Casper Hildebrand"
-            width={400}
-            height={400}
-            className="h-full w-full object-cover"
-          />
+        <div className="mt-6">
+          <ContactButtons />
         </div>
       </div>
 

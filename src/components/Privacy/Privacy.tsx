@@ -9,7 +9,7 @@ export default function Privacy() {
     <div className={pageStack}>
       <PageHeader title={t.privacy.title} intro={t.privacy.intro} />
 
-      <div data-hairline-list className="border-y border-border-subtle divide-y divide-border-subtle">
+      <div className="border-y border-border-subtle divide-y divide-border-subtle">
         {t.privacy.sections.map(({ heading, text, link }) => (
           <section key={heading} className="py-7 grid gap-3 sm:gap-10 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
             <h2 className="font-display text-xl sm:text-2xl font-extrabold text-text-primary leading-tight">{heading}</h2>

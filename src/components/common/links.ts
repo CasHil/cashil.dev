@@ -16,6 +16,10 @@ export function cvPdf(language: Language) {
 }
 
 
+export const pageWidth = "max-w-2xl sm:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto px-4 sm:px-8 lg:px-12";
+
+export const pageEnd = "dark page-end bg-canvas text-text-primary";
+
 export const pageStack = "space-y-10 sm:space-y-12";
 
 export const pageTitle =

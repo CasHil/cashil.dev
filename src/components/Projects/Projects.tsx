@@ -1,4 +1,3 @@
-import ContactCta from "../common/ContactCta";
 import PageHeader from "../common/PageHeader";
 import { BLOG_URL, DOUBLETAKE_URL, LESSONS_URL, OLAF_URL, pageStack, textLink } from "../common/links";
 import { useLanguage } from "../../context/LanguageContext";
@@ -41,7 +40,7 @@ export default function Projects() {
   return (
     <div className={pageStack}>
       <PageHeader title={t.projects.title} intro={t.projects.intro} />
-      <div data-hairline-list className="border-y border-border-subtle divide-y divide-border-subtle">
+      <div className="border-y border-border-subtle divide-y divide-border-subtle">
         {projectLinks().map(({ id, site, code }) => {
           const { name, text } = copyFor(id, t);
           return (
@@ -60,7 +59,6 @@ export default function Projects() {
           );
         })}
       </div>
-      <ContactCta />
     </div>
   );
 }

@@ -21,12 +21,10 @@ function AppContent({ url }: { url?: string | undefined }) {
 
         <Masthead />
 
-        <div className="relative z-10 max-w-2xl sm:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 pt-6 sm:pt-8">
-          <SwipeNavigationWrapper>
-            <Body />
-          </SwipeNavigationWrapper>
-          <Footer />
-        </div>
+        <SwipeNavigationWrapper>
+          <Body />
+        </SwipeNavigationWrapper>
+        <Footer />
       </Router>
     </div>
   );

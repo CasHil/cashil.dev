@@ -8,7 +8,9 @@ import Projects from "../Projects/Projects";
 import Privacy from "../Privacy/Privacy";
 import NotFound from "../NotFound/NotFound";
 import { useLanguage } from "../../context/LanguageContext";
-import { PAGES as ADDRESSES, ROUTES, pageIndex, routeIndex } from "../common/pager";
+import Contact from "../common/Contact";
+import { pageWidth } from "../common/links";
+import { PAGES as ADDRESSES, ROUTES, endsWithContact, pageIndex, routeIndex } from "../common/pager";
 import { useAwakeAfterFirstInput, useDocumentHead, usePager } from "../../platform/pager";
 
 const onServer = typeof window === "undefined";
@@ -21,6 +23,15 @@ const PAGES: Record<string, JSX.Element> = {
   "/projects": <Projects />,
   "/privacy": <Privacy />,
 };
+
+function Page({ address }: { address: string | undefined }) {
+  return (
+    <div className="flex min-h-[100dvh] flex-col print:min-h-0">
+      <div className={`${pageWidth} w-full grow pt-6 sm:pt-8 pb-8 md:pb-10`}>{PAGES[address ?? ""] ?? <NotFound />}</div>
+      {endsWithContact(address) && <Contact />}
+    </div>
+  );
+}
 
 export default function Body() {
   const { pathname } = useLocation();
@@ -41,14 +52,14 @@ export default function Body() {
     <main
       id="main-content"
       tabIndex={-1}
-      className="pager relative min-h-[100dvh] print:min-h-0 pb-8 md:pb-10 -mx-4 px-4 sm:-mx-8 sm:px-8 lg:-mx-12 lg:px-12 focus:outline-none"
+      className="pager relative focus:outline-none"
     >
-      {index < 0 && (PAGES[ADDRESSES[page] ?? ""] ?? <NotFound />)}
+      {index < 0 && <Page address={ADDRESSES[page]} />}
       <div data-pager-track className="relative">
         {ROUTES.map((route, at) =>
           all || at === index ? (
             <div key={route} data-page={route} data-slot={onServer ? "active" : undefined}>
-              {PAGES[route]}
+              <Page address={route} />
             </div>
           ) : null
         )}
