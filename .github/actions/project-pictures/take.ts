@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright';
-import { pins, TAKEN_AT } from './doubletake.ts';
+import { newestCommit, pins, TAKEN_AT, takenAt } from './doubletake.ts';
 
 const FOLDER = join(import.meta.dirname, '../../../public/images/highlights');
 const FILM = { width: 1060, height: 520 };
@@ -26,9 +26,6 @@ interface Scene {
   act?: (page: Page) => Promise<void>;
 }
 
-const [commit = ''] = pins();
-
-export const DOUBLETAKE_FILM = `https://raw.githubusercontent.com/CasHil/doubletake/${commit}/docs/images/undo.webp`;
 
 export const scenes: Scene[] = [
   {
@@ -122,13 +119,15 @@ async function unpackFilm(browser: Browser, url: string, folder: string): Promis
 }
 
 function save(frames: string, file: string, hold: number): void {
-  const shape = `scale=${FILM.width}:${FILM.height}:flags=lanczos`;
+  const shape = `scale=${FILM.width}:${FILM.height}:force_original_aspect_ratio=increase:flags=lanczos,crop=${FILM.width}:${FILM.height}`;
   const film = ['-loglevel', 'error', '-y', '-framerate', String(FRAMES_PER_SECOND), '-i', join(frames, '%04d.png')];
   execFileSync('ffmpeg', [...film, '-vf', `${shape},tpad=stop_mode=clone:stop_duration=${hold}`, '-c:v', 'libx264', '-crf', '24', '-preset', 'veryslow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${file}.mp4`]);
   execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-sseof', '-0.1', '-i', `${file}.mp4`, '-frames:v', '1', '-quality', '90', `${file}.webp`]);
 }
 
-export async function take(wanted: Scene[], doubletake: string, folder: string): Promise<void> {
+export async function take(wanted: Scene[], folder: string): Promise<void> {
+  const commit = newestCommit();
+  const doubletake = `https://raw.githubusercontent.com/CasHil/doubletake/${commit}/docs/images/split.webp`;
   const browser = await chromium.launch();
   const work = mkdtempSync(join(tmpdir(), 'project-films-'));
   const film = async (file: string, hold: number, shoot: (frames: string) => Promise<void>): Promise<void> => {
@@ -142,11 +141,11 @@ export async function take(wanted: Scene[], doubletake: string, folder: string):
       film('doubletake', 0, (frames) => unpackFilm(browser, doubletake, frames)),
       ...wanted.map((scene) => film(scene.file, READING_SECONDS, (frames) => filmPage(browser, scene, frames))),
     ]);
-    writeFileSync(TAKEN_AT, `${commit}\n`);
+    writeFileSync(TAKEN_AT, takenAt(commit, pins()));
   } finally {
     await browser.close();
     rmSync(work, { recursive: true, force: true });
   }
 }
 
-if (import.meta.main) await take(scenes, DOUBLETAKE_FILM, FOLDER);
+if (import.meta.main) await take(scenes, FOLDER);
