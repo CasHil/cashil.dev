@@ -99,8 +99,6 @@
 
 @layer base {
   /* The one emphasis on the site. See DESIGN.md, "Mark what matters". */
-  /* On white the marked words turn bold indigo. A sunflower tint behind
-     them made the text harder to read, above all in the big headline. */
   mark.marker {
     background: none;
     color: var(--text-primary);
