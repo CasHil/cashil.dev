@@ -7,7 +7,6 @@ import { useTheme } from "../../context/ThemeContext";
 import { ROUTES, routeIndex } from "../common/pager";
 import { BLOG_URL } from "../common/links";
 import { Icon, moonPath, sunPath } from "./Icon";
-import PhoneSettings from "./PhoneSettings";
 
 const quiet =
   "font-semibold text-text-secondary hover:text-text-primary transition-colors rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand touch-manipulation";
@@ -53,7 +52,7 @@ function BlogLink() {
 }
 
 function Settings() {
-  const setting = `inline-flex items-center gap-2 min-h-[44px] px-2 md:px-3 text-[15px] ${quiet}`;
+  const setting = `inline-flex items-center gap-2.5 md:gap-2 min-h-[48px] md:min-h-[44px] md:px-3 text-lg md:text-[15px] max-md:text-text-primary ${quiet}`;
   const { t, language, setLanguage } = useLanguage();
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
@@ -68,11 +67,13 @@ function Settings() {
       <p id="menu-settings" className={heading}>
         {t.nav.settings}
       </p>
-      <PhoneSettings />
-      <div className="max-md:hidden md:contents">
+      <div
+        data-phone-settings
+        className="menu-settings md:contents max-md:flex max-md:items-center max-md:justify-between max-md:border-t max-md:border-border-subtle max-md:pt-4"
+      >
         <button type="button" lang={other.code} onClick={() => setLanguage(other.code)} className={setting}>
-          <span aria-hidden="true" className="lg:hidden">{other.code.toUpperCase()}</span>
-          <span className="max-lg:sr-only">{other.label}</span>
+          <span aria-hidden="true" className="max-md:hidden lg:hidden">{other.code.toUpperCase()}</span>
+          <span className="md:max-lg:sr-only">{other.label}</span>
         </button>
         <button
           type="button"
@@ -81,7 +82,7 @@ function Settings() {
           className={`${setting} md:justify-center md:h-11 md:w-11 md:px-0`}
         >
           <ThemeIcon isDark={isDark} />
-          <span className="sr-only">{isDark ? t.nav.light : t.nav.dark}</span>
+          <span className="md:sr-only">{isDark ? t.nav.light : t.nav.dark}</span>
         </button>
       </div>
     </section>
