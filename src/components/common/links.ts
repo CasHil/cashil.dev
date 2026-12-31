@@ -40,11 +40,11 @@ export const pageLead = "text-lg sm:text-xl leading-snug text-text-secondary";
 export const actionRow = "flex flex-wrap items-center gap-2 sm:gap-3 print:hidden";
 
 const button =
-  "inline-flex items-center justify-center px-4 sm:px-6 min-h-[52px] rounded-xl font-bold text-base sm:text-lg whitespace-nowrap border active:opacity-75 transition-[opacity,background-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-brand focus-visible:ring-offset-canvas";
+  "inline-flex items-center justify-center px-[22px] sm:px-7 min-h-[58px] rounded-full font-bold text-lg leading-none whitespace-nowrap transition-[transform,background-color] duration-200 active:scale-95 active:duration-75 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-brand focus-visible:ring-offset-canvas";
 
-export const primaryButton = `${button} border-accent bg-accent text-on-accent hover:opacity-90`;
+export const primaryButton = `${button} bg-accent text-on-accent hover:bg-accent/90 active:bg-accent/80`;
 
-export const secondaryButton = `${button} border-text-primary/60 text-text-primary hover:bg-text-primary/5`;
+export const secondaryButton = `${button} bg-quiet text-text-primary hover:bg-quiet/80 active:bg-quiet/60`;
 
 export const textLink =
   "font-semibold whitespace-nowrap underline underline-offset-4 decoration-2 decoration-text-primary/30 dark:decoration-accent transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 text-text-primary hover:decoration-text-primary focus-visible:ring-brand";

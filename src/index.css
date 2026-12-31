@@ -48,6 +48,7 @@
   --on-ink-rgb: 255 255 255;
   --accent-rgb: 10 29 71;
   --on-accent-rgb: 255 255 255;
+  --quiet-rgb: 255 255 255;
   --scrollbar-track: #eaf5fc;
   --lift: 0 1px 3px rgb(10 29 71 / 0.12), 0 10px 20px -8px rgb(10 29 71 / 0.2);
   --scrollbar-thumb: #9aa5ba;
@@ -71,6 +72,7 @@
   --brand: rgb(var(--brand-rgb));
   --accent-rgb: 169 216 245;
   --on-accent-rgb: 10 29 71;
+  --quiet-rgb: 52 76 134;
   --lift: 0 0 0 1px rgb(255 255 255 / 0.08), 0 10px 20px -8px rgb(0 0 0 / 0.6);
   --scrollbar-track: #060f26;
   --scrollbar-thumb: #3e507a;
@@ -79,6 +81,7 @@
 
 .page-end {
   --canvas-rgb: var(--ink-fixed-rgb);
+  --quiet-rgb: 34 56 107;
 }
 
 .page-top {

@@ -98,7 +98,7 @@ describe("Anti-slop design guardrails", () => {
 
     const primaryBtn = emailLinks[0];
     assert.exists(primaryBtn);
-    expect(primaryBtn.className).toContain("active:opacity-");
+    expect(primaryBtn.className).toContain("active:scale-");
     expect(primaryBtn.className).toMatch(/min-h-\[(4[4-9]|5\d)px\]/);
   });
 

@@ -50,7 +50,7 @@ The site nods to Tikkie, where he works, without wearing its uniform.
 | Museo Sans Rounded, weight 900 | Gabarito, weight 800. Friendly and heavy, with its own quirks |
 | Deep indigo with teal buttons | Navy on sky blue, his own |
 | Sections with big, soft, tilted corners | Big heavy type straight on the page, no boxes, and a sky field that opens and a navy one that ends the page |
-| Pill buttons | Buttons with 12px corners and a tab on the current page |
+| Pill buttons | Pill buttons and a tab on the current page |
 | "Ping! Geld binnen." | Short sentences that say one thing, in his voice |
 
 Never use Tikkie's logo, teal, illustrations or typeface. The nod is in the attitude.
@@ -128,7 +128,7 @@ The CSS variables live in `src/index.css` as RGB channels so Tailwind opacity mo
 - Below it the page has two layers. The story lies on the page colour. What he made or did lies on white: one sheet per page for the CV, the jobs, the degrees and the projects, and on the home page a band across the whole window.
 - No boxes around sections. Type, whitespace and hairlines carry the structure; a box around the hero or the contact block was a way of avoiding that choice (Casper, December 2026). The navy field at the end of the page is no box: it reaches both edges of the window and runs down to the end.
 - The sections of a page are 40px apart on phones and 48px from 640px. The home page has more air: 56px on phones and 96px from 1024px.
-- Buttons: 12px corners.
+- Buttons: full pills, 58px high.
 - The tab on the current page: straight where it comes out of the edge of the window, round at its other end.
 - A sheet: 24px corners. A page has one at most, and never one per item.
 - One shadow, `shadow-lift`, for the sheets. Nothing else has one; project pictures have a hairline.
@@ -147,7 +147,7 @@ These shapes are constants in `src/components/common/links.ts` (`pageStack`, `sh
 - **Footer:** on the same navy field: the copyright on the left and LinkedIn and GitHub as icons on the right, on every page, so the icons never crowd the contact buttons on a phone.
 - **CV page:** the page header with the title and the two download buttons, then the sheet. Nothing else. On paper only the sheet prints. The other pages print as navy text on white, in either theme, without the site around them or the buttons.
 - **Not found:** a path outside the navigation gets the page header with one line and a button to the overview, and nothing else.
-- **Buttons:** every action row has the same pair. The primary is filled: navy with white text, and on navy it is sky with navy text. The secondary is the same shape with a 1px outline and no fill. A call to action is never a text link.
+- **Buttons:** every action row has the same pair. The primary is filled: navy with white text, and on navy it is sky with navy text. The secondary is the same pill in white, and on navy in a lighter navy, never an outline. A press shrinks a button a little and lightens its colour. A call to action is never a text link.
 - **Links:** semibold, with a 2px underline: faint navy on white, sky in the dark theme, full navy on hover. For links inside the page, not for calls to action.
 - **Things I work on:** on the home page, right under the opening. Doubletake (its public repo on GitHub), his blog, his computer science lessons and olaf-rs (its demo, olaf.cashil.dev), one under the other between 2px navy lines. The name is set as large as a page title, with an arrow that moves 4px under the pointer, one line below it and a picture from the site itself on the right. On a phone the picture sits between the name and the line. The whole row is one link, so the keyboard stops once. Doubletake shows its example app before the change that the opening shows after. The other pictures each show one thing from the site itself, in this site's colours. Under them one text link, "All my projects", to the projects page.
 - **Story:** on the home page, after the projects. The first paragraph is larger; from 1024px it stands on the left and the others on the right.

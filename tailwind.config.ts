@@ -14,6 +14,7 @@ export default {
         "on-ink": "rgb(var(--on-ink-rgb) / <alpha-value>)",
         accent: "rgb(var(--accent-rgb) / <alpha-value>)",
         "on-accent": "rgb(var(--on-accent-rgb) / <alpha-value>)",
+        quiet: "rgb(var(--quiet-rgb) / <alpha-value>)",
         field: "rgb(var(--field-rgb) / <alpha-value>)",
         surface: "rgb(var(--surface-rgb) / <alpha-value>)",
         border: {
