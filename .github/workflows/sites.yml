@@ -4,6 +4,10 @@ on:
   push:
     branches: [main]
     paths: ['.github/workflows/sites.yml', '.github/sites.json']
+  workflow_run:
+    workflows: [Pull jobs]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
   schedule:
     - cron: '23 * * * *'
