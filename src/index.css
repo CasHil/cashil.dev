@@ -436,8 +436,6 @@
     overflow: visible;
   }
 
-  /* Paper is white and browsers leave backgrounds out, so in either theme
-     the panels and the text on them print as chocolate on white. */
   :root,
   .dark {
     color-scheme: light;
