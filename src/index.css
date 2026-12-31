@@ -349,8 +349,6 @@
     transition: none;
   }
 
-  /* The row of pages. Every page is as wide as the window, so a page is fully
-     out of sight before the next one is fully in. */
   .pager {
     /* hidden is for Safari before 16, which does not know clip. */
     overflow: hidden;
