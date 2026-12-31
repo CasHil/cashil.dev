@@ -1,7 +1,6 @@
 import { useLanguage } from "../../context/LanguageContext";
 import type { TranslationDictionary } from "../../i18n/translations";
 import { Link } from "../../platform/router";
-import BillScreen from "../common/BillScreen";
 import { BLOG_URL, DOUBLETAKE_URL, LESSONS_URL, OLAF_URL, sectionTitle, textLink, whiteBand } from "../common/links";
 
 interface HighlightItem {
@@ -9,7 +8,7 @@ interface HighlightItem {
   text: string;
   href: string;
   hrefLang: string;
-  picture?: string;
+  picture: string;
 }
 
 function Arrow() {
@@ -46,21 +45,14 @@ function Highlight({ item }: { item: HighlightItem }) {
         </h3>
         <p className="order-last text-lg lg:mt-5 lg:text-xl leading-normal text-text-secondary max-w-[40ch]">{item.text}</p>
       </div>
-      {item.picture === undefined ? (
-        <div className="grid gap-6 self-start">
-          <BillScreen moment="before" label={t.intro.before} />
-          <BillScreen moment="after" label={t.intro.after} />
-        </div>
-      ) : (
-        <img
-          src={item.picture}
-          alt=""
-          loading="lazy"
-          width={1180}
-          height={664}
-          className="block h-auto w-full self-start border border-border-subtle"
-        />
-      )}
+      <img
+        src={`/images/highlights/${item.picture}-visual.webp`}
+        alt=""
+        loading="lazy"
+        width={1180}
+        height={664}
+        className="block h-auto w-full self-start"
+      />
     </li>
   );
 }
@@ -71,24 +63,25 @@ function highlightItems(t: TranslationDictionary): HighlightItem[] {
       ...t.intro.highlights.doubletake,
       href: DOUBLETAKE_URL,
       hrefLang: "en",
+      picture: "doubletake",
     },
     {
       ...t.intro.highlights.blog,
       href: BLOG_URL,
       hrefLang: "en",
-      picture: "/images/highlights/blog-visual.webp",
+      picture: "blog",
     },
     {
       ...t.intro.highlights.lessons,
       href: LESSONS_URL,
       hrefLang: "nl",
-      picture: "/images/highlights/lessons-visual.webp",
+      picture: "lessons",
     },
     {
       ...t.intro.highlights.olafRs,
       href: OLAF_URL,
       hrefLang: "en",
-      picture: "/images/highlights/olaf-visual.webp",
+      picture: "olaf",
     },
   ];
 }

@@ -4,17 +4,7 @@ import { nlDates } from "./dates";
 
 export const nlIntro: IntroTranslations = {
   heroTitle: "Software engineer die lesgeeft",
-  heroLead: "Ik gaf **500 leerlingen** les, bouw nu aan Tikkie Zakelijk en train collega's in AI.",
-  heroFacts: "Ik werk in Amsterdam met TypeScript, React en AWS. Nederlands en Engels.",
-  before: "Voor",
-  after: "Na",
-  story: [
-    "Ik ben software engineer en leg dingen net zo graag uit als ik ze bouw, dus werd ik in Delft **eerstegraads bevoegd docent** en gaf ik mijn eerste 250 leerlingen les.",
-    "De dag na mijn afstuderen vroeg een middelbare school me voor nog eens 250 leerlingen, die **al maanden geen informaticadocent** hadden. Ik zei ja, werkte met de examenklassen de achterstand weg, en iedereen haalde een voldoende voor informatica.",
-    "Toch miste ik het programmeren, dus begon ik na een tijd reizen bij **Tikkie Zakelijk** van ABN AMRO, waarmee bedrijven betaalverzoeken sturen.",
-    "Coding agents veranderen ons vak, dus gebruik ik ze dagelijks en **leer ik collega's werken met AI**.",
-    "Naast mijn werk speel ik basgitaar, schaak ik en leer ik Koreaans.",
-  ],
+  heroLead: "Ik gaf 500 leerlingen les, bouw nu aan Tikkie Zakelijk en train collega's in AI.",
   highlightsHeading: "Waar ik aan werk",
   highlights: {
     doubletake: {

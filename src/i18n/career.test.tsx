@@ -76,10 +76,10 @@ test("the CV lists the thesis under the degree it was written for", () => {
   expect(withThesis.map((item) => item.id)).toEqual(["mscComputerScience"]);
 });
 
-test("no year is typed into the copy, apart from story lines and the date of the privacy statement", () => {
-  const storyLines = /^(intro\.story|education\.thesis\.meta|sidebar\.year|privacy\.intro)/;
+test("no year is typed into the copy, apart from the thesis, the footer and the date of the privacy statement", () => {
+  const allowed = /^(education\.thesis\.meta|sidebar\.year|privacy\.intro)/;
   const derived = /\.(startDate|endDate|period)$/;
-  const hasYear = (text: string, at: string) => !storyLines.test(at) && !derived.test(at) && /\b(19|20)\d{2}\b/.test(text);
+  const hasYear = (text: string, at: string) => !allowed.test(at) && !derived.test(at) && /\b(19|20)\d{2}\b/.test(text);
   function yearsIn(value: unknown, at: string): string[] {
     if (typeof value === "string") return hasYear(value, at) ? [`${at}: ${value}`] : [];
     if (typeof value !== "object" || value === null) return [];

@@ -5,39 +5,15 @@ import { translations } from "../../i18n/translations";
 import HeroSection from "./HeroSection";
 import Highlights from "./Highlights";
 
-function picturesIn(language: "en" | "nl") {
-  localStorage.setItem("lang", language);
-  const { container, unmount } = render(
+test("each project shows its own picture, which is in public/", () => {
+  const { container } = render(
     <LanguageProvider>
-      <HeroSection />
       <Highlights />
     </LanguageProvider>,
   );
-  const wide = Array.from(container.querySelectorAll("img"), (img) => img.getAttribute("src"));
-  const phone = Array.from(container.querySelectorAll("source"), (source) => source.getAttribute("srcset"));
-  unmount();
-  localStorage.removeItem("lang");
-  return { wide, phone };
-}
-
-test("Doubletake shows its example before and after a change, in its own row", () => {
-  expect(picturesIn("en")).toEqual({
-    wide: [
-      "/images/casper-on-the-line.webp",
-      "/images/highlights/bill-before-wide.webp",
-      "/images/highlights/bill-after-wide.webp",
-      "/images/highlights/blog-visual.webp",
-      "/images/highlights/lessons-visual.webp",
-      "/images/highlights/olaf-visual.webp",
-    ],
-    phone: ["/images/highlights/bill-before-phone.webp", "/images/highlights/bill-after-phone.webp"],
-  });
-});
-
-test("a Dutch page shows the example in Dutch", () => {
-  const { wide, phone } = picturesIn("nl");
-  expect(wide.slice(1, 3)).toEqual(["/images/highlights/bill-before-wide-nl.webp", "/images/highlights/bill-after-wide-nl.webp"]);
-  expect(phone).toEqual(["/images/highlights/bill-before-phone-nl.webp", "/images/highlights/bill-after-phone-nl.webp"]);
+  const pictures = Array.from(container.querySelectorAll("img"), (img) => img.getAttribute("src"));
+  for (const picture of pictures) expect(existsSync(`public${picture}`)).toBe(true);
+  expect(pictures).toEqual(["doubletake", "blog", "lessons", "olaf"].map((name) => `/images/highlights/${name}-visual.webp`));
 });
 
 test("the photo in the opening loads right away and the others when they come near", () => {
@@ -48,7 +24,7 @@ test("the photo in the opening loads right away and the others when they come ne
     </LanguageProvider>,
   );
   const loading = Array.from(container.querySelectorAll("img"), (img) => img.getAttribute("loading"));
-  expect(loading).toEqual(["eager", "lazy", "lazy", "lazy", "lazy", "lazy"]);
+  expect(loading).toEqual(["eager", "lazy", "lazy", "lazy", "lazy"]);
 });
 
 test("the olaf-rs highlight leaves for its demo at olaf.cashil.dev, in English", () => {
@@ -82,13 +58,6 @@ test("each project is one row and one link, Doubletake first, and Fractal Drawer
   for (const row of rows) {
     expect(row).toHaveClass("relative");
     expect(within(row).getByRole("link")).toHaveClass("after:absolute", "after:inset-0");
-  }
-});
-
-test.each(["en", "nl"] as const)("every picture on the home page exists in public/ (%s)", (language) => {
-  const { wide, phone } = picturesIn(language);
-  for (const url of [...wide, ...phone]) {
-    expect(existsSync(`public${url}`)).toBe(true);
   }
 });
 

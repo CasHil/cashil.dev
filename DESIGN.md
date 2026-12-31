@@ -20,9 +20,7 @@ typography:
   min-font-size: 12px
 content:
   hero-headline-max-words: 15
-  hero-facts-max-words: 14
-  story-max-paragraphs: 5
-  story-max-words: 120
+  hero-lead-max-words: 18
   timeline-max-rows: 6
   timeline-row-max-words: 12
   page-intro-max-words: 24
@@ -84,7 +82,7 @@ Someone who reads only the marked words should still get the story.
 - On a light page, the marked words turn bold navy. A tint behind words made them harder to read (Casper, December 2026). A heading is already heavy, so its marker never shows.
 - At most one marker per paragraph or bullet, and at most eight words long.
 - Mark a fact: an employer, a product, a number, a finding. Never an adjective.
-- Section headings, the facts line, the line under a page title and the contact block never carry a marker. The line under the hero headline carries one.
+- Section headings, the openings and the contact block never carry a marker.
 - In the dark theme every marker is sky blue text.
 - Write a marker in the copy as `**words**`. The `Marked` component renders it. The PDF and the web CV sheet show the same text without it.
 
@@ -93,7 +91,7 @@ Someone who reads only the marked words should still get the story.
 The copy is Casper talking, not a résumé and not a brand.
 
 - First person, written as prose that flows. Join sentences that belong together, and do not start every sentence with "I". A row of short, clipped sentences reads as staccato.
-- Tell the story as one thread, so a stranger's minute is not wasted: who he is (an engineer who likes explaining things as much as building them, so he also qualified as a teacher), the school that asked him to step in after months without a teacher, so he caught the exam classes up and every student passed computer science, but he missed engineering, so Tikkie; coding agents are changing how software gets built, so he uses them daily and trains colleagues. Describe who he is, not single events: no blog and no talks in the story. Link beats with "but" and "so", never "and then". The headline gives the whole thread in one line; the story shows it.
+- The opening says who he is in one headline and one sentence. Nothing else competes with it: no line of facts, no second colour in the text and no long story on the home page.
 - Character comes from what happened, told plainly. Do not add observations or lessons he did not write himself.
 - Plain words. If a sentence could appear on anyone's site, cut it.
 - Dutch is written as Dutch, not translated.
@@ -105,7 +103,7 @@ The copy is Casper talking, not a résumé and not a brand.
 
 ## Colour
 
-- **Sky** `#A9D8F5`: the header, the phone menu and the field a page opens with, except the home page. On navy it is the filled button, the markers and the link underlines.
+- **Sky** `#A9D8F5`: the header, the phone menu and the field a page opens with, except on the home page, and the ground of the project pictures. On navy it is the filled button, the markers and the link underlines.
 - **Navy** `#0A1D47`: text, the filled button, the current page in the navigation, bullets, the opening of the home page, and the field with the contact block and the footer.
 - **White** `#FFFFFF`: the sheets and the bands.
 - **Page** `#EAF5FC`: the ground, so that a white sheet has an edge.
@@ -118,20 +116,20 @@ The CSS variables live in `src/index.css` as RGB channels so Tailwind opacity mo
 ## Type
 
 - One typeface: Gabarito. Headings at weight 800, sentence case. The title of a page is 36px on phones and 60px from 640px. The home headline is the largest text on the site: about 64px on a phone and up to 131px on a wide screen, with the letters slightly closer together. Section headings are 30px on phones and 36px from 640px so they do not compete with it, and a role, a degree and the thesis are 20px on phones and 24px from 640px.
-- Everything else at weight 500. Body copy is 18px: bullets, the thesis and the story. The story alone grows to 20px from 640px. Dates and the line under a role are 16px.
+- Everything else at weight 500. Body copy is 18px: bullets and the thesis. Dates and the line under a role are 16px.
 - Nothing under 12px. Monospace is for code only, and the site shows no code.
 - Numbers in dates use tabular figures.
 
 ## Shape
 
 - Every page opens with a field across the whole window, with the title and the buttons on it: navy on the home page (`homeTop`), sky on the others (`pageTop`). In the dark theme both are the lighter navy.
-- Below it the page has two layers. The story lies on the page colour. What he made or did lies on white: one sheet per page for the CV, the jobs, the degrees and the projects, and on the home page a band across the whole window.
+- Below it, what he made or did lies on white: one sheet per page for the CV, the jobs, the degrees and the projects, and on the home page a band across the whole window.
 - No boxes around sections. Type, whitespace and hairlines carry the structure; a box around the hero or the contact block was a way of avoiding that choice (Casper, December 2026). The navy field at the end of the page is no box: it reaches both edges of the window and runs down to the end.
 - The sections of a page are 40px apart on phones and 48px from 640px. The home page has more air: 56px on phones and 96px from 1024px.
 - Buttons: full pills, 58px high.
 - The tab on the current page: straight where it comes out of the edge of the window, round at its other end.
 - A sheet: 24px corners. A page has one at most, and never one per item.
-- One shadow, `shadow-lift`, for the sheets. Nothing else has one; project pictures have a hairline.
+- One shadow, `shadow-lift`, for the sheets. Nothing else has one.
 - The photo: his head and shoulders without a background, cut off by the line he sits on. No circle, ring or frame. His face stays as it is.
 - Lists are divided by 1px hairlines, with one above the first row and one under the last. The projects on the home page have 2px navy lines instead.
 
@@ -141,7 +139,7 @@ These shapes are constants in `src/components/common/links.ts` (`pageStack`, `sh
 
 - **Header:** his name, the navigation, the other language by name and one theme icon.
 - **Navigation:** four pages, equally wide. The names are set in the heading type, as in the phone menu, straight on the header with no strip behind them. Blog is not one of them: blog.cashil.dev is a site of its own, so it sits behind a hairline with the language and theme switches, with an arrow that says it leaves this site, from 1024px. Below that the other language shows as its code, so both switches fit. The current page sits on a navy tab that hangs from the top of the window and slides between names in 220 to 560ms, depending on how far it has to go (not at all with reduced motion). The row of pages takes the same time on the same curve; both are set in `pager.ts`. The tab is a window one name wide onto a sunflower copy of the bar, so each letter turns indigo exactly where the tab covers it. Nothing animates on first load. Under 768px the names sit behind the Menu button; see "Keep it simple". The blog and the lessons site have the same bar: a change to one is a change to all three.
-- **Hero:** all of it on one navy field, in either theme: the headline in white, then the line under it with Casper on its right, small, sitting on a thin sky line, then the facts line and the two buttons. From 1024px the photo stands right above the first button. "Things I work on" comes right under it.
+- **Hero:** the header and the opening are one navy field, in either theme: the headline in white, one sentence, the two buttons and Casper beside them, small, cut off by the lower edge of the field. "Things I work on" comes right under it.
 - **Page header:** the work, education and CV pages open with the title in big type on the page. From 1024px the title is on the left and the line or the buttons on the right, so the opening spans the full width.
 - **Contact block:** at the end of every page except the CV, the privacy statement and Not found, on the navy field that ends the page, in either theme. The heading, as big as a section heading, then the email address with a sky underline and the two buttons, on a phone one above the other. Right beside the buttons Casper sits on the hairline above the footer, small on purpose: 144px wide on phones and 192px from 640px. On the home page he already sits in the opening, so there the block has no photo. The block belongs to its page and slides along with it; the footer stays still. A click on the address copies it: a quiet copy icon and "Copy" sit beside it, and after a click they turn into a check and "Copied" and stay that way until the pointer or focus leaves (`CopyEmail.tsx`). No tooltip or pill.
 - **Footer:** on the same navy field: the copyright on the left and LinkedIn and GitHub as icons on the right, on every page, so the icons never crowd the contact buttons on a phone.
@@ -149,8 +147,7 @@ These shapes are constants in `src/components/common/links.ts` (`pageStack`, `sh
 - **Not found:** a path outside the navigation gets the page header with one line and a button to the overview, and nothing else.
 - **Buttons:** every action row has the same pair. The primary is filled: navy with white text, and on navy it is sky with navy text. The secondary is the same pill in white, and on navy in a lighter navy, never an outline. A press shrinks a button a little and lightens its colour. A call to action is never a text link.
 - **Links:** semibold, with a 2px underline: faint navy on white, sky in the dark theme, full navy on hover. For links inside the page, not for calls to action.
-- **Things I work on:** on the home page, right under the opening. Doubletake (its public repo on GitHub), his blog, his computer science lessons and olaf-rs (its demo, olaf.cashil.dev), one under the other between 2px navy lines. The name is set as large as a page title, with an arrow that moves 4px under the pointer, one line below it and a picture from the site itself on the right. On a phone the picture sits between the name and the line. The whole row is one link, so the keyboard stops once. Doubletake shows its example app before and after one change, one above the other. The other pictures each show one thing from the site itself, in this site's colours. Under them one text link, "All my projects", to the projects page.
-- **Story:** on the home page, after the projects. The first paragraph is larger; from 1024px it stands on the left and the others on the right.
+- **Things I work on:** on the home page, right under the opening. Doubletake (its public repo on GitHub), his blog, his computer science lessons and olaf-rs (its demo, olaf.cashil.dev), one under the other between 2px navy lines. The name is set as large as a page title, with an arrow that moves 4px under the pointer, one line below it and a picture from the site itself on the right. On a phone the picture sits between the name and the line. The whole row is one link, so the keyboard stops once. The pictures are real screens of the projects themselves, one set: each lies on a sky field in tones of navy, sky and white, without a border, cropped until its largest words read on a phone. Doubletake shows a before and after from its own docs, the blog a chart from a post, the lessons a slide being played, olaf-rs the place it found in a song. `.github/actions/project-pictures/take.ts` makes them. Under them one text link, "All my projects", to the projects page.
 - **Projects page:** not in the page bar, which stays four items so it fits a phone, and not in the row of pages: like Not found it stands on its own, with no pill. It is reached from the home page only. The page header, then every project in one hairline list: the name on the left, one line and its text links (the site, the code) on the right. The four from the home page come first and use the same lines. Names and links are in `src/i18n/projects.ts`, the words in the locale files.
 - **The short version:** six rows on the home page, newest first, a period and a line each.
 - **Timeline:** roles or degrees separated by hairlines. A role leads with the employer; a degree leads with the degree and has the university under it, as on the CV. The thesis follows the degrees as one more row. A row may end with one text link (the teaching role links to informatica.cashil.dev).

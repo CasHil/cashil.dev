@@ -89,6 +89,18 @@
   --quiet-rgb: 52 76 134;
 }
 
+.home-header {
+  --field-rgb: var(--ink-fixed-rgb);
+}
+
+.home-header [data-menu-edge="false"] {
+  border-color: transparent;
+}
+
+.dark .home-header {
+  --field-rgb: 20 45 102;
+}
+
 .page-top {
   --canvas-rgb: var(--field-rgb);
 }

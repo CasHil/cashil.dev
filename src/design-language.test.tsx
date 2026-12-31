@@ -19,13 +19,7 @@ const markers = (text: string) => [...text.matchAll(/\*\*(.+?)\*\*/g)].flatMap((
 describe.each(Object.entries(translations))("design language limits (%s)", (_language, t) => {
   test("clarity: the hero fits its budget", () => {
     expect(words(t.intro.heroTitle)).toBeLessThanOrEqual(limit("hero-headline-max-words"));
-    expect(words(t.intro.heroFacts)).toBeLessThanOrEqual(limit("hero-facts-max-words"));
-  });
-
-  test("keep it simple: the story is short", () => {
-    expect(t.intro.story.length).toBeLessThanOrEqual(limit("story-max-paragraphs"));
-    const total = t.intro.story.reduce((sum, paragraph) => sum + words(paragraph), 0);
-    expect(total).toBeLessThanOrEqual(limit("story-max-words"));
+    expect(words(t.intro.heroLead)).toBeLessThanOrEqual(limit("hero-lead-max-words"));
   });
 
   test("keep it simple: the short version and page intros are short", () => {
@@ -68,15 +62,9 @@ describe.each(Object.entries(translations))("design language limits (%s)", (_lan
     }
   });
 
-  test("mark what matters: the home page markers alone carry the story", () => {
-    const home = t.intro.story.flatMap(markers);
-    expect(home.length).toBeGreaterThanOrEqual(3);
-    expect(home.some((marker) => /Tikkie/.test(marker))).toBe(true);
-  });
-
-  test("mark what matters: only the hero headline carries a marker in the openings and the contact block", () => {
+  test("mark what matters: the openings and the contact block carry no marker", () => {
     const unmarked = [
-      t.intro.heroFacts,
+      t.intro.heroLead,
       t.workExperience.intro,
       t.education.intro,
       t.intro.workHeading,

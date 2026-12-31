@@ -120,12 +120,12 @@ test("the home headline is larger than the title of any other page, at every wid
   expect(smallest("lg:")).toBeGreaterThan(3.75);
 });
 
-test("the home page leads with its projects, then the story, then the short version", () => {
+test("the home page leads with its projects, then the short version", () => {
   localStorage.setItem("lang", "en");
   window.history.pushState({}, "", "/");
   render(<App />);
   const text = document.querySelector("main")?.textContent ?? "";
-  const order = ["Things I work on", "likes explaining as much as building", "The short version", "Get in touch"].map((words) => text.indexOf(words));
+  const order = ["Things I work on", "The short version", "Get in touch"].map((words) => text.indexOf(words));
   expect(order).toEqual(order.toSorted((a, b) => a - b));
   expect(order).not.toContain(-1);
 });
@@ -369,12 +369,11 @@ test("the page bar holds only this site's pages; the blog sits apart, marked as 
   expect(blog.querySelector("svg[aria-hidden='true']")).not.toBeNull();
 });
 
-test("home page keeps hobbies plain and shows no stack counters", () => {
+test("home page shows no stack counters", () => {
   localStorage.setItem("lang", "en");
   window.history.pushState({}, "", "/");
   const { container } = render(<App />);
 
-  expect(screen.getByText(/bass guitar and chess/i)).toBeInTheDocument();
   expect(container.textContent).not.toMatch(/\d+\+\s*yrs/);
 });
 
