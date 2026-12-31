@@ -3,6 +3,7 @@ import {
   ROUTES,
   drag,
   endDrag,
+  endsWithContact,
   grab,
   letGo,
   reset,
@@ -12,6 +13,15 @@ import {
   sync,
 } from "./pager";
 
+test.each([
+  ["/", true],
+  ["/projects", true],
+  ["/cv", false],
+  ["/privacy", false],
+  [undefined, false],
+])("%s ends with the contact block: %s", (path, expected) => {
+  expect(endsWithContact(path)).toBe(expected);
+});
 
 function build(pages = ROUTES) {
   document.body.innerHTML = `

@@ -92,6 +92,11 @@
   --scrollbar-thumb-hover: #46437d;
 }
 
+.page-end {
+  --canvas-rgb: var(--ink-fixed-rgb);
+  --border-subtle-rgb: 92 90 140;
+}
+
 @layer base {
   /* The one emphasis on the site. See DESIGN.md, "Mark what matters". */
   /* On cream the marked words turn bold indigo. A sunflower tint behind
@@ -344,28 +349,14 @@
     transition: none;
   }
 
-  /* The row of pages. --page-gap is the gutter between two pages: the padding
-     of <main> on both sides, so a page is fully out of sight before the next
-     one is fully in. */
+  /* The row of pages. Every page is as wide as the window, so a page is fully
+     out of sight before the next one is fully in. */
   .pager {
-    --page-gap: 2rem;
     /* hidden is for Safari before 16, which does not know clip. */
     overflow: hidden;
     overflow: clip;
     /* pager.ts sets the scroll position itself when another page takes the flow. */
     overflow-anchor: none;
-  }
-
-  @media (min-width: 640px) {
-    .pager {
-      --page-gap: 4rem;
-    }
-  }
-
-  @media (min-width: 1024px) {
-    .pager {
-      --page-gap: 6rem;
-    }
   }
 
   /* pager.ts gives every page a slot. Only the active page is in the flow.
@@ -378,11 +369,11 @@
   }
 
   [data-page][data-slot="left"] {
-    left: calc(-100% - var(--page-gap));
+    left: -100%;
   }
 
   [data-page][data-slot="right"] {
-    left: calc(100% + var(--page-gap));
+    left: 100%;
   }
 
   /* A page that has just mounted has no slot yet. It must not be in the flow

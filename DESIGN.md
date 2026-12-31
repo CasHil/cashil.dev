@@ -48,7 +48,7 @@ The site nods to Tikkie, where he works, without wearing its uniform.
 | --- | --- |
 | Museo Sans Rounded, weight 900 | Bricolage Grotesque, weight 800. Friendly and heavy, with its own quirks |
 | Deep indigo with teal buttons | A deeper indigo with sunflower, which was already Casper's colour |
-| Sections with big, soft, tilted corners | Big heavy type straight on the page, no boxes, and a round photo with no frame |
+| Sections with big, soft, tilted corners | Big heavy type straight on the page, no boxes, and one full-width indigo field that ends the page |
 | Pill buttons | Pill buttons and a tab on the current page |
 | "Ping! Geld binnen." | Short sentences that say one thing, in his voice |
 
@@ -105,7 +105,7 @@ The copy is Casper talking, not a résumé and not a brand.
 ## Colour
 
 - **Cream** `#FBF7EC`: the page.
-- **Indigo** `#1F1D52`: text and the phone navigation bar.
+- **Indigo** `#1F1D52`: text, and the field with the contact block and the footer.
 - **Sunflower** `#F2B705`: the filled button, the current page in the navigation, bullets, and in the dark theme markers and link underlines.
 - **Track** `#F3EDDD`: the ground behind the pictures under "Things I work on".
 - **Body** `#383664` and **muted** `#5F5D84`: paragraphs and dates. Both pass WCAG AA on cream.
@@ -123,12 +123,12 @@ The CSS variables live in `src/index.css` as RGB channels so Tailwind opacity mo
 
 ## Shape
 
-- No boxes around sections. Type, whitespace and hairlines carry the structure; a box around the hero or the contact block was a way of avoiding that choice (Casper, December 2026).
+- No boxes around sections. Type, whitespace and hairlines carry the structure; a box around the hero or the contact block was a way of avoiding that choice (Casper, December 2026). The indigo field at the end of the page is no box: it reaches both edges of the window and runs down to the end.
 - The sections of a page are 40px apart on phones and 48px from 640px, on every page.
 - Buttons: full pills.
 - The tab on the current page: straight where it comes out of the edge of the window, round at its other end.
 - The CV sheet: 24px corners, a border and a shadow. It is the one card.
-- The photo: a circle, with no ring or frame.
+- The photo: his head and shoulders without a background, cut off by the line he sits on. No circle, ring or frame. His face stays as it is.
 - Lists are divided by 1px hairlines, with one above the first row and one under the last.
 
 These shapes are constants in `src/components/common/links.ts` (`pageStack`, `pageTitle`, `pageLead`, `actionRow`, the two buttons). Use them; do not retype the classes.
@@ -137,10 +137,10 @@ These shapes are constants in `src/components/common/links.ts` (`pageStack`, `pa
 
 - **Header:** his name, the navigation, the other language by name and one theme icon.
 - **Navigation:** four pages, equally wide. The names are set in the heading type, as in the phone menu, straight on the header with no strip behind them. Blog is not one of them: blog.cashil.dev is a site of its own, so it sits behind a hairline with the language and theme switches, with an arrow that says it leaves this site, from 1024px. Below that the other language shows as its code, so both switches fit. The current page sits on a sunflower tab that hangs from the top of the window and slides between names in 220 to 560ms, depending on how far it has to go (not at all with reduced motion). The row of pages takes the same time on the same curve; both are set in `pager.ts`. The tab is a window one name wide onto a sunflower copy of the bar, so each letter turns indigo exactly where the tab covers it. Nothing animates on first load. Under 768px the names sit behind the Menu button; see "Keep it simple". The blog and the lessons site have the same bar: a change to one is a change to all three.
-- **Hero:** the headline, the facts line, the two buttons and the photo, straight on the page, with the story right under it. From 1024px the photo is 224px and lines up with the top of the headline.
+- **Hero:** the headline, the facts line and the two buttons, straight on the page, with the story right under it. No photo: a loose picture next to the headline looked out of place.
 - **Page header:** the work, education and CV pages open with the title in big type on the page. From 1024px the title is on the left and the line or the buttons on the right, so the opening spans the full width.
-- **Contact block:** at the end of every page except the CV, the privacy statement and Not found, under one hairline. The heading, as big as a page title, on the left; on the right the email address with a sunflower underline and the two buttons. After a list that closes with its own hairline (work, education), that line is the only one: never two hairlines in a row. A click on the address copies it: a quiet copy icon and "Copy" sit beside it, and after a click they turn into a check and "Copied" and stay that way until the pointer or focus leaves (`CopyEmail.tsx`). No tooltip or pill.
-- **Footer:** the copyright on the left and LinkedIn and GitHub as icons on the right, on every page, so the icons never crowd the contact buttons on a phone.
+- **Contact block:** at the end of every page except the CV, the privacy statement and Not found, on the indigo field that ends the page, in either theme. The heading, as big as a page title, then the email address with a sunflower underline and the two buttons. On the right Casper sits on the hairline above the footer, small on purpose: 128px wide on phones and 176px from 640px. The block belongs to its page and slides along with it; the footer stays still. A click on the address copies it: a quiet copy icon and "Copy" sit beside it, and after a click they turn into a check and "Copied" and stay that way until the pointer or focus leaves (`CopyEmail.tsx`). No tooltip or pill.
+- **Footer:** on the same indigo field: the copyright on the left and LinkedIn and GitHub as icons on the right, on every page, so the icons never crowd the contact buttons on a phone.
 - **CV page:** the page header with the title and the two download buttons, then the sheet. Nothing else. On paper only the sheet prints. The other pages print as indigo text on white, in either theme, without the site around them or the buttons.
 - **Not found:** a path outside the navigation gets the page header with one line and a button to the overview, and nothing else.
 - **Buttons:** every action row has the same pair. The primary is filled: sunflower with indigo text. The secondary is the same pill with a 1px outline and no fill. A call to action is never a text link.

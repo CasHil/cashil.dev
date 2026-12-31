@@ -1,5 +1,4 @@
 import Timeline from "../Timeline/Timeline";
-import ContactCta from "../common/ContactCta";
 import PageHeader from "../common/PageHeader";
 import Marked from "../common/Marked";
 import { useLanguage } from "../../context/LanguageContext";
@@ -47,8 +46,6 @@ export default function Education() {
         </div>
       </section>
       </Timeline>
-
-      <ContactCta />
     </div>
   );
 }
