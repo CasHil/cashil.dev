@@ -13,7 +13,8 @@ void test('an action needs a commit SHA and the release it stands for', () => {
   assert.equal(usesProblem(`- uses: actions/checkout@${SHA} # v7.0.1`), null);
   assert.match(usesProblem('- uses: docker://alpine:3.24') ?? '', /sha256/);
   assert.equal(usesProblem('- uses: ./.github/actions/pinned'), null);
-  assert.equal(usesProblem('- uses: CasHil/cashil.dev/.github/actions/mutation-since@main'), null);
+  assert.match(usesProblem('- uses: CasHil/cashil.dev/.github/actions/mutation-since@main') ?? '', /can be moved/);
+  assert.equal(usesProblem(`- uses: CasHil/cashil.dev/.github/actions/mutation-since@${SHA} # main`), null);
 });
 
 void test('a loose install fails', () => {
