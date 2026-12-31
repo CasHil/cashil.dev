@@ -49,76 +49,137 @@
 
 :root {
   color-scheme: light;
-  --canvas-rgb: 251 247 236;
+  --canvas-rgb: 255 255 255;
   --canvas: rgb(var(--canvas-rgb));
+  --field-rgb: 226 226 228;
+  --field-rule-rgb: 194 195 199;
   --surface-rgb: 255 255 255;
-  --track-rgb: 243 237 221;
-  --border-subtle-rgb: 230 222 201;
-  --text-primary-rgb: 31 29 82;
+  --track-rgb: 241 241 242;
+  --border-subtle-rgb: 220 221 223;
+  --text-primary-rgb: 20 21 23;
   --text-primary: rgb(var(--text-primary-rgb));
-  --text-secondary-rgb: 56 54 100;
+  --text-secondary-rgb: 60 62 67;
   --text-secondary: rgb(var(--text-secondary-rgb));
-  --text-muted-rgb: 95 93 132;
+  --text-muted-rgb: 102 105 111;
   --text-muted: rgb(var(--text-muted-rgb));
-  --brand-rgb: 31 29 82;
+  --brand-rgb: 20 21 23;
   --brand: rgb(var(--brand-rgb));
-  --ink-rgb: 31 29 82;
-  --ink-fixed-rgb: 31 29 82;
-  --on-ink-rgb: 251 247 236;
-  --accent-rgb: 242 183 5;
-  --scrollbar-track: #fbf7ec;
-  --scrollbar-thumb: #d9d0b8;
-  --scrollbar-thumb-hover: #b9af93;
+  --page-end-rgb: 20 21 23;
+  --accent-rgb: 36 70 240;
+  --accent-text-rgb: 36 70 240;
+  --on-accent-rgb: 255 255 255;
+  --scrollbar-track: #ffffff;
+  --scrollbar-thumb: #c2c3c7;
+  --scrollbar-thumb-hover: #a3a5aa;
 }
 
 .dark {
   color-scheme: dark;
-  --canvas-rgb: 18 17 43;
+  --canvas-rgb: 15 16 18;
   --canvas: rgb(var(--canvas-rgb));
-  --surface-rgb: 27 26 61;
-  --track-rgb: 40 38 88;
-  --border-subtle-rgb: 46 44 92;
-  --text-primary-rgb: 251 247 236;
+  --field-rgb: 30 31 35;
+  --field-rule-rgb: 67 69 75;
+  --surface-rgb: 24 25 28;
+  --track-rgb: 38 39 43;
+  --border-subtle-rgb: 52 54 59;
+  --text-primary-rgb: 244 244 245;
   --text-primary: rgb(var(--text-primary-rgb));
-  --text-secondary-rgb: 214 211 232;
+  --text-secondary-rgb: 201 202 206;
   --text-secondary: rgb(var(--text-secondary-rgb));
-  --text-muted-rgb: 160 157 196;
+  --text-muted-rgb: 154 157 164;
   --text-muted: rgb(var(--text-muted-rgb));
-  --brand-rgb: 251 247 236;
+  --brand-rgb: 244 244 245;
   --brand: rgb(var(--brand-rgb));
-  --ink-rgb: 36 34 92;
-  --scrollbar-track: #12112b;
-  --scrollbar-thumb: #2e2c5c;
-  --scrollbar-thumb-hover: #46437d;
+  --accent-rgb: 58 91 255;
+  --accent-text-rgb: 111 136 255;
+  --scrollbar-track: #0f1012;
+  --scrollbar-thumb: #34363b;
+  --scrollbar-thumb-hover: #4c4e54;
+}
+
+html.dark {
+  --page-end-rgb: var(--field-rgb);
 }
 
 .page-end {
-  --canvas-rgb: var(--ink-fixed-rgb);
-  --border-subtle-rgb: 92 90 140;
+  --canvas-rgb: var(--page-end-rgb);
+  --border-subtle-rgb: 76 78 84;
+}
+
+.on-field {
+  --canvas-rgb: var(--field-rgb);
+  --border-subtle-rgb: var(--field-rule-rgb);
 }
 
 @layer base {
   /* The one emphasis on the site. See DESIGN.md, "Mark what matters". */
-  /* On cream the marked words turn bold indigo. A sunflower tint behind
-     them made the text harder to read, above all in the big headline. */
   mark.marker {
     background: none;
     color: var(--text-primary);
     font-weight: 700;
   }
 
-  h1 mark.marker,
-  h2 mark.marker {
-    font-weight: inherit;
+  .dark mark.marker {
+    color: rgb(var(--accent-text-rgb));
   }
 
-  /* On indigo the marker is sunflower text, not a tint: on the panels, and
-     everywhere in the dark theme, where a tint would turn to mud. */
-  .bg-ink mark.marker,
-  .dark mark.marker {
-    background: none;
-    color: rgb(var(--accent-rgb));
-    padding: 0;
+  .hero-count {
+    margin-left: -0.03em;
+    font-size: min(19.2vw, 6.75rem);
+    line-height: 0.86;
+    letter-spacing: -0.05em;
+    white-space: nowrap;
+  }
+
+  :lang(nl) .hero-count {
+    font-size: min(14.9vw, 5.25rem);
+  }
+
+  .hero-number {
+    margin: 0.03em 0 0.025em -0.005em;
+    font-size: min(55.5vw, 19.5rem);
+    line-height: 0.76;
+    letter-spacing: -0.052em;
+  }
+
+  @media (min-width: 1024px) and (max-width: 1279px) {
+    .hero-count {
+      font-size: 5.75rem;
+    }
+
+    :lang(nl) .hero-count {
+      font-size: 4.4rem;
+    }
+
+    .hero-number {
+      font-size: 16.5rem;
+    }
+  }
+
+  .page-frame {
+    container-type: inline-size;
+  }
+
+  .page-opening {
+    position: relative;
+    isolation: isolate;
+    padding-bottom: 2.5rem;
+  }
+
+  .page-opening::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: -4rem auto 0 50%;
+    width: 100cqw;
+    transform: translateX(-50%);
+    background: rgb(var(--field-rgb));
+  }
+
+  @media (min-width: 640px) {
+    .page-opening {
+      padding-bottom: 3.5rem;
+    }
   }
 
   html {
@@ -217,7 +278,7 @@
     }
 
     [aria-current="page"] > .menu-name {
-      color: rgb(var(--ink-fixed-rgb));
+      color: rgb(var(--on-accent-rgb));
     }
 
     [aria-current="page"] > .menu-name::before {
@@ -308,7 +369,7 @@
     }
 
     [data-page-links]:has([aria-current="page"]:focus-visible) .nav-pill {
-      outline: 2px solid rgb(var(--ink-fixed-rgb));
+      outline: 2px solid rgb(var(--on-accent-rgb));
       outline-offset: -6px;
     }
 
@@ -435,32 +496,30 @@
     overflow: visible;
   }
 
-  /* Paper is white and browsers leave backgrounds out, so in either theme
-     the panels and the text on them print as indigo on white. */
   :root,
   .dark {
     color-scheme: light;
     --canvas-rgb: 255 255 255;
     --surface-rgb: 255 255 255;
-    --border-subtle-rgb: 230 222 201;
-    --text-primary-rgb: 31 29 82;
-    --text-secondary-rgb: 56 54 100;
-    --text-muted-rgb: 95 93 132;
-    --brand-rgb: 31 29 82;
-    --ink-rgb: 255 255 255;
-    --on-ink-rgb: 31 29 82;
+    --border-subtle-rgb: 220 221 223;
+    --text-primary-rgb: 20 21 23;
+    --text-secondary-rgb: 60 62 67;
+    --text-muted-rgb: 102 105 111;
+    --brand-rgb: 20 21 23;
+    --accent-text-rgb: 20 21 23;
   }
 
-  .bg-ink {
-    padding: 0;
+  .page-opening {
+    padding-bottom: 0;
+  }
+
+  .page-opening::before {
+    display: none;
   }
 
   mark.marker,
-  .bg-ink mark.marker,
   .dark mark.marker {
-    background: none;
     color: inherit;
-    padding: 0;
   }
 }
 

@@ -98,9 +98,9 @@ test("a path that does not exist says so and offers the way back", () => {
   );
 });
 
-test("the title of every page is the same size", () => {
+test("the title of every page after the home page is the same size", () => {
   const sizes = new Set<string>();
-  for (const route of ["/", "/work-experience", "/education", "/cv", "/projects", "/privacy"]) {
+  for (const route of ["/work-experience", "/education", "/cv", "/projects", "/privacy"]) {
     window.history.pushState({}, "", route);
     const { unmount } = render(<App />);
     const title = screen.getByRole("heading", { level: 1 });
@@ -109,6 +109,15 @@ test("the title of every page is the same size", () => {
   }
   expect(sizes.size).toBe(1);
   window.history.pushState({}, "", "/");
+});
+
+test("the home headline is one sentence for a screen reader, however large its number", () => {
+  localStorage.setItem("lang", "en");
+  window.history.pushState({}, "", "/");
+  render(<App />);
+  expect(screen.getByRole("heading", { level: 1 })).toHaveAccessibleName(
+    "I taught 500 students. Now I build Tikkie Business and teach colleagues to use AI.",
+  );
 });
 
 test("the contact block goes from its heading straight to the email address", () => {

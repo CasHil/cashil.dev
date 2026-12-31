@@ -5,7 +5,7 @@ beforeEach(() => {
   localStorage.clear();
   document.documentElement.className = "";
   document.documentElement.style.colorScheme = "";
-  document.head.innerHTML = '<meta name="theme-color" content="#fbf7ec">';
+  document.head.innerHTML = '<meta name="theme-color" content="#e2e2e4">';
 });
 
 test("a saved dark theme is used on first render", () => {
@@ -29,14 +29,14 @@ test("toggling switches the page class, colour scheme, browser colour and saved 
   expect(result.current.theme).toBe("dark");
   expect(root.classList.contains("dark")).toBe(true);
   expect(root.style.colorScheme).toBe("dark");
-  expect(meta?.getAttribute("content")).toBe("#12112b");
+  expect(meta?.getAttribute("content")).toBe("#1e1f23");
   expect(localStorage.getItem("theme")).toBe("dark");
 
   act(() => result.current.toggleTheme());
   expect(result.current.theme).toBe("light");
   expect(root.classList.contains("dark")).toBe(false);
   expect(root.style.colorScheme).toBe("light");
-  expect(meta?.getAttribute("content")).toBe("#fbf7ec");
+  expect(meta?.getAttribute("content")).toBe("#e2e2e4");
   expect(localStorage.getItem("theme")).toBe("light");
 });
 

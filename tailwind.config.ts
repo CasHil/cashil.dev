@@ -7,12 +7,11 @@ export default {
     extend: {
       colors: {
         canvas: "rgb(var(--canvas-rgb) / <alpha-value>)",
-        ink: {
-          DEFAULT: "rgb(var(--ink-rgb) / <alpha-value>)",
-          fixed: "rgb(var(--ink-fixed-rgb) / <alpha-value>)",
+        accent: {
+          DEFAULT: "rgb(var(--accent-rgb) / <alpha-value>)",
+          text: "rgb(var(--accent-text-rgb) / <alpha-value>)",
         },
-        "on-ink": "rgb(var(--on-ink-rgb) / <alpha-value>)",
-        accent: "rgb(var(--accent-rgb) / <alpha-value>)",
+        "on-accent": "rgb(var(--on-accent-rgb) / <alpha-value>)",
         surface: "rgb(var(--surface-rgb) / <alpha-value>)",
         track: "rgb(var(--track-rgb) / <alpha-value>)",
         border: {

@@ -10,11 +10,11 @@ function AppContent({ url }: { url?: string | undefined }) {
   const { t } = useLanguage();
 
   return (
-    <div className="relative min-h-[100dvh] bg-canvas text-text-primary antialiased selection:bg-accent selection:text-ink-fixed overflow-x-clip print:min-h-0">
+    <div className="relative min-h-[100dvh] bg-canvas text-text-primary antialiased selection:bg-accent selection:text-on-accent overflow-x-clip print:min-h-0">
       <Router url={url}>
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 z-50 focus:inline-flex focus:items-center focus:min-h-[44px] focus:px-5 rounded-full bg-accent text-ink-fixed font-semibold text-[15px] focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-canvas"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 z-50 focus:inline-flex focus:items-center focus:min-h-[44px] focus:px-5 rounded-full bg-accent text-on-accent font-semibold text-[15px] focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2 focus:ring-offset-canvas"
         >
           {t.nav.skip}
         </a>

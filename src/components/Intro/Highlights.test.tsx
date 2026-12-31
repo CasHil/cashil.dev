@@ -15,7 +15,7 @@ function figureClasses() {
   return classes;
 }
 
-test("each highlight figure has a cream picture for light and a navy one for dark", () => {
+test("each highlight figure has its own picture for light and for dark", () => {
   const [blog, lessons, olaf, fractals] = figureClasses();
   expect(blog).toEqual([
     "swap-picture",

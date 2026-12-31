@@ -124,7 +124,7 @@ function PageLinks({ onFollow }: { onFollow: () => void }) {
           <div
             aria-hidden="true"
             data-nav-pill
-            className="nav-pill max-md:hidden pointer-events-none absolute inset-y-0 left-0 w-[calc(100%/var(--count))] overflow-hidden isolate rounded-b-[20px] bg-accent text-ink-fixed"
+            className="nav-pill max-md:hidden pointer-events-none absolute inset-y-0 left-0 w-[calc(100%/var(--count))] overflow-hidden isolate rounded-b-[20px] bg-accent text-on-accent"
             style={{ "--at": activeIndex }}
           >
             <div className="nav-pill-labels grid grid-cols-[repeat(var(--count),minmax(0,1fr))]" style={{ width: `${count * 100}%` }}>
@@ -172,7 +172,7 @@ export default function Masthead() {
   const { open, followed, button, toggle, follow, closeWhenFocusLeaves } = useMenu(pathname);
 
   return (
-    <header data-followed={followed} onBlur={closeWhenFocusLeaves} className="sticky top-0 w-full bg-canvas print:hidden z-40 border-b border-border-subtle">
+    <header data-followed={followed} onBlur={closeWhenFocusLeaves} className="on-field sticky top-0 w-full bg-canvas print:hidden z-40">
       <div className="max-w-2xl sm:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 max-md:py-2 md:min-h-[72px] flex flex-wrap md:flex-nowrap items-center justify-between gap-x-2 md:gap-x-4 lg:gap-x-6">
         <Link
           to="/"
@@ -211,7 +211,7 @@ export default function Masthead() {
           </div>
         </div>
       </div>
-      <div aria-hidden="true" data-menu-edge={open} className="md:hidden border-b border-border-subtle pointer-events-none" />
+      <div aria-hidden="true" data-menu-edge={open} className="md:hidden pointer-events-none" />
     </header>
   );
 }
