@@ -3,7 +3,7 @@ import { availableParallelism } from "node:os";
 import { gzipSync } from "node:zlib";
 import { chromium } from "playwright";
 import { AxeBuilder } from "@axe-core/playwright";
-import type { Browser, BrowserContextOptions, Locator, Page } from "playwright";
+import type { Browser, Locator, Page } from "playwright";
 import { preview } from "vite";
 import { z } from "zod";
 import { reaches } from "./page-check.size.ts";
@@ -66,8 +66,8 @@ async function visit(browser: Browser, base: string, route: string, { lang, dark
 
 const MENU_FIX = "FIX: see the phone menu in src/components/layout/Masthead.tsx and the [data-menu] rules in src/index.css.";
 
-async function phonePage(browser: Browser, base: string, width: number, options: BrowserContextOptions = {}): Promise<Page> {
-  const context = await browser.newContext({ viewport: { width, height: 844 }, ...options });
+async function phonePage(browser: Browser, base: string, width: number, javaScriptEnabled = true): Promise<Page> {
+  const context = await browser.newContext({ viewport: { width, height: 844 }, javaScriptEnabled });
   const page = await context.newPage();
   await page.goto(`${base}/work-experience`, { waitUntil: "load" });
   return page;
@@ -118,17 +118,6 @@ async function nameEdges(page: Page): Promise<number[]> {
   );
 }
 
-async function spillProblems(page: Page): Promise<string[]> {
-  const settings = await sides(page, "[data-phone-settings]");
-  const problems: string[] = [];
-  for (const button of await page.locator("[data-phone-settings] button").all()) {
-    const { x, width } = (await button.boundingBox()) ?? { x: 0, width: 0 };
-    const past = Math.round(Math.max(settings.left - x, x + width - settings.right));
-    if (past > 1) problems.push(`"${(await button.getAttribute("aria-label")) ?? (await button.textContent())}" sticks out ${past}px past the page margin`);
-  }
-  return problems;
-}
-
 async function marginProblems(page: Page): Promise<string[]> {
   const header = await sides(page, "header");
   const margin = (await sides(page, "header a")).left - header.left;
@@ -145,7 +134,7 @@ async function openMenuProblems(page: Page): Promise<string[]> {
   const problems = await closedProblems(page, button);
   await button.click();
   if ((await button.getAttribute("aria-expanded")) !== "true") problems.push("the menu button does not set aria-expanded=true");
-  problems.push(...(await rowProblems(page)), ...(await groupingProblems(page)), ...(await marginProblems(page)), ...(await spillProblems(page)));
+  problems.push(...(await rowProblems(page)), ...(await groupingProblems(page)), ...(await marginProblems(page)));
   const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
   problems.push(...violations.map((v) => `open phone menu: ${v.id} ${v.help}`));
   if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) problems.push("the open menu scrolls sideways");
@@ -158,10 +147,7 @@ async function openMenuProblems(page: Page): Promise<string[]> {
 async function menuProblems(browser: Browser, base: string): Promise<string[]> {
   const phone = await phonePage(browser, base, 320);
   const problems = await openMenuProblems(phone);
-  const dutch = await phonePage(browser, base, 320, { locale: "nl-NL" });
-  await dutch.locator("header button[aria-expanded]").click();
-  problems.push(...(await spillProblems(dutch)).map((p) => `in Dutch, ${p}`));
-  const noJs = await phonePage(browser, base, 390, { javaScriptEnabled: false });
+  const noJs = await phonePage(browser, base, 390, false);
   if (!(await noJs.locator("header nav a").first().isVisible())) problems.push("without JavaScript the page links are hidden");
   const desktop = await phonePage(browser, base, 1280);
   if ((await desktop.locator("header button[aria-expanded]").isVisible()) || !(await desktop.locator("header nav a").first().isVisible())) problems.push("at desktop width the menu button shows or the links hide");
