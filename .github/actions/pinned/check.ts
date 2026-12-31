@@ -97,9 +97,9 @@ export function usesProblem(line: string): string | null {
 }
 
 function actionProblem(target: string, note: string): string | null {
-  if (target.startsWith('./') || OWN.test(target)) return null;
+  if (target.startsWith('./')) return null;
   if (target.startsWith('docker://')) return target.includes('@sha256:') ? null : `${target} is a tag that can move. Pin it to @sha256:….`;
-  if (!/@[0-9a-f]{40}$/.test(target)) return `${target} can be moved to other code. Pin it to the release's commit: owner/action@<40-character SHA> # v1.2.3.`;
+  if (!/@[0-9a-f]{40}$/.test(target)) return `${target} can be moved to other code. Pin it to the release's commit: owner/action@<40-character SHA> # v1.2.3, or # main for one without releases.`;
   return /^#\s*\S/.test(note) ? null : `${target} doesn't say which release it is. Add it as a comment (# v1.2.3), so updates can find it.`;
 }
 

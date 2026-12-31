@@ -13,7 +13,7 @@ name: Proof
 #   jobs:
 #     proof:
 #       if: github.event.pull_request.head.repo.full_name == github.repository
-#       uses: CasHil/cashil.dev/.github/workflows/proof.yml@main
+#       uses: CasHil/cashil.dev/.github/workflows/proof.yml@<commit> # main
 #       with:
 #         build: pnpm install --frozen-lockfile && pnpm run build
 #         dist: dist

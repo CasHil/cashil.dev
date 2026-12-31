@@ -32,9 +32,9 @@ jobs:
           set -o pipefail
           jq -c '.[]' .github/sites.json | while read -r site; do
             name=$(jq -r .name <<< "$site")
-            commit=$(git ls-remote "https://github.com/$(jq -r .repository <<< "$site")" refs/heads/main | cut -f1) || commit=
+            commit=$(git ls-remote "https://github.com/$(jq -r .repository <<< "$site")" HEAD | cut -f1) || commit=
             online=$(curl -fsS "https://$name.cashil.dev/commit.txt" || true)
-            if [ -z "$commit" ] || [ "$online" != "$commit" ]; then jq -c --arg commit "${commit:-refs/heads/main}" '. + {commit: $commit}' <<< "$site"; fi
+            if [ -z "$commit" ] || [ "$online" != "$commit" ]; then jq -c --arg commit "$commit" '. + {commit: $commit}' <<< "$site"; fi
           done | jq -cs . | sed 's/^/new=/' | tee -a "$GITHUB_OUTPUT"
 
   build:
@@ -86,7 +86,22 @@ jobs:
         with:
           name: ${{ matrix.site.name }}
           path: dist
-      - name: Make the project and the address when they are missing
+      - name: Make the project when it is missing
+        env:
+          PROJECTS: https://api.cloudflare.com/client/v4/accounts/${{ secrets.CLOUDFLARE_ACCOUNT_ID }}/pages/projects
+          PROJECT: ${{ matrix.site.name }}
+        run: |
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$PROJECTS/$PROJECT")
+          if [ "$status" = 404 ]; then
+            curl -sS --fail-with-body -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" --json "$(jq -n --arg name "$PROJECT" '{name: $name, production_branch: "main"}')" "$PROJECTS"
+          fi
+      - name: Put the site online
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=${{ matrix.site.name }} --branch=main
+      - name: Make the address when it is missing
         env:
           API: https://api.cloudflare.com/client/v4
           HOST: ${{ matrix.site.name }}.cashil.dev
@@ -103,10 +118,6 @@ jobs:
             echo "$answer"
           }
           projects="$API/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
-          status=$(curl -sS -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$projects/$PROJECT")
-          if [ "$status" = 404 ]; then
-            api "$projects" -d "$(jq -n --arg name "$PROJECT" '{name: $name, production_branch: "main"}')" > /dev/null
-          fi
           project=$(api "$projects/$PROJECT")
           target=$(jq -er .result.subdomain <<< "$project")
           domains=$(api "$projects/$PROJECT/domains")
@@ -120,9 +131,3 @@ jobs:
             record=$(jq -n --arg name "$HOST" --arg target "$target" '{type: "CNAME", name: $name, content: $target, proxied: true}')
             api "$API/zones/$zone/dns_records" -d "$record" > /dev/null
           fi
-      - name: Put the site online
-        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
-        with:
-          apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist --project-name=${{ matrix.site.name }} --branch=main

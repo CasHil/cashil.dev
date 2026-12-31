@@ -1,3 +1,4 @@
 [
-  { "name": "gym", "repository": "cashil-dev/gym" }
+  { "name": "gym", "repository": "cashil-dev/gym" },
+  { "name": "olaf", "repository": "CasHil/olaf-rs" }
 ]
