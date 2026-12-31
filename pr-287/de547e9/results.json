@@ -1,0 +1,752 @@
+{
+  "version": 5,
+  "sha": "de547e92854f678c10e42db5ee21ff0467652a99",
+  "baseSha": "f26c2a69896cb36ae10fa095848566451e391268",
+  "preview": "https://pr-287.cashil-dev.pages.dev",
+  "problems": [],
+  "none": "the site goes back to what it was.",
+  "criteria": [],
+  "pages": [
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-1-before.png",
+      "after": "page-1-after.png",
+      "spots": [
+        {
+          "before": "page-1-spot-1-before.png",
+          "after": "page-1-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "I’d love to hear how AI is changing your work, and to share what I learn from building with it every day."
+        }
+      ],
+      "path": "/",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-2-before.png",
+      "after": "page-2-after.png",
+      "spots": [
+        {
+          "before": "page-2-spot-1-before.png",
+          "after": "page-2-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "I’d love to hear how AI is changing your work, and to share what I learn from building with it every day."
+        }
+      ],
+      "path": "/",
+      "options": {
+        "dark": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-3-before.png",
+      "after": "page-3-after.png",
+      "spots": [
+        {
+          "before": "page-3-spot-1-before.png",
+          "after": "page-3-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "I’d love to hear how AI is changing your work, and to share what I learn from building with it every day."
+        }
+      ],
+      "path": "/work-experience",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-4-before.png",
+      "after": "page-4-after.png",
+      "spots": [
+        {
+          "before": "page-4-spot-1-before.png",
+          "after": "page-4-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "I’d love to hear how AI is changing your work, and to share what I learn from building with it every day."
+        }
+      ],
+      "path": "/work-experience",
+      "options": {
+        "dark": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-5-before.png",
+      "after": "page-5-after.png",
+      "spots": [
+        {
+          "before": "page-5-spot-1-before.png",
+          "after": "page-5-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "I’d love to hear how AI is changing your work, and to share what I learn from building with it every day."
+        }
+      ],
+      "path": "/projects",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-6-before.png",
+      "after": "page-6-after.png",
+      "spots": [
+        {
+          "before": "page-6-spot-1-before.png",
+          "after": "page-6-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "I’d love to hear how AI is changing your work, and to share what I learn from building with it every day."
+        }
+      ],
+      "path": "/education",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-7-before.png",
+      "after": "page-7-after.png",
+      "spots": [
+        {
+          "before": "page-7-spot-1-before.png",
+          "after": "page-7-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "I’d love to hear how AI is changing your work, and to share what I learn from building with it every day."
+        }
+      ],
+      "path": "/education",
+      "options": {
+        "dark": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/cv",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-9-before.png",
+      "after": "page-9-after.png",
+      "spots": [
+        {
+          "before": "page-9-spot-1-before.png",
+          "after": "page-9-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "I’d love to hear how AI is changing your work, and to share what I learn from building with it every day."
+        }
+      ],
+      "path": "/",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-10-before.png",
+      "after": "page-10-after.png",
+      "spots": [
+        {
+          "before": "page-10-spot-1-before.png",
+          "after": "page-10-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "I’d love to hear how AI is changing your work, and to share what I learn from building with it every day."
+        }
+      ],
+      "path": "/",
+      "options": {
+        "phone": true,
+        "dark": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-11-before.png",
+      "after": "page-11-after.png",
+      "spots": [
+        {
+          "before": "page-11-spot-1-before.png",
+          "after": "page-11-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "I’d love to hear how AI is changing your work, and to share what I learn from building with it every day."
+        }
+      ],
+      "path": "/work-experience",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-12-before.png",
+      "after": "page-12-after.png",
+      "spots": [
+        {
+          "before": "page-12-spot-1-before.png",
+          "after": "page-12-spot-1-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "I’d love to hear how AI is changing your work, and to share what I learn from building with it every day."
+        }
+      ],
+      "path": "/education",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/cv",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/privacy",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-15-before.png",
+      "after": "page-15-after.png",
+      "spots": [
+        {
+          "before": "page-15-spot-1-before.png",
+          "after": "page-15-spot-1-after.png"
+        },
+        {
+          "before": "page-15-spot-2-before.png",
+          "after": "page-15-spot-2-after.png"
+        },
+        {
+          "before": "page-15-spot-3-before.png",
+          "after": "page-15-spot-3-after.png"
+        },
+        {
+          "before": "page-15-spot-4-before.png",
+          "after": "page-15-spot-4-after.png"
+        },
+        {
+          "before": "page-15-spot-5-before.png",
+          "after": "page-15-spot-5-after.png"
+        },
+        {
+          "before": "page-15-spot-6-before.png",
+          "after": "page-15-spot-6-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Ik ben software engineer en leg dingen net zo graag uit als ik ze bouw, dus werd ik in Delft eerstegraads bevoegd docent en gaf mijn eerste 250 leerlingen les."
+        },
+        {
+          "kind": "added",
+          "text": "Ik ben software engineer en leg dingen net zo graag uit als ik ze bouw, dus werd ik in Delft eerstegraads bevoegd docent en gaf ik mijn eerste 250 leerlingen les."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Toch miste ik het programmeren, dus na een tijd reizen begon ik bij Tikkie Zakelijk van ABN AMRO, waarmee bedrijven betaalverzoeken sturen."
+        },
+        {
+          "kind": "removed",
+          "text": "Coding agents veranderen hoe software wordt gebouwd, dus gebruik ik ze dagelijks en leer collega’s werken met AI."
+        },
+        {
+          "kind": "added",
+          "text": "Toch miste ik het programmeren, dus begon ik na een tijd reizen bij Tikkie Zakelijk van ABN AMRO, waarmee bedrijven betaalverzoeken sturen."
+        },
+        {
+          "kind": "added",
+          "text": "Coding agents veranderen ons vak, dus gebruik ik ze dagelijks en leer ik collega’s werken met AI."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Mijn opensourcetool die een webapp filmt voor en na elke wijziging, zodat je zelf ziet of die goed is."
+        },
+        {
+          "kind": "added",
+          "text": "Mijn opensourcetool filmt een webapp voor en na elke wijziging, zodat je zelf ziet of die goed is."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Vijf beroemde fractals om te bouwen, in te zoomen en mee te spelen, elk met het recept, de wiskunde en de geschiedenis."
+        },
+        {
+          "kind": "added",
+          "text": "Bouw zelf vijf beroemde fractals, zoom in en speel ermee. Je leest ook hoe ze werken en waar ze vandaan komen."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Ik hoor graag hoe AI jouw werk verandert, en deel graag wat ik leer nu ik er elke dag mee bouw."
+        }
+      ],
+      "path": "/",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-16-before.png",
+      "after": "page-16-after.png",
+      "spots": [
+        {
+          "before": "page-16-spot-1-before.png",
+          "after": "page-16-spot-1-after.png"
+        },
+        {
+          "before": "page-16-spot-2-before.png",
+          "after": "page-16-spot-2-after.png"
+        },
+        {
+          "before": "page-16-spot-3-before.png",
+          "after": "page-16-spot-3-after.png"
+        },
+        {
+          "before": "page-16-spot-4-before.png",
+          "after": "page-16-spot-4-after.png"
+        },
+        {
+          "before": "page-16-spot-5-before.png",
+          "after": "page-16-spot-5-after.png"
+        },
+        {
+          "before": "page-16-spot-6-before.png",
+          "after": "page-16-spot-6-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Ik denk mee over de roadmap en verbeter steeds hoe ons team werkt."
+        },
+        {
+          "kind": "added",
+          "text": "Ik denk mee over de roadmap en verbeter steeds de manier waarop ons team werkt."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Ik gaf 10 klassen, samen 250 leerlingen, les in alles van algoritmen tot webontwikkeling."
+        },
+        {
+          "kind": "added",
+          "text": "Ik gaf 10 klassen, samen 250 leerlingen, informatica: van algoritmen tot webontwikkeling."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Ik richtte een webplatform mee op waarop middelbare scholieren code schreven en draaiden in de browser."
+        },
+        {
+          "kind": "added",
+          "text": "Ik zette met anderen een webplatform op waarop middelbare scholieren code schreven en draaiden in de browser."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Ik bouwde en onderhield de drie websites van Bexter in Nuxt.js, en bouwde met het marketingteam nieuwe campagnes."
+        },
+        {
+          "kind": "added",
+          "text": "Ik bouwde en onderhield de drie websites van Bexter in Nuxt.js, en maakte met het marketingteam nieuwe campagnes."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Ik hoor graag hoe AI jouw werk verandert, en deel graag wat ik leer nu ik er elke dag mee bouw."
+        }
+      ],
+      "path": "/work-experience",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-17-before.png",
+      "after": "page-17-after.png",
+      "spots": [
+        {
+          "before": "page-17-spot-1-before.png",
+          "after": "page-17-spot-1-after.png"
+        },
+        {
+          "before": "page-17-spot-2-before.png",
+          "after": "page-17-spot-2-after.png"
+        },
+        {
+          "before": "page-17-spot-3-before.png",
+          "after": "page-17-spot-3-after.png"
+        },
+        {
+          "before": "page-17-spot-4-before.png",
+          "after": "page-17-spot-4-after.png"
+        },
+        {
+          "before": "page-17-spot-5-before.png",
+          "after": "page-17-spot-5-after.png"
+        },
+        {
+          "before": "page-17-spot-6-before.png",
+          "after": "page-17-spot-6-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Met de eerstegraads lesbevoegdheid informatica en een semester lesgeven aan 150 leerlingen op het Stanislascollege."
+        },
+        {
+          "kind": "added",
+          "text": "Ik haalde mijn eerstegraads lesbevoegdheid informatica en gaf een semester les aan 150 leerlingen op het Stanislascollege."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Specialisatie data science, met vakken in softwarearchitectuur en gedistribueerde systemen."
+        },
+        {
+          "kind": "removed",
+          "text": "Een uitwisselingssemester aan de KTH in Stockholm, met vakken in mens-computerinteractie en UX-design."
+        },
+        {
+          "kind": "added",
+          "text": "Specialisatie data science, met vakken over softwarearchitectuur en gedistribueerde systemen."
+        },
+        {
+          "kind": "added",
+          "text": "Een uitwisselingssemester aan de KTH in Stockholm, met vakken over mens-computerinteractie en UX-design."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Vakken in algoritmen, software engineering, machine learning, computernetwerken, databases en wiskunde."
+        },
+        {
+          "kind": "added",
+          "text": "Vakken over algoritmen, software engineering, machine learning, computernetwerken, databases en wiskunde."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Minor onderwijs, met een semester lesgeven aan 100 leerlingen op Pieter Groen in Katwijk."
+        },
+        {
+          "kind": "added",
+          "text": "Minor onderwijs, waarvoor ik een semester lesgaf aan 100 leerlingen op Pieter Groen in Katwijk."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Ik hoor graag hoe AI jouw werk verandert, en deel graag wat ik leer nu ik er elke dag mee bouw."
+        }
+      ],
+      "path": "/education",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-18-before.png",
+      "after": "page-18-after.png",
+      "spots": [
+        {
+          "before": "page-18-spot-1-before.png",
+          "after": "page-18-spot-1-after.png"
+        },
+        {
+          "before": "page-18-spot-2-before.png",
+          "after": "page-18-spot-2-after.png"
+        },
+        {
+          "before": "page-18-spot-3-before.png",
+          "after": "page-18-spot-3-after.png"
+        },
+        {
+          "before": "page-18-spot-4-before.png",
+          "after": "page-18-spot-4-after.png"
+        },
+        {
+          "before": "page-18-spot-5-before.png",
+          "after": "page-18-spot-5-after.png"
+        },
+        {
+          "before": "page-18-spot-6-before.png",
+          "after": "page-18-spot-6-after.png"
+        },
+        {
+          "before": "page-18-spot-7-before.png",
+          "after": "page-18-spot-7-after.png"
+        },
+        {
+          "before": "page-18-spot-8-before.png",
+          "after": "page-18-spot-8-after.png"
+        },
+        {
+          "before": "page-18-spot-9-before.png",
+          "after": "page-18-spot-9-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Ik denk mee over de roadmap en verbeter steeds hoe ons team werkt."
+        },
+        {
+          "kind": "added",
+          "text": "Ik denk mee over de roadmap en verbeter steeds de manier waarop ons team werkt."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Ik gaf 10 klassen, samen 250 leerlingen, les in alles van algoritmen tot webontwikkeling."
+        },
+        {
+          "kind": "added",
+          "text": "Ik gaf 10 klassen, samen 250 leerlingen, informatica: van algoritmen tot webontwikkeling."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Ik richtte een webplatform mee op waarop middelbare scholieren code schreven en draaiden in de browser."
+        },
+        {
+          "kind": "added",
+          "text": "Ik zette met anderen een webplatform op waarop middelbare scholieren code schreven en draaiden in de browser."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Ik bouwde en onderhield de drie websites van Bexter in Nuxt.js, en bouwde met het marketingteam nieuwe campagnes."
+        },
+        {
+          "kind": "added",
+          "text": "Ik bouwde en onderhield de drie websites van Bexter in Nuxt.js, en maakte met het marketingteam nieuwe campagnes."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Met de eerstegraads lesbevoegdheid informatica en een semester lesgeven aan 150 leerlingen op het Stanislascollege."
+        },
+        {
+          "kind": "added",
+          "text": "Ik haalde mijn eerstegraads lesbevoegdheid informatica en gaf een semester les aan 150 leerlingen op het Stanislascollege."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Specialisatie data science, met vakken in softwarearchitectuur en gedistribueerde systemen."
+        },
+        {
+          "kind": "removed",
+          "text": "Een uitwisselingssemester aan de KTH in Stockholm, met vakken in mens-computerinteractie en UX-design."
+        },
+        {
+          "kind": "added",
+          "text": "Specialisatie data science, met vakken over softwarearchitectuur en gedistribueerde systemen."
+        },
+        {
+          "kind": "added",
+          "text": "Een uitwisselingssemester aan de KTH in Stockholm, met vakken over mens-computerinteractie en UX-design."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Vakken in algoritmen, software engineering, machine learning, computernetwerken, databases en wiskunde."
+        },
+        {
+          "kind": "added",
+          "text": "Vakken over algoritmen, software engineering, machine learning, computernetwerken, databases en wiskunde."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Minor onderwijs, met een semester lesgeven aan 100 leerlingen op Pieter Groen in Katwijk."
+        },
+        {
+          "kind": "added",
+          "text": "Minor onderwijs, waarvoor ik een semester lesgaf aan 100 leerlingen op Pieter Groen in Katwijk."
+        }
+      ],
+      "path": "/cv",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/privacy",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      }
+    }
+  ]
+}
