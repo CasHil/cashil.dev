@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { loadTranslations, root } from "./load-translations.ts";
+import { alertsIn, failsTheCheck, lineFor } from "./vale-alerts.ts";
 
 const translations = await loadTranslations();
 
@@ -31,7 +32,7 @@ for (const [language, dictionary] of Object.entries(translations)) {
   files.push(file);
 }
 
-const result = spawnSync("vale", ["--config", ".vale.ini", ...files], {
+const result = spawnSync("vale", ["--config", ".vale.ini", "--output=JSON", ...files], {
   stdio: ["inherit", "pipe", "inherit"],
   cwd: root,
   encoding: "utf-8",
@@ -41,6 +42,7 @@ if (result.error) {
   console.error("Vale is not installed or not on PATH. See https://vale.sh/docs/install");
   process.exit(2);
 }
-console.log(result.stdout);
-const hasWarnings = /\b[1-9]\d* warnings?\b/.test(result.stdout);
-process.exit(hasWarnings ? 1 : (result.status ?? 1));
+const alerts = alertsIn(result.stdout);
+for (const alert of alerts) console.log(lineFor(alert));
+console.log(`${alerts.filter(failsTheCheck).length} to fix, ${alerts.filter((alert) => !failsTheCheck(alert)).length} to weigh, in ${files.length} files.`);
+process.exit(alerts.some(failsTheCheck) ? 1 : 0);
