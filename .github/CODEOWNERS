@@ -27,6 +27,7 @@
 /scripts/crap.test.ts @CasHil
 /scripts/merge-gate.test.ts @CasHil
 /scripts/mutate-changed.test.ts @CasHil
+/scripts/vale-alerts.test.ts @CasHil
 /scripts/build-cv.ts
 /scripts/generate-cv-tex.ts
 /scripts/load-translations.ts
