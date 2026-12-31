@@ -59,7 +59,10 @@ interface Highlight {
 
 export interface IntroTranslations {
   heroTitle: string;
+  heroLead: string;
   heroFacts: string;
+  before: string;
+  after: string;
   story: string[];
   highlightsHeading: string;
   highlights: Record<FeaturedProjectId, Highlight>;

@@ -1,6 +1,7 @@
 import { useLanguage } from "../../context/LanguageContext";
 import type { TranslationDictionary } from "../../i18n/translations";
 import { Link } from "../../platform/router";
+import BillScreen from "../common/BillScreen";
 import { BLOG_URL, DOUBLETAKE_URL, LESSONS_URL, OLAF_URL, sectionTitle, textLink, whiteBand } from "../common/links";
 
 interface HighlightItem {
@@ -8,36 +9,7 @@ interface HighlightItem {
   text: string;
   href: string;
   hrefLang: string;
-  show: SwappingPictures | MovingDemo;
-}
-
-interface SwappingPictures {
-  slide: string;
-  visual: string;
-  turn: string;
-}
-
-interface MovingDemo {
-  clip: string;
-  still: string;
-}
-
-function Demo({ clip, still }: MovingDemo) {
-  return (
-    <picture>
-      <source media="(prefers-reduced-motion: reduce)" srcSet={still} />
-      <img src={clip} alt="" loading="lazy" width={1024} height={508} className="block w-full h-auto" />
-    </picture>
-  );
-}
-
-function Pictures({ slide, visual, turn }: SwappingPictures) {
-  return (
-    <div className="relative w-full aspect-video">
-      <img src={slide} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
-      <div className={`swap-picture ${turn} ${visual} absolute inset-0 bg-cover bg-center`} />
-    </div>
-  );
+  picture?: string;
 }
 
 function Arrow() {
@@ -58,9 +30,9 @@ function Arrow() {
 function Highlight({ item }: { item: HighlightItem }) {
   const { t } = useLanguage();
   return (
-    <li className="group relative grid gap-4 py-5 lg:grid-cols-[7fr_5fr] lg:gap-8 lg:py-6">
-      <div className="contents lg:flex lg:flex-col lg:justify-between">
-        <h3 className="font-display text-[clamp(1.75rem,9.2vw,3rem)] lg:text-[4rem] leading-none font-extrabold tracking-[-0.022em] text-text-primary">
+    <li className="group relative grid gap-4 py-7 lg:grid-cols-[minmax(0,7fr)_minmax(0,6fr)] lg:gap-14 lg:py-9">
+      <div className="contents lg:block">
+        <h3 className="font-display text-[clamp(1.75rem,9.2vw,3rem)] lg:text-[3.9rem] leading-none font-extrabold tracking-[-0.022em] text-text-primary">
           <a
             href={item.href}
             hrefLang={item.hrefLang}
@@ -72,11 +44,20 @@ function Highlight({ item }: { item: HighlightItem }) {
             <Arrow />
           </a>
         </h3>
-        <p className="order-last text-lg leading-normal text-text-secondary max-w-[40ch]">{item.text}</p>
+        <p className="order-last text-lg lg:mt-5 lg:text-xl leading-normal text-text-secondary max-w-[40ch]">{item.text}</p>
       </div>
-      <div className="self-start overflow-hidden rounded-lg shadow-lift">
-        {"clip" in item.show ? <Demo {...item.show} /> : <Pictures {...item.show} />}
-      </div>
+      {item.picture === undefined ? (
+        <BillScreen moment="before" label={t.intro.before} />
+      ) : (
+        <img
+          src={item.picture}
+          alt=""
+          loading="lazy"
+          width={1180}
+          height={664}
+          className="block h-auto w-full self-start border border-border-subtle"
+        />
+      )}
     </li>
   );
 }
@@ -87,37 +68,24 @@ function highlightItems(t: TranslationDictionary): HighlightItem[] {
       ...t.intro.highlights.doubletake,
       href: DOUBLETAKE_URL,
       hrefLang: "en",
-      show: { clip: "/images/highlights/doubletake-clip.webp", still: "/images/highlights/doubletake-still.webp" },
     },
     {
       ...t.intro.highlights.blog,
       href: BLOG_URL,
       hrefLang: "en",
-      show: {
-        slide: "/images/highlights/blog-slide.webp",
-        visual: "bg-[url(/images/highlights/blog-visual.webp)] dark:bg-[url(/images/highlights/blog-visual-dark.webp)]",
-        turn: "",
-      },
+      picture: "/images/highlights/blog-visual.webp",
     },
     {
       ...t.intro.highlights.lessons,
       href: LESSONS_URL,
       hrefLang: "nl",
-      show: {
-        slide: "/images/highlights/lessons-slide.webp",
-        visual: "bg-[url(/images/highlights/lessons-visual.webp)] dark:bg-[url(/images/highlights/lessons-visual-dark.webp)]",
-        turn: "swap-picture-late",
-      },
+      picture: "/images/highlights/lessons-visual.webp",
     },
     {
       ...t.intro.highlights.olafRs,
       href: OLAF_URL,
       hrefLang: "en",
-      show: {
-        slide: "/images/highlights/olaf-slide.webp",
-        visual: "bg-[url(/images/highlights/olaf-visual.webp)]",
-        turn: "swap-picture-later",
-      },
+      picture: "/images/highlights/olaf-visual.webp",
     },
   ];
 }

@@ -20,7 +20,7 @@ export const pageWidth = "max-w-2xl sm:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-au
 
 export const pageEnd = "dark page-end bg-canvas text-text-primary";
 
-export const pageTop = `${pageEnd} band -mt-6 sm:-mt-8 pt-8 sm:pt-14 pb-10 sm:pb-12 print:py-0`;
+export const pageTop = `page-top bg-canvas text-text-primary band -mt-6 sm:-mt-8 pt-8 sm:pt-14 pb-10 sm:pb-12 print:py-0`;
 
 export const whiteBand = "on-white band py-10 lg:py-16 print:py-0";
 
@@ -40,9 +40,9 @@ export const pageLead = "text-lg sm:text-xl leading-snug text-text-secondary";
 export const actionRow = "flex flex-wrap items-center gap-2 sm:gap-3 print:hidden";
 
 const button =
-  "inline-flex items-center justify-center px-4 sm:px-6 min-h-[48px] rounded-full font-semibold text-[15px] sm:text-base whitespace-nowrap border active:opacity-75 transition-[opacity,background-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-brand focus-visible:ring-offset-canvas";
+  "inline-flex items-center justify-center px-4 sm:px-6 min-h-[52px] rounded-xl font-bold text-base sm:text-lg whitespace-nowrap border active:opacity-75 transition-[opacity,background-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-brand focus-visible:ring-offset-canvas";
 
-export const primaryButton = `${button} border-accent bg-accent text-ink-fixed hover:opacity-90`;
+export const primaryButton = `${button} border-accent bg-accent text-on-accent hover:opacity-90`;
 
 export const secondaryButton = `${button} border-text-primary/60 text-text-primary hover:bg-text-primary/5`;
 

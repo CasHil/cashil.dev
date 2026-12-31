@@ -3,8 +3,11 @@ import type { IntroTranslations } from "../../types";
 import { nlDates } from "./dates";
 
 export const nlIntro: IntroTranslations = {
-  heroTitle: "Ik gaf **500 leerlingen** les, bouw nu aan Tikkie Zakelijk en train collega's in AI.",
-  heroFacts: "Software engineer in Amsterdam. TypeScript, React en AWS. Nederlands en Engels.",
+  heroTitle: "Software engineer die lesgeeft",
+  heroLead: "Ik gaf **500 leerlingen** les, bouw nu aan Tikkie Zakelijk en train collega's in AI.",
+  heroFacts: "Ik werk in Amsterdam met TypeScript, React en AWS. Nederlands en Engels.",
+  before: "Voor",
+  after: "Na",
   story: [
     "Ik ben software engineer en leg dingen net zo graag uit als ik ze bouw, dus werd ik in Delft **eerstegraads bevoegd docent** en gaf ik mijn eerste 250 leerlingen les.",
     "De dag na mijn afstuderen vroeg een middelbare school me voor nog eens 250 leerlingen, die **al maanden geen informaticadocent** hadden. Ik zei ja, werkte met de examenklassen de achterstand weg, en iedereen haalde een voldoende voor informatica.",
@@ -36,7 +39,7 @@ export const nlIntro: IntroTranslations = {
   timeline: shortVersion(
     [
       { from: ["tikkie"], what: "Software engineer bij Tikkie Zakelijk (ABN AMRO)" },
-      { from: ["lageWaard"], what: "Docent informatica op CSG De Lage Waard" },
+      { from: ["lageWaard"], what: "Docent informatica op CSG De Lage Waard" },
       { from: ["bitsized"], what: "Medeoprichter van Bitsized" },
       { from: ["mscComputerScience", "mscEducation"], what: "Master informatica en een lerarenmaster aan de TU Delft" },
       { from: ["bexter", "netcompany"], what: "Parttime developer bij Bexter en Netcompany" },

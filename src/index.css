@@ -2,99 +2,87 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Served from this site, so the first paint waits on no other host. Bricolage is
-   only drawn at 800 (headings) and 500 (CV role titles), so each weight is its own
-   file that keeps the optical-size axis; a page only downloads the weights it uses.
-   The fallback faces are Arial scaled to the same width and line height, so the
-   text doesn't jump when the real font arrives. */
 @font-face {
-  font-family: "Figtree";
-  src: url("/fonts/figtree-latin-v1.woff2") format("woff2");
-  font-weight: 300 900;
+  font-family: "Gabarito";
+  src: url("/fonts/gabarito-latin-v1.woff2") format("woff2");
+  font-weight: 400 900;
   font-display: swap;
 }
 
 @font-face {
-  font-family: "Bricolage Grotesque";
-  src: url("/fonts/bricolage-grotesque-800-latin-v1.woff2") format("woff2");
-  font-weight: 800;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Bricolage Grotesque";
-  src: url("/fonts/bricolage-grotesque-500-latin-v1.woff2") format("woff2");
-  font-weight: 500;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Figtree fallback";
+  font-family: "Gabarito fallback";
   src: local("Arial"), local("ArialMT"), local("Liberation Sans");
-  size-adjust: 100.09%;
-  ascent-override: 94.91%;
-  descent-override: 24.98%;
+  size-adjust: 98.57%;
+  ascent-override: 95.36%;
+  descent-override: 26.38%;
   line-gap-override: 0%;
 }
 
 @font-face {
-  font-family: "Bricolage Grotesque fallback";
+  font-family: "Gabarito fallback";
   src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
-  font-weight: 800;
-  size-adjust: 98.39%;
-  ascent-override: 94.52%;
-  descent-override: 27.44%;
+  font-weight: 700 900;
+  size-adjust: 93.88%;
+  ascent-override: 100.13%;
+  descent-override: 27.7%;
   line-gap-override: 0%;
 }
 
 :root {
   color-scheme: light;
-  --canvas-rgb: 236 236 236;
+  --canvas-rgb: 234 245 252;
   --canvas: rgb(var(--canvas-rgb));
   --surface-rgb: 255 255 255;
-  --border-subtle-rgb: 208 208 208;
-  --text-primary-rgb: 31 29 82;
+  --field-rgb: 169 216 245;
+  --border-subtle-rgb: 214 204 198;
+  --text-primary-rgb: 43 20 8;
   --text-primary: rgb(var(--text-primary-rgb));
-  --text-secondary-rgb: 44 42 86;
+  --text-secondary-rgb: 66 40 26;
   --text-secondary: rgb(var(--text-secondary-rgb));
-  --text-muted-rgb: 82 80 118;
+  --text-muted-rgb: 98 71 57;
   --text-muted: rgb(var(--text-muted-rgb));
-  --brand-rgb: 31 29 82;
+  --brand-rgb: 43 20 8;
   --brand: rgb(var(--brand-rgb));
-  --ink-rgb: 31 29 82;
-  --ink-fixed-rgb: 31 29 82;
+  --ink-rgb: 43 20 8;
+  --ink-fixed-rgb: 43 20 8;
   --on-ink-rgb: 255 255 255;
-  --accent-rgb: 242 183 5;
-  --scrollbar-track: #ececec;
-  --lift: 0 1px 3px rgb(31 29 82 / 0.14), 0 10px 20px -8px rgb(31 29 82 / 0.24);
-  --scrollbar-thumb: #c9c7da;
-  --scrollbar-thumb-hover: #a7a4c0;
+  --accent-rgb: 43 20 8;
+  --on-accent-rgb: 255 255 255;
+  --scrollbar-track: #eaf5fc;
+  --lift: 0 1px 3px rgb(43 20 8 / 0.12), 0 10px 20px -8px rgb(43 20 8 / 0.2);
+  --scrollbar-thumb: #b9a89e;
+  --scrollbar-thumb-hover: #8f7a6e;
 }
 
 .dark {
   color-scheme: dark;
-  --canvas-rgb: 18 17 43;
+  --canvas-rgb: 27 14 7;
   --canvas: rgb(var(--canvas-rgb));
-  --surface-rgb: 27 26 61;
-  --border-subtle-rgb: 46 44 92;
+  --surface-rgb: 43 23 12;
+  --field-rgb: 61 33 18;
+  --border-subtle-rgb: 92 62 46;
   --text-primary-rgb: 255 255 255;
   --text-primary: rgb(var(--text-primary-rgb));
-  --text-secondary-rgb: 214 211 232;
+  --text-secondary-rgb: 236 226 220;
   --text-secondary: rgb(var(--text-secondary-rgb));
-  --text-muted-rgb: 160 157 196;
+  --text-muted-rgb: 201 183 172;
   --text-muted: rgb(var(--text-muted-rgb));
   --brand-rgb: 255 255 255;
   --brand: rgb(var(--brand-rgb));
-  --ink-rgb: 36 34 92;
+  --accent-rgb: 169 216 245;
+  --on-accent-rgb: 43 20 8;
   --lift: 0 0 0 1px rgb(255 255 255 / 0.08), 0 10px 20px -8px rgb(0 0 0 / 0.6);
-  --scrollbar-track: #12112b;
-  --scrollbar-thumb: #2e2c5c;
-  --scrollbar-thumb-hover: #46437d;
+  --scrollbar-track: #1b0e07;
+  --scrollbar-thumb: #5c3e2e;
+  --scrollbar-thumb-hover: #7d5a47;
 }
 
 .page-end {
   --canvas-rgb: var(--ink-fixed-rgb);
-  --border-subtle-rgb: 92 90 140;
+}
+
+.page-top {
+  --canvas-rgb: var(--field-rgb);
 }
 
 @layer components {
@@ -127,8 +115,6 @@
     font-weight: inherit;
   }
 
-  /* On indigo the marker is sunflower text, not a tint: on the panels, and
-     everywhere in the dark theme, where a tint would turn to mud. */
   .bg-ink mark.marker,
   .dark mark.marker {
     background: none;
@@ -232,7 +218,7 @@
     }
 
     [aria-current="page"] > .menu-name {
-      color: rgb(var(--ink-fixed-rgb));
+      color: rgb(var(--on-accent-rgb));
     }
 
     [aria-current="page"] > .menu-name::before {
@@ -401,8 +387,8 @@
     margin: 0;
     background-color: var(--canvas);
     color: var(--text-primary);
-    font-family: "Figtree", "Figtree fallback", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-      Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: "Gabarito", "Gabarito fallback", system-ui, sans-serif;
+    font-weight: 500;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -418,7 +404,7 @@
   h4,
   h5,
   h6 {
-    font-family: "Bricolage Grotesque", "Bricolage Grotesque fallback", system-ui, sans-serif;
+    font-family: inherit;
     font-weight: 800;
     letter-spacing: -0.01em;
     color: var(--text-primary);
@@ -457,13 +443,14 @@
     color-scheme: light;
     --canvas-rgb: 255 255 255;
     --surface-rgb: 255 255 255;
-    --border-subtle-rgb: 220 219 231;
-    --text-primary-rgb: 31 29 82;
-    --text-secondary-rgb: 44 42 86;
-    --text-muted-rgb: 82 80 118;
-    --brand-rgb: 31 29 82;
+    --border-subtle-rgb: 214 204 198;
+    --field-rgb: 255 255 255;
+    --text-primary-rgb: 43 20 8;
+    --text-secondary-rgb: 66 40 26;
+    --text-muted-rgb: 98 71 57;
+    --brand-rgb: 43 20 8;
     --ink-rgb: 255 255 255;
-    --on-ink-rgb: 31 29 82;
+    --on-ink-rgb: 43 20 8;
   }
 
   .bg-ink {
@@ -477,27 +464,6 @@
     color: inherit;
     padding: 0;
   }
-}
-
-/* A highlight picture shows a dark slide from the deck, then fades to a
-   figure from the same deck and back. Each highlight starts at its own
-   point in the 10s cycle, so they take turns. Without motion, the slide stays. */
-@keyframes swap-picture {
-  0%, 42% { opacity: 0; }
-  50%, 92% { opacity: 1; }
-  100% { opacity: 0; }
-}
-
-.swap-picture {
-  animation: swap-picture 10s ease-in-out infinite;
-}
-
-.swap-picture-late {
-  animation-delay: -5s;
-}
-
-.swap-picture-later {
-  animation-delay: -2.5s;
 }
 
 /* The copy button swaps its icons with a scale, blur and fade, draws the check,
@@ -551,10 +517,6 @@
     transition: none;
   }
 
-  .swap-picture {
-    animation: none;
-    opacity: 0;
-  }
 }
 
 /* Reduced motion accessibility fallback */

@@ -3,8 +3,11 @@ import type { IntroTranslations } from "../../types";
 import { enDates } from "./dates";
 
 export const enIntro: IntroTranslations = {
-  heroTitle: "I taught **500 students**. Now I build Tikkie Business and teach colleagues to use AI.",
-  heroFacts: "Software engineer in Amsterdam. TypeScript, React and AWS. Dutch and English.",
+  heroTitle: "Software engineer who teaches",
+  heroLead: "I taught **500 students**. Now I build Tikkie Business and teach colleagues to use AI.",
+  heroFacts: "I work in Amsterdam with TypeScript, React and AWS. Dutch and English.",
+  before: "Before",
+  after: "After",
   story: [
     "I'm a software engineer who likes explaining as much as building, so at TU Delft I became a **fully qualified teacher** and taught my first 250 students.",
     "The day after I graduated, a secondary school asked me to take on 250 more, who had gone **months without a computer science teacher**. I said yes, caught the exam classes up, and every student passed computer science.",
@@ -36,7 +39,7 @@ export const enIntro: IntroTranslations = {
   timeline: shortVersion(
     [
       { from: ["tikkie"], what: "Software engineer at Tikkie Business (ABN AMRO)" },
-      { from: ["lageWaard"], what: "Computer science teacher at CSG De Lage Waard" },
+      { from: ["lageWaard"], what: "Computer science teacher at CSG De Lage Waard" },
       { from: ["bitsized"], what: "Co-founder of Bitsized" },
       { from: ["mscComputerScience", "mscEducation"], what: "Master's in computer science and a teaching master's at TU Delft" },
       { from: ["bexter", "netcompany"], what: "Part-time developer at Bexter and Netcompany" },

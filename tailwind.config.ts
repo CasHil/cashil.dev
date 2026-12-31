@@ -13,6 +13,8 @@ export default {
         },
         "on-ink": "rgb(var(--on-ink-rgb) / <alpha-value>)",
         accent: "rgb(var(--accent-rgb) / <alpha-value>)",
+        "on-accent": "rgb(var(--on-accent-rgb) / <alpha-value>)",
+        field: "rgb(var(--field-rgb) / <alpha-value>)",
         surface: "rgb(var(--surface-rgb) / <alpha-value>)",
         border: {
           subtle: "rgb(var(--border-subtle-rgb) / <alpha-value>)",
@@ -25,15 +27,11 @@ export default {
         brand: "rgb(var(--brand-rgb) / <alpha-value>)",
       },
       fontFamily: {
-        display: ['"Bricolage Grotesque"', '"Bricolage Grotesque fallback"', "system-ui", "sans-serif"],
+        display: ['"Gabarito"', '"Gabarito fallback"', "system-ui", "sans-serif"],
         sans: [
-          '"Figtree"',
-          '"Figtree fallback"',
+          '"Gabarito"',
+          '"Gabarito fallback"',
           "system-ui",
-          "-apple-system",
-          "BlinkMacSystemFont",
-          '"Segoe UI"',
-          "Roboto",
           "sans-serif",
         ],
         mono: [
