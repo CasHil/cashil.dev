@@ -119,10 +119,6 @@ html.dark {
     font-weight: 700;
   }
 
-  .dark mark.marker {
-    color: rgb(var(--accent-text-rgb));
-  }
-
   .hero-count {
     margin-left: -0.03em;
     font-size: min(19.2vw, 6.75rem);
@@ -222,7 +218,8 @@ html.dark {
 
     html.js [data-menu-edge="false"] {
       transform: translateY(-100%);
-      transition: transform 360ms var(--menu-curve) var(--menu-wait);
+      opacity: 0;
+      transition: transform 360ms var(--menu-curve) var(--menu-wait), opacity 0s calc(360ms + var(--menu-wait));
     }
 
     html.js [data-menu] {
@@ -306,6 +303,10 @@ html.dark {
       animation-delay: 105ms;
     }
 
+    [data-open="true"] [aria-current="page"] > .menu-name {
+      animation: menu-name-on-tab 140ms linear 270ms backwards;
+    }
+
     [data-open="true"] [aria-current="page"] > .menu-name::before {
       animation: menu-tab 480ms var(--menu-curve) 220ms backwards;
     }
@@ -319,6 +320,10 @@ html.dark {
 
   @keyframes menu-rise {
     from { transform: translateY(100%); }
+  }
+
+  @keyframes menu-name-on-tab {
+    from { color: rgb(var(--text-primary-rgb)); }
   }
 
   @keyframes menu-tab {
@@ -517,8 +522,7 @@ html.dark {
     display: none;
   }
 
-  mark.marker,
-  .dark mark.marker {
+  mark.marker {
     color: inherit;
   }
 }

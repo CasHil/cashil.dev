@@ -211,7 +211,7 @@ export default function Masthead() {
           </div>
         </div>
       </div>
-      <div aria-hidden="true" data-menu-edge={open} className="md:hidden pointer-events-none" />
+      <div aria-hidden="true" data-menu-edge={open} className="md:hidden border-b border-border-subtle pointer-events-none" />
     </header>
   );
 }
