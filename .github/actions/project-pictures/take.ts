@@ -28,7 +28,7 @@ interface Scene {
 
 const [commit = ''] = pins();
 
-export const DOUBLETAKE_FILM = `https://raw.githubusercontent.com/CasHil/doubletake/${commit}/docs/images/log-in.webp`;
+export const DOUBLETAKE_FILM = `https://raw.githubusercontent.com/CasHil/doubletake/${commit}/docs/images/undo.webp`;
 
 export const scenes: Scene[] = [
   {
