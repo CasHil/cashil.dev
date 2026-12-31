@@ -39,7 +39,7 @@ export const enIntro: IntroTranslations = {
   timeline: shortVersion(
     [
       { from: ["tikkie"], what: "Software engineer at Tikkie Business (ABN AMRO)" },
-      { from: ["lageWaard"], what: "Computer science teacher at CSG De Lage Waard" },
+      { from: ["lageWaard"], what: "Computer science teacher at CSG De Lage Waard" },
       { from: ["bitsized"], what: "Co-founder of Bitsized" },
       { from: ["mscComputerScience", "mscEducation"], what: "Master's in computer science and a teaching master's at TU Delft" },
       { from: ["bexter", "netcompany"], what: "Part-time developer at Bexter and Netcompany" },

@@ -3,20 +3,20 @@ version: 2.0.0
 name: Casper, web
 description: >-
   Design language for cashil.dev. Clear, warm and a little playful. It borrows
-  the confidence of the Tikkie brand (heavy friendly type, deep indigo, big
-  round shapes, short sentences) and keeps Casper's own sunflower.
+  the confidence of the Tikkie brand (heavy friendly type, short sentences)
+  and sets it in sky blue, chocolate and white.
 colors:
-  page: "#ECECEC"
+  page: "#EAF5FC"
   white: "#FFFFFF"
-  indigo: "#1F1D52"
-  sunflower: "#F2B705"
-  body: "#2C2A56"
-  muted: "#525076"
-  rule: "#D0D0D0"
-  canvas-dark: "#12112B"
+  sky: "#A9D8F5"
+  chocolate: "#2B1408"
+  body: "#42281A"
+  muted: "#624739"
+  rule: "#D6CCC6"
+  canvas-dark: "#1B0E07"
 typography:
-  display: { fontFamily: Bricolage Grotesque, fontWeight: 800 }
-  body: { fontFamily: Figtree, fontSize: 18px, lineHeight: 1.6 }
+  display: { fontFamily: Gabarito, fontWeight: 800 }
+  body: { fontFamily: Gabarito, fontWeight: 500, fontSize: 18px, lineHeight: 1.6 }
   min-font-size: 12px
 content:
   hero-headline-max-words: 15
@@ -47,10 +47,10 @@ The site nods to Tikkie, where he works, without wearing its uniform.
 
 | Tikkie does | This site does |
 | --- | --- |
-| Museo Sans Rounded, weight 900 | Bricolage Grotesque, weight 800. Friendly and heavy, with its own quirks |
-| Deep indigo with teal buttons | A deeper indigo with sunflower, which was already Casper's colour |
-| Sections with big, soft, tilted corners | Big heavy type straight on the page, no boxes, and a full-width indigo field that opens and one that ends the page |
-| Pill buttons | Pill buttons and a tab on the current page |
+| Museo Sans Rounded, weight 900 | Gabarito, weight 800. Friendly and heavy, with its own quirks |
+| Deep indigo with teal buttons | Chocolate on sky blue, his own |
+| Sections with big, soft, tilted corners | Big heavy type straight on the page, no boxes, and a sky field that opens and a chocolate one that ends the page |
+| Pill buttons | Buttons with 12px corners and a tab on the current page |
 | "Ping! Geld binnen." | Short sentences that say one thing, in his voice |
 
 Never use Tikkie's logo, teal, illustrations or typeface. The nod is in the attitude.
@@ -73,19 +73,19 @@ If removing something loses no information, remove it.
 
 - Every text has a word limit, listed above. When copy does not fit, cut the copy. Do not raise the limit.
 - A role has at most three bullets. An action row has one filled button.
-- One thing opens: the phone menu. It fills the screen under the header, with the four page names as large as headings and the two settings on one line at the bottom, within thumb's reach. The current page sits on a sunflower tab that comes out of the left edge of the screen, the phone's version of the tab that hangs from the top of the window on a desktop. Every line starts at the page's left margin and ends at its right one. No scrim and no lock on the page: the menu keeps its own scrolling to itself, so the page is where you left it. It holds only what a visitor of this site needs, apart as Material's navigation drawer does with a section header and divider: this site's four pages first, then "Settings": one line with the other language by its own name on the left and the theme a tap switches to on the right, as plain words. No flags, codes, switches or labels; they are the same two buttons as in the desktop header. No link to another site: the blog is a journey of its own, from "Things I work on" on the home page. No other menus, dropdowns, drawers or tabs.
-- No gradients, blur, glow or texture. The phone menu comes down from the header like a blind, with the header's line as its lower edge, while the names rise into place and the tab slides out. After a tap on a page the tab first moves to that name, then the menu goes up on the new page. With reduced motion it just appears. Apart from the menu two things move, and they move together: the sunflower tab in the navigation, and the row of pages. The pages lie side by side in navigation order, like the tabs of an app. Going to a page on the right slides the row to the left, and the tab travels the same way in the same time. On a phone a swipe drags the row one to one, so the next page is on screen from the first pixel. Letting go past 30% of the way, or with a flick, finishes the move; anything less glides back. Nothing ever has to finish first: a finger that lands while the row is still sliding stops it on the spot and can send it either way, and a click on another item turns the row around from where it is. A page you swipe away from and straight back to is where you left it; once the row rests, the other pages start at the top again. At the first and last page the row only gives a little. Both the tab and the row move with transforms alone, so nothing repaints while they move. Under the pointer the edge of a tab peeks out above a page name, and the arrow of the blog link moves 2px. Everything else changes colour or opacity only.
-- Three colours carry the site: a light grey, indigo and sunflower. Nothing else is added for decoration.
+- One thing opens: the phone menu. It fills the screen under the header, with the four page names as large as headings and the two settings on one line at the bottom, within thumb's reach. The current page sits on a chocolate tab that comes out of the left edge of the screen, the phone's version of the tab that hangs from the top of the window on a desktop. Every line starts at the page's left margin and ends at its right one. No scrim and no lock on the page: the menu keeps its own scrolling to itself, so the page is where you left it. It holds only what a visitor of this site needs, apart as Material's navigation drawer does with a section header and divider: this site's four pages first, then "Settings": one line with the other language by its own name on the left and the theme a tap switches to on the right, as plain words. No flags, codes, switches or labels; they are the same two buttons as in the desktop header. No link to another site: the blog is a journey of its own, from "Things I work on" on the home page. No other menus, dropdowns, drawers or tabs.
+- No gradients, blur, glow or texture. The phone menu comes down from the header like a blind, with the header's line as its lower edge, while the names rise into place and the tab slides out. After a tap on a page the tab first moves to that name, then the menu goes up on the new page. With reduced motion it just appears. Apart from the menu two things move, and they move together: the tab in the navigation, and the row of pages. The pages lie side by side in navigation order, like the tabs of an app. Going to a page on the right slides the row to the left, and the tab travels the same way in the same time. On a phone a swipe drags the row one to one, so the next page is on screen from the first pixel. Letting go past 30% of the way, or with a flick, finishes the move; anything less glides back. Nothing ever has to finish first: a finger that lands while the row is still sliding stops it on the spot and can send it either way, and a click on another item turns the row around from where it is. A page you swipe away from and straight back to is where you left it; once the row rests, the other pages start at the top again. At the first and last page the row only gives a little. Both the tab and the row move with transforms alone, so nothing repaints while they move. Under the pointer the edge of a tab peeks out above a page name, and the arrow of the blog link moves 2px. Everything else changes colour or opacity only.
+- Three colours carry the site: sky blue, chocolate and white. A very light sky lies between them. Nothing else is added for decoration.
 
 ### 3. Mark what matters
 
 Someone who reads only the marked words should still get the story.
 
-- On a light page, the marked words turn bold indigo. A sunflower tint behind words made them harder to read (Casper, December 2026). A heading is already heavy, so its marker never shows.
+- On a light page, the marked words turn bold chocolate. A tint behind words made them harder to read (Casper, December 2026). A heading is already heavy, so its marker never shows.
 - At most one marker per paragraph or bullet, and at most eight words long.
 - Mark a fact: an employer, a product, a number, a finding. Never an adjective.
-- Section headings, the facts line, the line under a page title and the contact block never carry a marker. The hero headline carries one.
-- In the dark theme the whole page is indigo, so every marker there is sunflower text.
+- Section headings, the facts line, the line under a page title and the contact block never carry a marker. The line under the hero headline carries one.
+- In the dark theme every marker is sky blue text.
 - Write a marker in the copy as `**words**`. The `Marked` component renders it. The PDF and the web CV sheet show the same text without it.
 
 ## Voice
@@ -105,51 +105,51 @@ The copy is Casper talking, not a résumé and not a brand.
 
 ## Colour
 
-- **Page** `#ECECEC`: the ground, so that what lies on it has an edge.
-- **White** `#FFFFFF`: the header, the phone menu, the sheets and the bands.
-- **Indigo** `#1F1D52`: text, the field a page opens with, and the field with the contact block and the footer.
-- **Sunflower** `#F2B705`: the filled button, the current page in the navigation, bullets, and in the dark theme markers and link underlines.
-- **Body** `#2C2A56` and **muted** `#525076`: paragraphs and dates. Both pass WCAG AAA on white and AA on the page.
-- **Rule** `#D0D0D0`: hairlines.
-- In dark mode the page is a darker indigo `#12112B` and text is white.
+- **Sky** `#A9D8F5`: the header, the phone menu and the field a page opens with. On chocolate it is the filled button, the markers and the link underlines.
+- **Chocolate** `#2B1408`: text, the filled button, the current page in the navigation, bullets, and the field with the contact block and the footer.
+- **White** `#FFFFFF`: the sheets and the bands.
+- **Page** `#EAF5FC`: the ground, so that a white sheet has an edge.
+- **Body** `#42281A` and **muted** `#624739`: paragraphs and dates. Both pass WCAG AAA on white and AA on the page.
+- **Rule** `#D6CCC6`: hairlines.
+- In dark mode the page is a darker chocolate `#1B0E07`, the opening a lighter one `#3D2112`, and text is white.
 
 The CSS variables live in `src/index.css` as RGB channels so Tailwind opacity modifiers work. Tailwind's own palettes are switched off in `tailwind.config.ts`: a colour that is not listed here does not exist.
 
 ## Type
 
-- Headings: Bricolage Grotesque at weight 800, sentence case. The title of a page is 36px on phones and 60px from 640px. The home headline is the largest text on the site: 40px on a phone and up to 104px on a wide screen, with the letters slightly closer together. Section headings are 30px on phones and 36px from 640px so they do not compete with it, and a role, a degree and the thesis are 20px on phones and 24px from 640px.
-- Everything else: Figtree. Body copy is 18px: bullets, the thesis and the story. The story alone grows to 20px from 640px. Dates and the line under a role are 16px.
+- One typeface: Gabarito. Headings at weight 800, sentence case. The title of a page is 36px on phones and 60px from 640px. The home headline is the largest text on the site: about 64px on a phone and up to 96px on a wide screen, with the letters slightly closer together. Section headings are 30px on phones and 36px from 640px so they do not compete with it, and a role, a degree and the thesis are 20px on phones and 24px from 640px.
+- Everything else at weight 500. Body copy is 18px: bullets, the thesis and the story. The story alone grows to 20px from 640px. Dates and the line under a role are 16px.
 - Nothing under 12px. Monospace is for code only, and the site shows no code.
 - Numbers in dates use tabular figures.
 
 ## Shape
 
-- Every page opens with an indigo field across the whole window (`pageTop`), with the title and the buttons on it: sunflower lies on indigo or white, never on the grey.
+- Every page opens with a sky field across the whole window (`pageTop`), with the title and the buttons on it.
 - Below it the page has two layers. The story lies on the page colour. What he made or did lies on white: one sheet per page for the CV, the jobs, the degrees and the projects, and on the home page a band across the whole window.
-- No boxes around sections. Type, whitespace and hairlines carry the structure; a box around the hero or the contact block was a way of avoiding that choice (Casper, December 2026). The indigo field at the end of the page is no box: it reaches both edges of the window and runs down to the end.
+- No boxes around sections. Type, whitespace and hairlines carry the structure; a box around the hero or the contact block was a way of avoiding that choice (Casper, December 2026). The chocolate field at the end of the page is no box: it reaches both edges of the window and runs down to the end.
 - The sections of a page are 40px apart on phones and 48px from 640px. The home page has more air: 56px on phones and 96px from 1024px.
-- Buttons: full pills.
+- Buttons: 12px corners.
 - The tab on the current page: straight where it comes out of the edge of the window, round at its other end.
 - A sheet: 24px corners. A page has one at most, and never one per item.
-- One shadow, `shadow-lift`, for things that lie on the page: sheets and project pictures. Nothing else has one.
+- One shadow, `shadow-lift`, for the sheets. Nothing else has one; project pictures have a hairline.
 - The photo: his head and shoulders without a background, cut off by the line he sits on. No circle, ring or frame. His face stays as it is.
-- Lists are divided by 1px hairlines, with one above the first row and one under the last. The projects on the home page have 2px indigo lines instead.
+- Lists are divided by 1px hairlines, with one above the first row and one under the last. The projects on the home page have 2px chocolate lines instead.
 
 These shapes are constants in `src/components/common/links.ts` (`pageStack`, `sheet`, `pageTitle`, `pageLead`, `actionRow`, the two buttons). Use them; do not retype the classes.
 
 ## Components
 
 - **Header:** his name, the navigation, the other language by name and one theme icon.
-- **Navigation:** four pages, equally wide. The names are set in the heading type, as in the phone menu, straight on the header with no strip behind them. Blog is not one of them: blog.cashil.dev is a site of its own, so it sits behind a hairline with the language and theme switches, with an arrow that says it leaves this site, from 1024px. Below that the other language shows as its code, so both switches fit. The current page sits on a sunflower tab that hangs from the top of the window and slides between names in 220 to 560ms, depending on how far it has to go (not at all with reduced motion). The row of pages takes the same time on the same curve; both are set in `pager.ts`. The tab is a window one name wide onto a sunflower copy of the bar, so each letter turns indigo exactly where the tab covers it. Nothing animates on first load. Under 768px the names sit behind the Menu button; see "Keep it simple". The blog and the lessons site have the same bar: a change to one is a change to all three.
-- **Hero:** the headline, the facts line and the two buttons, on the indigo field, with "Things I work on" right under it. No photo: a loose picture next to the headline looked out of place.
+- **Navigation:** four pages, equally wide. The names are set in the heading type, as in the phone menu, straight on the header with no strip behind them. Blog is not one of them: blog.cashil.dev is a site of its own, so it sits behind a hairline with the language and theme switches, with an arrow that says it leaves this site, from 1024px. Below that the other language shows as its code, so both switches fit. The current page sits on a chocolate tab that hangs from the top of the window and slides between names in 220 to 560ms, depending on how far it has to go (not at all with reduced motion). The row of pages takes the same time on the same curve; both are set in `pager.ts`. The tab is a window one name wide onto a sunflower copy of the bar, so each letter turns indigo exactly where the tab covers it. Nothing animates on first load. Under 768px the names sit behind the Menu button; see "Keep it simple". The blog and the lessons site have the same bar: a change to one is a change to all three.
+- **Hero:** the headline, the line under it, the facts line and the two buttons, on the sky field, with Doubletake's example app after a change on the right, below them on a phone, and "Things I work on" right under it. No photo: a loose picture next to the headline looked out of place.
 - **Page header:** the work, education and CV pages open with the title in big type on the page. From 1024px the title is on the left and the line or the buttons on the right, so the opening spans the full width.
-- **Contact block:** at the end of every page except the CV, the privacy statement and Not found, on the indigo field that ends the page, in either theme. The heading, as big as a page title, then the email address with a sunflower underline and the two buttons. On the right Casper sits on the hairline above the footer, small on purpose: 128px wide on phones and 176px from 640px. The block belongs to its page and slides along with it; the footer stays still. A click on the address copies it: a quiet copy icon and "Copy" sit beside it, and after a click they turn into a check and "Copied" and stay that way until the pointer or focus leaves (`CopyEmail.tsx`). No tooltip or pill.
-- **Footer:** on the same indigo field: the copyright on the left and LinkedIn and GitHub as icons on the right, on every page, so the icons never crowd the contact buttons on a phone.
-- **CV page:** the page header with the title and the two download buttons, then the sheet. Nothing else. On paper only the sheet prints. The other pages print as indigo text on white, in either theme, without the site around them or the buttons.
+- **Contact block:** at the end of every page except the CV, the privacy statement and Not found, on the chocolate field that ends the page, in either theme. The heading, as big as a page title, then the email address with a sky underline and the two buttons. On the right Casper sits on the hairline above the footer, small on purpose: 128px wide on phones and 176px from 640px. The block belongs to its page and slides along with it; the footer stays still. A click on the address copies it: a quiet copy icon and "Copy" sit beside it, and after a click they turn into a check and "Copied" and stay that way until the pointer or focus leaves (`CopyEmail.tsx`). No tooltip or pill.
+- **Footer:** on the same chocolate field: the copyright on the left and LinkedIn and GitHub as icons on the right, on every page, so the icons never crowd the contact buttons on a phone.
+- **CV page:** the page header with the title and the two download buttons, then the sheet. Nothing else. On paper only the sheet prints. The other pages print as chocolate text on white, in either theme, without the site around them or the buttons.
 - **Not found:** a path outside the navigation gets the page header with one line and a button to the overview, and nothing else.
-- **Buttons:** every action row has the same pair. The primary is filled: sunflower with indigo text. The secondary is the same pill with a 1px outline and no fill. A call to action is never a text link.
-- **Links:** semibold, with a 2px underline: faint indigo on white, sunflower in the dark theme, full indigo on hover. For links inside the page, not for calls to action.
-- **Things I work on:** on the home page, right under the opening. Doubletake (its public repo on GitHub), his blog, his computer science lessons and olaf-rs (its demo, olaf.cashil.dev), one under the other between 2px indigo lines. The name is set as large as a page title, with an arrow that moves 4px under the pointer, one line below it and a picture from the site itself on the right. On a phone the picture sits between the name and the line. The whole row is one link, so the keyboard stops once. The picture fades from a dark image to the top of a real page at the same scale and back, and the projects take turns. The olaf-rs demo has no dark theme, so its page picture is the same in both themes. Under them one text link, "All my projects", to the projects page.
+- **Buttons:** every action row has the same pair. The primary is filled: chocolate with white text, and on chocolate it is sky with chocolate text. The secondary is the same shape with a 1px outline and no fill. A call to action is never a text link.
+- **Links:** semibold, with a 2px underline: faint chocolate on white, sky in the dark theme, full chocolate on hover. For links inside the page, not for calls to action.
+- **Things I work on:** on the home page, right under the opening. Doubletake (its public repo on GitHub), his blog, his computer science lessons and olaf-rs (its demo, olaf.cashil.dev), one under the other between 2px chocolate lines. The name is set as large as a page title, with an arrow that moves 4px under the pointer, one line below it and a picture from the site itself on the right. On a phone the picture sits between the name and the line. The whole row is one link, so the keyboard stops once. Doubletake shows its example app before the change that the opening shows after. The other pictures each show one thing from the site itself, in this site's colours. Under them one text link, "All my projects", to the projects page.
 - **Story:** on the home page, after the projects. The first paragraph is larger; from 1024px it stands on the left and the others on the right.
 - **Projects page:** not in the page bar, which stays four items so it fits a phone, and not in the row of pages: like Not found it stands on its own, with no pill. It is reached from the home page only. The page header, then every project in one hairline list: the name on the left, one line and its text links (the site, the code) on the right. The four from the home page come first and use the same lines. Names and links are in `src/i18n/projects.ts`, the words in the locale files.
 - **The short version:** six rows on the home page, newest first, a period and a line each.

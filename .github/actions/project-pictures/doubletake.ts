@@ -1,14 +1,13 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn, type ChildProcess } from 'node:child_process';
+import { once } from 'node:events';
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import type { Page } from 'playwright';
+import type { Browser, Page } from 'playwright';
 
 const WORKFLOWS = join(import.meta.dirname, '../../workflows');
 const PIN = /doubletake(?:\/action@|\n\s+ref: )([0-9a-f]{40})/gi;
-const SECURE_PAGE = 'http://localhost/';
-const WIDTH = 1024;
-const QUALITY = 32;
+const QUALITY = 90;
 
 export const TAKEN_AT = join(import.meta.dirname, 'doubletake-commit.txt');
 
@@ -17,56 +16,71 @@ export function pins(): string[] {
   return [...new Set(workflows.flatMap((text) => [...text.matchAll(PIN)].map(([, commit = '']) => commit)))];
 }
 
-async function download(commit: string): Promise<Buffer> {
-  const response = await fetch(`https://raw.githubusercontent.com/CasHil/doubletake/${commit}/docs/images/split.webp`);
-  if (!response.ok) throw new Error(`Doubletake ${commit} has no docs/images/split.webp (${response.status}).`);
-  return Buffer.from(await response.arrayBuffer());
+const LANGUAGES = {
+  en: { suffix: '', texts: {} },
+  nl: { suffix: '-nl', texts: { '€80': '€80', 'The bill': 'De rekening', 'How many people?': 'Hoeveel mensen?', 'Split the bill': 'Splitsen', '€20 each': '€20 p.p.' } },
+};
+const WIDTHS = { phone: 342, wide: 504 };
+const SITE_COLOURS = ':root{--brand:#2b1408!important;--text:#2b1408!important;--line:#b9a89e!important;--card:#fff!important}main{border-radius:0!important}*{animation:none!important;transition:none!important}';
+
+export const billPictures = Object.values(LANGUAGES).flatMap(({ suffix }) =>
+  ['before', 'after'].flatMap((moment) => Object.keys(WIDTHS).map((width) => `bill-${moment}-${width}${suffix}`)),
+);
+
+function run(command: string, args: string[], cwd: string): void {
+  execFileSync(command, args, { cwd, stdio: ['ignore', 'ignore', 'inherit'] });
 }
 
-interface Frame {
-  png: string;
-  seconds: number;
+function checkOut(commit: string, folder: string): void {
+  run('git', ['init', '-q'], folder);
+  run('git', ['fetch', '-q', '--depth', '1', 'https://github.com/CasHil/doubletake', commit], folder);
+  run('git', ['checkout', '-q', 'FETCH_HEAD', '--', 'demo'], folder);
 }
 
-async function framesOf(page: Page, clip: Buffer): Promise<Frame[]> {
-  await page.route(`${SECURE_PAGE}**`, (route) => route.fulfill(route.request().url().endsWith('.webp') ? { body: clip } : { body: '', contentType: 'text/html' }));
-  await page.goto(SECURE_PAGE);
-  return page.evaluate(async () => {
-    const decoder = new ImageDecoder({ data: await (await fetch('/clip.webp')).arrayBuffer(), type: 'image/webp' });
-    await Promise.all([decoder.tracks.ready, decoder.completed]);
-    const frames = [];
-    for (let frameIndex = 0; frameIndex < (decoder.tracks.selectedTrack?.frameCount ?? 0); frameIndex++) {
-      const { image } = await decoder.decode({ frameIndex });
-      const canvas = Object.assign(document.createElement('canvas'), { width: image.displayWidth, height: image.displayHeight });
-      canvas.getContext('2d')?.drawImage(image, 0, 0);
-      frames.push({ png: canvas.toDataURL('image/png').split(',')[1] ?? '', seconds: (image.duration ?? 0) / 1e6 });
-      image.close();
+async function start(folder: string): Promise<{ url: string; app: ChildProcess }> {
+  const app = spawn(process.execPath, ['server.ts'], { cwd: join(folder, 'demo/app'), env: { ...process.env, PORT: '0' }, stdio: ['ignore', 'pipe', 'inherit'] });
+  app.stdout.setEncoding('utf8');
+  const started: unknown[] = await once(app.stdout, 'data');
+  return { url: String(started[0]).trim(), app };
+}
+
+async function translate(page: Page, texts: Record<string, string>): Promise<void> {
+  const missing = await page.evaluate((wanted) => {
+    const elements = [...document.querySelectorAll('h1, label, button, strong')];
+    const left = elements.filter((element) => !(element.textContent.trim() in wanted)).map((element) => element.textContent);
+    for (const element of elements) element.textContent = wanted[element.textContent.trim()] ?? element.textContent;
+    return left;
+  }, texts);
+  if (missing.length > 0) throw new Error(`Doubletake's example has text without a Dutch version: ${missing.join(', ')}`);
+}
+
+async function shoot(browser: Browser, url: string, moment: string, folder: string): Promise<void> {
+  for (const [language, { suffix, texts }] of Object.entries(LANGUAGES)) {
+    for (const [name, width] of Object.entries(WIDTHS)) {
+      const page = await browser.newPage({ viewport: { width, height: 700 }, deviceScaleFactor: 2.5, colorScheme: 'light' });
+      await page.goto(url, { waitUntil: 'networkidle' });
+      await page.addStyleTag({ content: SITE_COLOURS });
+      if (language === 'nl') await translate(page, texts);
+      const shot = await page.locator('main').screenshot();
+      await page.close();
+      execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', '-', '-quality', `${QUALITY}`, join(folder, `bill-${moment}-${name}${suffix}.webp`)], { input: shot });
     }
-    return frames;
-  });
-}
-
-function ffmpeg(...args: string[]): void {
-  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', ...args]);
-}
-
-function shrink(frames: Frame[], clip: string, still: string): void {
-  const folder = mkdtempSync(join(tmpdir(), 'doubletake-'));
-  const look = ['-vf', `scale=${WIDTH}:-2:flags=lanczos`, '-quality', `${QUALITY}`, '-compression_level', '6'];
-  try {
-    frames.forEach(({ png }, n) => writeFileSync(join(folder, `${n}.png`), Buffer.from(png, 'base64')));
-    const last = `${frames.length - 1}.png`;
-    writeFileSync(join(folder, 'list.txt'), ['ffconcat version 1.0', ...frames.map(({ seconds }, n) => `file ${n}.png\nduration ${seconds}`), `file ${last}`].join('\n'));
-    ffmpeg('-f', 'concat', '-i', join(folder, 'list.txt'), ...look, '-fps_mode', 'vfr', '-c:v', 'libwebp_anim', '-loop', '0', clip);
-    ffmpeg('-i', join(folder, last), ...look, still);
-  } finally {
-    rmSync(folder, { recursive: true, force: true });
   }
 }
 
-export async function takeClip(page: Page, folder: string): Promise<void> {
+export async function takeBills(browser: Browser, folder: string): Promise<void> {
   const [commit, ...others] = pins();
   if (!commit || others.length > 0) throw new Error('The workflows use more than one version of Doubletake. Give them the same commit first.');
-  shrink(await framesOf(page, await download(commit)), join(folder, 'doubletake-clip.webp'), join(folder, 'doubletake-still.webp'));
+  const checkout = mkdtempSync(join(tmpdir(), 'doubletake-'));
+  try {
+    checkOut(commit, checkout);
+    for (const [moment, query] of [['before', ''], ['after', '/?people=4']] as const) {
+      if (moment === 'after') run('git', ['apply', '--directory=demo/app', 'demo/changes/split/change.patch'], checkout);
+      const { url, app } = await start(checkout);
+      await shoot(browser, `${url}${query}`, moment, folder).finally(() => app.kill());
+    }
+  } finally {
+    rmSync(checkout, { recursive: true, force: true });
+  }
   writeFileSync(TAKEN_AT, `${commit}\n`);
 }

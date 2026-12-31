@@ -208,7 +208,8 @@ test("home page tells the story and offers email and CV actions", () => {
   window.history.pushState({}, "", "/");
   render(<App />);
 
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/Tikkie/);
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^Software engineer/);
+  expect(screen.getAllByText(/Tikkie/).length).toBeGreaterThan(0);
   expect(screen.getByRole("heading", { name: /the short version|in het kort/i })).toBeInTheDocument();
   expect(screen.getAllByText(/Bitsized/i).length).toBeGreaterThan(0);
 

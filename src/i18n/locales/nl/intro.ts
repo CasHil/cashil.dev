@@ -39,7 +39,7 @@ export const nlIntro: IntroTranslations = {
   timeline: shortVersion(
     [
       { from: ["tikkie"], what: "Software engineer bij Tikkie Zakelijk (ABN AMRO)" },
-      { from: ["lageWaard"], what: "Docent informatica op CSG De Lage Waard" },
+      { from: ["lageWaard"], what: "Docent informatica op CSG De Lage Waard" },
       { from: ["bitsized"], what: "Medeoprichter van Bitsized" },
       { from: ["mscComputerScience", "mscEducation"], what: "Master informatica en een lerarenmaster aan de TU Delft" },
       { from: ["bexter", "netcompany"], what: "Parttime developer bij Bexter en Netcompany" },

@@ -2,38 +2,52 @@ import { existsSync } from "node:fs";
 import { render, screen, within } from "@testing-library/react";
 import { LanguageProvider } from "../../context/LanguageContext";
 import { translations } from "../../i18n/translations";
+import HeroSection from "./HeroSection";
 import Highlights from "./Highlights";
 
-function figureClasses() {
+function picturesIn(language: "en" | "nl") {
+  localStorage.setItem("lang", language);
   const { container, unmount } = render(
     <LanguageProvider>
+      <HeroSection />
       <Highlights />
     </LanguageProvider>,
   );
-  const classes = Array.from(container.querySelectorAll(".swap-picture")).map((figure) => [...figure.classList]);
+  const wide = Array.from(container.querySelectorAll("img"), (img) => img.getAttribute("src"));
+  const phone = Array.from(container.querySelectorAll("source"), (source) => source.getAttribute("srcset"));
   unmount();
-  return classes;
+  localStorage.removeItem("lang");
+  return { wide, phone };
 }
 
-test("each highlight figure has a white picture for light and a navy one for dark", () => {
-  const [blog, lessons, olaf] = figureClasses();
-  expect(blog).toEqual([
-    "swap-picture",
-    "bg-[url(/images/highlights/blog-visual.webp)]",
-    "dark:bg-[url(/images/highlights/blog-visual-dark.webp)]",
-    "absolute",
-    "inset-0",
-    "bg-cover",
-    "bg-center",
-  ]);
-  expect(lessons).toEqual(
-    expect.arrayContaining([
-      "swap-picture-late",
-      "bg-[url(/images/highlights/lessons-visual.webp)]",
-      "dark:bg-[url(/images/highlights/lessons-visual-dark.webp)]",
-    ]),
+test("the opening shows Doubletake's example after a change, and its own row shows it before", () => {
+  expect(picturesIn("en")).toEqual({
+    wide: [
+      "/images/highlights/bill-after-wide.webp",
+      "/images/highlights/bill-before-wide.webp",
+      "/images/highlights/blog-visual.webp",
+      "/images/highlights/lessons-visual.webp",
+      "/images/highlights/olaf-visual.webp",
+    ],
+    phone: ["/images/highlights/bill-after-phone.webp", "/images/highlights/bill-before-phone.webp"],
+  });
+});
+
+test("a Dutch page shows the example in Dutch", () => {
+  const { wide, phone } = picturesIn("nl");
+  expect(wide.slice(0, 2)).toEqual(["/images/highlights/bill-after-wide-nl.webp", "/images/highlights/bill-before-wide-nl.webp"]);
+  expect(phone).toEqual(["/images/highlights/bill-after-phone-nl.webp", "/images/highlights/bill-before-phone-nl.webp"]);
+});
+
+test("the picture in the opening loads right away and the others when they come near", () => {
+  const { container } = render(
+    <LanguageProvider>
+      <HeroSection />
+      <Highlights />
+    </LanguageProvider>,
   );
-  expect(olaf).toEqual(expect.arrayContaining(["swap-picture-later", "bg-[url(/images/highlights/olaf-visual.webp)]"]));
+  const loading = Array.from(container.querySelectorAll("img"), (img) => img.getAttribute("loading"));
+  expect(loading).toEqual(["eager", "lazy", "lazy", "lazy", "lazy"]);
 });
 
 test("the olaf-rs highlight leaves for its demo at olaf.cashil.dev, in English", () => {
@@ -70,25 +84,9 @@ test("each project is one row and one link, Doubletake first, and Fractal Drawer
   }
 });
 
-test("the demo of Doubletake moves, except for visitors who ask for less motion", () => {
-  const { container } = render(
-    <LanguageProvider>
-      <Highlights />
-    </LanguageProvider>,
-  );
-  const demo = container.querySelector("picture");
-  expect(demo?.querySelector("img")).toHaveAttribute("src", "/images/highlights/doubletake-clip.webp");
-  const still = demo?.querySelector("source");
-  expect(still).toHaveAttribute("media", "(prefers-reduced-motion: reduce)");
-  expect(still).toHaveAttribute("srcset", "/images/highlights/doubletake-still.webp");
-});
-
-test("every highlight picture exists in public/", () => {
-  const urls = figureClasses()
-    .flat()
-    .flatMap((name) => /url\((.+)\)/.exec(name)?.slice(1) ?? []);
-  expect(urls).toHaveLength(5);
-  for (const url of urls) {
+test.each(["en", "nl"] as const)("every picture on the home page exists in public/ (%s)", (language) => {
+  const { wide, phone } = picturesIn(language);
+  for (const url of [...wide, ...phone]) {
     expect(existsSync(`public${url}`)).toBe(true);
   }
 });

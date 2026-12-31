@@ -99,7 +99,7 @@ async function groupingProblems(page: Page): Promise<string[]> {
     ...(mixed > 0 ? ["the page list also holds settings or links to other sites; keep it to this site's pages"] : []),
     ...((await external.count()) > 0 ? ["the menu links to another site; keep it to this site's pages and settings (the home page links the blog)"] : []),
     ...((await settings.count()) !== 1 ? ["language and theme are not in one labelled settings group of their own"] : []),
-    ...(dot ? ["the current page is marked with a decorative dot; use aria-current and the sunflower tab"] : []),
+    ...(dot ? ["the current page is marked with a decorative dot; use aria-current and the tab"] : []),
   ];
 }
 

@@ -1,10 +1,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright';
-import { takeClip } from './doubletake.ts';
+import { takeBills } from './doubletake.ts';
 
-const SIZE = { width: 800, height: 450 };
-const QUALITY = 0.82;
+const SIZE = { width: 1180, height: 664 };
+const QUALITY = 0.9;
 const VISIBLE_STEP = 40;
 const LARGEST_SAME_SHARE = 0.02;
 
@@ -15,21 +15,37 @@ interface Picture {
   prepare?: (page: Page) => Promise<void>;
 }
 
-async function fillFromTheLeft(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const picture = document.images[0];
-    if (picture) picture.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;object-fit:cover;object-position:left';
-  });
+const FONT = readFileSync(join(import.meta.dirname, '../../../public/fonts/gabarito-latin-v1.woff2')).toString('base64');
+const OLAF_LOOK = `
+  @font-face { font-family: Gabarito; src: url(data:font/woff2;base64,${FONT}); font-weight: 400 900 }
+  body { all: unset; position: fixed; inset: 0; box-sizing: border-box; display: grid; grid-template-rows: 1fr 1fr; row-gap: 6px; padding: 16px 0; background: #2b1408; color: #fff; font: 800 27px/1.1 Gabarito }
+  div { display: grid; grid-template-columns: 104px 1fr; align-items: center; padding-left: 30px }
+  div + div { border-top: 2.5px solid #6b5042 }
+  svg { width: 426px; overflow: hidden; stroke: #8f7263; stroke-width: 9; stroke-linecap: round; fill: none }
+  svg .shared { stroke: #a9d8f5; stroke-width: 20 }`;
+
+async function clipAboveSong(page: Page): Promise<void> {
+  await page.evaluate(async (look) => {
+    const dots = document.querySelector('svg:has(.shared)');
+    if (!dots) throw new Error('The page of Olaf has no picture with shared dots any more.');
+    const rows = [['clip', '-12 40 512 168'], ['song', '-12 364 512 168']].map(([name = '', part = '']) => {
+      const row = document.createElement('div');
+      const picture = document.importNode(dots, true);
+      picture.setAttribute('viewBox', part);
+      row.append(name, picture);
+      return row;
+    });
+    document.head.innerHTML = `<style>${look}</style>`;
+    document.body.replaceChildren(...rows);
+    await document.fonts.load('800 27px Gabarito');
+  }, OLAF_LOOK);
 }
 
-export const pictures: Picture[] = [
-  { file: 'olaf-slide', url: 'https://olaf.cashil.dev/', width: 1280 },
-  { file: 'olaf-visual', url: 'https://olaf.cashil.dev/inspector-example.webp', width: 800, prepare: fillFromTheLeft },
-];
+export const pictures: Picture[] = [{ file: 'olaf-visual', url: 'https://olaf.cashil.dev/', width: 590, prepare: clipAboveSong }];
 
 async function take(browser: Browser, { url, width, prepare }: Picture): Promise<Buffer> {
   const viewport = { width, height: Math.round((width * SIZE.height) / SIZE.width) };
-  const context = await browser.newContext({ viewport, bypassCSP: true });
+  const context = await browser.newContext({ viewport, bypassCSP: true, deviceScaleFactor: SIZE.width / width });
   const page = await context.newPage();
   const response = await page.goto(url, { waitUntil: 'networkidle' });
   if (!response?.ok()) throw new Error(`${url} answered ${response?.status() ?? 'nothing'}, so its picture stays as it is.`);
@@ -80,7 +96,7 @@ export async function refresh(wanted: Picture[], folder: string): Promise<void> 
 
 async function takeDoubletake(folder: string): Promise<void> {
   const browser = await chromium.launch();
-  await takeClip(await browser.newPage(), folder);
+  await takeBills(browser, folder);
   await browser.close();
 }
 
