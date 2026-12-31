@@ -49,16 +49,15 @@
 
 :root {
   color-scheme: light;
-  --canvas-rgb: 255 255 255;
+  --canvas-rgb: 230 233 243;
   --canvas: rgb(var(--canvas-rgb));
   --surface-rgb: 255 255 255;
-  --track-rgb: 243 243 248;
-  --border-subtle-rgb: 220 219 231;
+  --border-subtle-rgb: 203 206 222;
   --text-primary-rgb: 31 29 82;
   --text-primary: rgb(var(--text-primary-rgb));
-  --text-secondary-rgb: 56 54 100;
+  --text-secondary-rgb: 44 42 86;
   --text-secondary: rgb(var(--text-secondary-rgb));
-  --text-muted-rgb: 95 93 132;
+  --text-muted-rgb: 82 80 118;
   --text-muted: rgb(var(--text-muted-rgb));
   --brand-rgb: 31 29 82;
   --brand: rgb(var(--brand-rgb));
@@ -66,7 +65,8 @@
   --ink-fixed-rgb: 31 29 82;
   --on-ink-rgb: 255 255 255;
   --accent-rgb: 242 183 5;
-  --scrollbar-track: #ffffff;
+  --scrollbar-track: #e6e9f3;
+  --lift: 0 1px 3px rgb(31 29 82 / 0.14), 0 10px 20px -8px rgb(31 29 82 / 0.24);
   --scrollbar-thumb: #c9c7da;
   --scrollbar-thumb-hover: #a7a4c0;
 }
@@ -76,7 +76,6 @@
   --canvas-rgb: 18 17 43;
   --canvas: rgb(var(--canvas-rgb));
   --surface-rgb: 27 26 61;
-  --track-rgb: 40 38 88;
   --border-subtle-rgb: 46 44 92;
   --text-primary-rgb: 255 255 255;
   --text-primary: rgb(var(--text-primary-rgb));
@@ -87,6 +86,7 @@
   --brand-rgb: 255 255 255;
   --brand: rgb(var(--brand-rgb));
   --ink-rgb: 36 34 92;
+  --lift: 0 0 0 1px rgb(255 255 255 / 0.08), 0 10px 20px -8px rgb(0 0 0 / 0.6);
   --scrollbar-track: #12112b;
   --scrollbar-thumb: #2e2c5c;
   --scrollbar-thumb-hover: #46437d;
@@ -95,6 +95,18 @@
 .page-end {
   --canvas-rgb: var(--ink-fixed-rgb);
   --border-subtle-rgb: 92 90 140;
+}
+
+@layer components {
+  .shadow-lift {
+    box-shadow: var(--lift);
+  }
+
+  .white-band {
+    @apply bg-surface py-10 last:!-mb-8 md:last:!-mb-10 lg:py-16 print:py-0;
+    box-shadow: 0 0 0 100vmax rgb(var(--surface-rgb));
+    clip-path: inset(0 -100vmax);
+  }
 }
 
 @layer base {
@@ -442,8 +454,8 @@
     --surface-rgb: 255 255 255;
     --border-subtle-rgb: 220 219 231;
     --text-primary-rgb: 31 29 82;
-    --text-secondary-rgb: 56 54 100;
-    --text-muted-rgb: 95 93 132;
+    --text-secondary-rgb: 44 42 86;
+    --text-muted-rgb: 82 80 118;
     --brand-rgb: 31 29 82;
     --ink-rgb: 255 255 255;
     --on-ink-rgb: 31 29 82;

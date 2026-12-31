@@ -124,13 +124,12 @@ describe("Anti-slop design guardrails", () => {
     expect(container.querySelectorAll("span.border").length).toBe(0);
   });
 
-  test("Card elevation: the one card on the site keeps its border and shadow", () => {
+  test("Card elevation: a sheet lies on the page with the one shadow", () => {
     const { container } = renderWithProviders(<Cv />);
     const card = container.querySelector("article[data-ui]");
     expect(card).not.toBeNull();
-    expect(card?.className).toContain("border");
-    expect(card?.className).toContain("shadow-sm");
-    expect(card?.className).not.toMatch(/sm:border-none|sm:shadow-none/);
+    expect(card?.className).toContain("shadow-lift");
+    expect(card?.className).not.toMatch(/sm:shadow-none/);
   });
 
   test("Rule 23: no eyebrow or kicker above the hero heading", () => {

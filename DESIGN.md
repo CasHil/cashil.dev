@@ -6,12 +6,13 @@ description: >-
   the confidence of the Tikkie brand (heavy friendly type, deep indigo, big
   round shapes, short sentences) and keeps Casper's own sunflower.
 colors:
+  page: "#E6E9F3"
   white: "#FFFFFF"
   indigo: "#1F1D52"
   sunflower: "#F2B705"
-  body: "#383664"
-  muted: "#5F5D84"
-  rule: "#DCDBE7"
+  body: "#2C2A56"
+  muted: "#525076"
+  rule: "#CBCEDE"
   canvas-dark: "#12112B"
 typography:
   display: { fontFamily: Bricolage Grotesque, fontWeight: 800 }
@@ -74,13 +75,13 @@ If removing something loses no information, remove it.
 - A role has at most three bullets. An action row has one filled button.
 - One thing opens: the phone menu. It fills the screen under the header, with the four page names as large as headings and the two settings on one line at the bottom, within thumb's reach. The current page sits on a sunflower tab that comes out of the left edge of the screen, the phone's version of the tab that hangs from the top of the window on a desktop. Every line starts at the page's left margin and ends at its right one. No scrim and no lock on the page: the menu keeps its own scrolling to itself, so the page is where you left it. It holds only what a visitor of this site needs, apart as Material's navigation drawer does with a section header and divider: this site's four pages first, then "Settings": one line with the other language by its own name on the left and the theme a tap switches to on the right, as plain words. No flags, codes, switches or labels; they are the same two buttons as in the desktop header. No link to another site: the blog is a journey of its own, from "Things I work on" on the home page. No other menus, dropdowns, drawers or tabs.
 - No gradients, blur, glow or texture. The phone menu comes down from the header like a blind, with the header's line as its lower edge, while the names rise into place and the tab slides out. After a tap on a page the tab first moves to that name, then the menu goes up on the new page. With reduced motion it just appears. Apart from the menu two things move, and they move together: the sunflower tab in the navigation, and the row of pages. The pages lie side by side in navigation order, like the tabs of an app. Going to a page on the right slides the row to the left, and the tab travels the same way in the same time. On a phone a swipe drags the row one to one, so the next page is on screen from the first pixel. Letting go past 30% of the way, or with a flick, finishes the move; anything less glides back. Nothing ever has to finish first: a finger that lands while the row is still sliding stops it on the spot and can send it either way, and a click on another item turns the row around from where it is. A page you swipe away from and straight back to is where you left it; once the row rests, the other pages start at the top again. At the first and last page the row only gives a little. Both the tab and the row move with transforms alone, so nothing repaints while they move. Under the pointer the edge of a tab peeks out above a page name, and the arrow of the blog link moves 2px. Everything else changes colour or opacity only.
-- Three colours carry the site: white, indigo and sunflower. Nothing else is added for decoration.
+- Three colours carry the site: a cool near-white, indigo and sunflower. Nothing else is added for decoration.
 
 ### 3. Mark what matters
 
 Someone who reads only the marked words should still get the story.
 
-- On white, the marked words turn bold indigo. A sunflower tint behind words made them harder to read (Casper, December 2026). In a heading, which is already heavy, the marker shows only in the dark theme.
+- On a light page, the marked words turn bold indigo. A sunflower tint behind words made them harder to read (Casper, December 2026). In a heading, which is already heavy, the marker shows only in the dark theme.
 - At most one marker per paragraph or bullet, and at most eight words long.
 - Mark a fact: an employer, a product, a number, a finding. Never an adjective.
 - Section headings, the facts line, the line under a page title and the contact block never carry a marker. The hero headline carries one.
@@ -104,12 +105,12 @@ The copy is Casper talking, not a résumé and not a brand.
 
 ## Colour
 
-- **White** `#FFFFFF`: the page.
+- **Page** `#E6E9F3`: the ground, so that what lies on it has an edge.
+- **White** `#FFFFFF`: the header, the phone menu, the sheets and the bands.
 - **Indigo** `#1F1D52`: text, and the field with the contact block and the footer.
 - **Sunflower** `#F2B705`: the filled button, the current page in the navigation, bullets, and in the dark theme markers and link underlines.
-- **Track** `#F3F3F8`: the ground behind the pictures under "Things I work on".
-- **Body** `#383664` and **muted** `#5F5D84`: paragraphs and dates. Both pass WCAG AA on white.
-- **Rule** `#DCDBE7`: hairlines.
+- **Body** `#2C2A56` and **muted** `#525076`: paragraphs and dates. Both pass WCAG AAA on white and AA on the page.
+- **Rule** `#CBCEDE`: hairlines.
 - In dark mode the page is a darker indigo `#12112B` and text is white.
 
 The CSS variables live in `src/index.css` as RGB channels so Tailwind opacity modifiers work. Tailwind's own palettes are switched off in `tailwind.config.ts`: a colour that is not listed here does not exist.
@@ -123,15 +124,17 @@ The CSS variables live in `src/index.css` as RGB channels so Tailwind opacity mo
 
 ## Shape
 
+- The page has two layers. Titles and the story lie on the page colour. What he made or did lies on white: one sheet per page for the CV, the jobs, the degrees and the projects, and on the home page a band across the whole window.
 - No boxes around sections. Type, whitespace and hairlines carry the structure; a box around the hero or the contact block was a way of avoiding that choice (Casper, December 2026). The indigo field at the end of the page is no box: it reaches both edges of the window and runs down to the end.
 - The sections of a page are 40px apart on phones and 48px from 640px. The home page has more air: 56px on phones and 96px from 1024px.
 - Buttons: full pills.
 - The tab on the current page: straight where it comes out of the edge of the window, round at its other end.
-- The CV sheet: 24px corners, a border and a shadow. It is the one card.
+- A sheet: 24px corners. A page has one at most, and never one per item.
+- One shadow, `shadow-lift`, for things that lie on the page: sheets and project pictures. Nothing else has one.
 - The photo: his head and shoulders without a background, cut off by the line he sits on. No circle, ring or frame. His face stays as it is.
 - Lists are divided by 1px hairlines, with one above the first row and one under the last. The projects on the home page have 2px indigo lines instead.
 
-These shapes are constants in `src/components/common/links.ts` (`pageStack`, `pageTitle`, `pageLead`, `actionRow`, the two buttons). Use them; do not retype the classes.
+These shapes are constants in `src/components/common/links.ts` (`pageStack`, `sheet`, `pageTitle`, `pageLead`, `actionRow`, the two buttons). Use them; do not retype the classes.
 
 ## Components
 

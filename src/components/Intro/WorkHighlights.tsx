@@ -6,7 +6,7 @@ export default function WorkHighlights() {
   const { t } = useLanguage();
 
   return (
-    <section aria-labelledby="work-heading" className="space-y-4">
+    <section aria-labelledby="work-heading" className="white-band space-y-4">
       <h2 id="work-heading" className={sectionTitle}>
         {t.intro.workHeading}
       </h2>

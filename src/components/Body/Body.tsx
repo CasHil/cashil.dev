@@ -26,7 +26,7 @@ const PAGES: Record<string, JSX.Element> = {
 
 function Page({ address }: { address: string | undefined }) {
   return (
-    <div className="flex min-h-[100dvh] flex-col print:min-h-0">
+    <div className="flex min-h-[100dvh] flex-col overflow-x-clip print:min-h-0">
       <div className={`${pageWidth} w-full grow pt-6 sm:pt-8 pb-8 md:pb-10`}>{PAGES[address ?? ""] ?? <NotFound />}</div>
       {endsWithContact(address) && <Contact />}
     </div>

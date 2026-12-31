@@ -172,7 +172,7 @@ export default function Masthead() {
   const { open, followed, button, toggle, follow, closeWhenFocusLeaves } = useMenu(pathname);
 
   return (
-    <header data-followed={followed} onBlur={closeWhenFocusLeaves} className="sticky top-0 w-full bg-canvas print:hidden z-40 border-b border-border-subtle">
+    <header data-followed={followed} onBlur={closeWhenFocusLeaves} className="sticky top-0 w-full bg-surface print:hidden z-40 border-b border-border-subtle">
       <div className="max-w-2xl sm:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-auto px-4 sm:px-8 lg:px-12 max-md:py-2 md:min-h-[72px] flex flex-wrap md:flex-nowrap items-center justify-between gap-x-2 md:gap-x-4 lg:gap-x-6">
         <Link
           to="/"
@@ -200,7 +200,7 @@ export default function Masthead() {
           id="site-menu"
           data-menu
           data-open={open}
-          className="max-md:basis-full max-md:bg-canvas md:contents"
+          className="max-md:basis-full max-md:bg-surface md:contents"
         >
           <div className="menu-sheet md:contents">
             <PageLinks onFollow={follow} />

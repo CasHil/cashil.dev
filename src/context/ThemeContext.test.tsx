@@ -29,7 +29,7 @@ test("toggling switches the page class, colour scheme, browser colour and saved 
   expect(result.current.theme).toBe("dark");
   expect(root.classList.contains("dark")).toBe(true);
   expect(root.style.colorScheme).toBe("dark");
-  expect(meta?.getAttribute("content")).toBe("#12112b");
+  expect(meta?.getAttribute("content")).toBe("#1b1a3d");
   expect(localStorage.getItem("theme")).toBe("dark");
 
   act(() => result.current.toggleTheme());

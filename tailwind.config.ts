@@ -14,7 +14,6 @@ export default {
         "on-ink": "rgb(var(--on-ink-rgb) / <alpha-value>)",
         accent: "rgb(var(--accent-rgb) / <alpha-value>)",
         surface: "rgb(var(--surface-rgb) / <alpha-value>)",
-        track: "rgb(var(--track-rgb) / <alpha-value>)",
         border: {
           subtle: "rgb(var(--border-subtle-rgb) / <alpha-value>)",
         },

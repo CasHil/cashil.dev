@@ -3,7 +3,7 @@ import { useLanguage } from "../../context/LanguageContext";
 import FormattedBullet from "../common/FormattedBullet";
 import ProfileLinks from "../common/ProfileLinks";
 import PageHeader from "../common/PageHeader";
-import { EMAIL, cvPdf, pageStack, primaryButton, secondaryButton } from "../common/links";
+import { EMAIL, cvPdf, pageStack, primaryButton, secondaryButton, sheet } from "../common/links";
 
 const sectionHeading =
   "font-display text-lg font-extrabold text-text-primary border-b border-border-subtle pb-1.5";
@@ -88,7 +88,7 @@ function CvArticle() {
     <article
       data-ui
       aria-label={t.cv.title}
-      className="rounded-3xl p-6 sm:p-10 bg-surface border border-border-subtle shadow-sm space-y-8 print:p-0 print:border-none print:shadow-none"
+      className={`${sheet} space-y-8`}
     >
       <CvHeader />
 

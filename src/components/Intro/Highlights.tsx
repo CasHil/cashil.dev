@@ -74,7 +74,7 @@ function Highlight({ item }: { item: HighlightItem }) {
         </h3>
         <p className="order-last text-lg leading-normal text-text-secondary max-w-[40ch]">{item.text}</p>
       </div>
-      <div className="self-start overflow-hidden rounded-lg border border-border-subtle bg-track">
+      <div className="self-start overflow-hidden rounded-lg shadow-lift">
         {"clip" in item.show ? <Demo {...item.show} /> : <Pictures {...item.show} />}
       </div>
     </li>
@@ -126,7 +126,7 @@ export default function Highlights() {
   const { t } = useLanguage();
 
   return (
-    <section aria-labelledby="highlights-heading" className="space-y-5">
+    <section aria-labelledby="highlights-heading" className="white-band space-y-5">
       <h2 id="highlights-heading" className={sectionTitle}>
         {t.intro.highlightsHeading}
       </h2>

@@ -25,6 +25,10 @@ export const pageStack = "space-y-10 sm:space-y-12";
 export const pageTitle =
   "font-display font-extrabold text-4xl sm:text-6xl leading-[1.04] text-text-primary";
 
+export const sheet = "rounded-3xl p-6 sm:p-10 bg-surface shadow-lift print:p-0 print:shadow-none";
+
+export const sheetRows = "divide-y divide-border-subtle -my-7";
+
 export const sectionTitle = "font-display text-3xl sm:text-4xl font-extrabold text-text-primary";
 
 export const pageLead = "text-lg sm:text-xl leading-snug text-text-secondary";
