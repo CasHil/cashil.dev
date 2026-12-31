@@ -34,47 +34,47 @@
   --canvas: rgb(var(--canvas-rgb));
   --surface-rgb: 255 255 255;
   --field-rgb: 169 216 245;
-  --border-subtle-rgb: 214 204 198;
-  --text-primary-rgb: 43 20 8;
+  --border-subtle-rgb: 206 210 218;
+  --text-primary-rgb: 10 29 71;
   --text-primary: rgb(var(--text-primary-rgb));
-  --text-secondary-rgb: 66 40 26;
+  --text-secondary-rgb: 20 39 82;
   --text-secondary: rgb(var(--text-secondary-rgb));
-  --text-muted-rgb: 98 71 57;
+  --text-muted-rgb: 58 74 109;
   --text-muted: rgb(var(--text-muted-rgb));
-  --brand-rgb: 43 20 8;
+  --brand-rgb: 10 29 71;
   --brand: rgb(var(--brand-rgb));
-  --ink-rgb: 43 20 8;
-  --ink-fixed-rgb: 43 20 8;
+  --ink-rgb: 10 29 71;
+  --ink-fixed-rgb: 10 29 71;
   --on-ink-rgb: 255 255 255;
-  --accent-rgb: 43 20 8;
+  --accent-rgb: 10 29 71;
   --on-accent-rgb: 255 255 255;
   --scrollbar-track: #eaf5fc;
-  --lift: 0 1px 3px rgb(43 20 8 / 0.12), 0 10px 20px -8px rgb(43 20 8 / 0.2);
-  --scrollbar-thumb: #b9a89e;
-  --scrollbar-thumb-hover: #8f7a6e;
+  --lift: 0 1px 3px rgb(10 29 71 / 0.12), 0 10px 20px -8px rgb(10 29 71 / 0.2);
+  --scrollbar-thumb: #9aa5ba;
+  --scrollbar-thumb-hover: #6f7d99;
 }
 
 .dark {
   color-scheme: dark;
-  --canvas-rgb: 27 14 7;
+  --canvas-rgb: 6 15 38;
   --canvas: rgb(var(--canvas-rgb));
-  --surface-rgb: 43 23 12;
-  --field-rgb: 61 33 18;
-  --border-subtle-rgb: 92 62 46;
+  --surface-rgb: 10 29 71;
+  --field-rgb: 20 45 102;
+  --border-subtle-rgb: 62 80 122;
   --text-primary-rgb: 255 255 255;
   --text-primary: rgb(var(--text-primary-rgb));
-  --text-secondary-rgb: 236 226 220;
+  --text-secondary-rgb: 228 233 242;
   --text-secondary: rgb(var(--text-secondary-rgb));
-  --text-muted-rgb: 201 183 172;
+  --text-muted-rgb: 182 192 212;
   --text-muted: rgb(var(--text-muted-rgb));
   --brand-rgb: 255 255 255;
   --brand: rgb(var(--brand-rgb));
   --accent-rgb: 169 216 245;
-  --on-accent-rgb: 43 20 8;
+  --on-accent-rgb: 10 29 71;
   --lift: 0 0 0 1px rgb(255 255 255 / 0.08), 0 10px 20px -8px rgb(0 0 0 / 0.6);
-  --scrollbar-track: #1b0e07;
-  --scrollbar-thumb: #5c3e2e;
-  --scrollbar-thumb-hover: #7d5a47;
+  --scrollbar-track: #060f26;
+  --scrollbar-thumb: #3e507a;
+  --scrollbar-thumb-hover: #5a6d99;
 }
 
 .page-end {
@@ -441,14 +441,14 @@
     color-scheme: light;
     --canvas-rgb: 255 255 255;
     --surface-rgb: 255 255 255;
-    --border-subtle-rgb: 214 204 198;
+    --border-subtle-rgb: 206 210 218;
     --field-rgb: 255 255 255;
-    --text-primary-rgb: 43 20 8;
-    --text-secondary-rgb: 66 40 26;
-    --text-muted-rgb: 98 71 57;
-    --brand-rgb: 43 20 8;
+    --text-primary-rgb: 10 29 71;
+    --text-secondary-rgb: 20 39 82;
+    --text-muted-rgb: 58 74 109;
+    --brand-rgb: 10 29 71;
     --ink-rgb: 255 255 255;
-    --on-ink-rgb: 43 20 8;
+    --on-ink-rgb: 10 29 71;
   }
 
   .bg-ink {

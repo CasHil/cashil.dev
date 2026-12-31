@@ -20,7 +20,7 @@ function applyTheme(theme: Theme) {
   root.style.colorScheme = theme;
   document
     .querySelector('meta[name="theme-color"]')
-    ?.setAttribute("content", theme === "dark" ? "#3d2112" : "#a9d8f5");
+    ?.setAttribute("content", theme === "dark" ? "#142d66" : "#a9d8f5");
   localStorage.setItem("theme", theme);
 }
 

@@ -18,10 +18,10 @@ interface Picture {
 const FONT = readFileSync(join(import.meta.dirname, '../../../public/fonts/gabarito-latin-v1.woff2')).toString('base64');
 const OLAF_LOOK = `
   @font-face { font-family: Gabarito; src: url(data:font/woff2;base64,${FONT}); font-weight: 400 900 }
-  body { all: unset; position: fixed; inset: 0; box-sizing: border-box; display: grid; grid-template-rows: 1fr 1fr; row-gap: 6px; padding: 16px 0; background: #2b1408; color: #fff; font: 800 27px/1.1 Gabarito }
+  body { all: unset; position: fixed; inset: 0; box-sizing: border-box; display: grid; grid-template-rows: 1fr 1fr; row-gap: 6px; padding: 16px 0; background: #0a1d47; color: #fff; font: 800 27px/1.1 Gabarito }
   div { display: grid; grid-template-columns: 104px 1fr; align-items: center; padding-left: 30px }
-  div + div { border-top: 2.5px solid #6b5042 }
-  svg { width: 426px; overflow: hidden; stroke: #8f7263; stroke-width: 9; stroke-linecap: round; fill: none }
+  div + div { border-top: 2.5px solid #3e507a }
+  svg { width: 426px; overflow: hidden; stroke: #7384a8; stroke-width: 9; stroke-linecap: round; fill: none }
   svg .shared { stroke: #a9d8f5; stroke-width: 20 }`;
 
 async function clipAboveSong(page: Page): Promise<void> {

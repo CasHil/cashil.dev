@@ -20,10 +20,10 @@ export default function HeroSection() {
           {t.intro.heroTitle}
         </h1>
 
-        <p className="mt-6 lg:mt-9 text-xl sm:text-2xl leading-[1.4] text-text-primary max-w-[30ch]">
+        <p className="mt-6 lg:mt-9 text-xl sm:text-2xl leading-[1.4] font-semibold text-text-primary max-w-[30ch]">
           <Marked text={t.intro.heroLead} />
         </p>
-        <p className={`mt-3 ${pageLead} !text-lg max-w-[36ch]`}>{t.intro.heroFacts}</p>
+        <p className={`mt-3 ${pageLead} !text-lg !text-text-primary max-w-[36ch]`}>{t.intro.heroFacts}</p>
 
         <div className="mt-7">
           <ContactButtons />

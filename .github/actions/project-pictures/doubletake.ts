@@ -21,7 +21,7 @@ const LANGUAGES = {
   nl: { suffix: '-nl', texts: { '€80': '€80', 'The bill': 'De rekening', 'How many people?': 'Hoeveel mensen?', 'Split the bill': 'Splitsen', '€20 each': '€20 p.p.' } },
 };
 const WIDTHS = { phone: 342, wide: 504 };
-const SITE_COLOURS = ':root{--brand:#2b1408!important;--text:#2b1408!important;--line:#b9a89e!important;--card:#fff!important}main{border-radius:0!important}*{animation:none!important;transition:none!important}';
+const SITE_COLOURS = ':root{--brand:#0a1d47!important;--text:#0a1d47!important;--line:#9aa5ba!important;--card:#fff!important}main{border-radius:0!important}*{animation:none!important;transition:none!important}';
 
 export const billPictures = Object.values(LANGUAGES).flatMap(({ suffix }) =>
   ['before', 'after'].flatMap((moment) => Object.keys(WIDTHS).map((width) => `bill-${moment}-${width}${suffix}`)),
