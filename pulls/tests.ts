@@ -89,7 +89,11 @@ const answer = (data: unknown): Answer => ({ ok: true, status: 200, data, needs:
 
 const mergedAs = (path: string): Answer => answer({ sha: `m${path.split('/').at(-2) ?? ''}` });
 
+const mainAt = (date: string): object => ({ sha: 'tip', commit: { committer: { date } } });
+
 function usualAnswer(repo: string, path: string): Answer | null {
+  if (path === '/commits/HEAD') return answer(mainAt('2026-12-01T00:00:00Z'));
+  if (path.startsWith('/actions/runs?head_sha=tip&')) return answer({ workflow_runs: [] });
   if (path === '/contents/.github/CODEOWNERS') return answer(text64(ownersOf(repo)));
   if (repo === 'CasHil/olaf-rs') return answer(pr({ number: 4, head: { sha: 'o', ref: 'fix', repo: { full_name: repo } } }));
   return /\/files\?|^\/pulls\?state=closed/.test(path) ? answer([]) : null;
@@ -659,7 +663,7 @@ await test('site code counts as unseen only when Doubletake found every page the
 
 function withJobs(api: Api, jobs: Record<string, string>): Api {
   return async (repo, path, init) => {
-    if (path.startsWith('/actions/runs?')) return answer({ workflow_runs: Object.keys(jobs).length ? [ciRun(1, 'success')] : [] });
+    if (path.startsWith('/actions/runs?') && !path.includes('head_sha=tip&')) return answer({ workflow_runs: Object.keys(jobs).length ? [ciRun(1, 'success')] : [] });
     if (path.startsWith('/actions/runs/1/jobs')) return answer({ jobs: Object.entries(jobs).map(([name, conclusion]) => ({ name, conclusion })) });
     return api(repo, path, init);
   };
@@ -739,7 +743,7 @@ await test('one merge at a time per repo, and none while its live site can not b
   const { api, calls } = fakeApi([pr()]);
   const [c] = await feed(withFiles(withJobs(api, GREEN), { 7: ['docs/a.md'] }), clips(unchanged));
   assert.ok(c);
-  const busy: Watched = { repo: SITE_REPO, number: 1, sha: 'x', at: TODAY, before: {}, struck: null, undo: null, liveBefore: null, rolledBack: null };
+  const busy: Watched = { repo: SITE_REPO, number: 1, sha: 'x', at: TODAY, before: {}, struck: null, undo: null, liveBefore: null, rolledBack: null, onGreen: true };
   assert.match((await mergeUnreviewed(jobsFor(api), [c], [busy])).join(), /isn't proven healthy yet/);
   assert.match((await mergeUnreviewed(jobsFor(api, { fetcher: siteFetcher({}) }), [c], [])).join(), /can't be read/);
   const silent: Versions = { ...pagesShowing(BEFORE_MERGE), live: async () => Promise.reject(new Error('503')) };
@@ -1622,7 +1626,7 @@ await test('a branch that could not be deleted, or that came back, goes the next
   assert.deepEqual([...refs], [['refs/doubletake/old-abcdef1', 'abcdef1234'], ['refs/doubletake/old-9876543', '9876543210']]);
 });
 
-const mergeOf = (extra: Partial<Watched> = {}): Watched => ({ repo: SITE_REPO, number: 7, sha: 'merge', at: TODAY, before: {}, struck: null, undo: null, liveBefore: null, rolledBack: null, ...extra });
+const mergeOf = (extra: Partial<Watched> = {}): Watched => ({ repo: SITE_REPO, number: 7, sha: 'merge', at: TODAY, before: {}, struck: null, undo: null, liveBefore: null, rolledBack: null, onGreen: true, ...extra });
 type SiteRun = { id: number; name: string; conclusion: string | null };
 
 interface World {
@@ -1835,6 +1839,43 @@ await test('a merge that breaks or changes a live page is undone; a later merge 
   assert.equal(await undone({ '/': '<script>x()</script><b>Home</b>', '/cv': 'CV' }, 'merge'), 0);
 });
 
+type MainRun = { conclusion: string | null };
+
+async function mergedOnto(runs: MainRun[], pushed: number): Promise<{ said: string; watching: Watched[] }> {
+  const { api } = fakeApi([pr()]);
+  const files = withFiles(withJobs(api, GREEN), { 7: ['docs/a.md'] });
+  const [c] = await feed(files, clips(unchanged));
+  assert.ok(c);
+  const onMain: Api = async (repo, path, init) => {
+    if (path === '/commits/HEAD') return answer(mainAt(new Date(pushed).toISOString()));
+    if (path.startsWith('/actions/runs?head_sha=tip&')) return answer({ workflow_runs: runs.map(({ conclusion }) => ({ id: 1, name: 'Deploy', event: 'push', status: conclusion === null ? 'in_progress' : 'completed', conclusion })) });
+    return files(repo, path, init);
+  };
+  const watching: Watched[] = [];
+  const said = (await mergeUnreviewed(jobsFor(onMain), [c], watching)).join();
+  return { said, watching };
+}
+
+await test('nothing merges while the change before it is still going live, so that change is never blamed on the next one', async () => {
+  const waits = /#7 waits: the last change on main is still going live/;
+  assert.match((await mergedOnto([{ conclusion: 'success' }, { conclusion: null }], TODAY - MIN)).said, waits);
+  assert.match((await mergedOnto([], TODAY - MIN)).said, waits, 'its runs are not listed yet');
+  assert.match((await mergedOnto([], TODAY - 31 * MIN)).said, /^Merged/, 'it started no runs');
+  assert.match((await mergedOnto([{ conclusion: 'success' }], TODAY - MIN)).said, /^Merged/);
+});
+
+const onGreen = async (conclusion: string): Promise<boolean | undefined> => (await mergedOnto([{ conclusion }], TODAY - MIN)).watching[0]?.onGreen;
+
+await test('after a failed deploy the next merge also brings that text live, so new text alone does not undo it', async () => {
+  assert.deepEqual([await onGreen('success'), await onGreen('skipped'), await onGreen('failure'), await onGreen('cancelled')], [true, true, false, false]);
+  const before = await livePages(LIVE, siteFetcher({ '/': 'Home', '/cv': 'CV' }));
+  const reverted = async (merged: Partial<Watched>, pages: Record<string, string>): Promise<number> =>
+    (await lookedAt({ runs: { merge: [deploy('success')] } }, mergeOf({ before, struck: TODAY, ...merged }), { now: LATER, fetcher: siteFetcher(pages) })).reverted.length;
+  assert.equal(await reverted({ onGreen: false }, { '/': 'New home', '/cv': 'CV' }), 0);
+  assert.equal(await reverted({ onGreen: true }, { '/': 'New home', '/cv': 'CV' }), 1);
+  assert.equal(await reverted({ onGreen: false }, { '/': 'New home' }), 1, 'a page that is gone still counts');
+});
+
 await test('a merge isn\'t blamed for what already failed before it', async () => {
   const red = { runs: { merge: [deploy('failure')], before: [deploy('failure')] } };
   assert.deepEqual((await lookedAt(red, mergeOf({ struck: TODAY }), { now: LATER })).said, ['CasHil/cashil.dev#7 is live and healthy.']);
@@ -2002,7 +2043,7 @@ await test('no second request opens while an approved stack is still merging', a
   const { store, low, mid } = await stackAskedFor();
   const other = guarded(5);
   const first = eveningWorld(MIDDAY + 1, { login: 'CasHil' }, store);
-  await evening(first.jobs, [low, mid, other], [{ repo: low.repo, number: 1, sha: 'm1', at: MIDDAY, before: {}, struck: null, undo: null, liveBefore: null, rolledBack: null }]);
+  await evening(first.jobs, [low, mid, other], [{ repo: low.repo, number: 1, sha: 'm1', at: MIDDAY, before: {}, struck: null, undo: null, liveBefore: null, rolledBack: null, onGreen: true }]);
   assert.equal(first.issues.length, 0);
 });
 
@@ -2030,7 +2071,7 @@ await test('an undo takes back every thumbs up and every pass from before it in 
   const undoneAt = MIDDAY + 10;
   const afterUndo = (api: Api): Api => closedPrs(withJobs(api, GREEN), [closedAt(undoneAt, 'Undo #1')]);
   const first = eveningWorld(MIDDAY + 1, { login: 'CasHil' }, store);
-  await evening(first.jobs, [low], [{ repo: 'CasHil/home', number: 9, sha: 'm9', at: MIDDAY, before: {}, struck: null, undo: null, liveBefore: null, rolledBack: null }]);
+  await evening(first.jobs, [low], [{ repo: 'CasHil/home', number: 9, sha: 'm9', at: MIDDAY, before: {}, struck: null, undo: null, liveBefore: null, rolledBack: null, onGreen: true }]);
   assert.deepEqual(mergesIn(first), ['PUT site/pulls/1/merge']);
 
   const { api } = fakeApi([pr()]);
@@ -2211,7 +2252,7 @@ await test('the next request waits for the approved merges, but one that never g
   const all = [guarded(1), guarded(2), guarded(4)];
   await evening(jobs, all, []);
   assert.equal(issues.length, 0);
-  const busy: Watched = { repo: SITE_REPO, number: 1, sha: 'x', at: MIDDAY, before: {}, struck: null, undo: null, liveBefore: null, rolledBack: null };
+  const busy: Watched = { repo: SITE_REPO, number: 1, sha: 'x', at: MIDDAY, before: {}, struck: null, undo: null, liveBefore: null, rolledBack: null, onGreen: true };
   await evening({ ...jobs, now: MIDDAY + 3 * 60 * 60_000 }, all.slice(1), [busy]);
   assert.match(issues[0]?.body ?? '', /Change 4/);
   assert.doesNotMatch(issues[0]?.body ?? '', /Change 2/);
@@ -2265,7 +2306,7 @@ await test('the next run is started with the event that the fixer uses too, and 
   await assert.rejects(startNextRun(() => Promise.resolve({ ok: false, status: 403, data: null, needs: null })), /GitHub answered 403 to starting the pull jobs/);
 });
 
-const watchedAt = (at: number): string => JSON.stringify([{ repo: SITE_REPO, number: 1, sha: 'x', at, before: {}, struck: null, undo: null, liveBefore: null, rolledBack: null }]);
+const watchedAt = (at: number): string => JSON.stringify([{ repo: SITE_REPO, number: 1, sha: 'x', at, before: {}, struck: null, undo: null, liveBefore: null, rolledBack: null, onGreen: true }]);
 
 await test('the jobs start again soon after a thumbs up, after a merge and while someone works on a PR, without the schedule', async () => {
   const touched = MIDDAY - 60 * 60_000;

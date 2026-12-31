@@ -21,11 +21,13 @@ const watched = z.object({
   undo: z.number().nullable(),
   liveBefore: z.string().nullable().default(null),
   rolledBack: z.object({ from: z.string(), to: z.string() }).nullable().default(null),
+  onGreen: z.boolean().default(true),
 });
 export type Watched = z.infer<typeof watched>;
 
 const runList = z.object({ workflow_runs: z.array(z.object({ id: z.number(), name: z.string().nullish(), event: z.string(), status: z.string(), conclusion: z.string().nullable() })) });
 const commit = z.object({ sha: z.string(), parents: z.array(z.object({ sha: z.string() })) });
+const dated = z.object({ sha: z.string(), commit: z.object({ committer: z.object({ date: z.string() }) }) });
 const repository = z.object({ default_branch: z.string() });
 const opened = z.object({ number: z.number(), state: z.string().optional(), merged: z.boolean().optional(), head: z.object({ sha: z.string() }) });
 
@@ -50,15 +52,6 @@ export const saveWatched = async (store: Store, all: Watched[]): Promise<void> =
 
 export const busy = (all: Watched[], repo: string): boolean => all.some((w) => w.repo === repo);
 
-export async function watch({ fetcher, versions, now }: Pick<Watching, 'fetcher' | 'versions' | 'now'>, { repo, number }: Target): Promise<Watched | null> {
-  const { site, pagesProject } = REPOS[repo] ?? {};
-  const before = site ? await livePages(site, fetcher) : {};
-  if (site && Object.keys(before).length === 0) return null;
-  const live = pagesProject ? await versions.live(pagesProject).catch(() => null) : undefined;
-  if (live === null) return null;
-  return { repo, number, sha: '', at: now, before, struck: null, undo: null, liveBefore: live?.id ?? null, rolledBack: null };
-}
-
 async function read<T>(api: Api, schema: z.ZodType<T>, repo: string, path: string): Promise<T> {
   const answer = await api(repo, path);
   if (!answer.ok) throw new Error(`GitHub answered ${answer.status} to ${path} in ${repo}`);
@@ -69,6 +62,34 @@ type Run = z.infer<typeof runList>['workflow_runs'][number];
 
 const runsOn = async (api: Api, repo: string, sha: string): Promise<Run[]> =>
   (await read(api, runList, repo, `/actions/runs?head_sha=${sha}&per_page=100`)).workflow_runs.filter((run) => run.event === 'push');
+
+async function mainNow(api: Api, repo: string, now: number): Promise<'running' | 'green' | 'red'> {
+  const { sha, commit: { committer: { date } } } = await read(api, dated, repo, '/commits/HEAD');
+  const runs = await runsOn(api, repo, sha);
+  if (runs.length === 0) return now - Date.parse(date) < NO_RUNS_MS ? 'running' : 'green';
+  if (runs.some((run) => run.status !== 'completed')) return 'running';
+  return runs.every((run) => run.conclusion === 'success' || run.conclusion === 'skipped') ? 'green' : 'red';
+}
+
+const UNREADABLE = "its live site can't be read, so a break wouldn't show or couldn't be rolled back";
+const STILL_RUNNING = 'the last change on main is still going live, so the site before this one is not known yet';
+
+async function siteNow({ fetcher, versions }: Pick<Watching, 'fetcher' | 'versions'>, repo: string): Promise<Pick<Watched, 'before' | 'liveBefore'> | null> {
+  const { site, pagesProject } = REPOS[repo] ?? {};
+  if (!site) return { before: {}, liveBefore: null };
+  const before = await livePages(site, fetcher);
+  if (Object.keys(before).length === 0) return null;
+  if (!pagesProject) return { before, liveBefore: null };
+  const live = await versions.live(pagesProject).catch(() => null);
+  return live && { before, liveBefore: live.id };
+}
+
+export async function watch(jobs: Omit<Watching, 'store' | 'revert'>, { repo, number }: Target): Promise<Watched | string> {
+  const main = REPOS[repo]?.site ? await mainNow(jobs.api, repo, jobs.now) : 'green';
+  if (main === 'running') return STILL_RUNNING;
+  const site = await siteNow(jobs, repo);
+  return site ? { repo, number, sha: '', at: jobs.now, ...site, struck: null, undo: null, rolledBack: null, onGreen: main === 'green' } : UNREADABLE;
+}
 
 const failing = (runs: Run[]): Run[] => runs.filter((run) => FAILED.has(run.conclusion ?? ''));
 
@@ -103,7 +124,7 @@ async function look({ api, fetcher, now }: Watching, w: Watched, tip: string): P
   const { parents } = await read(api, commit, w.repo, `/commits/${w.sha}`);
   const failed = await brokenChecks(api, w, tip, await brokenRuns(api, w.repo, parents[0]?.sha, runs));
   if (failed) return failed;
-  const changed = await changedLive(w.before, { sameText: tip === w.sha }, fetcher);
+  const changed = await changedLive(w.before, { sameText: w.onGreen && tip === w.sha }, fetcher);
   return changed.length > 0 ? { state: 'bad', why: `these pages broke or changed: ${changed.slice(0, 5).join(', ')}`, rerun: [] } : { state: 'good' };
 }
 

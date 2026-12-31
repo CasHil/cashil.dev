@@ -81,7 +81,10 @@ where something looks different.
   request lists one PR per workflow file (`lib/workflows.ts`): the merging key may not make a new
   version of a workflow, so after the first merge the second needs main merged in.
 - **A bad merge is undone** (`lib/undo.ts`): one merge at a time per repo, watched until its
-  runs on main are green and up to 40 live pages still read the same. When something broke,
+  runs on main are green and up to 40 live pages still read the same. In a repo with a site it
+  starts only when nothing on main is still going live, so the change before it, also one merged
+  by hand, is never blamed on it. After a failed run on main only broken pages count, not new text.
+  When something broke,
   it gets one rerun. Five minutes later the site goes back to the version from before the merge
   (`lib/versions.ts`, with Cloudflare's [rollback](https://developers.cloudflare.com/pages/configuration/rollbacks/),
   so nothing is built), and a revert PR follows that merges by itself. No rollback when a later
