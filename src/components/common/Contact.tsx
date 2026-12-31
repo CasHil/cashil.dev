@@ -1,10 +1,15 @@
 import { useId } from "react";
 import { useLanguage } from "../../context/LanguageContext";
 import CopyEmail from "./CopyEmail";
+import CasperOnTheLine from "./CasperOnTheLine";
 import ContactButtons from "./ContactButtons";
 import { pageEnd, pageWidth, sectionTitle } from "./links";
 
-export default function Contact() {
+interface ContactProps {
+  photo: boolean;
+}
+
+export default function Contact({ photo }: ContactProps) {
   const { t } = useLanguage();
   const headingId = useId();
 
@@ -20,17 +25,9 @@ export default function Contact() {
           </div>
           <div className="mt-4 flex items-end gap-7 sm:gap-10">
             <div className="flex-none pb-6 sm:pb-10">
-              <ContactButtons stacked />
+              <ContactButtons stacked={photo} />
             </div>
-
-            <img
-              src="/images/casper-on-the-line.webp"
-              alt="Casper Hildebrand"
-              width={411}
-              height={356}
-              loading="lazy"
-              className="min-w-0 h-auto w-36 sm:-mt-28 sm:w-48 print:hidden"
-            />
+            {photo && <CasperOnTheLine className="min-w-0 !flex-initial w-36 sm:-mt-28 sm:w-48" />}
           </div>
         </div>
       </section>

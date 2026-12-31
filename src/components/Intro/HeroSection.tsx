@@ -1,36 +1,32 @@
 import { useLanguage } from "../../context/LanguageContext";
 import Marked from "../common/Marked";
-import BillScreen from "../common/BillScreen";
+import CasperOnTheLine from "../common/CasperOnTheLine";
 import ContactButtons from "../common/ContactButtons";
-import { pageLead, pageTop } from "../common/links";
+import { homeTop, pageLead } from "../common/links";
 
 export default function HeroSection() {
   const { t } = useLanguage();
 
   return (
-    <section
-      aria-labelledby="hero-title"
-      className={`${pageTop} grid gap-12 lg:grid-cols-[minmax(0,7fr)_minmax(0,6fr)] lg:items-end lg:gap-14 lg:pb-20`}
-    >
-      <div>
-        <h1
-          id="hero-title"
-          className="-ml-[0.04em] font-extrabold text-[clamp(3rem,16.4vw,6.5rem)] lg:text-[clamp(4.4rem,7.4vw,6rem)] leading-[0.9] tracking-[-0.02em] text-text-primary"
-        >
-          {t.intro.heroTitle}
-        </h1>
+    <section aria-labelledby="hero-title" className={homeTop}>
+      <h1
+        id="hero-title"
+        className="-ml-[0.04em] font-extrabold text-[clamp(3rem,16.4vw,6.5rem)] lg:text-[clamp(5.8rem,9.6vw,8.2rem)] leading-[0.94] tracking-[-0.025em] text-text-primary lg:max-w-[9em]"
+      >
+        {t.intro.heroTitle}
+      </h1>
 
-        <p className="mt-6 lg:mt-9 text-xl sm:text-2xl leading-[1.4] font-semibold text-text-primary max-w-[30ch]">
+      <div className="mt-5 lg:mt-8 flex items-end justify-between gap-3 border-b border-accent">
+        <p className="pb-6 lg:pb-9 text-[1.1875rem] sm:text-2xl leading-[1.4] font-semibold text-text-primary max-w-[32ch] text-balance">
           <Marked text={t.intro.heroLead} />
         </p>
-        <p className={`mt-3 ${pageLead} !text-lg !text-text-primary max-w-[36ch]`}>{t.intro.heroFacts}</p>
-
-        <div className="mt-7">
-          <ContactButtons />
-        </div>
+        <CasperOnTheLine eager className="w-28 sm:w-44 lg:mr-44" />
       </div>
 
-      <BillScreen moment="after" label={t.intro.after} eager />
+      <div className="mt-6 lg:mt-8 grid gap-6 lg:flex lg:items-center lg:justify-between">
+        <p className={`${pageLead} !text-lg max-w-[36ch]`}>{t.intro.heroFacts}</p>
+        <ContactButtons />
+      </div>
     </section>
   );
 }

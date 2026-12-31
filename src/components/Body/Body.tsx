@@ -13,6 +13,7 @@ import { pageWidth } from "../common/links";
 import { PAGES as ADDRESSES, ROUTES, endsWithContact, pageIndex, routeIndex } from "../common/pager";
 import { useAwakeAfterFirstInput, useDocumentHead, usePager } from "../../platform/pager";
 
+const HOME = "/";
 const onServer = typeof window === "undefined";
 
 const PAGES: Record<string, JSX.Element> = {
@@ -28,7 +29,7 @@ function Page({ address }: { address: string | undefined }) {
   return (
     <div className="flex min-h-[100dvh] flex-col overflow-x-clip print:min-h-0">
       <div className={`${pageWidth} w-full grow pt-6 sm:pt-8 pb-8 md:pb-10`}>{PAGES[address ?? ""] ?? <NotFound />}</div>
-      {endsWithContact(address) && <Contact />}
+      {endsWithContact(address) && <Contact photo={address !== HOME} />}
     </div>
   );
 }

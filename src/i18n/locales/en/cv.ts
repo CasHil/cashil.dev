@@ -4,7 +4,7 @@ export const enCv: CvTranslations = {
   title: "CV",
   headline: "Software engineer",
   downloadPdf: "Download PDF",
-  otherLanguagePdf: "Dutch version (PDF)",
+  otherLanguagePdf: "Dutch version",
   profileHeading: "Profile",
   profile:
     "Software engineer at Tikkie Business (ABN AMRO), working full-stack in TypeScript, React and AWS, mostly on the frontend. I work with AI coding agents every day and train colleagues in using them. I hold a bachelor's and a master's in computer science and a teaching master's, all from TU Delft.",

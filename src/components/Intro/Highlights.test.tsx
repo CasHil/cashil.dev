@@ -20,26 +20,27 @@ function picturesIn(language: "en" | "nl") {
   return { wide, phone };
 }
 
-test("the opening shows Doubletake's example after a change, and its own row shows it before", () => {
+test("Doubletake shows its example before and after a change, in its own row", () => {
   expect(picturesIn("en")).toEqual({
     wide: [
-      "/images/highlights/bill-after-wide.webp",
+      "/images/casper-on-the-line.webp",
       "/images/highlights/bill-before-wide.webp",
+      "/images/highlights/bill-after-wide.webp",
       "/images/highlights/blog-visual.webp",
       "/images/highlights/lessons-visual.webp",
       "/images/highlights/olaf-visual.webp",
     ],
-    phone: ["/images/highlights/bill-after-phone.webp", "/images/highlights/bill-before-phone.webp"],
+    phone: ["/images/highlights/bill-before-phone.webp", "/images/highlights/bill-after-phone.webp"],
   });
 });
 
 test("a Dutch page shows the example in Dutch", () => {
   const { wide, phone } = picturesIn("nl");
-  expect(wide.slice(0, 2)).toEqual(["/images/highlights/bill-after-wide-nl.webp", "/images/highlights/bill-before-wide-nl.webp"]);
-  expect(phone).toEqual(["/images/highlights/bill-after-phone-nl.webp", "/images/highlights/bill-before-phone-nl.webp"]);
+  expect(wide.slice(1, 3)).toEqual(["/images/highlights/bill-before-wide-nl.webp", "/images/highlights/bill-after-wide-nl.webp"]);
+  expect(phone).toEqual(["/images/highlights/bill-before-phone-nl.webp", "/images/highlights/bill-after-phone-nl.webp"]);
 });
 
-test("the picture in the opening loads right away and the others when they come near", () => {
+test("the photo in the opening loads right away and the others when they come near", () => {
   const { container } = render(
     <LanguageProvider>
       <HeroSection />
@@ -47,7 +48,7 @@ test("the picture in the opening loads right away and the others when they come 
     </LanguageProvider>,
   );
   const loading = Array.from(container.querySelectorAll("img"), (img) => img.getAttribute("loading"));
-  expect(loading).toEqual(["eager", "lazy", "lazy", "lazy", "lazy"]);
+  expect(loading).toEqual(["eager", "lazy", "lazy", "lazy", "lazy", "lazy"]);
 });
 
 test("the olaf-rs highlight leaves for its demo at olaf.cashil.dev, in English", () => {

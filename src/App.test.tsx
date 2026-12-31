@@ -139,14 +139,17 @@ test("the contact block goes from its heading straight to the email address", ()
   expect(contact.querySelector("h2 ~ p")).toBeNull();
 });
 
-test("his photo closes the contact block and is nowhere else on the page", () => {
+test("his photo is on a page once: in the opening of the home page, in the contact block of the others", () => {
   localStorage.setItem("lang", "en");
+  for (const [address, region] of [["/", "Software engineer who teaches"], ["/projects", "Get in touch"]] as const) {
+    window.history.pushState({}, "", address);
+    const { unmount } = render(<App />);
+    const photo = screen.getByRole("img", { name: "Casper Hildebrand" });
+    expect(screen.getByRole("region", { name: region })).toContainElement(photo);
+    expect(photo).toBe(photo.parentElement?.lastElementChild);
+    unmount();
+  }
   window.history.pushState({}, "", "/");
-  render(<App />);
-  const photo = screen.getByRole("img", { name: "Casper Hildebrand" });
-  const contact = screen.getByRole("region", { name: "Get in touch" });
-  expect(contact).toContainElement(photo);
-  expect(photo).toBe(photo.parentElement?.lastElementChild);
 });
 
 test("the education page leads with the degree, like the CV", () => {

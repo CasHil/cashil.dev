@@ -84,6 +84,11 @@
   --quiet-rgb: 34 56 107;
 }
 
+.dark .home-top {
+  --canvas-rgb: var(--field-rgb);
+  --quiet-rgb: 52 76 134;
+}
+
 .page-top {
   --canvas-rgb: var(--field-rgb);
 }

@@ -47,7 +47,10 @@ function Highlight({ item }: { item: HighlightItem }) {
         <p className="order-last text-lg lg:mt-5 lg:text-xl leading-normal text-text-secondary max-w-[40ch]">{item.text}</p>
       </div>
       {item.picture === undefined ? (
-        <BillScreen moment="before" label={t.intro.before} />
+        <div className="grid gap-6 self-start">
+          <BillScreen moment="before" label={t.intro.before} />
+          <BillScreen moment="after" label={t.intro.after} />
+        </div>
       ) : (
         <img
           src={item.picture}
