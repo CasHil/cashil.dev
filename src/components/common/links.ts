@@ -20,6 +20,10 @@ export const pageWidth = "max-w-2xl sm:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-au
 
 export const pageEnd = "dark page-end bg-canvas text-text-primary";
 
+export const pageTop = `${pageEnd} band -mt-6 sm:-mt-8 pt-8 sm:pt-14 pb-10 sm:pb-12 print:py-0`;
+
+export const whiteBand = "on-white band py-10 lg:py-16 print:py-0";
+
 export const pageStack = "space-y-10 sm:space-y-12";
 
 export const pageTitle =

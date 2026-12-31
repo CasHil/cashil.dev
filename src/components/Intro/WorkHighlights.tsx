@@ -1,12 +1,12 @@
 import { Link } from "../../platform/router";
 import { useLanguage } from "../../context/LanguageContext";
-import { sectionTitle, textLink } from "../common/links";
+import { sectionTitle, textLink, whiteBand } from "../common/links";
 
 export default function WorkHighlights() {
   const { t } = useLanguage();
 
   return (
-    <section aria-labelledby="work-heading" className="white-band space-y-4">
+    <section aria-labelledby="work-heading" className={`${whiteBand} !-mb-8 md:!-mb-10 space-y-4`}>
       <h2 id="work-heading" className={sectionTitle}>
         {t.intro.workHeading}
       </h2>

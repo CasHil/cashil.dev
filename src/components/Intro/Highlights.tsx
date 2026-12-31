@@ -1,7 +1,7 @@
 import { useLanguage } from "../../context/LanguageContext";
 import type { TranslationDictionary } from "../../i18n/translations";
 import { Link } from "../../platform/router";
-import { BLOG_URL, DOUBLETAKE_URL, LESSONS_URL, OLAF_URL, sectionTitle, textLink } from "../common/links";
+import { BLOG_URL, DOUBLETAKE_URL, LESSONS_URL, OLAF_URL, sectionTitle, textLink, whiteBand } from "../common/links";
 
 interface HighlightItem {
   title: string;
@@ -126,7 +126,7 @@ export default function Highlights() {
   const { t } = useLanguage();
 
   return (
-    <section aria-labelledby="highlights-heading" className="white-band space-y-5">
+    <section aria-labelledby="highlights-heading" className={`${whiteBand} !mt-0 space-y-5`}>
       <h2 id="highlights-heading" className={sectionTitle}>
         {t.intro.highlightsHeading}
       </h2>
