@@ -147,8 +147,8 @@ describe("Anti-slop design guardrails", () => {
 
   test("Rule 25: no thick accent borders on rounded containers", () => {
     for (const { file, content } of componentSources()) {
-      const withoutProjectLines = content.replace('"border-y-2 border-text-primary divide-y-2 divide-text-primary"', "");
-      expect(withoutProjectLines, `${file}: use a 1px border-border-subtle, not a thick accent border`).not.toMatch(
+      const source = file.endsWith("Intro/Highlights.tsx") ? content.replace('<ul className="border-y-2 border-text-primary divide-y-2 divide-text-primary">', "") : content;
+      expect(source, `${file}: use a 1px border-border-subtle, not a thick accent border`).not.toMatch(
         /\bborder(-[trblxy])?-([2-9]|\[\d)/,
       );
     }

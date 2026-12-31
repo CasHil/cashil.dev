@@ -10,7 +10,6 @@ interface LanguageContextType {
 function typesetText(text: string): string {
   return text
     .replace(/(?<=\p{L})'(?=\p{L})/gu, "\u2019")
-    .replace(/Now I build/g, "Now I\u00a0build")
     .replace(/ABN AMRO/g, "ABN\u00a0AMRO")
     .replace(/De Lage Waard/g, "De\u00a0Lage\u00a0Waard");
 }

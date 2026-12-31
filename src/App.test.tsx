@@ -111,6 +111,15 @@ test("the title of every page after the home page is the same size", () => {
   window.history.pushState({}, "", "/");
 });
 
+test("the home headline is larger than the title of any other page, at every width", () => {
+  window.history.pushState({}, "", "/");
+  render(<App />);
+  const { className } = screen.getByRole("heading", { level: 1 });
+  const smallest = (prefix: string) => Number(new RegExp(`(?:^|\\s)${prefix}text-\\[clamp\\(([\\d.]+)rem`).exec(className)?.[1]);
+  expect(smallest("")).toBeGreaterThan(2.25);
+  expect(smallest("lg:")).toBeGreaterThan(3.75);
+});
+
 test("the home page leads with its projects, then the story, then the short version", () => {
   localStorage.setItem("lang", "en");
   window.history.pushState({}, "", "/");
