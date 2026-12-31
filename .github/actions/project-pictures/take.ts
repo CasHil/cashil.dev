@@ -1,83 +1,152 @@
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium, type Browser } from 'playwright';
+import { chromium, type Browser, type Page } from 'playwright';
 import { pins, TAKEN_AT } from './doubletake.ts';
 
 const FOLDER = join(import.meta.dirname, '../../../public/images/highlights');
-const PANEL = { width: 590, height: 332 };
-const SCREEN = { width: 530, height: 260 };
-const SLIDE_SHAPE = 16 / 9;
-const CHART = '[data-vis$="/HolesFound"]';
+const FILM = { width: 1060, height: 520 };
+const FRAMES_PER_SECOND = 25;
+const READING_SECONDS = 3;
+const PAUSE_AT = 120_000;
 const SAME_NUMBERS_EVERY_TIME = 23;
-const DARK_TO_LIGHT = ['.04 .08 .47 .77 1', '.11 .19 .73 .9 1', '.28 .42 .9 .98 1'];
-const TONES = DARK_TO_LIGHT.map((tones, channel) => `<feFunc${'RGB'.charAt(channel)} type="table" tableValues="${tones}"/>`).join('');
+const SKY = '#a9d8f5';
+const NAVY = '#0a1d47';
+const LIGHTER_NAVY = '#142d66';
+const CHART = '[data-vis$="/HolesFound"]';
 
-interface Source {
+interface Scene {
   file: string;
   url: string;
   width: number;
-  from?: number;
-  look?: string;
-  play?: string;
+  look: string;
+  seconds: number;
+  pace: number;
+  act?: (page: Page) => Promise<void>;
 }
 
 const [commit = ''] = pins();
 
-export const sources: Source[] = [
-  { file: 'doubletake-visual', url: `https://raw.githubusercontent.com/CasHil/doubletake/${commit}/docs/images/log-in-still.webp`, width: 1296 },
+export const DOUBLETAKE_FILM = `https://raw.githubusercontent.com/CasHil/doubletake/${commit}/docs/images/log-in.webp`;
+
+export const scenes: Scene[] = [
   {
-    file: 'blog-visual',
+    file: 'blog',
     url: 'https://blog.cashil.dev/posts/which-code-to-read/',
     width: 760,
-    look: `html { scrollbar-gutter: auto !important; overflow: hidden } ${CHART} { position: fixed; inset: 0; width: 100vw; z-index: 9; margin: 0 !important; border: 0 !important; padding: 10px 60px !important; background: #fff } ${CHART} :is(figcaption, .people) { display: none } ${CHART} .axis { font-size: 36px; font-weight: 600; color: #000 } ${CHART} .number { font-size: 44px } ${CHART} .nobody { font-size: 30px; width: 260px; color: #000 }`,
+    seconds: 5,
+    pace: 0.6,
+    look: `html { scrollbar-gutter: auto !important; overflow: hidden }
+      ${CHART} { position: fixed; inset: 0; width: 100vw; z-index: 9; margin: 0 !important; border: 0 !important; padding: 4px 60px !important; background: ${SKY} }
+      ${CHART} * { color: ${NAVY} !important }
+      ${CHART} .person { fill: ${NAVY} !important }
+      ${CHART} :is(figcaption, .people) { display: none }
+      ${CHART} .axis { font-size: 0 }
+      ${CHART} .axis::after { content: 'security holes that 30 developers found, out of 7'; font-size: 34px; font-weight: 600 }
+      ${CHART} .number { font-size: 44px }
+      ${CHART} .nobody { font-size: 30px; width: 260px }`,
   },
   {
-    file: 'lessons-visual',
+    file: 'lessons',
     url: 'https://informatica.cashil.dev/dia/B1.3/4',
     width: 980,
-    from: 20,
-    look: '.zoek-knoppen { display: none !important } .zoek-vak { height: 150px !important } .zoek-vak.is-open { font-size: 21px !important }',
-    play: 'Speel binair af',
+    seconds: 4,
+    pace: 0.55,
+    look: `body *, body { transition: none !important }
+      .slidev-layout, .slidev-layout h1, .zoek * { color: ${NAVY} !important }
+      .slidev-layout { background: ${SKY} !important }
+      .zoek-knoppen { visibility: hidden }
+      .zoek-vak { height: 150px !important; background: ${NAVY} !important }
+      .zoek-vak.is-open { background: #d9effb !important; font-size: 21px !important }
+      .zoek-vak.is-doel, .zoek-klaar { background: #fff !important }`,
+    act: (page) => page.getByText('Speel binair af').dispatchEvent('click'),
   },
-  { file: 'olaf-visual', url: 'https://olaf.cashil.dev/inspector-example.webp', width: 1200, from: 426 },
+  {
+    file: 'olaf',
+    url: 'https://olaf.cashil.dev/inspector/',
+    width: 640,
+    seconds: 4,
+    pace: 0.5,
+    look: `.inspector { --panel: ${LIGHTER_NAVY}; --found: ${SKY}; --quiet-on-ink: #9aabd2; --accent: ${SKY}; --on-accent: ${NAVY} }
+      .demo { position: fixed; inset: 0; z-index: 9; background: ${SKY} }
+      .demo .picture { margin: 0; padding: 14px 28px 12px } .demo .strip { height: 68px; margin: 3px 0 5px } .demo .picture > .label { display: none }
+      .demo .play, #why { display: none } .demo .says { margin: 0; padding: 14px 28px 0; height: 100% } .demo .says p { font-size: 32px }`,
+    act: async (page) => {
+      await page.getByText('Faster clip').dispatchEvent('click');
+      await page.getByText('Noisy clip').dispatchEvent('click');
+    },
+  },
 ];
 
-async function photograph(browser: Browser, { url, width, from = 0, play, look = 'img { position: absolute; top: 0; left: 0; margin: 0; width: 100vw !important; height: auto !important }' }: Source): Promise<string> {
-  const height = Math.round((width * SCREEN.height) / SCREEN.width);
-  const page = await browser.newPage({ viewport: { width, height: Math.max(height + from, Math.round(width / SLIDE_SHAPE)) }, deviceScaleFactor: 2, reducedMotion: 'reduce', bypassCSP: true });
+async function filmPage(browser: Browser, { url, width, look, seconds, pace, act }: Scene, folder: string): Promise<void> {
+  const height = Math.round((width * FILM.height) / FILM.width);
+  const page = await browser.newPage({ viewport: { width, height: Math.max(height, Math.round((width * 9) / 16)) }, deviceScaleFactor: FILM.width / width, bypassCSP: true });
+  await page.clock.install({ time: 0 });
   await page.addInitScript((seed) => {
     let last = seed;
     Math.random = () => (last = (last * 16807) % 2147483647) / 2147483647;
   }, SAME_NUMBERS_EVERY_TIME);
   const response = await page.goto(url, { waitUntil: 'networkidle' });
-  if (!response?.ok()) throw new Error(`${url} answered ${response?.status() ?? 'nothing'}, so its picture stays as it is.`);
-  if (play) await page.getByText(play).click();
-  await page.mouse.move(0, 0);
+  if (!response?.ok()) throw new Error(`${url} answered ${response?.status() ?? 'nothing'}, so its film stays as it is.`);
+  await page.waitForTimeout(6000);
+  await page.clock.pauseAt(PAUSE_AT);
   await page.addStyleTag({ content: look });
-  await page.waitForTimeout(4000);
-  const shot = await page.screenshot({ animations: 'disabled', clip: { x: 0, y: from, width, height } });
-  await page.close();
-  return `data:image/png;base64,${shot.toString('base64')}`;
-}
-
-async function inSiteColours(browser: Browser, shot: string): Promise<Buffer> {
-  const page = await browser.newPage({ viewport: PANEL, deviceScaleFactor: 2 });
-  await page.setContent(`<style>body { margin: 0; height: 100vh; display: grid; place-items: center; background: #a9d8f5 } svg { position: absolute } img { width: ${SCREEN.width}px; height: ${SCREEN.height}px; filter: url(#tones) }</style>
-    <svg width="0" height="0"><filter id="tones" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer>${TONES}</feComponentTransfer></filter></svg><img src="${shot}">`);
-  const picture = await page.screenshot();
-  await page.close();
-  return picture;
-}
-
-export async function take(wanted: Source[], folder: string): Promise<void> {
-  const browser = await chromium.launch();
-  for (const source of wanted) {
-    const input = await inSiteColours(browser, await photograph(browser, source));
-    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', '-', '-quality', '90', join(folder, `${source.file}.webp`)], { input });
+  await page.waitForTimeout(1500);
+  await act?.(page);
+  for (let frame = 0; frame < seconds * FRAMES_PER_SECOND; frame++) {
+    writeFileSync(join(folder, `${String(frame).padStart(4, '0')}.png`), await page.screenshot({ clip: { x: 0, y: 0, width, height } }));
+    await page.clock.runFor(Math.round((1000 / FRAMES_PER_SECOND) * pace));
   }
-  await browser.close();
-  writeFileSync(TAKEN_AT, `${commit}\n`);
+  await page.close();
 }
 
-if (import.meta.main) await take(sources, FOLDER);
+async function unpackFilm(browser: Browser, url: string, folder: string): Promise<void> {
+  const page = await browser.newPage({ bypassCSP: true });
+  await page.goto(url);
+  const frames = await page.evaluate(async (perSecond) => {
+    const decoder = new ImageDecoder({ type: 'image/webp', data: await (await fetch(location.href)).arrayBuffer() });
+    await decoder.tracks.ready;
+    const count = decoder.tracks.selectedTrack?.frameCount ?? 0;
+    const pictures: { picture: string; times: number }[] = [];
+    for (let frameIndex = 0; frameIndex < count; frameIndex++) {
+      const { image } = await decoder.decode({ frameIndex });
+      const canvas = Object.assign(document.createElement('canvas'), { width: image.displayWidth, height: image.displayHeight });
+      canvas.getContext('2d')?.drawImage(image, 0, 0);
+      pictures.push({ picture: canvas.toDataURL('image/png').split(',')[1] ?? '', times: Math.max(1, Math.round(((image.duration ?? 0) / 1_000_000) * perSecond)) });
+    }
+    return pictures;
+  }, FRAMES_PER_SECOND);
+  await page.close();
+  frames.flatMap(({ picture, times }) => Array.from({ length: times }, () => picture)).forEach((picture, frame) => writeFileSync(join(folder, `${String(frame).padStart(4, '0')}.png`), picture, 'base64'));
+}
+
+function save(frames: string, file: string, hold: number): void {
+  const shape = `scale=${FILM.width}:${FILM.height}:flags=lanczos`;
+  const film = ['-loglevel', 'error', '-y', '-framerate', String(FRAMES_PER_SECOND), '-i', join(frames, '%04d.png')];
+  execFileSync('ffmpeg', [...film, '-vf', `${shape},tpad=stop_mode=clone:stop_duration=${hold}`, '-c:v', 'libx264', '-crf', '24', '-preset', 'veryslow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${file}.mp4`]);
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-sseof', '-0.1', '-i', `${file}.mp4`, '-frames:v', '1', '-quality', '90', `${file}.webp`]);
+}
+
+export async function take(wanted: Scene[], doubletake: string, folder: string): Promise<void> {
+  const browser = await chromium.launch();
+  const work = mkdtempSync(join(tmpdir(), 'project-films-'));
+  const film = async (file: string, hold: number, shoot: (frames: string) => Promise<void>): Promise<void> => {
+    const frames = join(work, file);
+    mkdirSync(frames);
+    await shoot(frames);
+    save(frames, join(folder, file), hold);
+  };
+  try {
+    await Promise.all([
+      film('doubletake', 0, (frames) => unpackFilm(browser, doubletake, frames)),
+      ...wanted.map((scene) => film(scene.file, READING_SECONDS, (frames) => filmPage(browser, scene, frames))),
+    ]);
+    writeFileSync(TAKEN_AT, `${commit}\n`);
+  } finally {
+    await browser.close();
+    rmSync(work, { recursive: true, force: true });
+  }
+}
+
+if (import.meta.main) await take(scenes, DOUBLETAKE_FILM, FOLDER);

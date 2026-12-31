@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { LanguageProvider } from "../../context/LanguageContext";
 import { translations } from "../../i18n/translations";
 import HeroSection from "./HeroSection";
@@ -12,8 +12,11 @@ test("each project shows its own picture, which is in public/", () => {
     </LanguageProvider>,
   );
   const pictures = Array.from(container.querySelectorAll("img"), (img) => img.getAttribute("src"));
-  for (const picture of pictures) expect(existsSync(`public${picture}`)).toBe(true);
-  expect(pictures).toEqual(["doubletake", "blog", "lessons", "olaf"].map((name) => `/images/highlights/${name}-visual.webp`));
+  for (const picture of pictures) {
+    expect(existsSync(`public${picture}`)).toBe(true);
+    expect(existsSync(`public${picture?.replace("webp", "mp4")}`)).toBe(true);
+  }
+  expect(pictures).toEqual(["doubletake", "blog", "lessons", "olaf"].map((name) => `/images/highlights/${name}.webp`));
 });
 
 test("the photo in the opening loads right away and the others when they come near", () => {
@@ -92,4 +95,38 @@ test("every highlight link names the language of the site it leads to", () => {
     ["https://informatica.cashil.dev", "nl"],
     ["https://olaf.cashil.dev", "en"],
   ]);
+});
+
+type Report = (entries: { isIntersecting: boolean }[]) => void;
+
+function filmsAfterScrolling(reducedMotion: boolean): (string | null)[] {
+  const reports: Report[] = [];
+  vi.stubGlobal("matchMedia", () => ({ matches: reducedMotion }));
+  vi.stubGlobal("IntersectionObserver", class {
+    observe = vi.fn<() => void>();
+    disconnect = vi.fn<() => void>();
+    constructor(report: Report) {
+      reports.push(report);
+    }
+  });
+  const { container } = render(
+    <LanguageProvider>
+      <Highlights />
+    </LanguageProvider>,
+  );
+  act(() => {
+    reports.forEach((report, row) => {
+      report([{ isIntersecting: row === 1 }]);
+    });
+  });
+  vi.unstubAllGlobals();
+  return Array.from(container.querySelectorAll("video"), (video) => video.getAttribute("src"));
+}
+
+test("only the project in the middle of the screen moves", () => {
+  expect(filmsAfterScrolling(false)).toEqual(["/images/highlights/blog.mp4"]);
+});
+
+test("with reduced motion no project moves", () => {
+  expect(filmsAfterScrolling(true)).toEqual([]);
 });

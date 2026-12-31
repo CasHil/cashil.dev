@@ -1,7 +1,9 @@
 import { useLanguage } from "../../context/LanguageContext";
 import type { TranslationDictionary } from "../../i18n/translations";
 import { Link } from "../../platform/router";
+import { useInTheMiddle } from "../../platform/useInTheMiddle";
 import { BLOG_URL, DOUBLETAKE_URL, LESSONS_URL, OLAF_URL, sectionTitle, textLink, whiteBand } from "../common/links";
+import Film from "./Film";
 
 interface HighlightItem {
   title: string;
@@ -28,8 +30,9 @@ function Arrow() {
 
 function Highlight({ item }: { item: HighlightItem }) {
   const { t } = useLanguage();
+  const [row, inTheMiddle] = useInTheMiddle<HTMLLIElement>();
   return (
-    <li className="group relative grid gap-4 py-7 lg:grid-cols-[minmax(0,7fr)_minmax(0,6fr)] lg:gap-14 lg:py-9">
+    <li ref={row} className="group relative grid gap-4 py-7 lg:grid-cols-[minmax(0,7fr)_minmax(0,6fr)] lg:gap-14 lg:py-9">
       <div className="contents lg:block">
         <h3 className="font-display text-[clamp(1.75rem,9.2vw,3rem)] lg:text-[3.9rem] leading-none font-extrabold tracking-[-0.022em] text-text-primary">
           <a
@@ -45,14 +48,7 @@ function Highlight({ item }: { item: HighlightItem }) {
         </h3>
         <p className="order-last text-lg lg:mt-5 lg:text-xl leading-normal text-text-secondary max-w-[40ch]">{item.text}</p>
       </div>
-      <img
-        src={`/images/highlights/${item.picture}-visual.webp`}
-        alt=""
-        loading="lazy"
-        width={1180}
-        height={664}
-        className="block h-auto w-full self-start"
-      />
+      <Film name={item.picture} moving={inTheMiddle} className="self-start" />
     </li>
   );
 }
