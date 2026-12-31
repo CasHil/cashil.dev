@@ -25,6 +25,8 @@ export const pageStack = "space-y-10 sm:space-y-12";
 export const pageTitle =
   "font-display font-extrabold text-4xl sm:text-6xl leading-[1.04] text-text-primary";
 
+export const sectionTitle = "font-display text-3xl sm:text-4xl font-extrabold text-text-primary";
+
 export const pageLead = "text-lg sm:text-xl leading-snug text-text-secondary";
 
 export const actionRow = "flex flex-wrap items-center gap-2 sm:gap-3 print:hidden";

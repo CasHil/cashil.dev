@@ -17,27 +17,18 @@ export const nlIntro: IntroTranslations = {
     doubletake: {
       title: "Doubletake",
       text: "Mijn opensourcetool filmt een webapp voor en na elke wijziging, zodat je zelf ziet of die goed is.",
-      button: "Bekijk op GitHub",
     },
     blog: {
       title: "Blog",
       text: "AI-agents schrijven sneller code dan wij kunnen controleren. Ik schrijf over wat werkt en wat misgaat, in het Engels en met alle bronnen.",
-      button: "Lees de blog",
     },
     lessons: {
       title: "Informaticalessen",
       text: "254 gratis lessen informatica voor havo en vwo, elk met slides, een lesplan en een werkblad.",
-      button: "Bekijk de lessen",
-    },
-    fractals: {
-      title: "Fractal Drawer",
-      text: "Bouw zelf vijf beroemde fractals, zoom in en speel ermee. Je leest ook hoe ze werken en waar ze vandaan komen.",
-      button: "Ontdek de fractals",
     },
     olafRs: {
       title: "olaf-rs",
       text: "Een kleine Shazam in je browser: hij herkent een opname aan een paar seconden geluid. Olaf van Joren Six, herschreven in Rust.",
-      button: "Probeer de demo",
     },
   },
   projectsLink: "Al mijn projecten",

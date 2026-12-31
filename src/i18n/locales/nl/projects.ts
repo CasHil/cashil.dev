@@ -6,6 +6,10 @@ export const nlProjects: ProjectsTranslations = {
   site: "Naar de site",
   code: "Bekijk de code",
   items: {
+    fractals: {
+      name: "Fractal Drawer",
+      text: "Bouw zelf vijf beroemde fractals, zoom in en speel ermee. Je leest ook hoe ze werken en waar ze vandaan komen.",
+    },
     chords: {
       name: "Gitaarakkoorden",
       text: "Alle manieren om een akkoord te spelen, hoeveel snaren je gitaar ook heeft en hoe hij ook gestemd is.",

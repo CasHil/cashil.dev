@@ -55,7 +55,6 @@ interface TimelineRow {
 interface Highlight {
   title: string;
   text: string;
-  button: string;
 }
 
 export interface IntroTranslations {

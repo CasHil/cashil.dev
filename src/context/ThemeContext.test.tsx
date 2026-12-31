@@ -5,7 +5,7 @@ beforeEach(() => {
   localStorage.clear();
   document.documentElement.className = "";
   document.documentElement.style.colorScheme = "";
-  document.head.innerHTML = '<meta name="theme-color" content="#fbf7ec">';
+  document.head.innerHTML = '<meta name="theme-color" content="#ffffff">';
 });
 
 test("a saved dark theme is used on first render", () => {
@@ -36,7 +36,7 @@ test("toggling switches the page class, colour scheme, browser colour and saved 
   expect(result.current.theme).toBe("light");
   expect(root.classList.contains("dark")).toBe(false);
   expect(root.style.colorScheme).toBe("light");
-  expect(meta?.getAttribute("content")).toBe("#fbf7ec");
+  expect(meta?.getAttribute("content")).toBe("#ffffff");
   expect(localStorage.getItem("theme")).toBe("light");
 });
 

@@ -1,16 +1,13 @@
 import { Link } from "../../platform/router";
 import { useLanguage } from "../../context/LanguageContext";
-import { textLink } from "../common/links";
+import { sectionTitle, textLink } from "../common/links";
 
 export default function WorkHighlights() {
   const { t } = useLanguage();
 
   return (
     <section aria-labelledby="work-heading" className="space-y-4">
-      <h2
-        id="work-heading"
-        className="font-display text-3xl sm:text-4xl font-extrabold text-text-primary"
-      >
+      <h2 id="work-heading" className={sectionTitle}>
         {t.intro.workHeading}
       </h2>
 

@@ -19,8 +19,9 @@ Question: who is this, and is he worth a call?
 1. Headline: what he builds now and the thread that sets him apart: he taught 500 students (250 at CSG De Lage Waard, 150 at Stanislascollege and 100 at Pieter Groen) and now teaches his colleagues.
 2. One line of facts a recruiter filters on: role, city, stack, languages.
 3. Two actions: email him, download the CV.
-4. The story in at most five short paragraphs and 120 words, each beat linked to the last by "but" or "so", never "and then": who he is (an engineer who likes explaining things as much as building them, so he also qualified as a teacher), the school that asked him to step in after months without a teacher, so he caught the exam classes up and every student passed computer science, but he missed engineering, so Tikkie; agents changed that job, so he trains colleagues; one line about life outside work. Bitsized is in the short version; the story skips it so a stranger's minute goes to the one thread.
-5. The short version: six rows, newest first, a period and a line each.
+4. Things I work on: Doubletake, the blog, the lessons and olaf-rs, a line each. Every other project is on the projects page.
+5. The story in at most five short paragraphs and 120 words, each beat linked to the last by "but" or "so", never "and then": who he is (an engineer who likes explaining things as much as building them, so he also qualified as a teacher), the school that asked him to step in after months without a teacher, so he caught the exam classes up and every student passed computer science, but he missed engineering, so Tikkie; agents changed that job, so he trains colleagues; one line about life outside work. Bitsized is in the short version; the story skips it so a stranger's minute goes to the one thread.
+6. The short version: six rows, newest first, a period and a line each.
 
 ## Work experience (`/work-experience`)
 

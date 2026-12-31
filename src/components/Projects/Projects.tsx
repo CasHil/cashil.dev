@@ -5,7 +5,7 @@ import type { TranslationDictionary } from "../../i18n/translations";
 import type { ProjectId } from "../../i18n/projects";
 
 function copyFor(id: ProjectId, t: TranslationDictionary) {
-  if (id === "doubletake" || id === "blog" || id === "lessons" || id === "fractals" || id === "olafRs") {
+  if (id === "doubletake" || id === "blog" || id === "lessons" || id === "olafRs") {
     const { title, text } = t.intro.highlights[id];
     return { name: title, text };
   }

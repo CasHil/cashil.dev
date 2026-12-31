@@ -14,7 +14,7 @@ function project(name: string) {
   return within(row);
 }
 
-test("the projects page lists the home page's five first, in their own words, then the rest", () => {
+test("the projects page lists the home page's four first, in their own words, then the rest", () => {
   localStorage.setItem("lang", "en");
   render(
     <LanguageProvider>
@@ -27,7 +27,7 @@ test("the projects page lists the home page's five first, in their own words, th
     t.intro.highlights.blog.title,
     t.intro.highlights.lessons.title,
     t.intro.highlights.olafRs.title,
-    t.intro.highlights.fractals.title,
+    t.projects.items.fractals.name,
     t.projects.items.chords.name,
   ]);
   expect(project("Blog").getByText(t.intro.highlights.blog.text)).toBeInTheDocument();

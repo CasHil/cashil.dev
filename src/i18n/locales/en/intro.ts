@@ -17,27 +17,18 @@ export const enIntro: IntroTranslations = {
     doubletake: {
       title: "Doubletake",
       text: "My open-source tool that films a web app before and after every change, so you can see for yourself whether it's right.",
-      button: "View on GitHub",
     },
     blog: {
       title: "Blog",
       text: "AI agents write code faster than we can check it. I write about what works and what goes wrong, with every source.",
-      button: "Read the blog",
     },
     lessons: {
       title: "Computer science lessons",
       text: "254 free lessons in Dutch for secondary schools, each with slides, a lesson plan and a worksheet.",
-      button: "See the lessons",
-    },
-    fractals: {
-      title: "Fractal Drawer",
-      text: "Five famous fractals to build, zoom into and play with, each with its recipe, maths and history.",
-      button: "Explore the fractals",
     },
     olafRs: {
       title: "olaf-rs",
       text: "Like a small Shazam in your browser: it names a recording from a few seconds of sound. Joren Six's Olaf, rewritten in Rust.",
-      button: "Try the demo",
     },
   },
   projectsLink: "All my projects",

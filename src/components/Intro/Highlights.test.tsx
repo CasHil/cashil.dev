@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { LanguageProvider } from "../../context/LanguageContext";
 import { translations } from "../../i18n/translations";
 import Highlights from "./Highlights";
@@ -15,8 +15,8 @@ function figureClasses() {
   return classes;
 }
 
-test("each highlight figure has a cream picture for light and a navy one for dark", () => {
-  const [blog, lessons, olaf, fractals] = figureClasses();
+test("each highlight figure has a white picture for light and a navy one for dark", () => {
+  const [blog, lessons, olaf] = figureClasses();
   expect(blog).toEqual([
     "swap-picture",
     "bg-[url(/images/highlights/blog-visual.webp)]",
@@ -33,9 +33,6 @@ test("each highlight figure has a cream picture for light and a navy one for dar
       "dark:bg-[url(/images/highlights/lessons-visual-dark.webp)]",
     ]),
   );
-  expect(fractals).toEqual(
-    expect.arrayContaining(["swap-picture-latest", "bg-[url(/images/highlights/fractals-visual.webp)]"]),
-  );
   expect(olaf).toEqual(expect.arrayContaining(["swap-picture-later", "bg-[url(/images/highlights/olaf-visual.webp)]"]));
 });
 
@@ -46,62 +43,31 @@ test("the olaf-rs highlight leaves for its demo at olaf.cashil.dev, in English",
       <Highlights />
     </LanguageProvider>,
   );
-  const link = screen.getByRole("link", { name: /Probeer de demo/ });
+  const link = screen.getByRole("link", { name: `olaf-rs ${translations.nl.nav.otherSite}` });
   expect(link).toHaveAttribute("href", "https://olaf.cashil.dev");
-  expect(link).toHaveClass("min-h-[48px]", "self-start");
-  expect(link).toHaveAccessibleName(`Probeer de demo ${translations.nl.nav.otherSite}`);
-  expect(document.querySelector('a[aria-hidden="true"]')).toHaveAttribute("tabindex", "-1");
   expect(link).toHaveAttribute("hreflang", "en");
-  expect(screen.getByRole("heading", { name: "olaf-rs" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: /^olaf-rs/ })).toBeInTheDocument();
   localStorage.removeItem("lang");
 });
 
-test("Doubletake comes first, across both columns, and leaves for its code on GitHub", () => {
+test("each project is one row and one link, Doubletake first, and Fractal Drawer isn't among them", () => {
   localStorage.setItem("lang", "en");
-  const { container } = render(
-    <LanguageProvider>
-      <Highlights />
-    </LanguageProvider>,
-  );
-  expect(screen.getAllByRole("heading", { level: 3 })[0]).toHaveTextContent("Doubletake");
-  const link = screen.getByRole("link", { name: /View on GitHub/ });
-  expect(link).toHaveAttribute("href", "https://github.com/CasHil/doubletake");
-  expect(link).toHaveAttribute("hreflang", "en");
-  const [lead, ...rest] = Array.from(container.querySelector(".grid")?.children ?? []);
-  expect(lead).toHaveClass("sm:col-span-2", "sm:grid-cols-2");
-  expect(rest).toHaveLength(4);
-  for (const item of rest) expect(item.className).toBe("flex flex-col gap-5");
-  localStorage.removeItem("lang");
-});
-
-test("the highlights sit two by two from 640px", () => {
-  const { container } = render(
-    <LanguageProvider>
-      <Highlights />
-    </LanguageProvider>,
-  );
-  expect(container.querySelector(".grid")?.className).toBe("grid gap-10 sm:grid-cols-2 sm:gap-8");
-});
-
-test("the Fractal Drawer highlight leaves for fractals.cashil.dev, in English", () => {
-  localStorage.setItem("lang", "nl");
   render(
     <LanguageProvider>
       <Highlights />
     </LanguageProvider>,
   );
-  const link = screen.getByRole("link", { name: /Ontdek de fractals/ });
-  expect(link).toHaveAttribute("href", "https://fractals.cashil.dev");
-  expect(link).toHaveAttribute("hreflang", "en");
-  expect(screen.getByRole("heading", { name: "Fractal Drawer" })).toBeInTheDocument();
-  expect([...document.querySelectorAll("img")].map((img) => img.getAttribute("src"))).toEqual([
-    "/images/highlights/doubletake-clip.webp",
-    "/images/highlights/blog-slide.webp",
-    "/images/highlights/lessons-slide.webp",
-    "/images/highlights/olaf-slide.webp",
-    "/images/highlights/fractals-slide.webp",
+  const rows = screen.getAllByRole("listitem");
+  expect(rows.map((row) => within(row).getByRole("heading", { level: 3 }).textContent)).toEqual([
+    "Doubletake",
+    "Blog",
+    "Computer science lessons",
+    "olaf-rs",
   ]);
-  localStorage.removeItem("lang");
+  for (const row of rows) {
+    expect(row).toHaveClass("relative");
+    expect(within(row).getByRole("link")).toHaveClass("after:absolute", "after:inset-0");
+  }
 });
 
 test("the demo of Doubletake moves, except for visitors who ask for less motion", () => {
@@ -121,13 +87,13 @@ test("every highlight picture exists in public/", () => {
   const urls = figureClasses()
     .flat()
     .flatMap((name) => /url\((.+)\)/.exec(name)?.slice(1) ?? []);
-  expect(urls).toHaveLength(6);
+  expect(urls).toHaveLength(5);
   for (const url of urls) {
     expect(existsSync(`public${url}`)).toBe(true);
   }
 });
 
-test("the olaf-rs highlight has its own title, line and button in both languages, and leaves for the demo", async () => {
+test("the olaf-rs highlight has its own title and line in both languages, and leaves for the demo", async () => {
   vi.resetModules();
   const { translations: fresh } = await import("../../i18n/translations");
   const { OLAF_URL } = await import("../common/links");
@@ -135,12 +101,10 @@ test("the olaf-rs highlight has its own title, line and button in both languages
   expect(fresh.en.intro.highlights.olafRs).toEqual({
     title: "olaf-rs",
     text: "Like a small Shazam in your browser: it names a recording from a few seconds of sound. Joren Six's Olaf, rewritten in Rust.",
-    button: "Try the demo",
   });
   expect(fresh.nl.intro.highlights.olafRs).toEqual({
     title: "olaf-rs",
     text: "Een kleine Shazam in je browser: hij herkent een opname aan een paar seconden geluid. Olaf van Joren Six, herschreven in Rust.",
-    button: "Probeer de demo",
   });
 });
 
@@ -150,7 +114,7 @@ test("every highlight link names the language of the site it leads to", () => {
       <Highlights />
     </LanguageProvider>,
   );
-  const languages = Array.from(container.querySelectorAll("a[hreflang]:not([aria-hidden])")).map((a) => [
+  const languages = Array.from(container.querySelectorAll("a[hreflang]")).map((a) => [
     a.getAttribute("href"),
     a.getAttribute("hreflang"),
   ]);
@@ -159,6 +123,5 @@ test("every highlight link names the language of the site it leads to", () => {
     ["https://blog.cashil.dev", "en"],
     ["https://informatica.cashil.dev", "nl"],
     ["https://olaf.cashil.dev", "en"],
-    ["https://fractals.cashil.dev", "en"],
   ]);
 });

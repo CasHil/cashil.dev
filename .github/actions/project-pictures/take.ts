@@ -25,7 +25,6 @@ async function fillFromTheLeft(page: Page): Promise<void> {
 export const pictures: Picture[] = [
   { file: 'olaf-slide', url: 'https://olaf.cashil.dev/', width: 1280 },
   { file: 'olaf-visual', url: 'https://olaf.cashil.dev/inspector-example.webp', width: 800, prepare: fillFromTheLeft },
-  { file: 'fractals-visual', url: 'https://fractals.cashil.dev/', width: 1280 },
 ];
 
 async function take(browser: Browser, { url, width, prepare }: Picture): Promise<Buffer> {
