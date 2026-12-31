@@ -1,0 +1,1162 @@
+{
+  "version": 5,
+  "sha": "e7bdd695185c4f11e13b8b3b19da4842fc700d13",
+  "baseSha": "74871a7acbd15bf63f52d493fd7d27fb05edd73c",
+  "preview": "https://pr-293.cashil-dev.pages.dev",
+  "problems": [],
+  "none": null,
+  "criteria": [
+    {
+      "n": 1,
+      "title": "The home page no longer shows Fractal Drawer",
+      "path": "/",
+      "options": {
+        "phone": true
+      },
+      "steps": [
+        "When scroll to \"Things I work on\"",
+        "Then see \"olaf-rs\"",
+        "And not see \"Fractal Drawer\""
+      ],
+      "before": {
+        "clip": null,
+        "held": false,
+        "error": "Expected not to see \"Fractal Drawer\", but it is on the page."
+      },
+      "after": {
+        "clip": null,
+        "held": true,
+        "error": null
+      },
+      "both": {
+        "sideBySide": "1-side-by-side.webp",
+        "stacked": "1-stacked.webp"
+      },
+      "end": null,
+      "verdict": "pass",
+      "reason": null
+    },
+    {
+      "n": 2,
+      "title": "Fractal Drawer is still on the projects page",
+      "path": "/",
+      "options": {
+        "phone": true,
+        "kept": true
+      },
+      "steps": [
+        "When click \"All my projects\"",
+        "Then see \"Fractal Drawer\""
+      ],
+      "before": {
+        "clip": null,
+        "held": true,
+        "error": null
+      },
+      "after": {
+        "clip": null,
+        "held": true,
+        "error": null
+      },
+      "both": {
+        "sideBySide": "2-side-by-side.webp",
+        "stacked": "2-stacked.webp"
+      },
+      "end": {
+        "look": "different",
+        "reason": null,
+        "before": "2-end-before.png",
+        "after": "2-end-after.png",
+        "spots": [
+          {
+            "before": "2-end-spot-1-before.png",
+            "after": "2-end-spot-1-after.png"
+          },
+          {
+            "before": "2-end-spot-2-before.png",
+            "after": "2-end-spot-2-after.png"
+          }
+        ],
+        "moreSpots": 0
+      },
+      "verdict": "pass",
+      "reason": null
+    }
+  ],
+  "pages": [
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-1-before.png",
+      "after": "page-1-after.png",
+      "spots": [
+        {
+          "before": "page-1-spot-1-before.png",
+          "after": "page-1-spot-1-after.png"
+        },
+        {
+          "before": "page-1-spot-2-before.png",
+          "after": "page-1-spot-2-after.png"
+        },
+        {
+          "before": "page-1-spot-3-before.png",
+          "after": "page-1-spot-3-after.png"
+        },
+        {
+          "before": "page-1-spot-4-before.png",
+          "after": "page-1-spot-4-after.png"
+        },
+        {
+          "before": "page-1-spot-5-before.png",
+          "after": "page-1-spot-5-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Software engineer who teaches"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Software engineer in Amsterdam. TypeScript, React and AWS. Dutch and English."
+        },
+        {
+          "kind": "removed",
+          "text": "Email me"
+        },
+        {
+          "kind": "removed",
+          "text": "Download CV (PDF)"
+        },
+        {
+          "kind": "removed",
+          "text": "I’m a software engineer who likes explaining as much as building, so at TU Delft I became a fully qualified teacher and taught my first 250 students."
+        },
+        {
+          "kind": "removed",
+          "text": "The day after I graduated, a secondary school asked me to take on 250 more, who had gone months without a computer science teacher. I said yes, caught the exam classes up, and every student passed computer science."
+        },
+        {
+          "kind": "removed",
+          "text": "But I missed building software, so after travelling I joined ABN AMRO’s Tikkie Business, where companies send payment requests."
+        },
+        {
+          "kind": "removed",
+          "text": "Coding agents are changing how software gets built, so I use them every day and train my colleagues in working with AI."
+        },
+        {
+          "kind": "removed",
+          "text": "Outside work I play bass guitar and chess, and I’m learning Korean."
+        },
+        {
+          "kind": "added",
+          "text": "Email me"
+        },
+        {
+          "kind": "added",
+          "text": "Download CV (PDF)"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "View on GitHub"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Read the blog"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "See the lessons"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Try the demo"
+        },
+        {
+          "kind": "removed",
+          "text": "Fractal Drawer"
+        },
+        {
+          "kind": "removed",
+          "text": "Five famous fractals to build, zoom into and play with, each with its recipe, maths and history."
+        },
+        {
+          "kind": "removed",
+          "text": "Explore the fractals"
+        }
+      ],
+      "path": "/",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-2-before.png",
+      "after": "page-2-after.png",
+      "spots": [
+        {
+          "before": "page-2-spot-1-before.png",
+          "after": "page-2-spot-1-after.png"
+        },
+        {
+          "before": "page-2-spot-2-before.png",
+          "after": "page-2-spot-2-after.png"
+        },
+        {
+          "before": "page-2-spot-3-before.png",
+          "after": "page-2-spot-3-after.png"
+        },
+        {
+          "before": "page-2-spot-4-before.png",
+          "after": "page-2-spot-4-after.png"
+        },
+        {
+          "before": "page-2-spot-5-before.png",
+          "after": "page-2-spot-5-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Software engineer who teaches"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Software engineer in Amsterdam. TypeScript, React and AWS. Dutch and English."
+        },
+        {
+          "kind": "removed",
+          "text": "Email me"
+        },
+        {
+          "kind": "removed",
+          "text": "Download CV (PDF)"
+        },
+        {
+          "kind": "removed",
+          "text": "I’m a software engineer who likes explaining as much as building, so at TU Delft I became a fully qualified teacher and taught my first 250 students."
+        },
+        {
+          "kind": "removed",
+          "text": "The day after I graduated, a secondary school asked me to take on 250 more, who had gone months without a computer science teacher. I said yes, caught the exam classes up, and every student passed computer science."
+        },
+        {
+          "kind": "removed",
+          "text": "But I missed building software, so after travelling I joined ABN AMRO’s Tikkie Business, where companies send payment requests."
+        },
+        {
+          "kind": "removed",
+          "text": "Coding agents are changing how software gets built, so I use them every day and train my colleagues in working with AI."
+        },
+        {
+          "kind": "removed",
+          "text": "Outside work I play bass guitar and chess, and I’m learning Korean."
+        },
+        {
+          "kind": "added",
+          "text": "Email me"
+        },
+        {
+          "kind": "added",
+          "text": "Download CV (PDF)"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "View on GitHub"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Read the blog"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "See the lessons"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Try the demo"
+        },
+        {
+          "kind": "removed",
+          "text": "Fractal Drawer"
+        },
+        {
+          "kind": "removed",
+          "text": "Five famous fractals to build, zoom into and play with, each with its recipe, maths and history."
+        },
+        {
+          "kind": "removed",
+          "text": "Explore the fractals"
+        }
+      ],
+      "path": "/",
+      "options": {
+        "dark": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-3-before.png",
+      "after": "page-3-after.png",
+      "spots": [
+        {
+          "before": "page-3-spot-1-before.png",
+          "after": "page-3-spot-1-after.png"
+        },
+        {
+          "before": "page-3-spot-2-before.png",
+          "after": "page-3-spot-2-after.png"
+        },
+        {
+          "before": "page-3-spot-3-before.png",
+          "after": "page-3-spot-3-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/work-experience",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-4-before.png",
+      "after": "page-4-after.png",
+      "spots": [
+        {
+          "before": "page-4-spot-1-before.png",
+          "after": "page-4-spot-1-after.png"
+        },
+        {
+          "before": "page-4-spot-2-before.png",
+          "after": "page-4-spot-2-after.png"
+        },
+        {
+          "before": "page-4-spot-3-before.png",
+          "after": "page-4-spot-3-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/work-experience",
+      "options": {
+        "dark": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-5-before.png",
+      "after": "page-5-after.png",
+      "spots": [
+        {
+          "before": "page-5-spot-1-before.png",
+          "after": "page-5-spot-1-after.png"
+        },
+        {
+          "before": "page-5-spot-2-before.png",
+          "after": "page-5-spot-2-after.png"
+        },
+        {
+          "before": "page-5-spot-3-before.png",
+          "after": "page-5-spot-3-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/projects",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-6-before.png",
+      "after": "page-6-after.png",
+      "spots": [
+        {
+          "before": "page-6-spot-1-before.png",
+          "after": "page-6-spot-1-after.png"
+        },
+        {
+          "before": "page-6-spot-2-before.png",
+          "after": "page-6-spot-2-after.png"
+        },
+        {
+          "before": "page-6-spot-3-before.png",
+          "after": "page-6-spot-3-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/education",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-7-before.png",
+      "after": "page-7-after.png",
+      "spots": [
+        {
+          "before": "page-7-spot-1-before.png",
+          "after": "page-7-spot-1-after.png"
+        },
+        {
+          "before": "page-7-spot-2-before.png",
+          "after": "page-7-spot-2-after.png"
+        },
+        {
+          "before": "page-7-spot-3-before.png",
+          "after": "page-7-spot-3-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/education",
+      "options": {
+        "dark": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-8-before.png",
+      "after": "page-8-after.png",
+      "spots": [
+        {
+          "before": "page-8-spot-1-before.png",
+          "after": "page-8-spot-1-after.png"
+        },
+        {
+          "before": "page-8-spot-2-before.png",
+          "after": "page-8-spot-2-after.png"
+        },
+        {
+          "before": "page-8-spot-3-before.png",
+          "after": "page-8-spot-3-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Dutch version (PDF)"
+        },
+        {
+          "kind": "added",
+          "text": "Dutch version"
+        }
+      ],
+      "path": "/cv",
+      "options": {}
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-9-before.png",
+      "after": "page-9-after.png",
+      "spots": [
+        {
+          "before": "page-9-spot-1-before.png",
+          "after": "page-9-spot-1-after.png"
+        },
+        {
+          "before": "page-9-spot-2-before.png",
+          "after": "page-9-spot-2-after.png"
+        },
+        {
+          "before": "page-9-spot-3-before.png",
+          "after": "page-9-spot-3-after.png"
+        },
+        {
+          "before": "page-9-spot-4-before.png",
+          "after": "page-9-spot-4-after.png"
+        },
+        {
+          "before": "page-9-spot-5-before.png",
+          "after": "page-9-spot-5-after.png"
+        },
+        {
+          "before": "page-9-spot-6-before.png",
+          "after": "page-9-spot-6-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Software engineer who teaches"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Software engineer in Amsterdam. TypeScript, React and AWS. Dutch and English."
+        },
+        {
+          "kind": "removed",
+          "text": "Email me"
+        },
+        {
+          "kind": "removed",
+          "text": "Download CV (PDF)"
+        },
+        {
+          "kind": "removed",
+          "text": "I’m a software engineer who likes explaining as much as building, so at TU Delft I became a fully qualified teacher and taught my first 250 students."
+        },
+        {
+          "kind": "removed",
+          "text": "The day after I graduated, a secondary school asked me to take on 250 more, who had gone months without a computer science teacher. I said yes, caught the exam classes up, and every student passed computer science."
+        },
+        {
+          "kind": "removed",
+          "text": "But I missed building software, so after travelling I joined ABN AMRO’s Tikkie Business, where companies send payment requests."
+        },
+        {
+          "kind": "removed",
+          "text": "Coding agents are changing how software gets built, so I use them every day and train my colleagues in working with AI."
+        },
+        {
+          "kind": "removed",
+          "text": "Outside work I play bass guitar and chess, and I’m learning Korean."
+        },
+        {
+          "kind": "added",
+          "text": "Email me"
+        },
+        {
+          "kind": "added",
+          "text": "Download CV (PDF)"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "View on GitHub"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Read the blog"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "See the lessons"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Try the demo"
+        },
+        {
+          "kind": "removed",
+          "text": "Fractal Drawer"
+        },
+        {
+          "kind": "removed",
+          "text": "Five famous fractals to build, zoom into and play with, each with its recipe, maths and history."
+        },
+        {
+          "kind": "removed",
+          "text": "Explore the fractals"
+        }
+      ],
+      "path": "/",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-10-before.png",
+      "after": "page-10-after.png",
+      "spots": [
+        {
+          "before": "page-10-spot-1-before.png",
+          "after": "page-10-spot-1-after.png"
+        },
+        {
+          "before": "page-10-spot-2-before.png",
+          "after": "page-10-spot-2-after.png"
+        },
+        {
+          "before": "page-10-spot-3-before.png",
+          "after": "page-10-spot-3-after.png"
+        },
+        {
+          "before": "page-10-spot-4-before.png",
+          "after": "page-10-spot-4-after.png"
+        },
+        {
+          "before": "page-10-spot-5-before.png",
+          "after": "page-10-spot-5-after.png"
+        },
+        {
+          "before": "page-10-spot-6-before.png",
+          "after": "page-10-spot-6-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Software engineer who teaches"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Software engineer in Amsterdam. TypeScript, React and AWS. Dutch and English."
+        },
+        {
+          "kind": "removed",
+          "text": "Email me"
+        },
+        {
+          "kind": "removed",
+          "text": "Download CV (PDF)"
+        },
+        {
+          "kind": "removed",
+          "text": "I’m a software engineer who likes explaining as much as building, so at TU Delft I became a fully qualified teacher and taught my first 250 students."
+        },
+        {
+          "kind": "removed",
+          "text": "The day after I graduated, a secondary school asked me to take on 250 more, who had gone months without a computer science teacher. I said yes, caught the exam classes up, and every student passed computer science."
+        },
+        {
+          "kind": "removed",
+          "text": "But I missed building software, so after travelling I joined ABN AMRO’s Tikkie Business, where companies send payment requests."
+        },
+        {
+          "kind": "removed",
+          "text": "Coding agents are changing how software gets built, so I use them every day and train my colleagues in working with AI."
+        },
+        {
+          "kind": "removed",
+          "text": "Outside work I play bass guitar and chess, and I’m learning Korean."
+        },
+        {
+          "kind": "added",
+          "text": "Email me"
+        },
+        {
+          "kind": "added",
+          "text": "Download CV (PDF)"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "View on GitHub"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Read the blog"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "See the lessons"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Try the demo"
+        },
+        {
+          "kind": "removed",
+          "text": "Fractal Drawer"
+        },
+        {
+          "kind": "removed",
+          "text": "Five famous fractals to build, zoom into and play with, each with its recipe, maths and history."
+        },
+        {
+          "kind": "removed",
+          "text": "Explore the fractals"
+        }
+      ],
+      "path": "/",
+      "options": {
+        "phone": true,
+        "dark": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-11-before.png",
+      "after": "page-11-after.png",
+      "spots": [
+        {
+          "before": "page-11-spot-1-before.png",
+          "after": "page-11-spot-1-after.png"
+        },
+        {
+          "before": "page-11-spot-2-before.png",
+          "after": "page-11-spot-2-after.png"
+        },
+        {
+          "before": "page-11-spot-3-before.png",
+          "after": "page-11-spot-3-after.png"
+        },
+        {
+          "before": "page-11-spot-4-before.png",
+          "after": "page-11-spot-4-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/work-experience",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-12-before.png",
+      "after": "page-12-after.png",
+      "spots": [
+        {
+          "before": "page-12-spot-1-before.png",
+          "after": "page-12-spot-1-after.png"
+        },
+        {
+          "before": "page-12-spot-2-before.png",
+          "after": "page-12-spot-2-after.png"
+        },
+        {
+          "before": "page-12-spot-3-before.png",
+          "after": "page-12-spot-3-after.png"
+        },
+        {
+          "before": "page-12-spot-4-before.png",
+          "after": "page-12-spot-4-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/education",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-13-before.png",
+      "after": "page-13-after.png",
+      "spots": [
+        {
+          "before": "page-13-spot-1-before.png",
+          "after": "page-13-spot-1-after.png"
+        },
+        {
+          "before": "page-13-spot-2-before.png",
+          "after": "page-13-spot-2-after.png"
+        },
+        {
+          "before": "page-13-spot-3-before.png",
+          "after": "page-13-spot-3-after.png"
+        },
+        {
+          "before": "page-13-spot-4-before.png",
+          "after": "page-13-spot-4-after.png"
+        },
+        {
+          "before": "page-13-spot-5-before.png",
+          "after": "page-13-spot-5-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Dutch version (PDF)"
+        },
+        {
+          "kind": "added",
+          "text": "Dutch version"
+        }
+      ],
+      "path": "/cv",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-14-before.png",
+      "after": "page-14-after.png",
+      "spots": [
+        {
+          "before": "page-14-spot-1-before.png",
+          "after": "page-14-spot-1-after.png"
+        },
+        {
+          "before": "page-14-spot-2-before.png",
+          "after": "page-14-spot-2-after.png"
+        },
+        {
+          "before": "page-14-spot-3-before.png",
+          "after": "page-14-spot-3-after.png"
+        },
+        {
+          "before": "page-14-spot-4-before.png",
+          "after": "page-14-spot-4-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/privacy",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-15-before.png",
+      "after": "page-15-after.png",
+      "spots": [
+        {
+          "before": "page-15-spot-1-before.png",
+          "after": "page-15-spot-1-after.png"
+        },
+        {
+          "before": "page-15-spot-2-before.png",
+          "after": "page-15-spot-2-after.png"
+        },
+        {
+          "before": "page-15-spot-3-before.png",
+          "after": "page-15-spot-3-after.png"
+        },
+        {
+          "before": "page-15-spot-4-before.png",
+          "after": "page-15-spot-4-after.png"
+        },
+        {
+          "before": "page-15-spot-5-before.png",
+          "after": "page-15-spot-5-after.png"
+        },
+        {
+          "before": "page-15-spot-6-before.png",
+          "after": "page-15-spot-6-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "added",
+          "text": "Software engineer die lesgeeft"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Software engineer in Amsterdam. TypeScript, React en AWS. Nederlands en Engels."
+        },
+        {
+          "kind": "removed",
+          "text": "Mail me"
+        },
+        {
+          "kind": "removed",
+          "text": "Download CV (pdf)"
+        },
+        {
+          "kind": "removed",
+          "text": "Ik ben software engineer en leg dingen net zo graag uit als ik ze bouw, dus werd ik in Delft eerstegraads bevoegd docent en gaf ik mijn eerste 250 leerlingen les."
+        },
+        {
+          "kind": "removed",
+          "text": "De dag na mijn afstuderen vroeg een middelbare school me voor nog eens 250 leerlingen, die al maanden geen informaticadocent hadden. Ik zei ja, werkte met de examenklassen de achterstand weg, en iedereen haalde een voldoende voor informatica."
+        },
+        {
+          "kind": "removed",
+          "text": "Toch miste ik het programmeren, dus begon ik na een tijd reizen bij Tikkie Zakelijk van ABN AMRO, waarmee bedrijven betaalverzoeken sturen."
+        },
+        {
+          "kind": "removed",
+          "text": "Coding agents veranderen ons vak, dus gebruik ik ze dagelijks en leer ik collega’s werken met AI."
+        },
+        {
+          "kind": "removed",
+          "text": "Naast mijn werk speel ik basgitaar, schaak ik en leer ik Koreaans."
+        },
+        {
+          "kind": "added",
+          "text": "Mail me"
+        },
+        {
+          "kind": "added",
+          "text": "Download CV (pdf)"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Bekijk op GitHub"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Lees de blog"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Bekijk de lessen"
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Probeer de demo"
+        },
+        {
+          "kind": "removed",
+          "text": "Fractal Drawer"
+        },
+        {
+          "kind": "removed",
+          "text": "Bouw zelf vijf beroemde fractals, zoom in en speel ermee. Je leest ook hoe ze werken en waar ze vandaan komen."
+        },
+        {
+          "kind": "removed",
+          "text": "Ontdek de fractals"
+        }
+      ],
+      "path": "/",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-16-before.png",
+      "after": "page-16-after.png",
+      "spots": [
+        {
+          "before": "page-16-spot-1-before.png",
+          "after": "page-16-spot-1-after.png"
+        },
+        {
+          "before": "page-16-spot-2-before.png",
+          "after": "page-16-spot-2-after.png"
+        },
+        {
+          "before": "page-16-spot-3-before.png",
+          "after": "page-16-spot-3-after.png"
+        },
+        {
+          "before": "page-16-spot-4-before.png",
+          "after": "page-16-spot-4-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/work-experience",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-17-before.png",
+      "after": "page-17-after.png",
+      "spots": [
+        {
+          "before": "page-17-spot-1-before.png",
+          "after": "page-17-spot-1-after.png"
+        },
+        {
+          "before": "page-17-spot-2-before.png",
+          "after": "page-17-spot-2-after.png"
+        },
+        {
+          "before": "page-17-spot-3-before.png",
+          "after": "page-17-spot-3-after.png"
+        },
+        {
+          "before": "page-17-spot-4-before.png",
+          "after": "page-17-spot-4-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/education",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-18-before.png",
+      "after": "page-18-after.png",
+      "spots": [
+        {
+          "before": "page-18-spot-1-before.png",
+          "after": "page-18-spot-1-after.png"
+        },
+        {
+          "before": "page-18-spot-2-before.png",
+          "after": "page-18-spot-2-after.png"
+        },
+        {
+          "before": "page-18-spot-3-before.png",
+          "after": "page-18-spot-3-after.png"
+        },
+        {
+          "before": "page-18-spot-4-before.png",
+          "after": "page-18-spot-4-after.png"
+        },
+        {
+          "before": "page-18-spot-5-before.png",
+          "after": "page-18-spot-5-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "Engelse versie (pdf)"
+        },
+        {
+          "kind": "added",
+          "text": "Engelse versie"
+        }
+      ],
+      "path": "/cv",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-19-before.png",
+      "after": "page-19-after.png",
+      "spots": [
+        {
+          "before": "page-19-spot-1-before.png",
+          "after": "page-19-spot-1-after.png"
+        },
+        {
+          "before": "page-19-spot-2-before.png",
+          "after": "page-19-spot-2-after.png"
+        },
+        {
+          "before": "page-19-spot-3-before.png",
+          "after": "page-19-spot-3-after.png"
+        },
+        {
+          "before": "page-19-spot-4-before.png",
+          "after": "page-19-spot-4-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/privacy",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      }
+    }
+  ]
+}
