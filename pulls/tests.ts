@@ -452,10 +452,16 @@ await test('merging the bottom PR moves the PRs above onto main before deleting 
   assert.deepEqual(calls.filter((c) => !c.startsWith('GET')), ['PUT /pulls/6/merge', 'PATCH /pulls/7', 'PATCH /pulls/9', 'DELETE /git/refs/heads/feat/low']);
 });
 
-const answering = (...answers: Response[]) => {
+const answering = (...answers: (Response | Error)[]) => {
   const waited: number[] = [];
   let asked = 0;
-  const ask = github('key', () => { asked += 1; return Promise.resolve(answers.shift() ?? Response.json({ content: 'x' })); }, (ms) => { waited.push(ms); return Promise.resolve(); });
+  const next = async (): Promise<Response> => {
+    asked += 1;
+    const given = answers.shift() ?? Response.json({ content: 'x' });
+    if (given instanceof Error) throw given;
+    return given;
+  };
+  const ask = github('key', next, (ms) => { waited.push(ms); return Promise.resolve(); });
   return { ask, waited, asked: () => asked };
 };
 const limited = (headers = {}): Response => Response.json({ message: 'You have exceeded a secondary rate limit.' }, { status: 403, headers });
@@ -2128,6 +2134,17 @@ await test('a busy GitHub is asked again, and a run never goes on with half an a
   const written = answering(Response.json({}, { status: 502 }));
   assert.equal((await written.ask('CasHil/home', '/issues', { method: 'POST' })).status, 502);
   assert.deepEqual([refused.asked(), written.asked()], [1, 1]);
+});
+
+await test('a slow GitHub is asked again for what a run reads, and never for what it changes', async () => {
+  const slow = new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+  const recovers = answering(slow, slow);
+  assert.deepEqual((await recovers.ask('CasHil/home', '/pulls')).data, { content: 'x' });
+  assert.deepEqual(recovers.waited, [2_000, 2_000]);
+  await assert.rejects(answering(slow, slow, slow).ask('CasHil/home', '/pulls'), /aborted due to timeout/);
+  const written = answering(slow);
+  await assert.rejects(written.ask('CasHil/home', '/pulls/1/merge', { method: 'PUT' }), /aborted due to timeout/);
+  assert.equal(written.asked(), 1);
 });
 
 await test('a request tells a change to the checks from ordinary work', () => {
