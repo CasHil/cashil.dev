@@ -10,20 +10,20 @@ import { useInTheMiddle } from "../../platform/useInTheMiddle";
 interface Project {
   id: ProjectId;
   picture: string;
-  film?: boolean;
+  filmFrom?: number;
   site?: string;
   code?: string;
 }
 
 function projects(): Project[] {
   return [
-    { id: "doubletake", picture: "doubletake", film: true, code: DOUBLETAKE_URL },
-    { id: "blog", picture: "blog", film: true, site: BLOG_URL },
-    { id: "lessons", picture: "lessons", film: true, site: LESSONS_URL },
-    { id: "olafRs", picture: "olaf", film: true, site: OLAF_URL, code: "https://github.com/CasHil/olaf-rs" },
+    { id: "doubletake", picture: "doubletake", filmFrom: 0, code: DOUBLETAKE_URL },
+    { id: "blog", picture: "blog", filmFrom: 1.1, site: BLOG_URL },
+    { id: "lessons", picture: "lessons", filmFrom: 0.3, site: LESSONS_URL },
+    { id: "olafRs", picture: "olaf", filmFrom: 0, site: OLAF_URL, code: "https://github.com/CasHil/olaf-rs" },
     { id: "fractals", picture: "fractals", site: "https://fractals.cashil.dev" },
     { id: "cashilDev", picture: "cashilDev", code: "https://github.com/CasHil/cashil.dev" },
-    { id: "slidevBrand", picture: "slidevBrand", film: true, code: "https://github.com/CasHil/slidev-brand" },
+    { id: "slidevBrand", picture: "slidevBrand", filmFrom: 0, code: "https://github.com/CasHil/slidev-brand" },
     { id: "target", picture: "target", code: "https://github.com/CasHil/tARget" },
   ];
 }
@@ -50,7 +50,7 @@ const browserWindow = (
   </g>
 );
 
-function ProjectRow({ project: { id, picture, film = false, site, code } }: { project: Project }) {
+function ProjectRow({ project: { id, picture, filmFrom, site, code } }: { project: Project }) {
   const { t } = useLanguage();
   const [row, inTheMiddle] = useInTheMiddle<HTMLElement>();
   const { name, text } = t.projects.items[id];
@@ -75,7 +75,7 @@ function ProjectRow({ project: { id, picture, film = false, site, code } }: { pr
         <p className="order-last max-w-[40ch] text-lg leading-snug text-text-secondary">{text}</p>
       </div>
       <a href={site ?? code} tabIndex={-1} aria-hidden="true">
-        <Film name={picture} moving={film && inTheMiddle} className="" />
+        <Film name={picture} moving={filmFrom !== undefined && inTheMiddle} {...(filmFrom !== undefined && { playOnceFrom: filmFrom })} />
       </a>
     </article>
   );

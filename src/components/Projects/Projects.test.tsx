@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { LanguageProvider } from "../../context/LanguageContext";
 import { translations } from "../../i18n/translations";
 import Highlights from "../Intro/Highlights";
@@ -79,7 +79,7 @@ test("each project shows its own picture, which opens the site, or the code with
   expect(behindPictures[3]).toBe("https://olaf.cashil.dev");
 });
 
-test("only a project with a film plays one in the middle of the screen, from the last frame its picture shows", () => {
+test("only a project with a film plays one in the middle of the screen, once", () => {
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
   vi.stubGlobal(
     "IntersectionObserver",
@@ -94,16 +94,11 @@ test("only a project with a film plays one in the middle of the screen, from the
     },
   );
   const { container } = renderProjects();
-  const videos = Array.from(container.querySelectorAll("video"));
-  const films = videos.map((video) => video.getAttribute("src") ?? "");
-  const [first] = videos;
-  assert.exists(first);
-  Object.defineProperty(first, "duration", { value: 8 });
-  fireEvent.loadedMetadata(first);
-  expect(first.currentTime).toBe(7);
+  const films = Array.from(container.querySelectorAll("video"), (video) => video.getAttribute("src") ?? "");
+  expect(container.querySelector("video[loop]")).toBeNull();
   vi.unstubAllGlobals();
-  expect(films).toEqual(["doubletake", "blog", "lessons", "olaf", "slidevBrand"].map((name) => `/images/highlights/${name}.mp4`));
-  for (const film of films) expect(existsSync(`public${film}`)).toBe(true);
+  expect(films).toEqual(["doubletake.mp4#t=0", "blog.mp4#t=1.1", "lessons.mp4#t=0.3", "olaf.mp4#t=0", "slidevBrand.mp4#t=0"].map((film) => `/images/highlights/${film}`));
+  for (const film of films) expect(existsSync(`public${film.split("#")[0]}`)).toBe(true);
 });
 
 test("the projects link on the home page looks like every other text link in a page", () => {
