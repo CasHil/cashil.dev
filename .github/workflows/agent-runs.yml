@@ -59,7 +59,7 @@ jobs:
         if: env.ANTHROPIC_API_KEY != '' && env.GH_TOKEN != ''
         run: |
           npm install --prefix agents --no-save --no-package-lock "zod@$(node -p 'require("./package.json").devDependencies.zod')"
-          npm install --global @anthropic-ai/claude-code@2.1.353
+          npm install --global @anthropic-ai/claude-code@2.1.358
           git config --global user.name "Casper Hildebrand"
           git config --global user.email 42659828+CasHil@users.noreply.github.com
       - name: Restore ledger

@@ -206,7 +206,16 @@ function busyFor(response: Response, data: unknown): number | null {
 
 const addressOf = (repo: string, path: string): string => `https://api.github.com${repo ? `/repos/${repo}` : ''}${path}`;
 
-async function call(token: string | undefined, url: string, init: RequestInit, fetcher: Fetcher): Promise<{ answer: Answer; busy: number | null }> {
+interface Called {
+  answer: Answer;
+  busy: number | null;
+}
+
+const reads = ({ method = 'GET' }: RequestInit): boolean => method === 'GET';
+
+const NO_ANSWER: Called = { answer: { ok: false, status: 504, data: null, needs: null }, busy: MOMENT_MS };
+
+async function call(token: string | undefined, url: string, init: RequestInit, fetcher: Fetcher): Promise<Called> {
   const response = await fetcher(url, {
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     ...init,
@@ -221,10 +230,12 @@ async function call(token: string | undefined, url: string, init: RequestInit, f
   return { answer: { ok: response.ok, status: response.status, data, needs: response.headers.get('x-accepted-github-permissions') }, busy: busyFor(response, data) };
 }
 
+const orAskAgain = (called: Promise<Called>, init: RequestInit, left: number): Promise<Called> => (reads(init) && left > 1 ? called.catch(() => NO_ANSWER) : called);
+
 export function github(token: string | undefined, fetcher: Fetcher = fetch, sleep: Sleep = pause): Api {
   return async function ask(repo, path, init = {}, left = TRIES): Promise<Answer> {
-    const { answer, busy } = await call(token, addressOf(repo, path), init, fetcher);
-    if (init.method !== undefined && init.method !== 'GET') return answer;
+    const { answer, busy } = await orAskAgain(call(token, addressOf(repo, path), init, fetcher), init, left);
+    if (!reads(init)) return answer;
     if (busy === null && (left === 1 || !undecided.safeParse(answer.data).success)) return answer;
     if (left === 1) throw new Error(`GitHub kept answering ${answer.status}, and half an answer could hide a PR.`);
     await sleep(busy ?? MOMENT_MS);
