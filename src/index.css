@@ -30,10 +30,10 @@
 
 :root {
   color-scheme: light;
-  --canvas-rgb: 234 245 252;
+  --canvas-rgb: 255 255 255;
   --canvas: rgb(var(--canvas-rgb));
   --surface-rgb: 255 255 255;
-  --field-rgb: 169 216 245;
+  --field-rgb: 10 29 71;
   --border-subtle-rgb: 206 210 218;
   --text-primary-rgb: 10 29 71;
   --text-primary: rgb(var(--text-primary-rgb));
@@ -48,8 +48,8 @@
   --on-ink-rgb: 255 255 255;
   --accent-rgb: 10 29 71;
   --on-accent-rgb: 255 255 255;
-  --quiet-rgb: 255 255 255;
-  --scrollbar-track: #eaf5fc;
+  --quiet-rgb: 34 56 107;
+  --scrollbar-track: #ffffff;
   --lift: 0 1px 3px rgb(10 29 71 / 0.12), 0 10px 20px -8px rgb(10 29 71 / 0.2);
   --scrollbar-thumb: #9aa5ba;
   --scrollbar-thumb-hover: #6f7d99;
@@ -59,8 +59,8 @@
   color-scheme: dark;
   --canvas-rgb: 6 15 38;
   --canvas: rgb(var(--canvas-rgb));
-  --surface-rgb: 10 29 71;
-  --field-rgb: 20 45 102;
+  --surface-rgb: 6 15 38;
+  --field-rgb: 10 29 71;
   --border-subtle-rgb: 62 80 122;
   --text-primary-rgb: 255 255 255;
   --text-primary: rgb(var(--text-primary-rgb));
@@ -70,9 +70,8 @@
   --text-muted: rgb(var(--text-muted-rgb));
   --brand-rgb: 255 255 255;
   --brand: rgb(var(--brand-rgb));
-  --accent-rgb: 169 216 245;
+  --accent-rgb: 255 255 255;
   --on-accent-rgb: 10 29 71;
-  --quiet-rgb: 52 76 134;
   --lift: 0 0 0 1px rgb(255 255 255 / 0.08), 0 10px 20px -8px rgb(0 0 0 / 0.6);
   --scrollbar-track: #060f26;
   --scrollbar-thumb: #3e507a;
@@ -81,38 +80,16 @@
 
 .page-end {
   --canvas-rgb: var(--ink-fixed-rgb);
-  --quiet-rgb: 34 56 107;
 }
 
-.dark .home-top {
-  --canvas-rgb: var(--field-rgb);
-  --quiet-rgb: 52 76 134;
-}
-
-.home-header {
-  --field-rgb: var(--ink-fixed-rgb);
-}
-
-.home-header [data-menu-edge="false"] {
+[data-menu-edge="false"] {
   border-color: transparent;
-}
-
-.dark .home-header {
-  --field-rgb: 20 45 102;
-}
-
-.page-top {
-  --canvas-rgb: var(--field-rgb);
 }
 
 @layer components {
   .shadow-lift {
     box-shadow: var(--lift);
   }
-}
-
-.on-white {
-  --canvas-rgb: var(--surface-rgb);
 }
 
 .band {
