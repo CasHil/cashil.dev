@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Entry } from "../../i18n/career";
+import { sheet, sheetRows } from "../common/links";
 import TimelineItem from "./TimelineItem";
 
 interface TimelineProps {
@@ -12,11 +13,13 @@ export default function Timeline({ data, lead = "title", children }: TimelinePro
   if (!data || data.length === 0) return null;
 
   return (
-    <div className="border-y border-border-subtle divide-y divide-border-subtle">
-      {data.map((item) => (
-        <TimelineItem key={item.id} data={item} lead={lead} />
-      ))}
-      {children}
+    <div className={sheet}>
+      <div className={sheetRows}>
+        {data.map((item) => (
+          <TimelineItem key={item.id} data={item} lead={lead} />
+        ))}
+        {children}
+      </div>
     </div>
   );
 }

@@ -55,13 +55,11 @@ interface TimelineRow {
 interface Highlight {
   title: string;
   text: string;
-  button: string;
 }
 
 export interface IntroTranslations {
   heroTitle: string;
-  heroFacts: string;
-  story: string[];
+  heroLead: string;
   highlightsHeading: string;
   highlights: Record<FeaturedProjectId, Highlight>;
   projectsLink: string;

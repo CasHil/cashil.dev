@@ -1,33 +1,34 @@
 import { useId } from "react";
 import { useLanguage } from "../../context/LanguageContext";
 import CopyEmail from "./CopyEmail";
+import CasperOnTheLine from "./CasperOnTheLine";
 import ContactButtons from "./ContactButtons";
-import { pageEnd, pageTitle, pageWidth } from "./links";
+import { pageEnd, pageWidth, sectionTitle } from "./links";
 
-export default function Contact() {
+interface ContactProps {
+  photo: boolean;
+}
+
+export default function Contact({ photo }: ContactProps) {
   const { t } = useLanguage();
   const headingId = useId();
 
   return (
     <div className={pageEnd}>
       <section aria-labelledby={headingId} className={pageWidth}>
-        <div className="border-b border-border-subtle pt-10 sm:pt-12 sm:flex sm:items-end sm:justify-between sm:gap-8">
-          <div className="space-y-5 pb-6 sm:pb-12">
-            <h2 id={headingId} className={pageTitle}>
-              {t.contact.heading}
-            </h2>
+        <div className="border-b border-border-subtle pt-10 sm:pt-12">
+          <h2 id={headingId} className={sectionTitle}>
+            {t.contact.heading}
+          </h2>
+          <div className="mt-3">
             <CopyEmail />
-            <ContactButtons />
           </div>
-
-          <img
-            src="/images/casper-on-the-line.webp"
-            alt="Casper Hildebrand"
-            width={411}
-            height={356}
-            loading="lazy"
-            className="ml-auto h-auto w-32 sm:w-44 print:hidden"
-          />
+          <div className="mt-4 flex items-end gap-7 sm:gap-10">
+            <div className="flex-none pb-6 sm:pb-10">
+              <ContactButtons stacked={photo} />
+            </div>
+            {photo && <CasperOnTheLine className="min-w-0 !flex-initial w-36 sm:-mt-28 sm:w-48" />}
+          </div>
         </div>
       </section>
     </div>

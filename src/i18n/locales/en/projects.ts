@@ -6,6 +6,10 @@ export const enProjects: ProjectsTranslations = {
   site: "Visit the site",
   code: "See the code",
   items: {
+    fractals: {
+      name: "Fractal Drawer",
+      text: "Five famous fractals to build, zoom into and play with, each with its recipe, maths and history.",
+    },
     chords: {
       name: "Guitar chords",
       text: "Every way to play a chord, on a guitar with any number of strings and any tuning.",

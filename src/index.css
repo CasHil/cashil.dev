@@ -2,105 +2,127 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Served from this site, so the first paint waits on no other host. Bricolage is
-   only drawn at 800 (headings) and 500 (CV role titles), so each weight is its own
-   file that keeps the optical-size axis; a page only downloads the weights it uses.
-   The fallback faces are Arial scaled to the same width and line height, so the
-   text doesn't jump when the real font arrives. */
 @font-face {
-  font-family: "Figtree";
-  src: url("/fonts/figtree-latin-v1.woff2") format("woff2");
-  font-weight: 300 900;
+  font-family: "Gabarito";
+  src: url("/fonts/gabarito-latin-v1.woff2") format("woff2");
+  font-weight: 400 900;
   font-display: swap;
 }
 
 @font-face {
-  font-family: "Bricolage Grotesque";
-  src: url("/fonts/bricolage-grotesque-800-latin-v1.woff2") format("woff2");
-  font-weight: 800;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Bricolage Grotesque";
-  src: url("/fonts/bricolage-grotesque-500-latin-v1.woff2") format("woff2");
-  font-weight: 500;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "Figtree fallback";
+  font-family: "Gabarito fallback";
   src: local("Arial"), local("ArialMT"), local("Liberation Sans");
-  size-adjust: 100.09%;
-  ascent-override: 94.91%;
-  descent-override: 24.98%;
+  size-adjust: 98.57%;
+  ascent-override: 95.36%;
+  descent-override: 26.38%;
   line-gap-override: 0%;
 }
 
 @font-face {
-  font-family: "Bricolage Grotesque fallback";
+  font-family: "Gabarito fallback";
   src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold");
-  font-weight: 800;
-  size-adjust: 98.39%;
-  ascent-override: 94.52%;
-  descent-override: 27.44%;
+  font-weight: 700 900;
+  size-adjust: 93.88%;
+  ascent-override: 100.13%;
+  descent-override: 27.7%;
   line-gap-override: 0%;
 }
 
 :root {
   color-scheme: light;
-  --canvas-rgb: 251 247 236;
+  --canvas-rgb: 234 245 252;
   --canvas: rgb(var(--canvas-rgb));
   --surface-rgb: 255 255 255;
-  --track-rgb: 243 237 221;
-  --border-subtle-rgb: 230 222 201;
-  --text-primary-rgb: 31 29 82;
+  --field-rgb: 169 216 245;
+  --border-subtle-rgb: 206 210 218;
+  --text-primary-rgb: 10 29 71;
   --text-primary: rgb(var(--text-primary-rgb));
-  --text-secondary-rgb: 56 54 100;
+  --text-secondary-rgb: 20 39 82;
   --text-secondary: rgb(var(--text-secondary-rgb));
-  --text-muted-rgb: 95 93 132;
+  --text-muted-rgb: 58 74 109;
   --text-muted: rgb(var(--text-muted-rgb));
-  --brand-rgb: 31 29 82;
+  --brand-rgb: 10 29 71;
   --brand: rgb(var(--brand-rgb));
-  --ink-rgb: 31 29 82;
-  --ink-fixed-rgb: 31 29 82;
-  --on-ink-rgb: 251 247 236;
-  --accent-rgb: 242 183 5;
-  --scrollbar-track: #fbf7ec;
-  --scrollbar-thumb: #d9d0b8;
-  --scrollbar-thumb-hover: #b9af93;
+  --ink-rgb: 10 29 71;
+  --ink-fixed-rgb: 10 29 71;
+  --on-ink-rgb: 255 255 255;
+  --accent-rgb: 10 29 71;
+  --on-accent-rgb: 255 255 255;
+  --quiet-rgb: 255 255 255;
+  --scrollbar-track: #eaf5fc;
+  --lift: 0 1px 3px rgb(10 29 71 / 0.12), 0 10px 20px -8px rgb(10 29 71 / 0.2);
+  --scrollbar-thumb: #9aa5ba;
+  --scrollbar-thumb-hover: #6f7d99;
 }
 
 .dark {
   color-scheme: dark;
-  --canvas-rgb: 18 17 43;
+  --canvas-rgb: 6 15 38;
   --canvas: rgb(var(--canvas-rgb));
-  --surface-rgb: 27 26 61;
-  --track-rgb: 40 38 88;
-  --border-subtle-rgb: 46 44 92;
-  --text-primary-rgb: 251 247 236;
+  --surface-rgb: 10 29 71;
+  --field-rgb: 20 45 102;
+  --border-subtle-rgb: 62 80 122;
+  --text-primary-rgb: 255 255 255;
   --text-primary: rgb(var(--text-primary-rgb));
-  --text-secondary-rgb: 214 211 232;
+  --text-secondary-rgb: 228 233 242;
   --text-secondary: rgb(var(--text-secondary-rgb));
-  --text-muted-rgb: 160 157 196;
+  --text-muted-rgb: 182 192 212;
   --text-muted: rgb(var(--text-muted-rgb));
-  --brand-rgb: 251 247 236;
+  --brand-rgb: 255 255 255;
   --brand: rgb(var(--brand-rgb));
-  --ink-rgb: 36 34 92;
-  --scrollbar-track: #12112b;
-  --scrollbar-thumb: #2e2c5c;
-  --scrollbar-thumb-hover: #46437d;
+  --accent-rgb: 169 216 245;
+  --on-accent-rgb: 10 29 71;
+  --quiet-rgb: 52 76 134;
+  --lift: 0 0 0 1px rgb(255 255 255 / 0.08), 0 10px 20px -8px rgb(0 0 0 / 0.6);
+  --scrollbar-track: #060f26;
+  --scrollbar-thumb: #3e507a;
+  --scrollbar-thumb-hover: #5a6d99;
 }
 
 .page-end {
   --canvas-rgb: var(--ink-fixed-rgb);
-  --border-subtle-rgb: 92 90 140;
+  --quiet-rgb: 34 56 107;
+}
+
+.dark .home-top {
+  --canvas-rgb: var(--field-rgb);
+  --quiet-rgb: 52 76 134;
+}
+
+.home-header {
+  --field-rgb: var(--ink-fixed-rgb);
+}
+
+.home-header [data-menu-edge="false"] {
+  border-color: transparent;
+}
+
+.dark .home-header {
+  --field-rgb: 20 45 102;
+}
+
+.page-top {
+  --canvas-rgb: var(--field-rgb);
+}
+
+@layer components {
+  .shadow-lift {
+    box-shadow: var(--lift);
+  }
+}
+
+.on-white {
+  --canvas-rgb: var(--surface-rgb);
+}
+
+.band {
+  background: rgb(var(--canvas-rgb));
+  box-shadow: 0 0 0 100vmax rgb(var(--canvas-rgb));
+  clip-path: inset(0 -100vmax);
 }
 
 @layer base {
   /* The one emphasis on the site. See DESIGN.md, "Mark what matters". */
-  /* On cream the marked words turn bold indigo. A sunflower tint behind
-     them made the text harder to read, above all in the big headline. */
   mark.marker {
     background: none;
     color: var(--text-primary);
@@ -109,11 +131,10 @@
 
   h1 mark.marker,
   h2 mark.marker {
+    color: inherit !important;
     font-weight: inherit;
   }
 
-  /* On indigo the marker is sunflower text, not a tint: on the panels, and
-     everywhere in the dark theme, where a tint would turn to mud. */
   .bg-ink mark.marker,
   .dark mark.marker {
     background: none;
@@ -217,7 +238,7 @@
     }
 
     [aria-current="page"] > .menu-name {
-      color: rgb(var(--ink-fixed-rgb));
+      color: rgb(var(--on-accent-rgb));
     }
 
     [aria-current="page"] > .menu-name::before {
@@ -386,8 +407,8 @@
     margin: 0;
     background-color: var(--canvas);
     color: var(--text-primary);
-    font-family: "Figtree", "Figtree fallback", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
-      Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-family: "Gabarito", "Gabarito fallback", system-ui, sans-serif;
+    font-weight: 500;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -403,7 +424,7 @@
   h4,
   h5,
   h6 {
-    font-family: "Bricolage Grotesque", "Bricolage Grotesque fallback", system-ui, sans-serif;
+    font-family: inherit;
     font-weight: 800;
     letter-spacing: -0.01em;
     color: var(--text-primary);
@@ -435,20 +456,19 @@
     overflow: visible;
   }
 
-  /* Paper is white and browsers leave backgrounds out, so in either theme
-     the panels and the text on them print as indigo on white. */
   :root,
   .dark {
     color-scheme: light;
     --canvas-rgb: 255 255 255;
     --surface-rgb: 255 255 255;
-    --border-subtle-rgb: 230 222 201;
-    --text-primary-rgb: 31 29 82;
-    --text-secondary-rgb: 56 54 100;
-    --text-muted-rgb: 95 93 132;
-    --brand-rgb: 31 29 82;
+    --border-subtle-rgb: 206 210 218;
+    --field-rgb: 255 255 255;
+    --text-primary-rgb: 10 29 71;
+    --text-secondary-rgb: 20 39 82;
+    --text-muted-rgb: 58 74 109;
+    --brand-rgb: 10 29 71;
     --ink-rgb: 255 255 255;
-    --on-ink-rgb: 31 29 82;
+    --on-ink-rgb: 10 29 71;
   }
 
   .bg-ink {
@@ -462,31 +482,6 @@
     color: inherit;
     padding: 0;
   }
-}
-
-/* A highlight picture shows a dark slide from the deck, then fades to a
-   figure from the same deck and back. Each highlight starts at its own
-   point in the 10s cycle, so they take turns. Without motion, the slide stays. */
-@keyframes swap-picture {
-  0%, 42% { opacity: 0; }
-  50%, 92% { opacity: 1; }
-  100% { opacity: 0; }
-}
-
-.swap-picture {
-  animation: swap-picture 10s ease-in-out infinite;
-}
-
-.swap-picture-late {
-  animation-delay: -5s;
-}
-
-.swap-picture-later {
-  animation-delay: -2.5s;
-}
-
-.swap-picture-latest {
-  animation-delay: -7.5s;
 }
 
 /* The copy button swaps its icons with a scale, blur and fade, draws the check,
@@ -540,10 +535,6 @@
     transition: none;
   }
 
-  .swap-picture {
-    animation: none;
-    opacity: 0;
-  }
 }
 
 /* Reduced motion accessibility fallback */

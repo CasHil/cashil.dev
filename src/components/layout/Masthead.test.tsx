@@ -55,7 +55,7 @@ test("keys other than Escape leave the menu open, and a closed menu leaves Escap
   expect(document.activeElement).toBe(work);
 });
 
-test("on desktop the sunflower pill sits on the current page, over a copy of the four labels", () => {
+test("on desktop the pill sits on the current page, over a copy of the four labels", () => {
   const { container } = openOn("/education");
   const pill = container.querySelector<HTMLElement>("[data-nav-pill]");
   assert.exists(pill);
@@ -93,7 +93,7 @@ test("the menu holds this site's pages and a settings group, and no link to anot
   expect(settings.querySelector("p")?.className).toBe("sr-only");
 });
 
-test("the current page is marked with aria-current, which puts the sunflower tab behind its name", () => {
+test("the current page is marked with aria-current, which puts the tab behind its name", () => {
   const { menu } = openOn("/education");
   fireEvent.click(menu);
   const nav = screen.getByRole("navigation", { name: "Main navigation" });

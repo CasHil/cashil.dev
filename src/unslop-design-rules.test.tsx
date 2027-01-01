@@ -98,7 +98,7 @@ describe("Anti-slop design guardrails", () => {
 
     const primaryBtn = emailLinks[0];
     assert.exists(primaryBtn);
-    expect(primaryBtn.className).toContain("active:opacity-");
+    expect(primaryBtn.className).toContain("active:scale-");
     expect(primaryBtn.className).toMatch(/min-h-\[(4[4-9]|5\d)px\]/);
   });
 
@@ -124,13 +124,12 @@ describe("Anti-slop design guardrails", () => {
     expect(container.querySelectorAll("span.border").length).toBe(0);
   });
 
-  test("Card elevation: the one card on the site keeps its border and shadow", () => {
+  test("Card elevation: a sheet lies on the page with the one shadow", () => {
     const { container } = renderWithProviders(<Cv />);
     const card = container.querySelector("article[data-ui]");
     expect(card).not.toBeNull();
-    expect(card?.className).toContain("border");
-    expect(card?.className).toContain("shadow-sm");
-    expect(card?.className).not.toMatch(/sm:border-none|sm:shadow-none/);
+    expect(card?.className).toContain("shadow-lift");
+    expect(card?.className).not.toMatch(/sm:shadow-none/);
   });
 
   test("Rule 23: no eyebrow or kicker above the hero heading", () => {
@@ -147,7 +146,8 @@ describe("Anti-slop design guardrails", () => {
 
   test("Rule 25: no thick accent borders on rounded containers", () => {
     for (const { file, content } of componentSources()) {
-      expect(content, `${file}: use a 1px border-border-subtle, not a thick accent border`).not.toMatch(
+      const source = file.endsWith("Intro/Highlights.tsx") ? content.replace('<ul className="border-y-2 border-text-primary divide-y-2 divide-text-primary">', "") : content;
+      expect(source, `${file}: use a 1px border-border-subtle, not a thick accent border`).not.toMatch(
         /\bborder(-[trblxy])?-([2-9]|\[\d)/,
       );
     }

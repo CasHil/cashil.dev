@@ -1,42 +1,33 @@
 import { existsSync } from "node:fs";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import { LanguageProvider } from "../../context/LanguageContext";
 import { translations } from "../../i18n/translations";
+import HeroSection from "./HeroSection";
 import Highlights from "./Highlights";
 
-function figureClasses() {
-  const { container, unmount } = render(
+test("each project shows its own picture, which is in public/", () => {
+  const { container } = render(
     <LanguageProvider>
       <Highlights />
     </LanguageProvider>,
   );
-  const classes = Array.from(container.querySelectorAll(".swap-picture")).map((figure) => [...figure.classList]);
-  unmount();
-  return classes;
-}
+  const pictures = Array.from(container.querySelectorAll("img"), (img) => img.getAttribute("src"));
+  for (const picture of pictures) {
+    expect(existsSync(`public${picture}`)).toBe(true);
+    expect(existsSync(`public${picture?.replace("webp", "mp4")}`)).toBe(true);
+  }
+  expect(pictures).toEqual(["doubletake", "blog", "lessons", "olaf"].map((name) => `/images/highlights/${name}.webp`));
+});
 
-test("each highlight figure has a cream picture for light and a navy one for dark", () => {
-  const [blog, lessons, olaf, fractals] = figureClasses();
-  expect(blog).toEqual([
-    "swap-picture",
-    "bg-[url(/images/highlights/blog-visual.webp)]",
-    "dark:bg-[url(/images/highlights/blog-visual-dark.webp)]",
-    "absolute",
-    "inset-0",
-    "bg-cover",
-    "bg-center",
-  ]);
-  expect(lessons).toEqual(
-    expect.arrayContaining([
-      "swap-picture-late",
-      "bg-[url(/images/highlights/lessons-visual.webp)]",
-      "dark:bg-[url(/images/highlights/lessons-visual-dark.webp)]",
-    ]),
+test("the photo in the opening loads right away and the others when they come near", () => {
+  const { container } = render(
+    <LanguageProvider>
+      <HeroSection />
+      <Highlights />
+    </LanguageProvider>,
   );
-  expect(fractals).toEqual(
-    expect.arrayContaining(["swap-picture-latest", "bg-[url(/images/highlights/fractals-visual.webp)]"]),
-  );
-  expect(olaf).toEqual(expect.arrayContaining(["swap-picture-later", "bg-[url(/images/highlights/olaf-visual.webp)]"]));
+  const loading = Array.from(container.querySelectorAll("img"), (img) => img.getAttribute("loading"));
+  expect(loading).toEqual(["eager", "lazy", "lazy", "lazy", "lazy"]);
 });
 
 test("the olaf-rs highlight leaves for its demo at olaf.cashil.dev, in English", () => {
@@ -46,88 +37,34 @@ test("the olaf-rs highlight leaves for its demo at olaf.cashil.dev, in English",
       <Highlights />
     </LanguageProvider>,
   );
-  const link = screen.getByRole("link", { name: /Probeer de demo/ });
+  const link = screen.getByRole("link", { name: `olaf-rs ${translations.nl.nav.otherSite}` });
   expect(link).toHaveAttribute("href", "https://olaf.cashil.dev");
-  expect(link).toHaveClass("min-h-[48px]", "self-start");
-  expect(link).toHaveAccessibleName(`Probeer de demo ${translations.nl.nav.otherSite}`);
-  expect(document.querySelector('a[aria-hidden="true"]')).toHaveAttribute("tabindex", "-1");
   expect(link).toHaveAttribute("hreflang", "en");
-  expect(screen.getByRole("heading", { name: "olaf-rs" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: /^olaf-rs/ })).toBeInTheDocument();
   localStorage.removeItem("lang");
 });
 
-test("Doubletake comes first, across both columns, and leaves for its code on GitHub", () => {
+test("each project is one row and one link, Doubletake first, and Fractal Drawer isn't among them", () => {
   localStorage.setItem("lang", "en");
-  const { container } = render(
-    <LanguageProvider>
-      <Highlights />
-    </LanguageProvider>,
-  );
-  expect(screen.getAllByRole("heading", { level: 3 })[0]).toHaveTextContent("Doubletake");
-  const link = screen.getByRole("link", { name: /View on GitHub/ });
-  expect(link).toHaveAttribute("href", "https://github.com/CasHil/doubletake");
-  expect(link).toHaveAttribute("hreflang", "en");
-  const [lead, ...rest] = Array.from(container.querySelector(".grid")?.children ?? []);
-  expect(lead).toHaveClass("sm:col-span-2", "sm:grid-cols-2");
-  expect(rest).toHaveLength(4);
-  for (const item of rest) expect(item.className).toBe("flex flex-col gap-5");
-  localStorage.removeItem("lang");
-});
-
-test("the highlights sit two by two from 640px", () => {
-  const { container } = render(
-    <LanguageProvider>
-      <Highlights />
-    </LanguageProvider>,
-  );
-  expect(container.querySelector(".grid")?.className).toBe("grid gap-10 sm:grid-cols-2 sm:gap-8");
-});
-
-test("the Fractal Drawer highlight leaves for fractals.cashil.dev, in English", () => {
-  localStorage.setItem("lang", "nl");
   render(
     <LanguageProvider>
       <Highlights />
     </LanguageProvider>,
   );
-  const link = screen.getByRole("link", { name: /Ontdek de fractals/ });
-  expect(link).toHaveAttribute("href", "https://fractals.cashil.dev");
-  expect(link).toHaveAttribute("hreflang", "en");
-  expect(screen.getByRole("heading", { name: "Fractal Drawer" })).toBeInTheDocument();
-  expect([...document.querySelectorAll("img")].map((img) => img.getAttribute("src"))).toEqual([
-    "/images/highlights/doubletake-clip.webp",
-    "/images/highlights/blog-slide.webp",
-    "/images/highlights/lessons-slide.webp",
-    "/images/highlights/olaf-slide.webp",
-    "/images/highlights/fractals-slide.webp",
+  const rows = screen.getAllByRole("listitem");
+  expect(rows.map((row) => within(row).getByRole("heading", { level: 3 }).textContent)).toEqual([
+    "Doubletake",
+    "Blog",
+    "Computer science lessons",
+    "olaf-rs",
   ]);
-  localStorage.removeItem("lang");
-});
-
-test("the demo of Doubletake moves, except for visitors who ask for less motion", () => {
-  const { container } = render(
-    <LanguageProvider>
-      <Highlights />
-    </LanguageProvider>,
-  );
-  const demo = container.querySelector("picture");
-  expect(demo?.querySelector("img")).toHaveAttribute("src", "/images/highlights/doubletake-clip.webp");
-  const still = demo?.querySelector("source");
-  expect(still).toHaveAttribute("media", "(prefers-reduced-motion: reduce)");
-  expect(still).toHaveAttribute("srcset", "/images/highlights/doubletake-still.webp");
-});
-
-test("every highlight picture exists in public/", () => {
-  const urls = figureClasses()
-    .flat()
-    .flatMap((name) => /url\((.+)\)/.exec(name)?.slice(1) ?? []);
-  expect(urls).toHaveLength(6);
-  for (const url of urls) {
-    expect(existsSync(`public${url}`)).toBe(true);
+  for (const row of rows) {
+    expect(row).toHaveClass("relative");
+    expect(within(row).getByRole("link")).toHaveClass("after:absolute", "after:inset-0");
   }
 });
 
-test("the olaf-rs highlight has its own title, line and button in both languages, and leaves for the demo", async () => {
+test("the olaf-rs highlight has its own title and line in both languages, and leaves for the demo", async () => {
   vi.resetModules();
   const { translations: fresh } = await import("../../i18n/translations");
   const { OLAF_URL } = await import("../common/links");
@@ -135,12 +72,10 @@ test("the olaf-rs highlight has its own title, line and button in both languages
   expect(fresh.en.intro.highlights.olafRs).toEqual({
     title: "olaf-rs",
     text: "Like a small Shazam in your browser: it names a recording from a few seconds of sound. Joren Six's Olaf, rewritten in Rust.",
-    button: "Try the demo",
   });
   expect(fresh.nl.intro.highlights.olafRs).toEqual({
     title: "olaf-rs",
     text: "Een kleine Shazam in je browser: hij herkent een opname aan een paar seconden geluid. Olaf van Joren Six, herschreven in Rust.",
-    button: "Probeer de demo",
   });
 });
 
@@ -150,7 +85,7 @@ test("every highlight link names the language of the site it leads to", () => {
       <Highlights />
     </LanguageProvider>,
   );
-  const languages = Array.from(container.querySelectorAll("a[hreflang]:not([aria-hidden])")).map((a) => [
+  const languages = Array.from(container.querySelectorAll("a[hreflang]")).map((a) => [
     a.getAttribute("href"),
     a.getAttribute("hreflang"),
   ]);
@@ -159,6 +94,39 @@ test("every highlight link names the language of the site it leads to", () => {
     ["https://blog.cashil.dev", "en"],
     ["https://informatica.cashil.dev", "nl"],
     ["https://olaf.cashil.dev", "en"],
-    ["https://fractals.cashil.dev", "en"],
   ]);
+});
+
+type Report = (entries: { isIntersecting: boolean }[]) => void;
+
+function filmsAfterScrolling(reducedMotion: boolean): (string | null)[] {
+  const reports: Report[] = [];
+  vi.stubGlobal("matchMedia", () => ({ matches: reducedMotion }));
+  vi.stubGlobal("IntersectionObserver", class {
+    observe = vi.fn<() => void>();
+    disconnect = vi.fn<() => void>();
+    constructor(report: Report) {
+      reports.push(report);
+    }
+  });
+  const { container } = render(
+    <LanguageProvider>
+      <Highlights />
+    </LanguageProvider>,
+  );
+  act(() => {
+    reports.forEach((report, row) => {
+      report([{ isIntersecting: row === 1 }]);
+    });
+  });
+  vi.unstubAllGlobals();
+  return Array.from(container.querySelectorAll("video"), (video) => video.getAttribute("src"));
+}
+
+test("only the project in the middle of the screen moves", () => {
+  expect(filmsAfterScrolling(false)).toEqual(["/images/highlights/blog.mp4"]);
+});
+
+test("with reduced motion no project moves", () => {
+  expect(filmsAfterScrolling(true)).toEqual([]);
 });

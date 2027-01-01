@@ -98,9 +98,9 @@ test("a path that does not exist says so and offers the way back", () => {
   );
 });
 
-test("the title of every page is the same size", () => {
+test("the title of every page after the home page is the same size", () => {
   const sizes = new Set<string>();
-  for (const route of ["/", "/work-experience", "/education", "/cv", "/projects", "/privacy"]) {
+  for (const route of ["/work-experience", "/education", "/cv", "/projects", "/privacy"]) {
     window.history.pushState({}, "", route);
     const { unmount } = render(<App />);
     const title = screen.getByRole("heading", { level: 1 });
@@ -109,6 +109,25 @@ test("the title of every page is the same size", () => {
   }
   expect(sizes.size).toBe(1);
   window.history.pushState({}, "", "/");
+});
+
+test("the home headline is larger than the title of any other page, at every width", () => {
+  window.history.pushState({}, "", "/");
+  render(<App />);
+  const { className } = screen.getByRole("heading", { level: 1 });
+  const smallest = (prefix: string) => Number(new RegExp(`(?:^|\\s)${prefix}text-\\[clamp\\(([\\d.]+)rem`).exec(className)?.[1]);
+  expect(smallest("")).toBeGreaterThan(2.25);
+  expect(smallest("lg:")).toBeGreaterThan(3.75);
+});
+
+test("the home page leads with its projects, then the short version", () => {
+  localStorage.setItem("lang", "en");
+  window.history.pushState({}, "", "/");
+  render(<App />);
+  const text = document.querySelector("main")?.textContent ?? "";
+  const order = ["Things I work on", "The short version", "Get in touch"].map((words) => text.indexOf(words));
+  expect(order).toEqual(order.toSorted((a, b) => a - b));
+  expect(order).not.toContain(-1);
 });
 
 test("the contact block goes from its heading straight to the email address", () => {
@@ -120,14 +139,17 @@ test("the contact block goes from its heading straight to the email address", ()
   expect(contact.querySelector("h2 ~ p")).toBeNull();
 });
 
-test("his photo closes the contact block and is nowhere else on the page", () => {
+test("his photo is on a page once: in the opening of the home page, in the contact block of the others", () => {
   localStorage.setItem("lang", "en");
+  for (const [address, region] of [["/", "Software engineer who teaches"], ["/projects", "Get in touch"]] as const) {
+    window.history.pushState({}, "", address);
+    const { unmount } = render(<App />);
+    const photo = screen.getByRole("img", { name: "Casper Hildebrand" });
+    expect(screen.getByRole("region", { name: region })).toContainElement(photo);
+    expect(photo).toBe(photo.parentElement?.lastElementChild);
+    unmount();
+  }
   window.history.pushState({}, "", "/");
-  render(<App />);
-  const photo = screen.getByRole("img", { name: "Casper Hildebrand" });
-  const contact = screen.getByRole("region", { name: "Get in touch" });
-  expect(contact).toContainElement(photo);
-  expect(photo).toBe(photo.parentElement?.lastElementChild);
 });
 
 test("the education page leads with the degree, like the CV", () => {
@@ -189,7 +211,8 @@ test("home page tells the story and offers email and CV actions", () => {
   window.history.pushState({}, "", "/");
   render(<App />);
 
-  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/Tikkie/);
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/^Software engineer/);
+  expect(screen.getAllByText(/Tikkie/).length).toBeGreaterThan(0);
   expect(screen.getByRole("heading", { name: /the short version|in het kort/i })).toBeInTheDocument();
   expect(screen.getAllByText(/Bitsized/i).length).toBeGreaterThan(0);
 
@@ -346,12 +369,11 @@ test("the page bar holds only this site's pages; the blog sits apart, marked as 
   expect(blog.querySelector("svg[aria-hidden='true']")).not.toBeNull();
 });
 
-test("home page keeps hobbies plain and shows no stack counters", () => {
+test("home page shows no stack counters", () => {
   localStorage.setItem("lang", "en");
   window.history.pushState({}, "", "/");
   const { container } = render(<App />);
 
-  expect(screen.getByText(/bass guitar and chess/i)).toBeInTheDocument();
   expect(container.textContent).not.toMatch(/\d+\+\s*yrs/);
 });
 
