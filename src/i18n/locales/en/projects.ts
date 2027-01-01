@@ -1,3 +1,4 @@
+import { LESSON_COUNT } from "../../projects";
 import type { ProjectsTranslations } from "../../types";
 
 export const enProjects: ProjectsTranslations = {
@@ -6,29 +7,37 @@ export const enProjects: ProjectsTranslations = {
   site: "Visit the site",
   code: "See the code",
   items: {
+    doubletake: {
+      name: "Doubletake",
+      text: "Films a web app before and after every change, so you see whether it's right.",
+    },
+    blog: {
+      name: "Blog",
+      text: "What works and what goes wrong when AI writes the code.",
+    },
+    lessons: {
+      name: "Computer science lessons",
+      text: `${LESSON_COUNT} free lessons in Dutch for secondary schools.`,
+    },
+    olafRs: {
+      name: "olaf-rs",
+      text: "Names a song from a few seconds of sound. Joren Six's Olaf, in Rust.",
+    },
     fractals: {
       name: "Fractal Drawer",
-      text: "Five famous fractals to build, zoom into and play with, each with its recipe, maths and history.",
-    },
-    chords: {
-      name: "Guitar chords",
-      text: "Every way to play a chord, on a guitar with any number of strings and any tuning.",
+      text: "Five famous fractals to build, zoom into and play with.",
     },
     cashilDev: {
       name: "cashil.dev",
-      text: "This site, in English and Dutch. Tests keep every text short, and my PDF CV is made from the same words.",
+      text: "This site. My PDF CV is made from the same words.",
     },
     slidevBrand: {
       name: "Slidev brand",
-      text: "My slide design system: a Slidev theme with word limits per slide, and skills that teach coding agents to use it.",
-    },
-    escapeRoom: {
-      name: "Binary escape room",
-      text: "A digital escape room in Dutch where my students practised binary and hexadecimal numbers, with a timer and hints.",
+      text: "My slide design, with a word limit for every slide.",
     },
     target: {
       name: "tARget",
-      text: "An augmented reality game made at KTH: shoot missiles at targets placed in your room, by voice or by hand.",
+      text: "An AR game made at KTH: shoot missiles at targets in your own room.",
     },
   },
 };

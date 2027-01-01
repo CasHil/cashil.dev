@@ -78,7 +78,7 @@ export interface ProjectsTranslations {
   intro: string;
   site: string;
   code: string;
-  items: Record<Exclude<ProjectId, FeaturedProjectId>, Project>;
+  items: Record<ProjectId, Project>;
 }
 
 export interface WorkExperienceTranslations {

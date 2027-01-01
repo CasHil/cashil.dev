@@ -1,3 +1,4 @@
+import { LESSON_COUNT } from "../../projects";
 import { shortVersion } from "../../career";
 import type { IntroTranslations } from "../../types";
 import { enDates } from "./dates";
@@ -17,7 +18,7 @@ export const enIntro: IntroTranslations = {
     },
     lessons: {
       title: "Computer science lessons",
-      text: "254 free lessons in Dutch for secondary schools, each with slides, a lesson plan and a worksheet.",
+      text: `${LESSON_COUNT} free lessons in Dutch for secondary schools, each with slides, a lesson plan and a worksheet.`,
     },
     olafRs: {
       title: "olaf-rs",
