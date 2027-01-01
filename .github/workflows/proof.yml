@@ -139,7 +139,7 @@ jobs:
       - name: Restore the last build of main
         id: built
         if: inputs.cache != ''
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .site-cache
           key: site-build-${{ steps.base.outputs.sha }}
@@ -204,7 +204,7 @@ jobs:
 
       - name: Where previews go
         id: project
-        uses: CasHil/cashil.dev/.github/actions/preview-project@28f4188e24bdc2638f3780544c30c25edcc73552 # main
+        uses: CasHil/cashil.dev/.github/actions/preview-project@33bc89049acd1765266f3b6fe6abd84c74a718f6 # main
         with:
           token: ${{ secrets.CLOUDFLARE_PREVIEW_TOKEN }}
           project: ${{ inputs.pages-project }}
@@ -244,7 +244,7 @@ jobs:
     steps:
       - name: Where previews go
         id: project
-        uses: CasHil/cashil.dev/.github/actions/preview-project@28f4188e24bdc2638f3780544c30c25edcc73552 # main
+        uses: CasHil/cashil.dev/.github/actions/preview-project@33bc89049acd1765266f3b6fe6abd84c74a718f6 # main
         with:
           token: ${{ secrets.CLOUDFLARE_PREVIEW_TOKEN }}
           project: ${{ inputs.pages-project }}

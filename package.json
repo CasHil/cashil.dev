@@ -21,7 +21,7 @@
     "lint:prose": "node scripts/lint-prose.ts",
     "lint:docs": "vale --glob=\"!{node_modules,dist,styles,.claude,.cursor,.vale-copy}/**\" .",
     "build:cv": "node scripts/build-cv.ts",
-    "audit:ux": "npx -y impeccable@4.13.20 detect dist",
+    "audit:ux": "npx -y impeccable@4.13.21 detect dist",
     "screenshot": "node scripts/screenshot.ts",
     "check:pages": "node scripts/page-check.ts",
     "check:deps": "node scripts/dependency-check.ts",

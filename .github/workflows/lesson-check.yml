@@ -46,7 +46,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-      - run: npm install --no-save --no-package-lock --ignore-scripts @anthropic-ai/sdk@1.24.0 zod@4.6.7
+      - run: npm install --no-save --no-package-lock --ignore-scripts @anthropic-ai/sdk@1.25.0 zod@4.6.7
       - name: Get the earlier results
         run: |
           git clone --quiet --depth 1 --branch lescheck/results https://github.com/CasHil/informatica.git "$RUNNER_TEMP/results" \
