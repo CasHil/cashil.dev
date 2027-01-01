@@ -11,9 +11,11 @@ const FRAMES_PER_SECOND = 25;
 const READING_SECONDS = 3;
 const PAUSE_AT = 120_000;
 const SAME_NUMBERS_EVERY_TIME = 23;
-const SKY = '#a9d8f5';
-const NAVY = '#0a1d47';
-const LIGHTER_NAVY = '#142d66';
+const TEAL = '#0b6b78';
+const PETROL = '#0a3d45';
+const LIGHT_BLUE = '#a5d8e6';
+const BROWN = '#2b1408';
+const SNOW = '#e6e1de';
 const CHART = '[data-vis$="/HolesFound"]';
 
 interface Scene {
@@ -35,28 +37,29 @@ export const scenes: Scene[] = [
     seconds: 5,
     pace: 0.6,
     look: `html { scrollbar-gutter: auto !important; overflow: hidden }
-      ${CHART} { position: fixed; inset: 0; width: 100vw; z-index: 9; margin: 0 !important; border: 0 !important; padding: 4px 60px !important; background: ${SKY} }
-      ${CHART} * { color: ${NAVY} !important }
-      ${CHART} .person { fill: ${NAVY} !important }
+      ${CHART} { position: fixed; inset: 0; width: 100vw; z-index: 9; margin: 0 !important; border: 0 !important; padding: 4px 60px !important; background: ${TEAL} }
+      ${CHART} * { color: #fff !important }
+      ${CHART} .person { fill: #fff !important }
       ${CHART} :is(figcaption, .people) { display: none }
       ${CHART} .axis { font-size: 0 }
       ${CHART} .axis::after { content: 'security holes that 30 developers found, out of 7'; font-size: 34px; font-weight: 600 }
-      ${CHART} .number { font-size: 44px }
+      ${CHART} .number { font-size: 44px; border-color: #fff !important }
       ${CHART} .nobody { font-size: 30px; width: 260px }`,
   },
   {
     file: 'lessons',
-    url: 'https://informatica.cashil.dev/dia/B1.3/4',
+    url: 'https://informatica.cashil.dev/dia/B1.3/#/4',
     width: 980,
     seconds: 4,
     pace: 0.55,
     look: `body *, body { transition: none !important }
-      .slidev-layout, .slidev-layout h1, .zoek * { color: ${NAVY} !important }
-      .slidev-layout { background: ${SKY} !important }
+      .slidev-layout, .slidev-layout h1, .zoek :not(.zoek-vak, .zoek-klaar) { color: #fff !important }
+      body, #page-root, #slide-container, #slide-content, .slidev-layout { background: ${PETROL} !important }
+      .zoek :is(.zoek-klaar, .zoek-vak, .zoek-vak *) { color: ${PETROL} !important }
       .zoek-knoppen { visibility: hidden }
-      .zoek-vak { height: 150px !important; background: ${NAVY} !important }
-      .zoek-vak.is-open { background: #d9effb !important; font-size: 21px !important }
-      .zoek-vak.is-doel, .zoek-klaar { background: #fff !important }`,
+      .zoek-vak { height: 150px !important; background: #4c8d98 !important }
+      .zoek-vak.is-open { background: #fff !important; font-size: 21px !important }
+      .zoek-vak.is-doel, .zoek-klaar { background: ${LIGHT_BLUE} !important }`,
     act: (page) => page.getByText('Speel binair af').dispatchEvent('click'),
   },
   {
@@ -65,10 +68,10 @@ export const scenes: Scene[] = [
     width: 640,
     seconds: 4,
     pace: 0.5,
-    look: `.inspector { --panel: ${LIGHTER_NAVY}; --found: ${SKY}; --quiet-on-ink: #9aabd2; --accent: ${SKY}; --on-accent: ${NAVY} }
-      .demo { position: fixed; inset: 0; z-index: 9; background: ${SKY} }
+    look: `.inspector { --panel: ${BROWN}; --found: #fff; --quiet-on-ink: #a8958b }
+      .demo { position: fixed; inset: 0; z-index: 9; background: ${SNOW} }
       .demo .picture { margin: 0; padding: 14px 28px 12px } .demo .strip { height: 68px; margin: 3px 0 5px } .demo .picture > .label { display: none }
-      .demo .play, #why { display: none } .demo .says { margin: 0; padding: 14px 28px 0; height: 100% } .demo .says p { font-size: 32px }`,
+      .demo .play, #why { display: none } .demo .says { order: 1; flex: 1; margin: 0; padding: 14px 28px 0; background: ${SNOW} } .demo .says p { font-size: 32px; color: ${BROWN} }`,
     act: async (page) => {
       await page.getByText('Faster clip').dispatchEvent('click');
       await page.getByText('Noisy clip').dispatchEvent('click');

@@ -6,10 +6,12 @@ import { chromium, type Browser, type Page } from 'playwright';
 
 const FOLDER = join(import.meta.dirname, '../../../public/images/highlights');
 const PICTURE = { width: 1060, height: 520 };
-const STAGE = '#142d66';
+const NAVY_STAGE = '#142d66';
+const TEAL_STAGE = '#0b6b78';
 const SITE = 'https://cashil.dev';
 const DECK = 'https://blog.cashil.dev/slides/brakes-were-the-accelerator/';
 const GAME = 'https://user-images.githubusercontent.com/42659828/226493835-8d5977b3-9247-4f18-b1f2-edb444484055.png';
+const CV_TOP = 420;
 const SLIDES = [24, 5, 4];
 const SECONDS_PER_SLIDE = 2;
 
@@ -56,11 +58,13 @@ async function cashilDev({ browser, work, out }: Shot): Promise<void> {
   await home.screenshot({ path: join(work, 'home.png') });
   const cv = await open(browser, `${SITE}/cv`, { width: 400, height: 1400 }, 3);
   await cv.addStyleTag({ content: 'header:not(article header) { display: none !important } main article { border-radius: 0 !important }' });
-  await cv.locator('main article:visible').first().screenshot({ path: join(work, 'cv.png') });
+  const card = await cv.locator('main article:visible').first().boundingBox();
+  if (!card) throw new Error('The CV page shows no CV, so the picture stays as it is.');
+  await cv.screenshot({ path: join(work, 'cv.png'), clip: { ...card, height: CV_TOP } });
   await compose(browser, `
     <img style="width:509px;height:440px;margin:40px 0 0 40px" src="${dataUrl(join(work, 'home.png'))}">
     <div style="width:431px;height:440px;margin:40px 0 0 40px;overflow:hidden;background:#fff"><img style="width:405px;margin:0 13px" src="${dataUrl(join(work, 'cv.png'))}"></div>
-    <style>body { background: ${STAGE} }</style>`, join(work, 'site.png'));
+    <style>body { background: ${NAVY_STAGE} }</style>`, join(work, 'site.png'));
   await saveWebp(browser, join(work, 'site.png'), out);
 }
 
@@ -68,7 +72,7 @@ async function slidevBrand({ browser, work, out }: Shot): Promise<void> {
   for (const [place, slide] of SLIDES.entries()) {
     const page = await open(browser, `${DECK}#/${slide}?clicks=99`, { width: 1280, height: 720 });
     await page.locator('#slide-content').screenshot({ path: join(work, `slide-${slide}.png`) });
-    await compose(browser, `<img style="margin:auto;height:470px" src="${dataUrl(join(work, `slide-${slide}.png`))}"><style>body{background:${STAGE}}</style>`, join(work, `deck-${place}.png`));
+    await compose(browser, `<img style="margin:auto;height:470px" src="${dataUrl(join(work, `slide-${slide}.png`))}"><style>body{background:${TEAL_STAGE}}</style>`, join(work, `deck-${place}.png`));
     await page.close();
   }
   execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', `1/${SECONDS_PER_SLIDE}`, '-i', join(work, 'deck-%d.png'), '-r', '25', '-c:v', 'libx264', '-crf', '24', '-preset', 'veryslow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${out}.mp4`]);
