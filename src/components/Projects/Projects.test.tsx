@@ -48,20 +48,26 @@ test("the home page and the projects page call a project by the same name", () =
   }
 });
 
-test("each project links to its site, its code, or both, with an icon that says which project it opens", () => {
+test("each project links to its code, and to its site when it has one, with icons that say which project they open", () => {
   renderProjects();
   const fractals = project("Fractal Drawer");
   expect(fractals.getByRole("link", { name: "Visit the site: Fractal Drawer" })).toHaveAttribute("href", "https://fractals.cashil.dev");
-  expect(fractals.queryByRole("link", { name: /See the code/ })).toBeNull();
-  expect(project("olaf-rs").getByTitle("See the code")).toHaveAttribute("href", "https://github.com/CasHil/olaf-rs");
+  expect(fractals.getByTitle("See the code")).toHaveAttribute("href", "https://github.com/CasHil/Fractal-Drawer");
+  expect(project("tARget").queryByTitle("Visit the site")).toBeNull();
 
+  expect(screen.getAllByTitle("See the code")).toHaveLength(screen.getAllByRole("article").length);
   expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
+    "https://doubletake.cashil.dev",
     "https://github.com/CasHil/doubletake",
     "https://blog.cashil.dev",
+    "https://github.com/CasHil/blog",
     "https://informatica.cashil.dev",
+    "https://github.com/CasHil/informatica",
     "https://olaf.cashil.dev",
     "https://github.com/CasHil/olaf-rs",
     "https://fractals.cashil.dev",
+    "https://github.com/CasHil/Fractal-Drawer",
+    "https://cashil.dev",
     "https://github.com/CasHil/cashil.dev",
     "https://github.com/CasHil/slidev-brand",
     "https://github.com/CasHil/tARget",
@@ -75,8 +81,8 @@ test("each project shows its own picture, which opens the site, or the code with
   expect(new Set(pictures).size).toBe(pictures.length);
   for (const picture of pictures) expect(existsSync(`public${picture}`)).toBe(true);
   const behindPictures = Array.from(container.querySelectorAll("a:has(img)"), (a) => a.getAttribute("href"));
-  expect(behindPictures[0]).toBe("https://github.com/CasHil/doubletake");
-  expect(behindPictures[3]).toBe("https://olaf.cashil.dev");
+  expect(behindPictures[0]).toBe("https://doubletake.cashil.dev");
+  expect(behindPictures.at(-1)).toBe("https://github.com/CasHil/tARget");
 });
 
 test("only a project with a film plays one in the middle of the screen, once", () => {
