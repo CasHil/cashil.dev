@@ -1,3 +1,4 @@
+import { LESSON_COUNT } from "../../projects";
 import type { ProjectsTranslations } from "../../types";
 
 export const nlProjects: ProjectsTranslations = {
@@ -16,7 +17,7 @@ export const nlProjects: ProjectsTranslations = {
     },
     lessons: {
       name: "Informaticalessen",
-      text: "254 gratis lessen informatica voor havo en vwo.",
+      text: `${LESSON_COUNT} gratis lessen informatica voor havo en vwo.`,
     },
     olafRs: {
       name: "olaf-rs",

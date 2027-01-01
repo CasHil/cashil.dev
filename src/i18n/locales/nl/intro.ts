@@ -1,3 +1,4 @@
+import { LESSON_COUNT } from "../../projects";
 import { shortVersion } from "../../career";
 import type { IntroTranslations } from "../../types";
 import { nlDates } from "./dates";
@@ -17,7 +18,7 @@ export const nlIntro: IntroTranslations = {
     },
     lessons: {
       title: "Informaticalessen",
-      text: "254 gratis lessen informatica voor havo en vwo, elk met slides, een lesplan en een werkblad.",
+      text: `${LESSON_COUNT} gratis lessen informatica voor havo en vwo, elk met slides, een lesplan en een werkblad.`,
     },
     olafRs: {
       title: "olaf-rs",
