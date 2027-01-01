@@ -32,6 +32,8 @@ async function open(browser: Browser, url: string, size = PICTURE, scale = 1): P
 async function compose(browser: Browser, html: string, file: string): Promise<void> {
   const page = await browser.newPage({ viewport: PICTURE });
   await page.setContent(`<body style="margin:0;overflow:hidden;display:flex;height:100vh">${html}`);
+  const missing = await page.evaluate<number>('[...document.images].filter(({ naturalWidth }) => naturalWidth === 0).length');
+  if (missing > 0) throw new Error(`${missing} image(s) in ${file} did not load, so the picture stays as it is.`);
   await page.screenshot({ path: file });
   await page.close();
 }
