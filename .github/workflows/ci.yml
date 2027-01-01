@@ -76,14 +76,14 @@ jobs:
         if: steps.tree.outputs.finished != 'true'
         run: |
           mkdir -p "$HOME/bin"
-          curl -fsSL https://github.com/errata-ai/vale/releases/download/v3.30.0/vale_3.30.0_Linux_64-bit.tar.gz | tar -xz -C "$HOME/bin" vale
+          curl -fsSL https://github.com/errata-ai/vale/releases/download/v3.33.1/vale_3.33.1_Linux_64-bit.tar.gz | tar -xz -C "$HOME/bin" vale
           curl -fsSL "https://github.com/tectonic-typesetting/tectonic/releases/download/tectonic%400.17.0/tectonic-0.17.0-x86_64-unknown-linux-musl.tar.gz" | tar -xz -C "$HOME/bin"
           echo "$HOME/bin" >> "$GITHUB_PATH"
 
       # The packages Tectonic downloads to build the CV: about a minute without them.
       - name: Cache the LaTeX packages
         if: steps.tree.outputs.finished != 'true'
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/tectonic
           key: tectonic-0.17.0-${{ hashFiles('scripts/generate-cv-tex.ts') }}
@@ -183,7 +183,7 @@ jobs:
 
       # The packages Tectonic downloads to build the CV: about a minute without them.
       - name: Cache the LaTeX packages
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/tectonic
           key: tectonic-0.17.0-${{ hashFiles('scripts/generate-cv-tex.ts') }}
@@ -204,7 +204,7 @@ jobs:
 
       - name: Where previews go
         id: project
-        uses: CasHil/cashil.dev/.github/actions/preview-project@28f4188e24bdc2638f3780544c30c25edcc73552 # main
+        uses: CasHil/cashil.dev/.github/actions/preview-project@33bc89049acd1765266f3b6fe6abd84c74a718f6 # main
         with:
           token: ${{ secrets.CLOUDFLARE_PREVIEW_TOKEN }}
           project: cashil-dev
@@ -261,7 +261,7 @@ jobs:
     steps:
       - name: Where previews go
         id: project
-        uses: CasHil/cashil.dev/.github/actions/preview-project@28f4188e24bdc2638f3780544c30c25edcc73552 # main
+        uses: CasHil/cashil.dev/.github/actions/preview-project@33bc89049acd1765266f3b6fe6abd84c74a718f6 # main
         with:
           token: ${{ secrets.CLOUDFLARE_PREVIEW_TOKEN }}
           project: cashil-dev

@@ -51,7 +51,7 @@ jobs:
         working-directory: repos/cashil.dev
         run: |
           npm install --prefix pulls --no-save --no-package-lock "zod@$(node -p 'require("./package.json").devDependencies.zod')"
-          npm install --global @anthropic-ai/claude-code@2.1.357
+          npm install --global @anthropic-ai/claude-code@2.1.358
       - name: Take the exam
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
