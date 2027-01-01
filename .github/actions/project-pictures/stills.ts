@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, type Browser, type Page } from 'playwright';
@@ -38,8 +38,16 @@ async function compose(browser: Browser, html: string, file: string): Promise<vo
   await page.close();
 }
 
-function saveWebp(from: string, out: string): void {
-  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', from, '-vf', `scale=${PICTURE.width}:${PICTURE.height}:flags=lanczos`, '-frames:v', '1', '-quality', '70', `${out}.webp`]);
+async function saveWebp(browser: Browser, from: string, out: string): Promise<void> {
+  const page = await browser.newPage();
+  await page.setContent(`<img src="${dataUrl(from)}">`);
+  const webp = await page.evaluate<string>(`(() => {
+    const canvas = Object.assign(document.createElement('canvas'), ${JSON.stringify(PICTURE)});
+    canvas.getContext('2d').drawImage(document.images[0], 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/webp', 0.7).split(',')[1];
+  })()`);
+  writeFileSync(`${out}.webp`, Buffer.from(webp, 'base64'));
+  await page.close();
 }
 
 async function fractals({ browser, work, out }: Shot): Promise<void> {
@@ -50,7 +58,7 @@ async function fractals({ browser, work, out }: Shot): Promise<void> {
     .plate { height: 100vh !important; min-height: 0 !important }` });
   await page.waitForTimeout(1500);
   await page.screenshot({ path: join(work, 'fractals.png') });
-  saveWebp(join(work, 'fractals.png'), out);
+  await saveWebp(browser, join(work, 'fractals.png'), out);
 }
 
 async function cashilDev({ browser, work, out }: Shot): Promise<void> {
@@ -59,12 +67,12 @@ async function cashilDev({ browser, work, out }: Shot): Promise<void> {
   await home.screenshot({ path: join(work, 'home.png') });
   const cv = await open(browser, `${SITE}/cv`, { width: 400, height: 1400 }, 3);
   await cv.addStyleTag({ content: 'header:not(article header) { display: none !important } main article { border-radius: 0 !important }' });
-  await cv.locator('main article').first().screenshot({ path: join(work, 'cv.png') });
+  await cv.locator('main article:visible').first().screenshot({ path: join(work, 'cv.png') });
   await compose(browser, `
     <img style="width:509px;height:440px;margin:40px 0 0 40px" src="${dataUrl(join(work, 'home.png'))}">
     <div style="width:431px;height:440px;margin:40px 0 0 40px;overflow:hidden;background:#fff"><img style="width:405px;margin:0 13px" src="${dataUrl(join(work, 'cv.png'))}"></div>
     <style>body { background: ${STAGE} }</style>`, join(work, 'site.png'));
-  saveWebp(join(work, 'site.png'), out);
+  await saveWebp(browser, join(work, 'site.png'), out);
 }
 
 async function slidevBrand({ browser, work, out }: Shot): Promise<void> {
@@ -75,12 +83,12 @@ async function slidevBrand({ browser, work, out }: Shot): Promise<void> {
     await page.close();
   }
   execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-framerate', `1/${SECONDS_PER_SLIDE}`, '-i', join(work, 'deck-%d.png'), '-r', '25', '-c:v', 'libx264', '-crf', '24', '-preset', 'veryslow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${out}.mp4`]);
-  saveWebp(join(work, `deck-${SLIDES.length - 1}.png`), out);
+  await saveWebp(browser, join(work, `deck-${SLIDES.length - 1}.png`), out);
 }
 
 async function target({ browser, work, out }: Shot): Promise<void> {
   await compose(browser, `<img style="position:absolute;left:-200px;top:-128px;width:1440px" src="${GAME}">`, join(work, 'target.png'));
-  saveWebp(join(work, 'target.png'), out);
+  await saveWebp(browser, join(work, 'target.png'), out);
 }
 
 export const stills = { fractals, cashilDev, slidevBrand, target };
