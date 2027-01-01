@@ -3,7 +3,7 @@ import type { TranslationDictionary } from "../../i18n/translations";
 import { Link } from "../../platform/router";
 import { useInTheMiddle } from "../../platform/useInTheMiddle";
 import { BLOG_URL, DOUBLETAKE_URL, LESSONS_URL, OLAF_URL, sectionTitle, textLink, whiteBand } from "../common/links";
-import Film from "./Film";
+import Film from "../common/Film";
 
 interface HighlightItem {
   title: string;

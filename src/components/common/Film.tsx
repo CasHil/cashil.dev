@@ -1,4 +1,10 @@
-import { useState } from "react";
+import { useState, type SyntheticEvent } from "react";
+
+const SECONDS_ON_THE_LAST_FRAME = 1;
+
+function startOnTheLastFrame({ currentTarget: film }: SyntheticEvent<HTMLVideoElement>) {
+  film.currentTime = Math.max(0, film.duration - SECONDS_ON_THE_LAST_FRAME);
+}
 
 function MovingPicture({ source }: { source: string }) {
   const [playing, setPlaying] = useState(false);
@@ -10,6 +16,7 @@ function MovingPicture({ source }: { source: string }) {
       loop
       playsInline
       aria-hidden="true"
+      onLoadedMetadata={startOnTheLastFrame}
       onPlaying={() => {
         setPlaying(true);
       }}

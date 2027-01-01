@@ -1,64 +1,97 @@
+import type { ReactNode } from "react";
+import Film from "../common/Film";
+import { GITHUB_MARK } from "../common/githubMark";
 import PageHeader from "../common/PageHeader";
-import { BLOG_URL, DOUBLETAKE_URL, LESSONS_URL, OLAF_URL, pageStack, sheet, sheetRows, textLink } from "../common/links";
+import { BLOG_URL, DOUBLETAKE_URL, LESSONS_URL, OLAF_URL, pageStack, sheet, sheetRows } from "../common/links";
 import { useLanguage } from "../../context/LanguageContext";
-import type { TranslationDictionary } from "../../i18n/translations";
 import type { ProjectId } from "../../i18n/projects";
+import { useInTheMiddle } from "../../platform/useInTheMiddle";
 
-function copyFor(id: ProjectId, t: TranslationDictionary) {
-  if (id === "doubletake" || id === "blog" || id === "lessons" || id === "olafRs") {
-    const { title, text } = t.intro.highlights[id];
-    return { name: title, text };
-  }
-  return t.projects.items[id];
-}
-
-interface ProjectLinks {
+interface Project {
   id: ProjectId;
+  picture: string;
+  film?: boolean;
   site?: string;
   code?: string;
 }
 
-function projectLinks(): ProjectLinks[] {
+function projects(): Project[] {
   return [
-    { id: "doubletake", code: DOUBLETAKE_URL },
-    { id: "blog", site: BLOG_URL },
-    { id: "lessons", site: LESSONS_URL },
-    { id: "olafRs", site: OLAF_URL, code: "https://github.com/CasHil/olaf-rs" },
-    { id: "fractals", site: "https://fractals.cashil.dev" },
-    { id: "chords", site: "https://chords.cashil.dev" },
-    { id: "cashilDev", code: "https://github.com/CasHil/cashil.dev" },
-    { id: "slidevBrand", code: "https://github.com/CasHil/slidev-brand" },
-    { id: "escapeRoom", site: "https://cashil.github.io/digitale_escaperoom_binaire_getallen" },
-    { id: "target", code: "https://github.com/CasHil/tARget" },
+    { id: "doubletake", picture: "doubletake", film: true, code: DOUBLETAKE_URL },
+    { id: "blog", picture: "blog", film: true, site: BLOG_URL },
+    { id: "lessons", picture: "lessons", film: true, site: LESSONS_URL },
+    { id: "olafRs", picture: "olaf", film: true, site: OLAF_URL, code: "https://github.com/CasHil/olaf-rs" },
+    { id: "fractals", picture: "fractals", site: "https://fractals.cashil.dev" },
+    { id: "cashilDev", picture: "cashilDev", code: "https://github.com/CasHil/cashil.dev" },
+    { id: "slidevBrand", picture: "slidevBrand", film: true, code: "https://github.com/CasHil/slidev-brand" },
+    { id: "target", picture: "target", code: "https://github.com/CasHil/tARget" },
   ];
+}
+
+function IconLink({ href, label, project, children }: { href: string; label: string; project: string; children: ReactNode }) {
+  return (
+    <a
+      href={href}
+      title={label}
+      aria-label={`${label}: ${project}`}
+      className="inline-flex w-11 h-11 items-center justify-center rounded-full text-text-muted transition-colors hover:text-text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+    >
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+        {children}
+      </svg>
+    </a>
+  );
+}
+
+const browserWindow = (
+  <g fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
+    <rect x="2" y="3.5" width="20" height="17" rx="2.5" />
+    <path d="M2 9h20M5.75 6.25h.01M9 6.25h.01" />
+  </g>
+);
+
+function ProjectRow({ project: { id, picture, film = false, site, code } }: { project: Project }) {
+  const { t } = useLanguage();
+  const [row, inTheMiddle] = useInTheMiddle<HTMLElement>();
+  const { name, text } = t.projects.items[id];
+  return (
+    <article ref={row} className="grid gap-4 py-7 lg:grid-cols-[minmax(0,7fr)_minmax(0,6fr)] lg:items-center lg:gap-14">
+      <div className="contents lg:block">
+        <div className="flex items-center justify-between gap-4 lg:justify-start">
+          <h2 className="font-display text-2xl sm:text-4xl font-extrabold text-text-primary leading-tight">{name}</h2>
+          <p className="-mr-2.5 flex">
+            {site && (
+              <IconLink href={site} label={t.projects.site} project={name}>
+                {browserWindow}
+              </IconLink>
+            )}
+            {code && (
+              <IconLink href={code} label={t.projects.code} project={name}>
+                <path fill="currentColor" d={GITHUB_MARK} />
+              </IconLink>
+            )}
+          </p>
+        </div>
+        <p className="order-last max-w-[40ch] text-lg leading-snug text-text-secondary">{text}</p>
+      </div>
+      <a href={site ?? code} tabIndex={-1} aria-hidden="true">
+        <Film name={picture} moving={film && inTheMiddle} className="" />
+      </a>
+    </article>
+  );
 }
 
 export default function Projects() {
   const { t } = useLanguage();
-  const link = `${textLink} text-base inline-flex items-center min-h-[44px]`;
 
   return (
     <div className={pageStack}>
       <PageHeader title={t.projects.title} intro={t.projects.intro} />
       <div className={sheet}>
         <div className={sheetRows}>
-          {projectLinks().map(({ id, site, code }) => {
-            const { name, text } = copyFor(id, t);
-            return (
-              <article key={id} className="py-7 grid gap-3 sm:gap-10 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-                <h2 className="font-display text-xl sm:text-2xl font-extrabold text-text-primary leading-tight">
-                  {name}
-                </h2>
-                <div className="space-y-1 max-w-[62ch]">
-                  <p className="text-lg leading-relaxed text-text-secondary">{text}</p>
-                  <p className="flex flex-wrap gap-x-6">
-                    {site && <a href={site} className={link}>{t.projects.site}</a>}
-                    {code && <a href={code} className={link}>{t.projects.code}</a>}
-                  </p>
-                </div>
-              </article>
-            );
-          })}
+          {projects().map((project) => (
+            <ProjectRow key={project.id} project={project} />
+          ))}
         </div>
       </div>
     </div>
