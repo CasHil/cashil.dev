@@ -21,7 +21,7 @@ interface Shot {
 
 const dataUrl = (file: string): string => `data:image/png;base64,${readFileSync(file).toString('base64')}`;
 
-async function open(browser: Browser, url: string, size = PICTURE, scale = 1): Promise<Page> {
+async function open(browser: Browser, url: string, size: typeof PICTURE, scale = 1): Promise<Page> {
   const page = await browser.newPage({ viewport: size, deviceScaleFactor: scale, bypassCSP: true });
   const response = await page.goto(url, { waitUntil: 'load' });
   if (!response?.ok()) throw new Error(`${url} answered ${response?.status() ?? 'nothing'}, so its picture stays as it is.`);
@@ -48,17 +48,6 @@ async function saveWebp(browser: Browser, from: string, out: string): Promise<vo
   })()`);
   writeFileSync(`${out}.webp`, Buffer.from(webp, 'base64'));
   await page.close();
-}
-
-async function fractals({ browser, work, out }: Shot): Promise<void> {
-  const page = await open(browser, 'https://fractals.cashil.dev');
-  await page.addStyleTag({ content: `
-    .plate-dim, .plate-text { visibility: hidden !important }
-    :has(> .plate) { position: fixed !important; inset: 0; z-index: 99; height: 100vh; margin: 0 !important; border: 0 !important }
-    .plate { height: 100vh !important; min-height: 0 !important }` });
-  await page.waitForTimeout(1500);
-  await page.screenshot({ path: join(work, 'fractals.png') });
-  await saveWebp(browser, join(work, 'fractals.png'), out);
 }
 
 async function cashilDev({ browser, work, out }: Shot): Promise<void> {
@@ -91,7 +80,7 @@ async function target({ browser, work, out }: Shot): Promise<void> {
   await saveWebp(browser, join(work, 'target.png'), out);
 }
 
-export const stills = { fractals, cashilDev, slidevBrand, target };
+export const stills = { cashilDev, slidevBrand, target };
 
 async function takeStills(wanted: string[]): Promise<void> {
   const browser = await chromium.launch();
