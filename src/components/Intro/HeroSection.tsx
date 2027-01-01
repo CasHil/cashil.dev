@@ -1,13 +1,13 @@
 import { useLanguage } from "../../context/LanguageContext";
 import CasperOnTheLine from "../common/CasperOnTheLine";
 import ContactButtons from "../common/ContactButtons";
-import { homeTop } from "../common/links";
+import { pageTop } from "../common/links";
 
 export default function HeroSection() {
   const { t } = useLanguage();
 
   return (
-    <section aria-labelledby="hero-title" className={`${homeTop} !pb-0`}>
+    <section aria-labelledby="hero-title" className={`${pageTop} !pb-0`}>
       <h1
         id="hero-title"
         className="-ml-[0.04em] font-extrabold text-[clamp(3rem,16.4vw,6.5rem)] lg:text-[clamp(5.8rem,9.6vw,8.2rem)] leading-[0.94] tracking-[-0.025em] text-text-primary lg:max-w-[9em]"

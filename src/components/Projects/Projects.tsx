@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Film from "../common/Film";
 import { GITHUB_MARK } from "../common/githubMark";
 import PageHeader from "../common/PageHeader";
-import { BLOG_URL, DOUBLETAKE_URL, GITHUB_URL, LESSONS_URL, OLAF_URL, SITE_URL, pageStack, sheet, sheetRows } from "../common/links";
+import { BLOG_URL, DOUBLETAKE_URL, GITHUB_URL, LESSONS_URL, OLAF_URL, SITE_URL, pageStack, rows } from "../common/links";
 import { useLanguage } from "../../context/LanguageContext";
 import type { ProjectId } from "../../i18n/projects";
 import { useInTheMiddle } from "../../platform/useInTheMiddle";
@@ -85,12 +85,10 @@ export default function Projects() {
   return (
     <div className={pageStack}>
       <PageHeader title={t.projects.title} intro={t.projects.intro} />
-      <div className={sheet}>
-        <div className={sheetRows}>
-          {projects().map((project) => (
-            <ProjectRow key={project.id} project={project} />
-          ))}
-        </div>
+      <div className={rows}>
+        {projects().map((project) => (
+          <ProjectRow key={project.id} project={project} />
+        ))}
       </div>
     </div>
   );
