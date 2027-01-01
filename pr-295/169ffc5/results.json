@@ -1,0 +1,489 @@
+{
+  "version": 5,
+  "sha": "169ffc5150ffbdf882701f6d97fbeb753bffb6d1",
+  "baseSha": "c03ac8ea8bd1bb7d40bf80e0e75dd9d8d6935fb8",
+  "preview": "https://pr-295.cashil-dev.pages.dev",
+  "problems": [],
+  "none": null,
+  "criteria": [
+    {
+      "n": 1,
+      "title": "Each project shows its picture",
+      "path": "/projects",
+      "options": {
+        "phone": true
+      },
+      "steps": [
+        "When scroll to \"Fractal Drawer\"",
+        "Then see picture \"fractals\"",
+        "And scroll to \"tARget\"",
+        "And see picture \"target\""
+      ],
+      "before": {
+        "clip": null,
+        "held": false,
+        "error": "Expected to see a picture named \"fractals\", but no visible picture has it in its file name."
+      },
+      "after": {
+        "clip": null,
+        "held": true,
+        "error": null
+      },
+      "both": {
+        "sideBySide": "1-side-by-side.webp",
+        "stacked": "1-stacked.webp"
+      },
+      "end": null,
+      "verdict": "pass",
+      "reason": null
+    },
+    {
+      "n": 2,
+      "title": "The guitar chords and the escape room are gone",
+      "path": "/projects",
+      "options": {},
+      "steps": [
+        "When scroll to \"tARget\"",
+        "Then see \"tARget\"",
+        "And not see \"Guitar chords\"",
+        "And not see \"Binary escape room\""
+      ],
+      "before": {
+        "clip": null,
+        "held": false,
+        "error": "Expected not to see \"Guitar chords\", but it is on the page."
+      },
+      "after": {
+        "clip": null,
+        "held": true,
+        "error": null
+      },
+      "both": {
+        "sideBySide": "2-side-by-side.webp",
+        "stacked": "2-stacked.webp"
+      },
+      "end": null,
+      "verdict": "pass",
+      "reason": null
+    }
+  ],
+  "pages": [
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {
+        "dark": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/work-experience",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/work-experience",
+      "options": {
+        "dark": true
+      }
+    },
+    {
+      "look": "different",
+      "reason": null,
+      "before": "page-5-before.png",
+      "after": "page-5-after.png",
+      "spots": [
+        {
+          "before": "page-5-spot-1-before.png",
+          "after": "page-5-spot-1-after.png"
+        },
+        {
+          "before": "page-5-spot-2-before.png",
+          "after": "page-5-spot-2-after.png"
+        },
+        {
+          "before": "page-5-spot-3-before.png",
+          "after": "page-5-spot-3-after.png"
+        },
+        {
+          "before": "page-5-spot-4-before.png",
+          "after": "page-5-spot-4-after.png"
+        }
+      ],
+      "moreSpots": 0,
+      "words": [
+        {
+          "kind": "removed",
+          "text": "My open-source tool that films a web app before and after every change, so you can see for yourself whether it’s right."
+        },
+        {
+          "kind": "removed",
+          "text": "See the code"
+        },
+        {
+          "kind": "removed",
+          "text": "Blog"
+        },
+        {
+          "kind": "removed",
+          "text": "AI agents write code faster than we can check it. I write about what works and what goes wrong, with every source."
+        },
+        {
+          "kind": "removed",
+          "text": "Visit the site"
+        },
+        {
+          "kind": "added",
+          "text": "Films a web app before and after every change, so you see whether it’s right."
+        },
+        {
+          "kind": "added",
+          "text": "Blog"
+        },
+        {
+          "kind": "added",
+          "text": "What works and what goes wrong when AI writes the code."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "254 free lessons in Dutch for secondary schools, each with slides, a lesson plan and a worksheet."
+        },
+        {
+          "kind": "removed",
+          "text": "Visit the site"
+        },
+        {
+          "kind": "added",
+          "text": "254 free lessons in Dutch for secondary schools."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Like a small Shazam in your browser: it names a recording from a few seconds of sound. Joren Six’s Olaf, rewritten in Rust."
+        },
+        {
+          "kind": "removed",
+          "text": "Visit the site"
+        },
+        {
+          "kind": "removed",
+          "text": "See the code"
+        },
+        {
+          "kind": "added",
+          "text": "Names a song from a few seconds of sound. Joren Six’s Olaf, in Rust."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "Five famous fractals to build, zoom into and play with, each with its recipe, maths and history."
+        },
+        {
+          "kind": "removed",
+          "text": "Visit the site"
+        },
+        {
+          "kind": "removed",
+          "text": "Guitar chords"
+        },
+        {
+          "kind": "removed",
+          "text": "Every way to play a chord, on a guitar with any number of strings and any tuning."
+        },
+        {
+          "kind": "removed",
+          "text": "Visit the site"
+        },
+        {
+          "kind": "added",
+          "text": "Five famous fractals to build, zoom into and play with."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "This site, in English and Dutch. Tests keep every text short, and my PDF CV is made from the same words."
+        },
+        {
+          "kind": "removed",
+          "text": "See the code"
+        },
+        {
+          "kind": "added",
+          "text": "This site. My PDF CV is made from the same words."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "My slide design system: a Slidev theme with word limits per slide, and skills that teach coding agents to use it."
+        },
+        {
+          "kind": "removed",
+          "text": "See the code"
+        },
+        {
+          "kind": "removed",
+          "text": "Binary escape room"
+        },
+        {
+          "kind": "removed",
+          "text": "A digital escape room in Dutch where my students practised binary and hexadecimal numbers, with a timer and hints."
+        },
+        {
+          "kind": "removed",
+          "text": "Visit the site"
+        },
+        {
+          "kind": "added",
+          "text": "My slide design, with a word limit for every slide."
+        },
+        {
+          "kind": "gap",
+          "text": ""
+        },
+        {
+          "kind": "removed",
+          "text": "An augmented reality game made at KTH: shoot missiles at targets placed in your room, by voice or by hand."
+        },
+        {
+          "kind": "removed",
+          "text": "See the code"
+        },
+        {
+          "kind": "added",
+          "text": "An AR game made at KTH: shoot missiles at targets in your own room."
+        }
+      ],
+      "path": "/projects",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/education",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/education",
+      "options": {
+        "dark": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/cv",
+      "options": {}
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {
+        "phone": true,
+        "dark": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/work-experience",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/education",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/cv",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/privacy",
+      "options": {
+        "phone": true
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/work-experience",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/education",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/cv",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      }
+    },
+    {
+      "look": "same",
+      "reason": null,
+      "before": null,
+      "after": null,
+      "spots": [],
+      "moreSpots": 0,
+      "words": [],
+      "path": "/privacy",
+      "options": {
+        "phone": true,
+        "locale": "nl"
+      }
+    }
+  ]
+}
