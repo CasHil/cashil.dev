@@ -5,14 +5,13 @@
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#a9d8f5" />
+    <meta name="theme-color" content="#0a1d47" />
     <script>
       document.documentElement.classList.add("js");
       // Before the first paint, so a visitor who chose dark never sees a light flash.
       try {
         if (localStorage.getItem("theme") === "dark") {
           document.documentElement.classList.add("dark");
-          document.querySelector('meta[name="theme-color"]').setAttribute("content", "#142d66");
         }
         if (localStorage.getItem("lang") === "nl") document.documentElement.lang = "nl";
       } catch (error) {}

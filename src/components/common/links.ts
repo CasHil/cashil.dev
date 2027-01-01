@@ -20,13 +20,9 @@ export const pageWidth = "max-w-2xl sm:max-w-3xl lg:max-w-5xl xl:max-w-6xl mx-au
 
 export const pageEnd = "dark page-end bg-canvas text-text-primary";
 
-const top = "bg-canvas text-text-primary band -mt-6 sm:-mt-8 pt-8 sm:pt-14 pb-10 sm:pb-12 print:py-0";
+export const pageTop = `${pageEnd} band -mt-6 sm:-mt-8 pt-8 sm:pt-14 pb-10 sm:pb-12 print:py-0`;
 
-export const pageTop = `page-top ${top}`;
-
-export const homeTop = `dark page-end home-top ${top}`;
-
-export const whiteBand = "on-white band py-10 lg:py-16 print:py-0";
+export const whiteBand = "band py-10 lg:py-16 print:py-0";
 
 export const pageStack = "space-y-10 sm:space-y-12";
 
@@ -35,7 +31,7 @@ export const pageTitle =
 
 export const sheet = "rounded-3xl p-6 sm:p-10 bg-surface shadow-lift print:p-0 print:shadow-none";
 
-export const sheetRows = "divide-y divide-border-subtle -my-7";
+export const rows = "divide-y divide-border-subtle -my-7";
 
 export const sectionTitle = "font-display text-3xl sm:text-4xl font-extrabold text-text-primary";
 
