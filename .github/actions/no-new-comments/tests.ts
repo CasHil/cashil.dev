@@ -82,9 +82,12 @@ void test('checks what a branch adds and skips the files in .allow-comments', (t
   const failed = check('main');
   assert.equal(failed.status, 1);
   assert.match(String(failed.stderr), /^added\.ts:2 {2}new$/m);
-  assert.equal(check().status, 1, 'without origin/main it compares with the first parent');
-  git('update-ref', 'refs/remotes/origin/main', 'HEAD');
-  assert.equal(check().status, 0, 'with origin/main it compares with that');
+  assert.match(String(check().stderr), /^added\.ts:2 {2}new$/m, 'without origin/main it compares with the first parent');
+  commit('later.ts', 'const c = 3;\n');
+  assert.equal(check().status, 0, 'the comment is older than the first parent');
+  assert.equal(check('main').status, 1);
+  git('update-ref', 'refs/remotes/origin/main', 'main');
+  assert.equal(check().status, 1, 'with origin/main it compares with that');
   commit('.allow-comments', '# Written by a generator\nadded.*\n');
   assert.equal(check('main').status, 0);
 });
