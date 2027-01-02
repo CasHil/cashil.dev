@@ -1,45 +1,52 @@
 import { useState } from "react";
+import { useWhileSeen } from "../../platform/useWhileSeen";
 
 const PHONE = "(max-width: 767px)";
+const STANDS_STILL = "(prefers-reduced-motion: reduce)";
+const WIDE = { width: 1060, height: 520 };
+const TALL = { width: 1040, height: 1644 };
 
-function MovingPicture({ source, phoneSource, loop }: { source: string; phoneSource: string | undefined; loop: boolean }) {
+interface FilmProps {
+  source: string;
+  plays: "once" | "again and again";
+  tallOnPhones?: boolean;
+}
+
+function MovingPicture({ source, plays, tallOnPhones }: FilmProps) {
   const [playing, setPlaying] = useState(false);
   return (
     <video
       autoPlay
       muted
-      loop={loop}
+      loop={plays !== "once"}
       playsInline
       aria-hidden="true"
       onPlaying={() => {
         setPlaying(true);
       }}
-      className={`absolute inset-0 h-full w-full transition-opacity duration-300 ${playing ? "" : "opacity-0"}`}
+      className={`absolute inset-0 h-full w-full ${playing ? "" : "opacity-0"}`}
     >
-      {phoneSource && <source media={PHONE} src={phoneSource} />}
-      <source src={source} />
+      {tallOnPhones && <source media={PHONE} src={`${source}-phone.mp4`} />}
+      <source src={`${source}.mp4`} />
     </video>
   );
 }
 
-interface FilmProps {
-  name: string;
-  moving: boolean;
-  className?: string;
-  playOnceFrom?: number;
-  tallOnPhones?: boolean;
+export function Still({ source }: { source: string }) {
+  return <img src={`${source}.webp`} alt="" loading="lazy" {...WIDE} className="block h-auto w-full" />;
 }
 
-export default function Film({ name, moving, className = "", playOnceFrom, tallOnPhones = false }: FilmProps) {
-  const source = `/images/highlights/${name}`;
-  const once = playOnceFrom !== undefined;
+export default function Film({ source, plays, tallOnPhones = false }: FilmProps) {
+  const [frame, seen] = useWhileSeen<HTMLDivElement>();
   return (
-    <div className={`relative ${className}`}>
+    <div ref={frame} className="relative">
       <picture>
-        {tallOnPhones && <source media={PHONE} srcSet={`${source}-phone.webp`} width={522} height={786} />}
-        <img src={`${source}.webp`} alt="" loading="lazy" width={1060} height={520} className="block h-auto w-full" />
+        {tallOnPhones && <source media={`${PHONE} and ${STANDS_STILL}`} srcSet={`${source}-phone-end.webp`} {...TALL} />}
+        {tallOnPhones && <source media={PHONE} srcSet={`${source}-phone.webp`} {...TALL} />}
+        <source media={STANDS_STILL} srcSet={`${source}-end.webp`} {...WIDE} />
+        <Still source={source} />
       </picture>
-      {moving && <MovingPicture source={`${source}.mp4${once ? `#t=${playOnceFrom}` : ""}`} phoneSource={tallOnPhones ? `${source}-phone.mp4` : undefined} loop={!once} />}
+      {seen && <MovingPicture source={source} plays={plays} tallOnPhones={tallOnPhones} />}
     </div>
   );
 }

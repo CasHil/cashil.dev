@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, type Browser } from 'playwright';
@@ -29,40 +29,45 @@ async function unpackFilm(browser: Browser, url: string, folder: string): Promis
   frames.flatMap(({ picture, times }) => Array.from({ length: times }, () => picture)).forEach((picture, frame) => writeFileSync(join(folder, `${String(frame).padStart(4, '0')}.png`), picture, 'base64'));
 }
 
-function save(frames: string, file: string): void {
-  const shape = `scale=${FILM.width}:${FILM.height}:force_original_aspect_ratio=increase:flags=lanczos,crop=${FILM.width}:${FILM.height}`;
-  const film = ['-loglevel', 'error', '-y', '-framerate', String(FRAMES_PER_SECOND), '-i', join(frames, '%04d.png')];
-  execFileSync('ffmpeg', [...film, '-vf', shape, '-c:v', 'libx264', '-crf', '24', '-preset', 'veryslow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${file}.mp4`]);
-  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-sseof', '-0.1', '-i', `${file}.mp4`, '-frames:v', '1', '-quality', '90', `${file}.webp`]);
+interface Layout {
+  name: string;
+  film: string;
+  shape: string;
 }
 
-const BEFORE_ABOVE_AFTER = [
-  'split=3[card][verdict][after]',
-  '[card]crop=522:108:0:0[card]',
-  '[verdict]crop=522:158:0:362[verdict]',
-  '[after]crop=522:520:536:0[after]',
-  '[card][verdict][after]vstack=3',
-].join(';');
-const BOTH_SIDES_HAVE_THEIR_OWN_CAPTION = '3.3';
+const LAYOUTS: Layout[] = [
+  { name: 'doubletake', film: 'split', shape: `scale=${FILM.width}:${FILM.height}:force_original_aspect_ratio=increase:flags=lanczos,crop=${FILM.width}:${FILM.height}` },
+  { name: 'doubletake-phone', film: 'clip-split', shape: 'split=2[card][rest];[card]crop=1040:210:0:0[card];[rest]crop=1040:1434:0:650[rest];[card][rest]vstack' },
+];
+const SAME_COLOURS_AS_THE_STILLS = 'scale=out_color_matrix=bt709:out_range=tv';
+const TAGGED = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'];
 
-function saveForPhones(file: string): void {
-  const film = ['-loglevel', 'error', '-y', '-ss', BOTH_SIDES_HAVE_THEIR_OWN_CAPTION, '-i', `${file}.mp4`];
-  execFileSync('ffmpeg', [...film, '-filter_complex', BEFORE_ABOVE_AFTER, '-c:v', 'libx264', '-crf', '20', '-preset', 'veryslow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${file}-phone.mp4`]);
-  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-sseof', '-0.1', '-i', `${file}-phone.mp4`, '-frames:v', '1', '-quality', '90', `${file}-phone.webp`]);
+function save(frames: string, { name, shape }: Layout): void {
+  const quietly = ['-loglevel', 'error', '-y'];
+  const pictures = join(frames, '%04d.png');
+  const file = join(FOLDER, name);
+  const last = String(readdirSync(frames).length - 1);
+  execFileSync('ffmpeg', [...quietly, '-framerate', String(FRAMES_PER_SECOND), '-i', pictures, '-filter_complex', `${shape},${SAME_COLOURS_AS_THE_STILLS}`, ...TAGGED, '-c:v', 'libx264', '-crf', '24', '-preset', 'veryslow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${file}.mp4`]);
+  for (const [still, frame] of [[file, '0'], [`${file}-end`, last]] as const) {
+    execFileSync('ffmpeg', [...quietly, '-start_number', frame, '-i', pictures, '-filter_complex', shape, '-frames:v', '1', '-quality', '90', `${still}.webp`]);
+  }
 }
 
 async function takeDoubletake(): Promise<void> {
   const commit = newestCommit();
   const browser = await chromium.launch();
-  const frames = mkdtempSync(join(tmpdir(), 'project-film-'));
+  const work = mkdtempSync(join(tmpdir(), 'project-film-'));
   try {
-    await unpackFilm(browser, `https://raw.githubusercontent.com/CasHil/doubletake/${commit}/docs/images/split.webp`, frames);
-    save(frames, join(FOLDER, 'doubletake'));
-    saveForPhones(join(FOLDER, 'doubletake'));
+    for (const layout of LAYOUTS) {
+      const frames = join(work, layout.name);
+      mkdirSync(frames);
+      await unpackFilm(browser, `https://raw.githubusercontent.com/CasHil/doubletake/${commit}/docs/images/${layout.film}.webp`, frames);
+      save(frames, layout);
+    }
     writeFileSync(TAKEN_AT, takenAt(commit, pins()));
   } finally {
     await browser.close();
-    rmSync(frames, { recursive: true, force: true });
+    rmSync(work, { recursive: true, force: true });
   }
 }
 

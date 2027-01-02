@@ -1,7 +1,6 @@
-import type { CSSProperties, ReactNode, RefObject } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { useLanguage } from "../../context/LanguageContext";
 import { Link } from "../../platform/router";
-import { useInTheMiddle } from "../../platform/useInTheMiddle";
 import { BLOG_URL, DOUBLETAKE_URL, LESSONS_URL, OLAF_URL, sectionTitle, textLink, whiteBand } from "../common/links";
 import Film from "../common/Film";
 
@@ -80,12 +79,11 @@ interface BandProps {
   item: HighlightItem;
   colours?: Colours;
   children: ReactNode;
-  row?: RefObject<HTMLLIElement>;
 }
 
-function Band({ item, colours, children, row }: BandProps) {
+function Band({ item, colours, children }: BandProps) {
   return (
-    <li ref={row} style={colours && inColours(colours)} className={`${columns} ${colours ? "band pt-10 md:pt-0" : "pb-16 md:pb-24"} isolate`}>
+    <li style={colours && inColours(colours)} className={`${columns} ${colours ? "band pt-10 md:pt-0" : "pb-16 md:pb-24"} isolate`}>
       <Words {...item} />
       {children}
     </li>
@@ -93,11 +91,10 @@ function Band({ item, colours, children, row }: BandProps) {
 }
 
 function Demo({ item, film }: { item: HighlightItem; film: string }) {
-  const [row, inTheMiddle] = useInTheMiddle<HTMLLIElement>();
   return (
-    <Band item={item} row={row}>
+    <Band item={item}>
       <div style={{ boxShadow: FROM_THE_TOP_LEFT, gridColumn: "1 / -1" }} className="mt-10">
-        <Film name={film} moving={inTheMiddle} tallOnPhones />
+        <Film source={`/images/highlights/${film}`} plays="again and again" tallOnPhones />
       </div>
     </Band>
   );

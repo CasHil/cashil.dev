@@ -85,14 +85,14 @@ test("each project shows its own picture, which opens the site, or the code with
   expect(behindPictures.at(-1)).toBe("https://github.com/CasHil/tARget");
 });
 
-test("only a project with a film plays one in the middle of the screen, once", () => {
+test("only a project with a film plays one when it is in view, once", () => {
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
   vi.stubGlobal(
     "IntersectionObserver",
     class {
-      constructor(private readonly seen: (entries: { isIntersecting: boolean }[]) => void) {}
+      constructor(private readonly seen: (entries: { isIntersecting: boolean; intersectionRatio: number }[]) => void) {}
       observe() {
-        this.seen([{ isIntersecting: true }]);
+        this.seen([{ isIntersecting: true, intersectionRatio: 1 }]);
       }
       disconnect() {
         return undefined;
@@ -103,8 +103,8 @@ test("only a project with a film plays one in the middle of the screen, once", (
   const films = Array.from(container.querySelectorAll("video source"), (film) => film.getAttribute("src") ?? "");
   expect(container.querySelector("video[loop]")).toBeNull();
   vi.unstubAllGlobals();
-  expect(films).toEqual(["doubletake.mp4#t=0", "slidevBrand.mp4#t=0"].map((film) => `/images/highlights/${film}`));
-  for (const film of films) expect(existsSync(`public${film.split("#")[0]}`)).toBe(true);
+  expect(films).toEqual(["doubletake.mp4", "slidevBrand.mp4"].map((film) => `/images/highlights/${film}`));
+  for (const film of films) expect(existsSync(`public${film}`)).toBe(true);
 });
 
 test("the projects link on the home page looks like every other text link in a page", () => {

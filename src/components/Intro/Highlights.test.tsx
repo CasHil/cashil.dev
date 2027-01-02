@@ -102,9 +102,9 @@ test("every highlight link names the language of the site it leads to", () => {
   ]);
 });
 
-type Report = (entries: { isIntersecting: boolean }[]) => void;
+type Report = (entries: Pick<IntersectionObserverEntry, "isIntersecting" | "intersectionRatio">[]) => void;
 
-function filmsAfterScrolling(reducedMotion: boolean): (string | null)[] {
+function filmsAfterScrolling(reducedMotion: boolean, intersectionRatio: number): (string | null)[] {
   const reports: Report[] = [];
   vi.stubGlobal("matchMedia", () => ({ matches: reducedMotion }));
   vi.stubGlobal("IntersectionObserver", class {
@@ -120,18 +120,19 @@ function filmsAfterScrolling(reducedMotion: boolean): (string | null)[] {
     </LanguageProvider>,
   );
   act(() => {
-    reports.forEach((report, row) => {
-      report([{ isIntersecting: row === 0 }]);
+    reports.forEach((report) => {
+      report([{ isIntersecting: true, intersectionRatio }]);
     });
   });
   vi.unstubAllGlobals();
   return Array.from(container.querySelectorAll("video source"), (film) => film.getAttribute("src"));
 }
 
-test("Doubletake's film plays in the middle of the screen", () => {
-  expect(filmsAfterScrolling(false)).toEqual(["/images/highlights/doubletake-phone.mp4", "/images/highlights/doubletake.mp4"]);
+test("Doubletake's film waits until all of it is in view", () => {
+  expect(filmsAfterScrolling(false, 0.5)).toEqual([]);
+  expect(filmsAfterScrolling(false, 1)).toEqual(["/images/highlights/doubletake-phone.mp4", "/images/highlights/doubletake.mp4"]);
 });
 
 test("with reduced motion no project moves", () => {
-  expect(filmsAfterScrolling(true)).toEqual([]);
+  expect(filmsAfterScrolling(true, 1)).toEqual([]);
 });
