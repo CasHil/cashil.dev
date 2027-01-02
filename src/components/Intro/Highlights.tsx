@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
 import { useLanguage } from "../../context/LanguageContext";
 import { Link } from "../../platform/router";
 import { useInTheMiddle } from "../../platform/useInTheMiddle";
@@ -74,24 +74,30 @@ function Words({ title, text, href, hrefLang }: HighlightItem) {
 const columns = "group relative md:grid md:grid-cols-[2fr_3fr] md:items-center md:gap-x-10";
 const FROM_THE_TOP_LEFT = "1.25rem 1.75rem 3rem rgb(10 29 71 / 0.28)";
 
-function Demo({ item, film }: { item: HighlightItem; film: string }) {
-  const [row, inTheMiddle] = useInTheMiddle<HTMLLIElement>();
+interface BandProps {
+  item: HighlightItem;
+  colours?: Colours;
+  children: ReactNode;
+  row?: RefObject<HTMLLIElement>;
+}
+
+function Band({ item, colours, children, row }: BandProps) {
   return (
-    <li ref={row} className={`${columns} pb-16 md:pt-4 md:pb-24`}>
+    <li ref={row} style={colours && inColours(colours)} className={`${columns} ${colours ? "band pt-10 md:pt-0" : "pb-16 md:pb-24"} isolate`}>
       <Words {...item} />
-      <div style={{ boxShadow: FROM_THE_TOP_LEFT }} className="mt-6 md:mt-0">
-        <Film name={film} moving={inTheMiddle} />
-      </div>
+      {children}
     </li>
   );
 }
 
-function Band({ item, colours, children }: { item: HighlightItem; colours: Colours; children: ReactNode }) {
+function Demo({ item, film }: { item: HighlightItem; film: string }) {
+  const [row, inTheMiddle] = useInTheMiddle<HTMLLIElement>();
   return (
-    <li style={inColours(colours)} className={`${columns} band isolate pt-10 md:pt-0`}>
-      <Words {...item} />
-      {children}
-    </li>
+    <Band item={item} row={row}>
+      <div style={{ boxShadow: FROM_THE_TOP_LEFT }} className="mt-6 md:mt-0">
+        <Film name={film} moving={inTheMiddle} tallOnPhones />
+      </div>
+    </Band>
   );
 }
 
@@ -153,7 +159,7 @@ export default function Highlights() {
         </Band>
       </ul>
 
-      <p className="pt-10">
+      <p className="pt-10 lg:pt-16">
         <Link to="/projects" className={`${textLink} text-base inline-flex items-center min-h-[44px]`}>
           {t.intro.projectsLink}
         </Link>

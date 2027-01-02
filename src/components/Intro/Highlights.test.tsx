@@ -19,7 +19,7 @@ test("each project shows its own picture, which is in public/", () => {
     "/images/objects/duck.webp",
   ]);
   const forWideScreens = Array.from(container.querySelectorAll("source"), (source) => source.getAttribute("srcset"));
-  for (const picture of [...pictures, ...forWideScreens, "/images/highlights/doubletake.mp4"]) {
+  for (const picture of [...pictures, ...forWideScreens, "/images/highlights/doubletake-phone.mp4", "/images/highlights/doubletake.mp4"]) {
     expect(existsSync(`public${picture}`)).toBe(true);
   }
 });
@@ -125,11 +125,11 @@ function filmsAfterScrolling(reducedMotion: boolean): (string | null)[] {
     });
   });
   vi.unstubAllGlobals();
-  return Array.from(container.querySelectorAll("video"), (video) => video.getAttribute("src"));
+  return Array.from(container.querySelectorAll("video source"), (film) => film.getAttribute("src"));
 }
 
 test("Doubletake's film plays in the middle of the screen", () => {
-  expect(filmsAfterScrolling(false)).toEqual(["/images/highlights/doubletake.mp4"]);
+  expect(filmsAfterScrolling(false)).toEqual(["/images/highlights/doubletake-phone.mp4", "/images/highlights/doubletake.mp4"]);
 });
 
 test("with reduced motion no project moves", () => {

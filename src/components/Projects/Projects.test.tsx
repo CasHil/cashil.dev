@@ -100,7 +100,7 @@ test("only a project with a film plays one in the middle of the screen, once", (
     },
   );
   const { container } = renderProjects();
-  const films = Array.from(container.querySelectorAll("video"), (video) => video.getAttribute("src") ?? "");
+  const films = Array.from(container.querySelectorAll("video source"), (film) => film.getAttribute("src") ?? "");
   expect(container.querySelector("video[loop]")).toBeNull();
   vi.unstubAllGlobals();
   expect(films).toEqual(["doubletake.mp4#t=0", "slidevBrand.mp4#t=0"].map((film) => `/images/highlights/${film}`));
