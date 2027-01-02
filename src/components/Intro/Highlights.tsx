@@ -34,7 +34,9 @@ function inColours({ ground, text }: Colours): CSSProperties {
 function Arrow() {
   return (
     <svg
-      className="ml-[0.2em] inline-block h-[0.55em] w-[0.55em] align-[0.06em] transition-transform group-hover:translate-x-1 group-hover:-translate-y-1"
+      className="ml-[0.2em] inline-block align-[0.06em] transition-transform group-hover:translate-x-1 group-hover:-translate-y-1"
+      width="0.55em"
+      height="0.55em"
       fill="none"
       viewBox="0 0 24 24"
       stroke="currentColor"
@@ -94,7 +96,7 @@ function Demo({ item, film }: { item: HighlightItem; film: string }) {
   const [row, inTheMiddle] = useInTheMiddle<HTMLLIElement>();
   return (
     <Band item={item} row={row}>
-      <div style={{ boxShadow: FROM_THE_TOP_LEFT }} className="mt-10 md:col-span-2">
+      <div style={{ boxShadow: FROM_THE_TOP_LEFT, gridColumn: "1 / -1" }} className="mt-10">
         <Film name={film} moving={inTheMiddle} tallOnPhones />
       </div>
     </Band>
@@ -130,7 +132,7 @@ function Snowman() {
         loading="lazy"
         width={1200}
         height={1680}
-        className={`${centred} bottom-0 h-full w-screen object-cover object-center`}
+        className={`${centred} bottom-0 h-full w-screen object-cover`}
       />
     </picture>
   );
