@@ -18,8 +18,8 @@ test("each project shows its own picture, which is in public/", () => {
     "/images/objects/snowman-phone.webp",
     "/images/objects/duck.webp",
   ]);
-  const forWideScreens = container.querySelector("source")?.getAttribute("srcset");
-  for (const picture of [...pictures, forWideScreens, "/images/highlights/doubletake.mp4"]) {
+  const forWideScreens = Array.from(container.querySelectorAll("source"), (source) => source.getAttribute("srcset"));
+  for (const picture of [...pictures, ...forWideScreens, "/images/highlights/doubletake.mp4"]) {
     expect(existsSync(`public${picture}`)).toBe(true);
   }
 });

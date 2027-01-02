@@ -94,8 +94,8 @@
 
 .band {
   background: rgb(var(--canvas-rgb));
-  box-shadow: 0 0 0 100vmax rgb(var(--canvas-rgb));
-  clip-path: inset(0 -100vmax);
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50%);
 }
 
 @layer base {

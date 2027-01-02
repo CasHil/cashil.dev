@@ -48,6 +48,7 @@ function Arrow() {
 
 function Words({ title, text, href, hrefLang }: HighlightItem) {
   const { t } = useLanguage();
+  const lastWord = title.lastIndexOf(" ") + 1;
   return (
     <div>
       <h3 className="font-display text-[clamp(1.75rem,9.2vw,3rem)] lg:text-[3.4rem] leading-none font-extrabold tracking-[-0.022em] text-text-primary">
@@ -58,8 +59,11 @@ function Words({ title, text, href, hrefLang }: HighlightItem) {
           data-external-link
           className="after:absolute after:inset-0 focus-visible:outline-offset-4"
         >
-          {title}
-          <Arrow />
+          {title.slice(0, lastWord)}
+          <span className="whitespace-nowrap">
+            {title.slice(lastWord)}
+            <Arrow />
+          </span>
         </a>
       </h3>
       <p className="mt-4 text-lg lg:text-xl leading-snug text-text-secondary max-w-[40ch]">{text}</p>
@@ -68,14 +72,16 @@ function Words({ title, text, href, hrefLang }: HighlightItem) {
 }
 
 const columns = "group relative md:grid md:grid-cols-[2fr_3fr] md:items-center md:gap-x-10";
-const edgeToEdge = "-mx-4 sm:-mx-8 md:mx-0";
+const FROM_THE_TOP_LEFT = "1.25rem 1.75rem 3rem rgb(10 29 71 / 0.28)";
 
 function Demo({ item, film }: { item: HighlightItem; film: string }) {
   const [row, inTheMiddle] = useInTheMiddle<HTMLLIElement>();
   return (
-    <li ref={row} className={`${columns} pb-10`}>
+    <li ref={row} className={`${columns} pb-16 md:pt-4 md:pb-24`}>
       <Words {...item} />
-      <Film name={film} moving={inTheMiddle} className={`${edgeToEdge} mt-6 md:mt-0`} />
+      <div style={{ boxShadow: FROM_THE_TOP_LEFT }} className="mt-6 md:mt-0">
+        <Film name={film} moving={inTheMiddle} />
+      </div>
     </li>
   );
 }
@@ -89,25 +95,36 @@ function Band({ item, colours, children }: { item: HighlightItem; colours: Colou
   );
 }
 
+const stage = "block h-96 md:h-[36rem]";
+const centred = "absolute left-1/2 -translate-x-1/2 max-w-none -z-10";
+
 function ObjectPicture({ name }: { name: string }) {
   return (
-    <div className={edgeToEdge}>
-      <img src={`/images/objects/${name}.webp`} alt="" loading="lazy" width={1100} height={880} className="block h-auto w-full" />
+    <div className={`${stage} relative -z-10`}>
+      <img
+        src={`/images/objects/${name}.webp`}
+        alt=""
+        loading="lazy"
+        width={1728}
+        height={1152}
+        className={`${centred} h-full w-auto`}
+      />
     </div>
   );
 }
 
 function Snowman() {
   return (
-    <picture className="block h-[28rem]">
-      <source media="(min-width: 768px)" srcSet="/images/objects/snowman.webp" />
+    <picture className={stage}>
+      <source media="(min-width: 1100px)" srcSet="/images/objects/snowman.webp" />
+      <source media="(min-width: 768px)" srcSet="/images/objects/snowman-tablet.webp" />
       <img
         src="/images/objects/snowman-phone.webp"
         alt=""
         loading="lazy"
-        width={900}
-        height={1290}
-        className="absolute bottom-0 left-1/2 -z-10 h-full w-screen max-w-none -translate-x-1/2 object-cover object-center"
+        width={1200}
+        height={1680}
+        className={`${centred} bottom-0 h-full w-screen object-cover object-center`}
       />
     </picture>
   );
