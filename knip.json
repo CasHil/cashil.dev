@@ -5,6 +5,7 @@
     ".github/actions/no-new-comments/tests.ts",
     ".github/actions/once/tests.ts",
     ".github/actions/pr-description/tests.ts",
+    ".github/actions/project-pictures/stills.ts",
     ".github/actions/project-pictures/take.ts",
     ".github/actions/pinned/check.ts",
     ".github/actions/pinned/tests.ts",

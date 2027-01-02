@@ -14,7 +14,7 @@ export const nlIntro: IntroTranslations = {
     },
     blog: {
       title: "Blog",
-      text: "AI-agents schrijven sneller code dan wij kunnen controleren. Ik schrijf over wat werkt en wat misgaat, in het Engels en met alle bronnen.",
+      text: "Het meeste van mijn code schrijf ik niet meer zelf. Ik schrijf over wat werkt en wat misgaat, in het Engels en met alle bronnen.",
     },
     lessons: {
       title: "Informaticalessen",

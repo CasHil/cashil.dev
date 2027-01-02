@@ -18,9 +18,9 @@ interface Project {
 function projects(): Project[] {
   return [
     { id: "doubletake", picture: "doubletake", filmFrom: 0, site: "https://doubletake.cashil.dev", code: DOUBLETAKE_URL },
-    { id: "blog", picture: "blog", filmFrom: 1.1, site: BLOG_URL, code: `${GITHUB_URL}/blog` },
-    { id: "lessons", picture: "lessons", filmFrom: 0.3, site: LESSONS_URL, code: `${GITHUB_URL}/informatica` },
-    { id: "olafRs", picture: "olaf", filmFrom: 0, site: OLAF_URL, code: `${GITHUB_URL}/olaf-rs` },
+    { id: "blog", picture: "blog", site: BLOG_URL, code: `${GITHUB_URL}/blog` },
+    { id: "olafRs", picture: "olaf", site: OLAF_URL, code: `${GITHUB_URL}/olaf-rs` },
+    { id: "lessons", picture: "lessons", site: LESSONS_URL, code: `${GITHUB_URL}/informatica` },
     { id: "fractals", picture: "fractals", site: "https://fractals.cashil.dev", code: `${GITHUB_URL}/Fractal-Drawer` },
     { id: "cashilDev", picture: "cashilDev", site: SITE_URL, code: `${GITHUB_URL}/cashil.dev` },
     { id: "slidevBrand", picture: "slidevBrand", filmFrom: 0, code: `${GITHUB_URL}/slidev-brand` },

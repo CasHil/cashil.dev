@@ -30,8 +30,8 @@ test("the projects page lists the home page's four first, then the rest, each wi
   expect(names).toEqual([
     "Doubletake",
     "Blog",
-    "Computer science lessons",
     "olaf-rs",
+    "Computer science lessons",
     "Fractal Drawer",
     "cashil.dev",
     "Slidev brand",
@@ -61,10 +61,10 @@ test("each project links to its code, and to its site when it has one, with icon
     "https://github.com/CasHil/doubletake",
     "https://blog.cashil.dev",
     "https://github.com/CasHil/blog",
-    "https://informatica.cashil.dev",
-    "https://github.com/CasHil/informatica",
     "https://olaf.cashil.dev",
     "https://github.com/CasHil/olaf-rs",
+    "https://informatica.cashil.dev",
+    "https://github.com/CasHil/informatica",
     "https://fractals.cashil.dev",
     "https://github.com/CasHil/Fractal-Drawer",
     "https://cashil.dev",
@@ -103,7 +103,7 @@ test("only a project with a film plays one in the middle of the screen, once", (
   const films = Array.from(container.querySelectorAll("video"), (video) => video.getAttribute("src") ?? "");
   expect(container.querySelector("video[loop]")).toBeNull();
   vi.unstubAllGlobals();
-  expect(films).toEqual(["doubletake.mp4#t=0", "blog.mp4#t=1.1", "lessons.mp4#t=0.3", "olaf.mp4#t=0", "slidevBrand.mp4#t=0"].map((film) => `/images/highlights/${film}`));
+  expect(films).toEqual(["doubletake.mp4#t=0", "slidevBrand.mp4#t=0"].map((film) => `/images/highlights/${film}`));
   for (const film of films) expect(existsSync(`public${film.split("#")[0]}`)).toBe(true);
 });
 

@@ -121,14 +121,14 @@ The CSS variables live in `src/index.css` as RGB channels so Tailwind opacity mo
 ## Shape
 
 - Every page opens with a navy field across the whole window, with the title and the buttons on it (`pageTop`).
-- Below it, the jobs, the degrees and the projects lie straight on the page, between hairlines. Only the CV is a sheet.
+- Below it, the jobs, the degrees and the projects page's rows lie straight on the page, between hairlines. Only the CV is a sheet.
 - No boxes around sections. Type, whitespace and hairlines carry the structure; a box around the hero or the contact block was a way of avoiding that choice (Casper, December 2026). The navy field at the end of the page is no box: it reaches both edges of the window and runs down to the end.
 - The sections of a page are 40px apart on phones and 48px from 640px. The home page has more air: 56px on phones and 96px from 1024px.
 - Buttons: full pills, 58px high.
 - The tab on the current page: straight where it comes out of the edge of the window, round at its other end.
 - The CV sheet: 24px corners and the one shadow, `shadow-lift`. Nothing else has either. In the dark theme the shadow is a hairline around it.
 - The photo: his head and shoulders without a background, cut off by the line he sits on. No circle, ring or frame. His face stays as it is.
-- Lists are divided by 1px hairlines, with one above the first row and one under the last. The projects on the home page have 2px navy lines instead.
+- Lists are divided by 1px hairlines, with one above the first row and one under the last.
 
 These shapes are constants in `src/components/common/links.ts` (`pageStack`, `sheet`, `pageTitle`, `pageLead`, `actionRow`, the two buttons). Use them; do not retype the classes.
 
@@ -144,9 +144,9 @@ These shapes are constants in `src/components/common/links.ts` (`pageStack`, `sh
 - **Not found:** a path outside the navigation gets the page header with one line and a button to the overview, and nothing else.
 - **Buttons:** every action row has the same pair. Both stand on navy. The primary is white with navy text, the secondary is the same pill in a lighter navy, never an outline. A press shrinks a button a little and lightens its colour. A call to action is never a text link.
 - **Links:** semibold, with a 2px underline: faint navy on white, white in the dark theme, full navy on hover. For links inside the page, not for calls to action.
-- **Things I work on:** on the home page, right under the opening. Doubletake (its public repo on GitHub), his blog, his computer science lessons and olaf-rs (its demo, olaf.cashil.dev), one under the other between 2px navy lines. The name is set as large as a page title, with an arrow that moves 4px under the pointer, one line below it and a picture from the site itself on the right. On a phone the picture sits between the name and the line. The whole row is one link, so the keyboard stops once. The pictures are short films of the projects at work, edge to edge, without a border or a field around them. Doubletake keeps its own colours, with its red and green; the other three show the colours their own sites have today, and are filmed again when those change. Doubletake films a bill before and after it can be split, the blog builds a chart from a post, the lessons play a search, olaf-rs looks for a clip in a song. Only the project in the middle of the screen moves; the others show their last picture, and with reduced motion all of them do. `.github/actions/project-pictures/take.ts` makes them. Under them one text link, "All my projects", to the projects page.
+- **Things I work on:** on the home page, right under the opening. Doubletake (its public repo on GitHub), his blog, olaf-rs (its demo, olaf.cashil.dev) and his computer science lessons. Doubletake stands on the page with a short film of a bill before and after it can be split, in its own colours. The other three each fill the whole width in the colour of their own site, in either theme, with the 3D picture that opens that site: the Tab key on teal, the snowman's face in the snow, the duck on petrol. The name is set large, with an arrow that moves 4px under the pointer and one line below it; the picture is on the right, on a phone under the line. The whole band is one link, so the keyboard stops once. The film moves only in the middle of the screen, and not with reduced motion. `.github/actions/project-pictures/take.ts` makes it. Under the bands one text link, "All my projects", to the projects page.
 - **Projects page:** not in the page bar, which stays four items so it fits a phone, and not in the row of pages: like Not found it stands on its own, with no pill. It is reached from the home page only. The page header, then every project in one hairline list: the name on the left, one line and its text links (the site, the code) on the right. The four from the home page come first and use the same lines. Names and links are in `src/i18n/projects.ts`, the words in the locale files.
-- **The short version:** six rows on the home page, newest first, a period and a line each.
+- **The short version:** six rows on the home page, newest first, a period and a line each. The current job is set as large as a section title; the others stand beside it, on a phone below it, without lines.
 - **Timeline:** roles or degrees separated by hairlines. A role leads with the employer; a degree leads with the degree and has the university under it, as on the CV. The thesis follows the degrees as one more row. A row may end with one text link (the teaching role links to informatica.cashil.dev).
 - **Browser title:** every page has its own, in the language of the page, from `meta.ts`.
 

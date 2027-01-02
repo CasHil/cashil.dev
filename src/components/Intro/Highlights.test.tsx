@@ -12,11 +12,16 @@ test("each project shows its own picture, which is in public/", () => {
     </LanguageProvider>,
   );
   const pictures = Array.from(container.querySelectorAll("img"), (img) => img.getAttribute("src"));
-  for (const picture of pictures) {
+  expect(pictures).toEqual([
+    "/images/highlights/doubletake.webp",
+    "/images/objects/tab-key.webp",
+    "/images/objects/snowman-phone.webp",
+    "/images/objects/duck.webp",
+  ]);
+  const forWideScreens = container.querySelector("source")?.getAttribute("srcset");
+  for (const picture of [...pictures, forWideScreens, "/images/highlights/doubletake.mp4"]) {
     expect(existsSync(`public${picture}`)).toBe(true);
-    expect(existsSync(`public${picture?.replace("webp", "mp4")}`)).toBe(true);
   }
-  expect(pictures).toEqual(["doubletake", "blog", "lessons", "olaf"].map((name) => `/images/highlights/${name}.webp`));
 });
 
 test("the photo in the opening loads right away and the others when they come near", () => {
@@ -55,8 +60,8 @@ test("each project is one row and one link, Doubletake first, and Fractal Drawer
   expect(rows.map((row) => within(row).getByRole("heading", { level: 3 }).textContent)).toEqual([
     "Doubletake",
     "Blog",
-    "Computer science lessons",
     "olaf-rs",
+    "Computer science lessons",
   ]);
   for (const row of rows) {
     expect(row).toHaveClass("relative");
@@ -92,8 +97,8 @@ test("every highlight link names the language of the site it leads to", () => {
   expect(languages).toEqual([
     ["https://github.com/CasHil/doubletake", "en"],
     ["https://blog.cashil.dev", "en"],
-    ["https://informatica.cashil.dev", "nl"],
     ["https://olaf.cashil.dev", "en"],
+    ["https://informatica.cashil.dev", "nl"],
   ]);
 });
 
@@ -116,15 +121,15 @@ function filmsAfterScrolling(reducedMotion: boolean): (string | null)[] {
   );
   act(() => {
     reports.forEach((report, row) => {
-      report([{ isIntersecting: row === 1 }]);
+      report([{ isIntersecting: row === 0 }]);
     });
   });
   vi.unstubAllGlobals();
   return Array.from(container.querySelectorAll("video"), (video) => video.getAttribute("src"));
 }
 
-test("only the project in the middle of the screen moves", () => {
-  expect(filmsAfterScrolling(false)).toEqual(["/images/highlights/blog.mp4"]);
+test("Doubletake's film plays in the middle of the screen", () => {
+  expect(filmsAfterScrolling(false)).toEqual(["/images/highlights/doubletake.mp4"]);
 });
 
 test("with reduced motion no project moves", () => {
