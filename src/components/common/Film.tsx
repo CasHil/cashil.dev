@@ -36,7 +36,7 @@ export default function Film({ name, moving, className = "", playOnceFrom, tallO
   return (
     <div className={`relative ${className}`}>
       <picture>
-        {tallOnPhones && <source media={PHONE} srcSet={`${source}-phone.webp`} width={526} height={786} />}
+        {tallOnPhones && <source media={PHONE} srcSet={`${source}-phone.webp`} width={522} height={786} />}
         <img src={`${source}.webp`} alt="" loading="lazy" width={1060} height={520} className="block h-auto w-full" />
       </picture>
       {moving && <MovingPicture source={`${source}.mp4${once ? `#t=${playOnceFrom}` : ""}`} phoneSource={tallOnPhones ? `${source}-phone.mp4` : undefined} loop={!once} />}

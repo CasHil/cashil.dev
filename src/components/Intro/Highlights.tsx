@@ -72,7 +72,7 @@ function Words({ title, text, href, hrefLang }: HighlightItem) {
 }
 
 const columns = "group relative md:grid md:grid-cols-[2fr_3fr] md:items-center md:gap-x-10";
-const FROM_THE_TOP_LEFT = "1.25rem 1.75rem 3rem rgb(10 29 71 / 0.28)";
+const FROM_THE_TOP_LEFT = "0 0 0 1px rgb(10 29 71 / 0.1), 1rem 1.5rem 3rem rgb(10 29 71 / 0.18)";
 
 interface BandProps {
   item: HighlightItem;
@@ -94,7 +94,7 @@ function Demo({ item, film }: { item: HighlightItem; film: string }) {
   const [row, inTheMiddle] = useInTheMiddle<HTMLLIElement>();
   return (
     <Band item={item} row={row}>
-      <div style={{ boxShadow: FROM_THE_TOP_LEFT }} className="mt-6 md:mt-0">
+      <div style={{ boxShadow: FROM_THE_TOP_LEFT }} className="mt-10 md:col-span-2">
         <Film name={film} moving={inTheMiddle} tallOnPhones />
       </div>
     </Band>
@@ -146,7 +146,7 @@ export default function Highlights() {
         {t.intro.highlightsHeading}
       </h2>
 
-      <ul className="pt-6">
+      <ul className="pt-10">
         <Demo item={{ ...doubletake, href: DOUBLETAKE_URL, hrefLang: "en" }} film="doubletake" />
         <Band item={{ ...blog, href: BLOG_URL, hrefLang: "en" }} colours={WHITE_ON_TEAL}>
           <ObjectPicture name="tab-key" />
@@ -159,7 +159,7 @@ export default function Highlights() {
         </Band>
       </ul>
 
-      <p className="pt-10 lg:pt-16">
+      <p className="pt-6">
         <Link to="/projects" className={`${textLink} text-base inline-flex items-center min-h-[44px]`}>
           {t.intro.projectsLink}
         </Link>

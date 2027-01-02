@@ -38,9 +38,9 @@ function save(frames: string, file: string): void {
 
 const BEFORE_ABOVE_AFTER = [
   'split=3[card][verdict][after]',
-  '[card]crop=526:108:0:0[card]',
-  '[verdict]crop=526:158:0:362[verdict]',
-  '[after]crop=526:520:534:0[after]',
+  '[card]crop=522:108:0:0[card]',
+  '[verdict]crop=522:158:0:362[verdict]',
+  '[after]crop=522:520:536:0[after]',
   '[card][verdict][after]vstack=3',
 ].join(';');
 const BOTH_SIDES_HAVE_THEIR_OWN_CAPTION = '3.3';
