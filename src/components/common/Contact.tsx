@@ -24,7 +24,7 @@ export default function Contact({ photo }: ContactProps) {
             <CopyEmail />
           </div>
           <div className="mt-4 flex items-end gap-7 sm:gap-10">
-            <div className="flex-none pb-6 sm:pb-10">
+            <div className={`${photo ? "flex-none" : ""} pb-6 sm:pb-10`}>
               <ContactButtons stacked={photo} />
             </div>
             {photo && <CasperOnTheLine className="min-w-0 !flex-initial w-36 sm:-mt-28 sm:w-48" />}

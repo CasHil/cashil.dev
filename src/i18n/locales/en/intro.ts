@@ -14,7 +14,7 @@ export const enIntro: IntroTranslations = {
     },
     blog: {
       title: "Blog",
-      text: "AI agents write code faster than we can check it. I write about what works and what goes wrong, with every source.",
+      text: "I stopped writing most of my code. I write about what works and what goes wrong, with every source.",
     },
     lessons: {
       title: "Computer science lessons",

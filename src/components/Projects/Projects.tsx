@@ -1,29 +1,28 @@
 import type { ReactNode } from "react";
-import Film from "../common/Film";
+import Film, { Still } from "../common/Film";
 import { GITHUB_MARK } from "../common/githubMark";
 import PageHeader from "../common/PageHeader";
 import { BLOG_URL, DOUBLETAKE_URL, GITHUB_URL, LESSONS_URL, OLAF_URL, SITE_URL, pageStack, rows } from "../common/links";
 import { useLanguage } from "../../context/LanguageContext";
 import type { ProjectId } from "../../i18n/projects";
-import { useInTheMiddle } from "../../platform/useInTheMiddle";
 
 interface Project {
   id: ProjectId;
   picture: string;
-  filmFrom?: number;
+  moves?: boolean;
   site?: string;
   code: string;
 }
 
 function projects(): Project[] {
   return [
-    { id: "doubletake", picture: "doubletake", filmFrom: 0, site: "https://doubletake.cashil.dev", code: DOUBLETAKE_URL },
-    { id: "blog", picture: "blog", filmFrom: 1.1, site: BLOG_URL, code: `${GITHUB_URL}/blog` },
-    { id: "lessons", picture: "lessons", filmFrom: 0.3, site: LESSONS_URL, code: `${GITHUB_URL}/informatica` },
-    { id: "olafRs", picture: "olaf", filmFrom: 0, site: OLAF_URL, code: `${GITHUB_URL}/olaf-rs` },
+    { id: "doubletake", picture: "doubletake", moves: true, site: "https://doubletake.cashil.dev", code: DOUBLETAKE_URL },
+    { id: "blog", picture: "blog", site: BLOG_URL, code: `${GITHUB_URL}/blog` },
+    { id: "olafRs", picture: "olaf", site: OLAF_URL, code: `${GITHUB_URL}/olaf-rs` },
+    { id: "lessons", picture: "lessons", site: LESSONS_URL, code: `${GITHUB_URL}/informatica` },
     { id: "fractals", picture: "fractals", site: "https://fractals.cashil.dev", code: `${GITHUB_URL}/Fractal-Drawer` },
     { id: "cashilDev", picture: "cashilDev", site: SITE_URL, code: `${GITHUB_URL}/cashil.dev` },
-    { id: "slidevBrand", picture: "slidevBrand", filmFrom: 0, code: `${GITHUB_URL}/slidev-brand` },
+    { id: "slidevBrand", picture: "slidevBrand", moves: true, code: `${GITHUB_URL}/slidev-brand` },
     { id: "target", picture: "target", code: `${GITHUB_URL}/tARget` },
   ];
 }
@@ -50,12 +49,12 @@ const browserWindow = (
   </g>
 );
 
-function ProjectRow({ project: { id, picture, filmFrom, site, code } }: { project: Project }) {
+function ProjectRow({ project: { id, picture, moves, site, code } }: { project: Project }) {
   const { t } = useLanguage();
-  const [row, inTheMiddle] = useInTheMiddle<HTMLElement>();
   const { name, text } = t.projects.items[id];
+  const source = `/images/highlights/${picture}`;
   return (
-    <article ref={row} className="grid gap-4 py-7 lg:grid-cols-[minmax(0,7fr)_minmax(0,6fr)] lg:items-center lg:gap-14">
+    <article className="grid gap-4 py-7 lg:grid-cols-[minmax(0,7fr)_minmax(0,6fr)] lg:items-center lg:gap-14">
       <div className="contents lg:block">
         <div className="flex items-center justify-between gap-4 lg:justify-start">
           <h2 className="font-display text-2xl sm:text-4xl font-extrabold text-text-primary leading-tight">{name}</h2>
@@ -73,7 +72,7 @@ function ProjectRow({ project: { id, picture, filmFrom, site, code } }: { projec
         <p className="order-last max-w-[40ch] text-lg leading-snug text-text-secondary">{text}</p>
       </div>
       <a href={site ?? code} tabIndex={-1} aria-hidden="true">
-        <Film name={picture} moving={filmFrom !== undefined && inTheMiddle} {...(filmFrom !== undefined && { playOnceFrom: filmFrom })} />
+        {moves ? <Film source={source} plays="once" /> : <Still source={source} />}
       </a>
     </article>
   );

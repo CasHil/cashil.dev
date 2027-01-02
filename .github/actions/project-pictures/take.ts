@@ -1,102 +1,13 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium, type Browser, type Page } from 'playwright';
+import { chromium, type Browser } from 'playwright';
 import { newestCommit, pins, TAKEN_AT, takenAt } from './doubletake.ts';
 
 const FOLDER = join(import.meta.dirname, '../../../public/images/highlights');
 const FILM = { width: 1060, height: 520 };
 const FRAMES_PER_SECOND = 25;
-const READING_SECONDS = 3;
-const PAUSE_AT = 120_000;
-const SAME_NUMBERS_EVERY_TIME = 23;
-const SKY = '#a9d8f5';
-const NAVY = '#0a1d47';
-const LIGHTER_NAVY = '#142d66';
-const CHART = '[data-vis$="/HolesFound"]';
-
-interface Scene {
-  file: string;
-  url: string;
-  width: number;
-  look: string;
-  seconds: number;
-  pace: number;
-  act?: (page: Page) => Promise<void>;
-}
-
-
-export const scenes: Scene[] = [
-  {
-    file: 'blog',
-    url: 'https://blog.cashil.dev/posts/which-code-to-read/',
-    width: 760,
-    seconds: 5,
-    pace: 0.6,
-    look: `html { scrollbar-gutter: auto !important; overflow: hidden }
-      ${CHART} { position: fixed; inset: 0; width: 100vw; z-index: 9; margin: 0 !important; border: 0 !important; padding: 4px 60px !important; background: ${SKY} }
-      ${CHART} * { color: ${NAVY} !important }
-      ${CHART} .person { fill: ${NAVY} !important }
-      ${CHART} :is(figcaption, .people) { display: none }
-      ${CHART} .axis { font-size: 0 }
-      ${CHART} .axis::after { content: 'security holes that 30 developers found, out of 7'; font-size: 34px; font-weight: 600 }
-      ${CHART} .number { font-size: 44px }
-      ${CHART} .nobody { font-size: 30px; width: 260px }`,
-  },
-  {
-    file: 'lessons',
-    url: 'https://informatica.cashil.dev/dia/B1.3/4',
-    width: 980,
-    seconds: 4,
-    pace: 0.55,
-    look: `body *, body { transition: none !important }
-      .slidev-layout, .slidev-layout h1, .zoek * { color: ${NAVY} !important }
-      .slidev-layout { background: ${SKY} !important }
-      .zoek-knoppen { visibility: hidden }
-      .zoek-vak { height: 150px !important; background: ${NAVY} !important }
-      .zoek-vak.is-open { background: #d9effb !important; font-size: 21px !important }
-      .zoek-vak.is-doel, .zoek-klaar { background: #fff !important }`,
-    act: (page) => page.getByText('Speel binair af').dispatchEvent('click'),
-  },
-  {
-    file: 'olaf',
-    url: 'https://olaf.cashil.dev/inspector/',
-    width: 640,
-    seconds: 4,
-    pace: 0.5,
-    look: `.inspector { --panel: ${LIGHTER_NAVY}; --found: ${SKY}; --quiet-on-ink: #9aabd2; --accent: ${SKY}; --on-accent: ${NAVY} }
-      .demo { position: fixed; inset: 0; z-index: 9; background: ${SKY} }
-      .demo .picture { margin: 0; padding: 14px 28px 12px } .demo .strip { height: 68px; margin: 3px 0 5px } .demo .picture > .label { display: none }
-      .demo .play, #why { display: none } .demo .says { margin: 0; padding: 14px 28px 0; height: 100% } .demo .says p { font-size: 32px }`,
-    act: async (page) => {
-      await page.getByText('Faster clip').dispatchEvent('click');
-      await page.getByText('Noisy clip').dispatchEvent('click');
-    },
-  },
-];
-
-async function filmPage(browser: Browser, { url, width, look, seconds, pace, act }: Scene, folder: string): Promise<void> {
-  const height = Math.round((width * FILM.height) / FILM.width);
-  const page = await browser.newPage({ viewport: { width, height: Math.max(height, Math.round((width * 9) / 16)) }, deviceScaleFactor: FILM.width / width, bypassCSP: true });
-  await page.clock.install({ time: 0 });
-  await page.addInitScript((seed) => {
-    let last = seed;
-    Math.random = () => (last = (last * 16807) % 2147483647) / 2147483647;
-  }, SAME_NUMBERS_EVERY_TIME);
-  const response = await page.goto(url, { waitUntil: 'networkidle' });
-  if (!response?.ok()) throw new Error(`${url} answered ${response?.status() ?? 'nothing'}, so its film stays as it is.`);
-  await page.waitForTimeout(6000);
-  await page.clock.pauseAt(PAUSE_AT);
-  await page.addStyleTag({ content: look });
-  await page.waitForTimeout(1500);
-  await act?.(page);
-  for (let frame = 0; frame < seconds * FRAMES_PER_SECOND; frame++) {
-    writeFileSync(join(folder, `${String(frame).padStart(4, '0')}.png`), await page.screenshot({ clip: { x: 0, y: 0, width, height } }));
-    await page.clock.runFor(Math.round((1000 / FRAMES_PER_SECOND) * pace));
-  }
-  await page.close();
-}
 
 async function unpackFilm(browser: Browser, url: string, folder: string): Promise<void> {
   const page = await browser.newPage({ bypassCSP: true });
@@ -118,29 +29,41 @@ async function unpackFilm(browser: Browser, url: string, folder: string): Promis
   frames.flatMap(({ picture, times }) => Array.from({ length: times }, () => picture)).forEach((picture, frame) => writeFileSync(join(folder, `${String(frame).padStart(4, '0')}.png`), picture, 'base64'));
 }
 
-function save(frames: string, file: string, hold: number): void {
-  const shape = `scale=${FILM.width}:${FILM.height}:force_original_aspect_ratio=increase:flags=lanczos,crop=${FILM.width}:${FILM.height}`;
-  const film = ['-loglevel', 'error', '-y', '-framerate', String(FRAMES_PER_SECOND), '-i', join(frames, '%04d.png')];
-  execFileSync('ffmpeg', [...film, '-vf', `${shape},tpad=stop_mode=clone:stop_duration=${hold}`, '-c:v', 'libx264', '-crf', '24', '-preset', 'veryslow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${file}.mp4`]);
-  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-sseof', '-0.1', '-i', `${file}.mp4`, '-frames:v', '1', '-quality', '90', `${file}.webp`]);
+interface Layout {
+  name: string;
+  film: string;
+  shape: string;
 }
 
-export async function take(wanted: Scene[], folder: string): Promise<void> {
+const LAYOUTS: Layout[] = [
+  { name: 'doubletake', film: 'split', shape: `scale=${FILM.width}:${FILM.height}:force_original_aspect_ratio=increase:flags=lanczos,crop=${FILM.width}:${FILM.height}` },
+  { name: 'doubletake-phone', film: 'clip-split', shape: 'split=2[card][rest];[card]crop=1040:210:0:0[card];[rest]crop=1040:1434:0:650[rest];[card][rest]vstack' },
+];
+const SAME_COLOURS_AS_THE_STILLS = 'scale=out_color_matrix=bt709:out_range=tv';
+const TAGGED = ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'];
+
+function save(frames: string, { name, shape }: Layout): void {
+  const quietly = ['-loglevel', 'error', '-y'];
+  const pictures = join(frames, '%04d.png');
+  const file = join(FOLDER, name);
+  const last = String(readdirSync(frames).length - 1);
+  execFileSync('ffmpeg', [...quietly, '-framerate', String(FRAMES_PER_SECOND), '-i', pictures, '-filter_complex', `${shape},${SAME_COLOURS_AS_THE_STILLS}`, ...TAGGED, '-c:v', 'libx264', '-crf', '24', '-preset', 'veryslow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', `${file}.mp4`]);
+  for (const [still, frame] of [[file, '0'], [`${file}-end`, last]] as const) {
+    execFileSync('ffmpeg', [...quietly, '-start_number', frame, '-i', pictures, '-filter_complex', shape, '-frames:v', '1', '-quality', '90', `${still}.webp`]);
+  }
+}
+
+async function takeDoubletake(): Promise<void> {
   const commit = newestCommit();
-  const doubletake = `https://raw.githubusercontent.com/CasHil/doubletake/${commit}/docs/images/split.webp`;
   const browser = await chromium.launch();
-  const work = mkdtempSync(join(tmpdir(), 'project-films-'));
-  const film = async (file: string, hold: number, shoot: (frames: string) => Promise<void>): Promise<void> => {
-    const frames = join(work, file);
-    mkdirSync(frames);
-    await shoot(frames);
-    save(frames, join(folder, file), hold);
-  };
+  const work = mkdtempSync(join(tmpdir(), 'project-film-'));
   try {
-    await Promise.all([
-      film('doubletake', 0, (frames) => unpackFilm(browser, doubletake, frames)),
-      ...wanted.map((scene) => film(scene.file, READING_SECONDS, (frames) => filmPage(browser, scene, frames))),
-    ]);
+    for (const layout of LAYOUTS) {
+      const frames = join(work, layout.name);
+      mkdirSync(frames);
+      await unpackFilm(browser, `https://raw.githubusercontent.com/CasHil/doubletake/${commit}/docs/images/${layout.film}.webp`, frames);
+      save(frames, layout);
+    }
     writeFileSync(TAKEN_AT, takenAt(commit, pins()));
   } finally {
     await browser.close();
@@ -148,4 +71,4 @@ export async function take(wanted: Scene[], folder: string): Promise<void> {
   }
 }
 
-if (import.meta.main) await take(scenes, FOLDER);
+if (import.meta.main) await takeDoubletake();
