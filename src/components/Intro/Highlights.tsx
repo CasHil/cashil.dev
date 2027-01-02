@@ -26,7 +26,7 @@ function inColours({ ground, text }: Colours): CSSProperties {
     "--canvas-rgb": ground,
     "--text-primary-rgb": text,
     "--text-secondary-rgb": text,
-    "--brand-rgb": text,
+    "--brand": `rgb(${text})`,
   };
   return tokens;
 }
@@ -56,7 +56,7 @@ function Words({ title, text, href, hrefLang }: HighlightItem) {
           hrefLang={hrefLang}
           aria-label={`${title} ${t.nav.otherSite}`}
           data-external-link
-          className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-brand"
+          className="after:absolute after:inset-0 focus-visible:outline-offset-4"
         >
           {title}
           <Arrow />
