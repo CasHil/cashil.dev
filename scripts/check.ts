@@ -3,6 +3,7 @@ import { once } from "node:events";
 
 const PARTS: Record<string, string[]> = {
   "fixed versions": ["node .github/actions/pinned/check.ts"],
+  "new comments": ["node .github/actions/no-new-comments/check.ts"],
   lint: ["node scripts/lint-ratchet.ts"],
   dependencies: ["node scripts/dependency-check.ts", "pnpm run lint:deps"],
   copy: ["node scripts/lint-copy.ts", "node scripts/lint-prose.ts"],

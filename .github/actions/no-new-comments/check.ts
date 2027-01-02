@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { matchesGlob } from 'node:path';
 import { commentsIn, isCode, mayStay } from './comments.ts';
@@ -93,4 +93,8 @@ function main(target: string): void {
   process.exitCode = 1;
 }
 
-if (import.meta.main) main(process.argv[2] ?? 'origin/main');
+function mainOrFirstParent(): string {
+  return spawnSync('git', ['rev-parse', '-q', '--verify', 'origin/main']).status === 0 ? 'origin/main' : 'HEAD^1';
+}
+
+if (import.meta.main) main(process.argv[2] ?? mainOrFirstParent());
